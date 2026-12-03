@@ -1,4 +1,5 @@
 import { migrateBoundState } from "@/state/bound.state"
+import { CURRENT_SEMESTER_CODE } from "@/state/timetable.state"
 import { describe, expect, it } from "vitest"
 
 describe("migrateBoundState", () => {
@@ -81,5 +82,33 @@ describe("migrateBoundState", () => {
   it("leaves state without settings alone at v3", () => {
     const migrated = migrateBoundState({ timetables: [{}] }, 3)
     expect(migrated.settings).toBeUndefined()
+  })
+
+  it("tags every saved plan with the current semester when migrating from v4", () => {
+    const state = {
+      timetables: [{ CZ2001: "A1" }, { MH1810: "32058" }, {}, {}, {}]
+    }
+    const migrated = migrateBoundState(state, 4)
+    expect(migrated.planSemesters).toEqual(
+      Array.from({ length: 5 }, () => CURRENT_SEMESTER_CODE)
+    )
+    // The plans themselves survive the migration untouched.
+    expect(migrated.timetables[0]).toEqual({ CZ2001: "A1" })
+    expect(migrated.timetables[1]).toEqual({ MH1810: "32058" })
+  })
+
+  it("keeps planSemesters once already at v5", () => {
+    const state = {
+      timetables: [{}, {}, {}, {}, {}],
+      planSemesters: ["2026;1", "2026;1", "2026;1", "2026;1", "2026;1"]
+    }
+    const migrated = migrateBoundState(state, 5)
+    expect(migrated.planSemesters).toEqual([
+      "2026;1",
+      "2026;1",
+      "2026;1",
+      "2026;1",
+      "2026;1"
+    ])
   })
 })

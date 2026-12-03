@@ -6,7 +6,11 @@ import { normalizeCustomCourses } from "@/lib/custom-course-migrate"
 
 import { createFavouritesSlice, FavouritesSlice } from "./favourites.state"
 import { createSettingsSlice, SettingsSlice } from "./settings.state"
-import { createTimetableSlice, TimetableSlice } from "./timetable.state"
+import {
+  createTimetableSlice,
+  CURRENT_SEMESTER_CODE,
+  TimetableSlice
+} from "./timetable.state"
 
 interface StoreState extends TimetableSlice, SettingsSlice, FavouritesSlice {}
 
@@ -44,6 +48,16 @@ export const migrateBoundState = (
     }
   }
 
+  // v5: each saved plan remembers the semester it was built for. v4 plans
+  // were built against the semester that has been the default since then.
+  if (version < 5) {
+    const plans = Array.isArray(state.timetables) ? state.timetables.length : 5
+    state.planSemesters = Array.from(
+      { length: plans },
+      () => CURRENT_SEMESTER_CODE
+    )
+  }
+
   return state
 }
 
@@ -66,7 +80,7 @@ const useBoundStore = create(
     },
     {
       name: "ntu-mods",
-      version: 4,
+      version: 5,
       migrate: migrateBoundState
     }
   )

@@ -16,6 +16,7 @@ import TimetableHiddenContentHelper from "@/components/timetable/timetable-hidde
 import TimetableLegend from "@/components/timetable/timetable-legend"
 import TimetableModifier from "@/components/timetable/timetable-modifier"
 import TimetableOverview from "@/components/timetable/timetable-overview"
+import TimetableSemesterNotice from "@/components/timetable/timetable-semester-notice"
 import TimetableTable from "@/components/timetable/timetable-table"
 
 const LAYOUT_HINT_KEY = "ntumods-timetable-layout-hint"
@@ -82,6 +83,8 @@ const TimetablePageContent = () => {
             onToggleIndexPicker={toggleIndexPicker}
           />
         </div>
+
+        <TimetableSemesterNotice />
 
         {overflow && !below && !hintDismissed && (
           <div

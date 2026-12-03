@@ -2,7 +2,7 @@
 title: "NTU AY2026/2027 Semester 2 Modules: What Is New and What Changed"
 description: "NTU Semester 2 AY2026/2027 modules are live on NTUMods: 1,145 modules, 4,456 indexes, 99 new modules and what changed since Semester 1."
 date: "2026-10-15"
-updated: "2026-11-18"
+updated: "2026-12-03"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "What's new"
@@ -31,7 +31,7 @@ AY2026/2027 Semester 2 module and class index data is now live on NTUMods. Semes
 >
 > [Browse Semester 2 modules](/mods "cta")
 
-> **Quick summary:** 1,145 modules and 4,456 class indexes are offered. That is about the same number of modules as Semester 1 (1,139 modules and 4,604 indexes). 99 modules are new to the data. Art, Design & Media grew the most, while Communication Studies and NIE shrank the most. The Semester 2 exam timetable is now out: 394 modules sit exams from 26 April to 6 May 2027.
+> **Quick summary:** 1,145 modules and 4,456 class indexes are offered. That is about the same number of modules as Semester 1 (1,139 modules and 4,604 indexes). 99 modules are new to the data. Art, Design & Media grew the most, while Communication Studies and NIE shrank the most. The Semester 2 exam timetable is now out: 401 modules sit exams from 26 April to 6 May 2027.
 
 ## Semester 2 at a glance
 
@@ -264,7 +264,7 @@ NTU lists the Semester 2 course registration period as December, and your own re
 
 ## Semester 2 exam timetable
 
-NTU has released the Semester 2 exam timetable. 394 modules have a centrally scheduled exam, from 26 April to 6 May 2027. The [exam schedule](/exams) lists Semester 1 and Semester 2 exams together, with a Semester filter, so Semester 1 exams stay visible while they are still running. See [NTU Exam Schedule AY2026/2027](/articles/ntu-exam-schedule-ay2026) for how to use it, and [NTU Exam Timetable and Seating](/articles/ntu-exam-timetable-seating-past-papers) for seating and venues.
+NTU has released the Semester 2 exam timetable. 401 modules have a centrally scheduled exam, from 26 April to 6 May 2027. The [exam schedule](/exams) lists Semester 1 and Semester 2 exams together, with a Semester filter, so Semester 1 exams stay visible after they finish. See [NTU Exam Schedule AY2026/2027](/articles/ntu-exam-schedule-ay2026) for how to use it, and [NTU Exam Timetable and Seating](/articles/ntu-exam-timetable-seating-past-papers) for seating and venues.
 
 ## How to plan your Semester 2 timetable
 
@@ -295,7 +295,7 @@ Many modules are offered in only one semester each year. Open the module page on
 
 ### Are the Semester 2 exam dates available?
 
-Yes. Exams run from 26 April to 6 May 2027 and cover 394 modules. Find yours on the [exam schedule](/exams), and use the Semester filter to show Semester 2 only.
+Yes. Exams run from 26 April to 6 May 2027 and cover 401 modules. Find yours on the [exam schedule](/exams), and use the Semester filter to show Semester 2 only.
 
 ### Why do some modules show 0 AU?
 

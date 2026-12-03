@@ -2,7 +2,7 @@
 title: "NTU Exam Schedule AY2026/2027: Semester 1 and Semester 2 Exam Dates"
 description: "See the NTU exam dates for both semesters of AY2026/27. Search the timetable by module code and find the official link for your exam venue and seat."
 date: "2026-07-27"
-updated: "2026-11-26"
+updated: "2026-12-03"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Exam schedule"
@@ -11,11 +11,11 @@ tags: ["ntu exam schedule", "ntu exams ay2026", "ntu exam timetable", "ntu exam 
 
 # NTU Exam Schedule AY2026/2027: Semester 1 and Semester 2 Exam Dates
 
-Exam dates for both semesters of AY2026/2027 are now on NTUMods. Semester 1 covers 385 modules with a centrally scheduled exam, and Semester 2 covers 394. You can check exam dates before you finalise your registration, which makes it much easier to avoid exam clashes and heavy exam stretches.
+Exam dates for both semesters of AY2026/2027 are on NTUMods. Semester 1 covered 385 modules with a centrally scheduled exam, and Semester 2 covers 401. You can check exam dates before you finalise your registration, which makes it much easier to avoid exam clashes and heavy exam stretches.
 
 > **Go straight to the schedule:** [NTU Exam Schedule on NTUMods](/exams)
 >
-> **Last synced with NTU's official timetable:** 18 November 2026
+> **Last synced with NTU's official timetable:** 3 December 2026
 
 ## AY2026/27 exam dates
 
@@ -30,7 +30,7 @@ Search by module code in the [NTU exam timetable](/exams). For your assigned ven
 
 ![NTU exam schedule AY2026/2027 Semester 1 on NTUMods, searched for SC20 to list each module's exam date and time](/articles/ntu-exam-schedule-search-ntumods.webp "Search the NTU exam schedule by module code or name to see exam dates and times.")
 
-The exam schedule page lists every module with a scheduled exam for AY2026/2027 Semester 1 and Semester 2 together. Semester 1 exams stay on the page after Semester 2 is released, so you can still look them up while they are running. For each module you can see:
+The exam schedule page lists every module with a scheduled exam for AY2026/2027 Semester 1 and Semester 2 together. Semester 1 exams stay on the page after they finish, so you can still look them up for reference. For each module you can see:
 
 - The semester it belongs to
 - The exam date

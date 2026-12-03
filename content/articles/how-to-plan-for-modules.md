@@ -2,7 +2,7 @@
 title: "How to Plan NTU Modules Before STARS Opens: Step-by-Step"
 description: "Step-by-step guide to planning NTU modules using NTUMods — map degree requirements, build your timetable, check prerequisites, balance workload, and lock in your plan before STARS bidding starts."
 date: "2026-04-29"
-updated: "2026-06-14"
+updated: "2026-12-03"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Plan modules"
@@ -114,7 +114,7 @@ A few things it helps with:
 - **Timetable versions:** Try a compact layout and a spread-out layout to compare how each week feels
 - **Backup planning:** Build a backup timetable with alternative indexes before you need it
 
-For exam planning, the [NTU Exam Schedule](/exams) now lists AY2026/2027 Semester 1 exam dates. Cross-referencing your shortlisted modules against the exam schedule before you bid helps you avoid clustering several papers in the same two-day stretch. See [NTU Exam Schedule Guide](/articles/ntu-exam-schedule-ay2026) for how to use it.
+For exam planning, the [NTU Exam Schedule](/exams) lists AY2026/2027 exam dates for both semesters. Cross-referencing your shortlisted modules against the exam schedule before you bid helps you avoid clustering several papers in the same two-day stretch. See [NTU Exam Schedule Guide](/articles/ntu-exam-schedule-ay2026) for how to use it.
 
 If you want a detailed walkthrough of how the timetable planner works, see [NTU Timetable Planner: How to Build Your Semester Schedule](/articles/ntu-timetable-planner-guide).
 

@@ -114,7 +114,7 @@ export const siteConfig = {
     },
     exams: {
       title: "NTU Exam Schedule",
-      desc: "Browse the NTU exam schedule by date, time, and module code. Find exam durations and search by module for the current semester.",
+      desc: "Browse the NTU exam schedule by date, time, and module code. Find exam durations and search by module for the latest semester.",
       keywords: [
         "NTU exam schedule",
         "NTU exam timetable",

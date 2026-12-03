@@ -46,6 +46,11 @@ export type ListedExam = DbExam & {
 
 interface Props {
   exams: ListedExam[]
+  /**
+   * Semester shown when the page loads, e.g. "AY2026 S2". Comes from the data
+   * rather than a hardcoded term, and is empty when there are no exams.
+   */
+  initialSemester: string
 }
 
 const EXAM_PREFIX_LABELS: Record<string, string> = {
@@ -290,7 +295,7 @@ function FilterChip({
 const DISCLAIMER =
   "The Exam information shown may be subject to changes. Students are to check the finalised exam timetable with exam seat information, which will be available at the 'Examination Seating Arrangement' webpage, 2 weeks before start of examination."
 
-export default function ExamsList({ exams }: Props) {
+export default function ExamsList({ exams, initialSemester }: Props) {
   const [search, setSearch] = useState("")
   const debouncedSearch = useDebounce(search, 500)
 
@@ -299,7 +304,12 @@ export default function ExamsList({ exams }: Props) {
     if (q) track("exams_searched", { search_term: q })
   }, [debouncedSearch])
 
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  // Start on the newest semester that has exams so a finished term does not
+  // fill the page. "Clear all" restores NO_FILTERS, which shows every semester.
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...NO_FILTERS,
+    semester: initialSemester ? [initialSemester] : []
+  }))
   const hasFilters = Object.values(filters).some((v) => v.length > 0)
 
   const filterOptions = useMemo(() => {

@@ -53,6 +53,18 @@ const SAMPLE_EXAMS: ListedExam[] = [
   }
 ]
 
+const SEMESTER_2_EXAM: ListedExam = {
+  key: "SC1004",
+  name: "EXAMPLE SEMESTER TWO PAPER",
+  date: "27 April 2027",
+  day: 2,
+  start_time: "1.00 pm",
+  end_time: "3.00 pm",
+  duration: 4,
+  semester: "AY2026 S2",
+  hasPage: true
+}
+
 describe("ExamsList hydration", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
@@ -65,7 +77,10 @@ describe("ExamsList hydration", () => {
 
   it("hydrates without React #418 even when browser localeCompare and toLocaleDateString disagree with the server", async () => {
     const serverHtml = renderToString(
-      createElement(ExamsList, { exams: SAMPLE_EXAMS })
+      createElement(ExamsList, {
+        exams: SAMPLE_EXAMS,
+        initialSemester: "AY2026 S1"
+      })
     )
 
     // Simulate a browser locale (e.g. da-DK / cs-CZ) where localeCompare
@@ -85,7 +100,10 @@ describe("ExamsList hydration", () => {
     await act(async () => {
       hydrateRoot(
         container,
-        createElement(ExamsList, { exams: SAMPLE_EXAMS }),
+        createElement(ExamsList, {
+          exams: SAMPLE_EXAMS,
+          initialSemester: "AY2026 S1"
+        }),
         {
           onRecoverableError: (error) => errors.push(error)
         }
@@ -95,5 +113,19 @@ describe("ExamsList hydration", () => {
     expect(errors).toEqual([])
     expect(container.textContent).toContain("Monday")
     expect(container.textContent).not.toContain("mandag")
+  })
+
+  it("opens on the newest semester and keeps the other one in the filter", () => {
+    const container = document.createElement("div")
+    container.innerHTML = renderToString(
+      createElement(ExamsList, {
+        exams: [...SAMPLE_EXAMS, SEMESTER_2_EXAM],
+        initialSemester: "AY2026 S2"
+      })
+    )
+
+    expect(container.textContent).toContain("SC1004")
+    expect(container.textContent).toContain("Semester: AY2026 S2")
+    expect(container.textContent).not.toContain("AAE18C")
   })
 })

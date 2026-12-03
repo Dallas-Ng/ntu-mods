@@ -203,7 +203,7 @@ All 99 new modules:
 | [LF5902](/mods/LF5902) | "French Touch" - French Culture & Arts | 3 | Humanities |
 | [LG5006](/mods/LG5006) | German Language Level 6 | 3 | Humanities |
 | [LJ5008](/mods/LJ5008) | Japanese Language Level 8 | 3 | Humanities |
-| [LK5008](/mods/LK5008) | Korean Language Level 8 | 3 | Humanities |
+| LK5008 | Korean Language Level 8 | 3 | Humanities |
 | [LP5001](/mods/LP5001) | Portuguese Language Level 1 | 3 | Humanities |
 | [MA2602](/mods/MA2602) | Introduction to Embodied AI: Machine Learning Foundations | 3 | Mechanical & Aerospace Engineering |
 | [MA2603](/mods/MA2603) | Mechanics & Modelling of Robot Manipulators | 3 | Mechanical & Aerospace Engineering |

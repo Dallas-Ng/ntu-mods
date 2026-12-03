@@ -97,7 +97,9 @@ test.describe("module URL strategy", () => {
       const html = await (await request.get(`/mods/${o.code}`)).text()
       const inner = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1]
       const h1 = (inner === undefined ? undefined : stripTags(inner))
-        ?.replace(/&amp;/g, "&")
+        ?.replace(/&quot;|&#34;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, "&")
         .replace(/\s+/g, " ")
         .trim()
       if (

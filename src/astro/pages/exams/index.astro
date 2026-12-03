@@ -42,6 +42,9 @@ const examList: ListedExam[] = parts.flatMap((p) =>
     hasPage: pageUrls.has(getExamModuleUrl(e.key))
   }))
 )
+// Parts run oldest first, so the last one is the newest semester with exams.
+// The list opens on it; the semester filter still lists every term.
+const initialSemester = parts[parts.length - 1]?.label ?? ""
 const total = examList.length
 const downloads = parts.map(({ year, semester, label }) => ({
   name: `${label} exam timetable`,
@@ -108,7 +111,7 @@ const facts = parts.map((p) => ({
     <div class="min-w-0 space-y-1">
       <p class="text-xl font-bold tracking-tight">Find your exam dates</p>
       <p class="text-muted-foreground text-sm text-pretty">
-        Check when and where you sit each paper, and what to bring on the day.
+        Check when you sit each paper, and what to bring on the day.
       </p>
     </div>
     <a
@@ -148,7 +151,7 @@ const facts = parts.map((p) => ({
     }
   </div>
 
-  <ExamsList client:load exams={examList} />
+  <ExamsList client:load exams={examList} initialSemester={initialSemester} />
   {
     total > 0 && (
       <footer class="space-y-2 border-t pt-4 text-sm">

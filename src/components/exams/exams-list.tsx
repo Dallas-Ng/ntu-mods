@@ -46,6 +46,11 @@ export type ListedExam = DbExam & {
 
 interface Props {
   exams: ListedExam[]
+  /**
+   * Semester shown when the page loads, e.g. "AY2026 S2". Comes from the data
+   * rather than a hardcoded term, and is empty when there are no exams.
+   */
+  initialSemester: string
 }
 
 const EXAM_PREFIX_LABELS: Record<string, string> = {
@@ -290,7 +295,7 @@ function FilterChip({
 const DISCLAIMER =
   "The Exam information shown may be subject to changes. Students are to check the finalised exam timetable with exam seat information, which will be available at the 'Examination Seating Arrangement' webpage, 2 weeks before start of examination."
 
-export default function ExamsList({ exams }: Props) {
+export default function ExamsList({ exams, initialSemester }: Props) {
   const [search, setSearch] = useState("")
   const debouncedSearch = useDebounce(search, 500)
 
@@ -299,8 +304,17 @@ export default function ExamsList({ exams }: Props) {
     if (q) track("exams_searched", { search_term: q })
   }, [debouncedSearch])
 
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  // Start on the newest semester that has exams so a finished term does not
+  // fill the page. "Clear all" restores NO_FILTERS, which shows every semester.
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...NO_FILTERS,
+    semester: initialSemester ? [initialSemester] : []
+  }))
   const hasFilters = Object.values(filters).some((v) => v.length > 0)
+  // The opening semester is only a default. Until someone picks a semester
+  // themselves, a search covers every semester, so looking up a past paper
+  // does not come back empty.
+  const [semesterChosen, setSemesterChosen] = useState(false)
 
   const filterOptions = useMemo(() => {
     const tally = (get: (e: ListedExam) => string) => {
@@ -354,8 +368,9 @@ export default function ExamsList({ exams }: Props) {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const base = hasFilters
-      ? exams.filter((e) => matchesFilters(e, filters))
+    const active = q && !semesterChosen ? { ...filters, semester: [] } : filters
+    const base = Object.values(active).some((v) => v.length > 0)
+      ? exams.filter((e) => matchesFilters(e, active))
       : exams
     if (!q) return base
 
@@ -375,7 +390,7 @@ export default function ExamsList({ exams }: Props) {
     return base.filter(
       (e) => e.key.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)
     )
-  }, [exams, search, filters, hasFilters])
+  }, [exams, search, filters, semesterChosen])
 
   const groups = useMemo(() => groupByDate(filtered), [filtered])
 
@@ -398,7 +413,10 @@ export default function ExamsList({ exams }: Props) {
           label="Semester"
           options={filterOptions.semester}
           selected={filters.semester}
-          onChange={(v) => setFilters((f) => ({ ...f, semester: v }))}
+          onChange={(v) => {
+            setSemesterChosen(true)
+            setFilters((f) => ({ ...f, semester: v }))
+          }}
         />
         <FilterChip
           label="Date"

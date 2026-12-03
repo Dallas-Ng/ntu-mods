@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react"
-import { hydrateRoot } from "react-dom/client"
+import { createRoot, hydrateRoot } from "react-dom/client"
 import { renderToString } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -127,5 +127,31 @@ describe("ExamsList hydration", () => {
     expect(container.textContent).toContain("SC1004")
     expect(container.textContent).toContain("Semester: AY2026 S2")
     expect(container.textContent).not.toContain("AAE18C")
+  })
+
+  it("searches every semester until one is picked", async () => {
+    const container = document.createElement("div")
+    document.body.appendChild(container)
+    await act(async () => {
+      createRoot(container).render(
+        createElement(ExamsList, {
+          exams: [...SAMPLE_EXAMS, SEMESTER_2_EXAM],
+          initialSemester: "AY2026 S2"
+        })
+      )
+    })
+    const input = container.querySelector("input") as HTMLInputElement
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value"
+    )!.set!
+    await act(async () => {
+      setValue.call(input, "AAE18C")
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+
+    expect(container.textContent).toContain("AAE18C")
+    expect(container.textContent).not.toContain("No exams match")
+    container.remove()
   })
 })

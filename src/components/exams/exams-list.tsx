@@ -311,6 +311,10 @@ export default function ExamsList({ exams, initialSemester }: Props) {
     semester: initialSemester ? [initialSemester] : []
   }))
   const hasFilters = Object.values(filters).some((v) => v.length > 0)
+  // The opening semester is only a default. Until someone picks a semester
+  // themselves, a search covers every semester, so looking up a past paper
+  // does not come back empty.
+  const [semesterChosen, setSemesterChosen] = useState(false)
 
   const filterOptions = useMemo(() => {
     const tally = (get: (e: ListedExam) => string) => {
@@ -364,8 +368,9 @@ export default function ExamsList({ exams, initialSemester }: Props) {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const base = hasFilters
-      ? exams.filter((e) => matchesFilters(e, filters))
+    const active = q && !semesterChosen ? { ...filters, semester: [] } : filters
+    const base = Object.values(active).some((v) => v.length > 0)
+      ? exams.filter((e) => matchesFilters(e, active))
       : exams
     if (!q) return base
 
@@ -385,7 +390,7 @@ export default function ExamsList({ exams, initialSemester }: Props) {
     return base.filter(
       (e) => e.key.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)
     )
-  }, [exams, search, filters, hasFilters])
+  }, [exams, search, filters, semesterChosen])
 
   const groups = useMemo(() => groupByDate(filtered), [filtered])
 
@@ -408,7 +413,10 @@ export default function ExamsList({ exams, initialSemester }: Props) {
           label="Semester"
           options={filterOptions.semester}
           selected={filters.semester}
-          onChange={(v) => setFilters((f) => ({ ...f, semester: v }))}
+          onChange={(v) => {
+            setSemesterChosen(true)
+            setFilters((f) => ({ ...f, semester: v }))
+          }}
         />
         <FilterChip
           label="Date"

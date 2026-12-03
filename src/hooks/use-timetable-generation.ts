@@ -104,7 +104,7 @@ export function useTimetableGeneration() {
         }
       }
 
-      updateTimetable(moduleTimetable, planIndex)
+      updateTimetable(moduleTimetable, planIndex, { replace: true })
 
       const source = customCourses[planIndex] ?? []
       if (source.length > 0) {

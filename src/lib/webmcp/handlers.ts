@@ -853,7 +853,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
           customSelections[customCourseIdFromKey(key)] = indexKey
         else moduleTimetable[key] = indexKey
       }
-      plan.state.updateTimetable(moduleTimetable, planIndex)
+      plan.state.updateTimetable(moduleTimetable, planIndex, { replace: true })
       if (plan.customCourses.length > 0) {
         plan.state.setCustomCourses(
           plan.customCourses.map((c) => ({
@@ -908,7 +908,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
         `Replace the ${existing} item(s) in plan ${planIndex + 1}?`
       )
     }
-    state.updateTimetable(decoded.timetable, planIndex)
+    state.updateTimetable(decoded.timetable, planIndex, { replace: true })
     state.setCustomCourses(decoded.customCourses, planIndex)
     return {
       plan: planIndex + 1,

@@ -33,7 +33,7 @@ const TimetableCopyButton = () => {
 
   const handleCopy = () => {
     if (!qsTimetable) return
-    updateTimetable(qsTimetable, target)
+    updateTimetable(qsTimetable, target, { replace: true })
     // The plan is replaced wholesale, so custom blocks follow the shared
     // link, including when it carries none.
     setCustomCourses(qsCustomCourses ?? [], target)

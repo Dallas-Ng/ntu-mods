@@ -45,7 +45,7 @@ const TimetableImportDialog = ({ open, onOpenChange }: Props) => {
   const handleImport = () => {
     if (!decoded) return
 
-    updateTimetable(decoded.timetable, targetPlan)
+    updateTimetable(decoded.timetable, targetPlan, { replace: true })
     setCustomCourses(decoded.customCourses, targetPlan)
     updateTimetableIndex(targetPlan)
 

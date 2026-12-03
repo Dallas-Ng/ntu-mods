@@ -1,8 +1,14 @@
-import { createTimetableSlice, TimetableSlice } from "@/state/timetable.state"
+import {
+  createTimetableSlice,
+  CURRENT_SEMESTER_CODE,
+  TimetableSlice
+} from "@/state/timetable.state"
 import { describe, expect, it } from "vitest"
 import { createStore } from "zustand/vanilla"
 
 import { DEFAULT_GENERATION_CONFIG } from "@/lib/generation-config"
+
+const STALE = ["2020;1", "2020;1", "2020;1", "2020;1", "2020;1"]
 
 const makeStore = () => createStore<TimetableSlice>(createTimetableSlice)
 
@@ -88,6 +94,73 @@ describe("timetable slice: duplicateTimetable", () => {
     expect(store.getState().customCourses[1]).toHaveLength(1)
     expect(store.getState().customCourses[1][0].id).not.toBe(originalCourseId)
     expect(store.getState().customCourses[1][0].name).toBe("Gym")
+  })
+})
+
+describe("timetable slice: plan semester", () => {
+  it("starts with every plan tagged for the current semester", () => {
+    const store = makeStore()
+    expect(store.getState().planSemesters).toEqual(
+      Array.from({ length: 5 }, () => CURRENT_SEMESTER_CODE)
+    )
+  })
+
+  it("duplicating a plan copies its semester tag", () => {
+    const store = makeStore()
+    store.setState({ planSemesters: STALE })
+    store.getState().duplicateTimetable(1, 2)
+    expect(store.getState().planSemesters[2]).toBe("2020;1")
+    expect(store.getState().planSemesters[0]).toBe("2020;1")
+  })
+
+  it("startFreshPlan empties the current plan and tags it current", () => {
+    const store = makeStore()
+    store.getState().updateTimetableIndex(1)
+    store.getState().addItemToTimetable("CZ2001", "A1")
+    store.getState().toggleModuleHidden("CZ2001")
+    store.getState().addCustomCourse(gymCourse())
+    store.getState().setPlanName(1, "S1 plan")
+    store.setState({ planSemesters: STALE })
+
+    store.getState().startFreshPlan()
+
+    expect(store.getState().timetables[1]).toEqual({})
+    expect(store.getState().hiddenModules[1]).toEqual([])
+    expect(store.getState().planSemesters[1]).toBe(CURRENT_SEMESTER_CODE)
+    // Other plans are left alone.
+    expect(store.getState().planSemesters[0]).toBe("2020;1")
+    // Personal blocks and the name are not semester data.
+    expect(store.getState().customCourses[1]).toHaveLength(1)
+    expect(store.getState().planNames[1]).toBe("S1 plan")
+    expect(store.getState().timetableIndex).toBe(1)
+  })
+
+  it("filling or replacing a plan tags it current; editing a stale one does not", () => {
+    const store = makeStore()
+    store.setState({ planSemesters: STALE })
+    store.getState().addItemToTimetable("CZ2001", "A1")
+    expect(store.getState().planSemesters[0]).toBe(CURRENT_SEMESTER_CODE)
+
+    store.setState({ planSemesters: STALE })
+    store.getState().addItemToTimetable("CZ2002", "B1")
+    store.getState().updateTimetable({ CZ2001: "A1" }, 0)
+    expect(store.getState().planSemesters[0]).toBe("2020;1")
+
+    store.getState().updateTimetable({ CZ2003: "C1" }, 3)
+    expect(store.getState().planSemesters[3]).toBe(CURRENT_SEMESTER_CODE)
+
+    store.setState({ planSemesters: STALE })
+    store.getState().updateTimetable({ CZ2004: "D1" }, 0, { replace: true })
+    expect(store.getState().planSemesters[0]).toBe(CURRENT_SEMESTER_CODE)
+  })
+
+  it("resetTimetables tags every plan current", () => {
+    const store = makeStore()
+    store.setState({ planSemesters: STALE })
+    store.getState().resetTimetables()
+    expect(store.getState().planSemesters).toEqual(
+      Array.from({ length: 5 }, () => CURRENT_SEMESTER_CODE)
+    )
   })
 })
 

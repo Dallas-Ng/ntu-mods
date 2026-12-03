@@ -2,12 +2,25 @@ import { StateCreator } from "zustand"
 
 import { cloneCustomCourse } from "@/lib/custom-course-migrate"
 import { DEFAULT_GENERATION_CONFIG } from "@/lib/generation-config"
+import { latestSemester, latestYear } from "@/lib/semesters"
+
+/**
+ * The semester the site currently shows, e.g. "2026;2". New plans are tagged
+ * with it so a later switch can point out plans built for an earlier one.
+ */
+export const CURRENT_SEMESTER_CODE = `${latestYear};${latestSemester}`
 
 export interface TimetableSlice {
   timetables: Timetable[]
   timetableIndex: number
   /** Names the student gave their plans; "" keeps the default "Plan N". */
   planNames: string[]
+  /**
+   * The semester each plan's modules were last built for. A plan tagged with
+   * another semester keeps its data, but the grid can only resolve what the
+   * current semester offers, so the interface warns instead.
+   */
+  planSemesters: string[]
   timetableCreationMode: TimetableCreationMode
   generationConfig: GenerationConfig
   /**
@@ -30,13 +43,24 @@ export interface TimetableSlice {
   /** User notes for a specific index/group, keyed by `${moduleKey}:${indexKey}`. */
   indexRemarks: Record<string, string>
   migrateTimetable: (timetable: Timetable) => void
-  updateTimetable: (timetable: Timetable, timetableIndex: number) => void
+  /**
+   * Writes a plan's modules. Pass `{ replace: true }` when the whole plan is
+   * rebuilt now (generation, import, copying a shared plan) so it is tagged
+   * with the current semester; single edits keep the plan's existing tag.
+   */
+  updateTimetable: (
+    timetable: Timetable,
+    timetableIndex: number,
+    options?: { replace?: boolean }
+  ) => void
   addItemToTimetable: (moduleKey: string, indexKey: string) => void
   updateItemIndex: (moduleKey: string, indexKey: string) => void
   removeItemFromTimetable: (moduleKey: string) => void
   updateTimetableIndex: (timetableIndex: number) => void
   setPlanName: (index: number, name: string) => void
   duplicateTimetable: (fromIndex: number, toIndex: number) => void
+  /** Empties the current plan's modules and tags it for the current semester. */
+  startFreshPlan: () => void
   resetTimetables: () => void
   setTimetableCreationMode: (mode: TimetableCreationMode) => void
   updateGenerationConfig: (config: Partial<GenerationConfig>) => void
@@ -61,6 +85,7 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
   timetables: [{}, {}, {}, {}, {}],
   timetableIndex: 0,
   planNames: ["", "", "", "", ""],
+  planSemesters: Array.from({ length: 5 }, () => CURRENT_SEMESTER_CODE),
   timetableCreationMode: "default",
   generationConfig: DEFAULT_GENERATION_CONFIG,
   uniqueTimeslotsOnly: true,
@@ -77,7 +102,11 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
         list.filter((key) => key in timetable)
       )
     })),
-  updateTimetable: (timetable: Timetable, timetableIndex: number) => {
+  updateTimetable: (
+    timetable: Timetable,
+    timetableIndex: number,
+    options?: { replace?: boolean }
+  ) => {
     set((state) => {
       const updatedTimetables = [...state.timetables]
       const updatedTimetable = { ...timetable }
@@ -87,6 +116,17 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
       return {
         ...state,
         timetables: updatedTimetables,
+        // A rebuilt plan, or an empty one being filled, starts on the current
+        // semester.
+        planSemesters:
+          options?.replace ||
+          Object.keys(state.timetables[timetableIndex] ?? {}).length === 0
+            ? setSemesterForPlan(
+                state.planSemesters,
+                timetableIndex,
+                CURRENT_SEMESTER_CODE
+              )
+            : state.planSemesters,
         hiddenModules: setHiddenForPlan(
           state.hiddenModules,
           timetableIndex,
@@ -115,6 +155,15 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
       return {
         ...state,
         timetables: updatedTimetables,
+        // The first module in an empty plan starts it on the current semester.
+        planSemesters:
+          Object.keys(currentTimetable ?? {}).length === 0
+            ? setSemesterForPlan(
+                state.planSemesters,
+                state.timetableIndex,
+                CURRENT_SEMESTER_CODE
+              )
+            : state.planSemesters,
         hiddenModules: setHiddenForPlan(
           state.hiddenModules,
           state.timetableIndex,
@@ -179,17 +228,43 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
       return {
         timetables: updatedTimetables,
         customCourses: updatedCustomCourses,
+        // A copy is the same content, so it carries the source plan's semester.
+        planSemesters: setSemesterForPlan(
+          state.planSemesters,
+          toIndex,
+          state.planSemesters?.[fromIndex] ?? CURRENT_SEMESTER_CODE
+        ),
         hiddenModules: setHiddenForPlan(state.hiddenModules, toIndex, () => [
           ...(state.hiddenModules?.[fromIndex] ?? [])
         ]),
         timetableIndex: toIndex
       }
     }),
+  startFreshPlan: () => {
+    set((state) => {
+      const timetables = [...state.timetables]
+      timetables[state.timetableIndex] = {}
+      return {
+        timetables,
+        planSemesters: setSemesterForPlan(
+          state.planSemesters,
+          state.timetableIndex,
+          CURRENT_SEMESTER_CODE
+        ),
+        hiddenModules: setHiddenForPlan(
+          state.hiddenModules,
+          state.timetableIndex,
+          () => []
+        )
+      }
+    })
+  },
   resetTimetables: () => {
     set((_state) => ({
       timetables: [{}, {}, {}, {}, {}],
       timetableIndex: 0,
       planNames: ["", "", "", "", ""],
+      planSemesters: Array.from({ length: 5 }, () => CURRENT_SEMESTER_CODE),
       customCourses: [[], [], [], [], []],
       hiddenModules: [[], [], [], [], []]
     }))
@@ -312,6 +387,16 @@ const setRemark = (
   else updated[key] = remark
   return updated
 }
+
+/** Rewrites one plan's semester tag, keeping every other plan untouched. */
+const setSemesterForPlan = (
+  planSemesters: string[] | undefined,
+  plan: number,
+  semester: string
+) =>
+  Array.from({ length: 5 }, (_, i) =>
+    i === plan ? semester : (planSemesters?.[i] ?? CURRENT_SEMESTER_CODE)
+  )
 
 /** Rewrites one plan's hidden list, keeping every other plan untouched. */
 const setHiddenForPlan = (

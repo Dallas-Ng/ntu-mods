@@ -70,6 +70,31 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Semester 2 data refresh and exam schedule default",
+    date: "3 Dec 2026",
+    items: [
+      {
+        category: "Data",
+        content: "Refreshed AY2026 Semester 2 classes and exams (401 papers)."
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            The <ChangelogLink href="/exams">exam schedule</ChangelogLink> now
+            opens on the newest semester, so Semester 2 exams show first. Search
+            still covers both semesters, and Semester 1 is one filter click
+            away. See the{" "}
+            <ChangelogLink href="/articles/ntu-exam-schedule-ay2026">
+              exam schedule guide
+            </ChangelogLink>
+            .
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Navigation, academic calendar and student guides",
     date: "26 Nov 2026",
     items: [

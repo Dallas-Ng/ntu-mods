@@ -2,7 +2,7 @@
 title: "NTU Academic Calendar 2026/27: Semester Dates, Recess Week and Exams"
 description: "Check NTU Singapore's AY2026/27 term dates, recess weeks and scheduled exam periods for both semesters. Find your STARS registration and exam timetable links."
 date: "2026-06-20"
-updated: "2026-11-26"
+updated: "2026-12-03"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Academic calendar"
@@ -49,13 +49,13 @@ Term dates come from the [official NTU academic calendar](https://www.ntu.edu.sg
 | Teaching Week 13 ends | 13 Nov 2026 |
 | Revision and exams | 16 Nov to 4 Dec 2026 |
 
-**Exam data for AY2026/2027 Semester 1** is available at [NTUMods Exam Schedule](/exams) with 385 modules scheduled from 23 November to 3 December 2026, searchable by module code.
+**Exam data for AY2026/2027 Semester 1** is available at [NTUMods Exam Schedule](/exams): 385 modules had exams scheduled from 23 November to 3 December 2026, searchable by module code.
 
 ## AY2026/2027 Semester 2
 
 **Semester 2** runs from January to early May 2027.
 
-The Semester 2 exam timetable is also out: 394 modules, from 26 April to 6 May 2027, on the same [exam schedule](/exams). Module and class index data for this semester is live: see [what is new in Semester 2](/articles/ntu-ay2026-semester-2-whats-new).
+The Semester 2 exam timetable is also out: 401 modules, from 26 April to 6 May 2027, on the same [exam schedule](/exams). Module and class index data for this semester is live: see [what is new in Semester 2](/articles/ntu-ay2026-semester-2-whats-new).
 
 | Phase | Approximate timing |
 |---|---|

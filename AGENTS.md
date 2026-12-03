@@ -16,7 +16,7 @@ with 4 workers. Run from `scraper/`. Deps are installed globally; no venv.
 cd scraper && python3 main.py --refetch
 ```
 
-Defaults to the newest semester the portal lists (`-s "2026;1"` to pin one).
+Defaults to the newest semester the portal lists (`-s "2026;2"` to pin one).
 Writes `data/0{2,2b,3,4,5}_*.json` and `data/exams/*.csv`, then prints a
 `[Check]` report comparing the result against what is live in `src/data/api`.
 
@@ -30,7 +30,7 @@ lists `PROBLEM:` lines and exits 1 — do not publish. Typical causes:
 Notes (`+N -N ~N`, orphaned exams, `day=0` slots) are informational. Dozens of
 courses added/removed per run is normal churn.
 
-To re-run only the gate: `python3 check.py "2026;1"`. To refresh only exams:
+To re-run only the gate: `python3 check.py "2026;2"`. To refresh only exams:
 `python3 main.py --scope exams --refetch`.
 
 ### 2. Publish — two destinations, both needed. Ask first.
@@ -53,7 +53,7 @@ The push is what makes the site show the new data; `--load` alone does not.
 
 ```bash
 git add src/data/api scraper/data/exams
-git commit -m "chore(data): refresh AY2026 S1 course data"
+git commit -m "chore(data): refresh AY2026 S2 course data"
 ```
 
 Details: [scraper/README.md](scraper/README.md).

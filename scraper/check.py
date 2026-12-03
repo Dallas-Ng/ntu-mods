@@ -6,7 +6,7 @@ Gate between "scraped" and "published". Validates a semester's
 03_mdata / 04_indexes / 05_exams triplet against the data invariants and diffs
 it against what is live in src/data/api. Exit 1 = do not publish.
 
-    python3 check.py "2026;1"
+    python3 check.py "2026;2"
 
 ``main.py`` runs this automatically before --load / --upsync.
 """
@@ -153,7 +153,7 @@ def _read(path: Path) -> dict:
 def check_semester(acadsem: str) -> bool:
     """Run the check for one semester, print the report, return ok/not."""
     if not re.fullmatch(r"\d{4};[0-9A-Za-z]+", acadsem):
-        raise SystemExit(f"'{acadsem}' is not a semester code like 2026;1")
+        raise SystemExit(f"'{acadsem}' is not a semester code like 2026;2")
     key = acadsem.replace(";", "_")
     live = None
     if _contained(API_DIR, API_DIR / "metadata" / f"{key}.json").exists():

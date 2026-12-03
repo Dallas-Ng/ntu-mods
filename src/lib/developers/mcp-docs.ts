@@ -91,9 +91,9 @@ export const mcpToolNotes: Record<
     tip: "A module with no exam in that semester returns a tool error, not an empty result."
   },
   list_exams: {
-    ask: "What else is on 23 November?",
+    ask: "What else is on 27 April?",
     returns:
       "{ semester, total, exams[] }, filtered by a text query on code or name and by date, capped by limit.",
-    tip: "The date can be 2026-11-23 or 23 November 2026."
+    tip: "The date can be 2027-04-27 or 27 April 2027."
   }
 }

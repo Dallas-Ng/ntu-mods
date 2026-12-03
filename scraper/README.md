@@ -62,17 +62,17 @@ Python 3.12. Deps: `pip install -r requirements.txt` (`requests`, `beautifulsoup
 
 ```bash
 python3 main.py                                    # latest semester; reuses cached scrape if present
-python3 main.py -s "2026;1" --refetch              # fresh scrape of one semester
-python3 main.py -s "2026;1" --refetch --load --upsync   # ...and publish to both destinations
-python3 main.py -s "2026;1" --scope exams --refetch --load --upsync   # refresh only the exam timetable
+python3 main.py -s "2026;2" --refetch              # fresh scrape of one semester
+python3 main.py -s "2026;2" --refetch --load --upsync   # ...and publish to both destinations
+python3 main.py -s "2026;2" --scope exams --refetch --load --upsync   # refresh only the exam timetable
 python3 main.py -s all --from "2025;1" --load      # rebuild every semester from 2025;1 on
-python3 main.py -s "2026;1" --load --dry-run       # see what a load would do without touching D1
-python3 check.py "2026;1"                          # re-run just the publish gate
+python3 main.py -s "2026;2" --load --dry-run       # see what a load would do without touching D1
+python3 check.py "2026;2"                          # re-run just the publish gate
 ```
 
 | Flag              | Meaning                                                                                 |
 | ----------------- | --------------------------------------------------------------------------------------- |
-| `-s, --semester`  | `latest` (default), a code like `"2026;1"`, or `all`                                    |
+| `-s, --semester`  | `latest` (default), a code like `"2026;2"`, or `all`                                    |
 | `-w, --workers`   | Parallel requests (default 4). Be kind to NTU's servers.                                |
 | `--refetch`       | Ignore cached `02_courses` / exam CSV and hit the portal again. Conversion always reruns. |
 | `--scope`         | `courses` (02–04 only) or `exams` (05 only). Applies to scraping, checking and loading. |

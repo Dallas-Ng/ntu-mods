@@ -30,7 +30,7 @@ Search by module code in the [NTU exam timetable](/exams). For your assigned ven
 
 ![NTU exam schedule AY2026/2027 Semester 1 on NTUMods, searched for SC20 to list each module's exam date and time](/articles/ntu-exam-schedule-search-ntumods.webp "Search the NTU exam schedule by module code or name to see exam dates and times.")
 
-The exam schedule page lists every module with a scheduled exam for AY2026/2027 Semester 1 and Semester 2 together. Semester 1 exams stay on the page after they finish, so you can still look them up for reference. For each module you can see:
+The exam schedule page covers every module with a scheduled exam for AY2026/2027 Semester 1 and Semester 2. It opens on the newest semester, Semester 2. Semester 1 exams stay on the page after they finish, so you can still look them up for reference. For each module you can see:
 
 - The semester it belongs to
 - The exam date
@@ -39,9 +39,9 @@ The exam schedule page lists every module with a scheduled exam for AY2026/2027 
 
 The data is sourced from NTU's official exam schedule and is updated when changes are made.
 
-Use the Semester filter to show one semester only. You can also filter by date, school, level and time of day. NTU sometimes lists an exam for a module that is not in the course data, and those rows have no link to a module page.
+Use the Semester filter to switch semesters, or clear it to show both. A search covers both semesters until you pick one. You can also filter by date, school, level and time of day. NTU sometimes lists an exam for a module that is not in the course data, and those rows have no link to a module page.
 
-Not every module has a centrally scheduled exam. Project-based modules and some continuous assessment modules may not appear — their assessment happens through coursework rather than a formal exam sitting.
+Not every module has a centrally scheduled exam. Project-based modules and some continuous assessment modules may not appear, because their assessment happens through coursework rather than a formal exam sitting.
 
 ## How to use it for module planning
 
@@ -53,7 +53,7 @@ Before STARS opens:
 
 1. List the modules you are planning to take
 2. Go to the [exam schedule](/exams) and look up each module
-3. Map out your exam week — how many papers, how close together, which days
+3. Map out your exam week: how many papers, how close together, which days
 4. If two high-stakes modules land on the same day or consecutive days, consider whether that is a workload you are comfortable with
 
 This is especially relevant for BDE planning. Your core modules are often fixed, but your BDE choice is flexible. If your core module exams are already clustered, choosing a BDE with an exam in the same stretch adds to the pressure. An exam-free BDE (project or attendance-based) might be a better fit. See [Easy BDEs at NTU](/articles/easy-bde-at-ntu) for a breakdown by assessment type.
@@ -64,18 +64,18 @@ Check the [NTU academic calendar](/calendar) for the revision and exam weeks, ho
 
 If two of your modules are scheduled at the same time or if you have three or more papers in one day, NTU has a formal process for handling exam clashes.
 
-Contact your school's student office or check StudentLink for the official clash declaration process. Do not wait until exam week to raise it — clashes need to be flagged before the exam period.
+Contact your school's student office or check StudentLink for the official clash declaration process. Do not wait until exam week to raise it, because clashes need to be flagged before the exam period.
 
 If you discover a clash before bidding, the easier solution is to adjust your module selection so the clash does not happen at all.
 
 ## Exam planning as part of module selection
 
-Most students check exam dates as an afterthought — after bidding, after add/drop, once they are committed to their semester. The better time to check is before STARS opens, when you can still adjust your choices.
+Most students check exam dates as an afterthought: after bidding, after add/drop, once they are committed to their semester. The better time to check is before STARS opens, when you can still adjust your choices.
 
 A good module plan accounts for:
 
-- **Core module exams** (usually fixed — plan around them)
-- **BDE exam timing** (flexible — use it as a selection criterion)
+- **Core module exams** (usually fixed, so plan around them)
+- **BDE exam timing** (flexible, so use it as a selection criterion)
 - **Coursework deadlines** (map project submissions relative to exam period)
 - **Consecutive exam days** (three papers in three days is survivable; three papers in three consecutive mornings is less so)
 
@@ -101,4 +101,4 @@ Raise the clash with your school's student office or through StudentLink before 
 
 ### Can I see exam dates before I register for modules?
 
-Yes — that is exactly what the [exam schedule](/exams) is for. Check it before STARS bidding to build your semester around the exam period, not after.
+Yes. That is exactly what the [exam schedule](/exams) is for. Check it before STARS bidding to build your semester around the exam period, not after.

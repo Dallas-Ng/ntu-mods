@@ -82,8 +82,13 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             The <ChangelogLink href="/exams">exam schedule</ChangelogLink> now
-            opens on the newest semester, so Semester 2 exams show first and
-            Semester 1 is one filter click away.
+            opens on the newest semester, so Semester 2 exams show first. Search
+            still covers both semesters, and Semester 1 is one filter click
+            away. See the{" "}
+            <ChangelogLink href="/articles/ntu-exam-schedule-ay2026">
+              exam schedule guide
+            </ChangelogLink>
+            .
           </>
         )
       }

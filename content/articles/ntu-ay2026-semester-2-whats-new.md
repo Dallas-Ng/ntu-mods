@@ -264,7 +264,7 @@ NTU lists the Semester 2 course registration period as December, and your own re
 
 ## Semester 2 exam timetable
 
-NTU has released the Semester 2 exam timetable. 401 modules have a centrally scheduled exam, from 26 April to 6 May 2027. The [exam schedule](/exams) lists Semester 1 and Semester 2 exams together, with a Semester filter, so Semester 1 exams stay visible after they finish. See [NTU Exam Schedule AY2026/2027](/articles/ntu-exam-schedule-ay2026) for how to use it, and [NTU Exam Timetable and Seating](/articles/ntu-exam-timetable-seating-past-papers) for seating and venues.
+NTU has released the Semester 2 exam timetable. 401 modules have a centrally scheduled exam, from 26 April to 6 May 2027. The [exam schedule](/exams) opens on Semester 2. Semester 1 exams are still there after they finish: pick Semester 1 in the Semester filter, or search for a module code, which covers both semesters. See [NTU Exam Schedule AY2026/2027](/articles/ntu-exam-schedule-ay2026) for how to use it, and [NTU Exam Timetable and Seating](/articles/ntu-exam-timetable-seating-past-papers) for seating and venues.
 
 ## How to plan your Semester 2 timetable
 
@@ -295,7 +295,7 @@ Many modules are offered in only one semester each year. Open the module page on
 
 ### Are the Semester 2 exam dates available?
 
-Yes. Exams run from 26 April to 6 May 2027 and cover 401 modules. Find yours on the [exam schedule](/exams), and use the Semester filter to show Semester 2 only.
+Yes. Exams run from 26 April to 6 May 2027 and cover 401 modules. Find yours on the [exam schedule](/exams), which opens on Semester 2.
 
 ### Why do some modules show 0 AU?
 

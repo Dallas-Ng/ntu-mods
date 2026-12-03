@@ -21,7 +21,7 @@ const STEPS = [
   {
     q: "When is the exam?",
     tool: "get_exam",
-    a: "The Semester 1 exam is on 23 November 2026, 5.00 pm to 7.00 pm."
+    a: "The Semester 2 exam is on 27 April 2027, 1.00 pm to 3.00 pm."
   }
 ]
 

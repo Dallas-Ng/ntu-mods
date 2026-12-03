@@ -253,7 +253,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
   "AB0403": {
     "key": "AB0403",
     "name": "DECISION MAKING WITH PROGRAMMING & ANALYTICS",
-    "date": "24 November 2026",
+    "date": "27 April 2027",
     "day": 2,
     "start_time": "5.00 pm",
     "end_time": "6.30 pm",
@@ -585,7 +585,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             date: {
               type: "string",
               description: "Exam date as text.",
-              example: "23 November 2026"
+              example: "27 April 2027"
             },
             day: {
               type: "integer",

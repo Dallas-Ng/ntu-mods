@@ -12,14 +12,14 @@ const { desc } = siteConfig.metatags.developersMcp
 const callExample = `curl -s ${mcpUrl} \\
   -H 'content-type: application/json' \\
   -H 'accept: application/json, text/event-stream' \\
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_exam","arguments":{"code":"SC1004","year":"2026","semester":"1"}}}'`
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_exam","arguments":{"code":"SC1004","year":"2026","semester":"2"}}}'`
 
 const callResult = `{
   "result": {
     "content": [
       {
         "type": "text",
-        "text": "{\\"code\\":\\"SC1004\\",\\"semester\\":\\"2026;1\\",\\"date\\":\\"23 November 2026\\",\\"day\\":1,\\"start_time\\":\\"5.00 pm\\",\\"end_time\\":\\"7.00 pm\\",\\"duration\\":4,\\"venue\\":\\"not published in this data\\"}"
+        "text": "{\\"code\\":\\"SC1004\\",\\"semester\\":\\"2026;2\\",\\"date\\":\\"27 April 2027\\",\\"day\\":2,\\"start_time\\":\\"1.00 pm\\",\\"end_time\\":\\"3.00 pm\\",\\"duration\\":4,\\"venue\\":\\"not published in this data\\"}"
       }
     ]
   },

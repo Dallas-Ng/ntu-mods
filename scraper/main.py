@@ -16,10 +16,10 @@ Conversion always re-runs (it's seconds). Semester codes are "YYYY;S" — quote
 them in the shell, ';' is a separator.
 
     python3 main.py                                   # latest semester, scrape if not cached
-    python3 main.py -s "2026;1" --refetch             # fresh scrape
-    python3 main.py -s "2026;1" --scope exams --refetch --load --upsync
+    python3 main.py -s "2026;2" --refetch             # fresh scrape
+    python3 main.py -s "2026;2" --scope exams --refetch --load --upsync
     python3 main.py -s all --from "2025;1" --load     # every semester from 2025;1 on
-    python3 main.py -s "2026;1" --load --dry-run
+    python3 main.py -s "2026;2" --load --dry-run
 """
 
 from __future__ import annotations
@@ -132,7 +132,7 @@ def run_upsync(acadsem: str, scope: str | None, dry_run: bool) -> None:
 
 def process(acadsem: str, a: argparse.Namespace) -> None:
     if not re.fullmatch(r"\d{4};[0-9A-Za-z]+", acadsem):
-        raise SystemExit(f"'{acadsem}' is not a semester code like 2026;1")
+        raise SystemExit(f"'{acadsem}' is not a semester code like 2026;2")
     print(f"\n=== {acadsem} ===")
     if a.scope != "exams":
         courses, content = scrape_courses(acadsem, a.workers, a.refetch)
@@ -159,7 +159,7 @@ def process(acadsem: str, a: argparse.Namespace) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("-s", "--semester", default="latest", metavar="YYYY;S", help="'latest' (default), a code like '2026;1', or 'all'")
+    p.add_argument("-s", "--semester", default="latest", metavar="YYYY;S", help="'latest' (default), a code like '2026;2', or 'all'")
     p.add_argument("-w", "--workers", type=int, default=4, help="parallel requests (default 4)")
     p.add_argument("--refetch", action="store_true", help="ignore cached scrapes and hit the portal again")
     p.add_argument("--scope", choices=["courses", "exams"], help="only courses (02–04) or only exams (05); default both")

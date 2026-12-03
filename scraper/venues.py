@@ -6,7 +6,7 @@ Resolve every venue string in the newest semesters' schedules to a room on the
 NTU map, and write the map data the site draws.
 
     python3 venues.py                  # newest two semesters, reuse the MazeMap snapshot
-    python3 venues.py -s "2026;1"
+    python3 venues.py -s "2026;2"
     python3 venues.py --refresh        # re-download the MazeMap snapshot first
 
 Sources (all public, no key):
@@ -414,7 +414,7 @@ def building_chunk(b: dict, by_building: dict[int, list[dict]], venue_poi: dict[
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("-s", "--semester", help='e.g. "2026;1" (default: newest two)')
+    ap.add_argument("-s", "--semester", help='e.g. "2026;2" (default: newest two)')
     ap.add_argument("--refresh", action="store_true", help="re-download the MazeMap snapshot")
     args = ap.parse_args()
 

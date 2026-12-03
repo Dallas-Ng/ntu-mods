@@ -43,7 +43,16 @@ export interface TimetableSlice {
   /** User notes for a specific index/group, keyed by `${moduleKey}:${indexKey}`. */
   indexRemarks: Record<string, string>
   migrateTimetable: (timetable: Timetable) => void
-  updateTimetable: (timetable: Timetable, timetableIndex: number) => void
+  /**
+   * Writes a plan's modules. Pass `{ replace: true }` when the whole plan is
+   * rebuilt now (generation, import, copying a shared plan) so it is tagged
+   * with the current semester; single edits keep the plan's existing tag.
+   */
+  updateTimetable: (
+    timetable: Timetable,
+    timetableIndex: number,
+    options?: { replace?: boolean }
+  ) => void
   addItemToTimetable: (moduleKey: string, indexKey: string) => void
   updateItemIndex: (moduleKey: string, indexKey: string) => void
   removeItemFromTimetable: (moduleKey: string) => void
@@ -93,7 +102,11 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
         list.filter((key) => key in timetable)
       )
     })),
-  updateTimetable: (timetable: Timetable, timetableIndex: number) => {
+  updateTimetable: (
+    timetable: Timetable,
+    timetableIndex: number,
+    options?: { replace?: boolean }
+  ) => {
     set((state) => {
       const updatedTimetables = [...state.timetables]
       const updatedTimetable = { ...timetable }
@@ -103,8 +116,10 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
       return {
         ...state,
         timetables: updatedTimetables,
-        // Filling an empty plan starts it on the current semester.
+        // A rebuilt plan, or an empty one being filled, starts on the current
+        // semester.
         planSemesters:
+          options?.replace ||
           Object.keys(state.timetables[timetableIndex] ?? {}).length === 0
             ? setSemesterForPlan(
                 state.planSemesters,

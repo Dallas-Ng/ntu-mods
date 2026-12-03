@@ -135,7 +135,7 @@ describe("timetable slice: plan semester", () => {
     expect(store.getState().timetableIndex).toBe(1)
   })
 
-  it("filling an empty plan tags it current; editing a stale one does not", () => {
+  it("filling or replacing a plan tags it current; editing a stale one does not", () => {
     const store = makeStore()
     store.setState({ planSemesters: STALE })
     store.getState().addItemToTimetable("CZ2001", "A1")
@@ -148,6 +148,10 @@ describe("timetable slice: plan semester", () => {
 
     store.getState().updateTimetable({ CZ2003: "C1" }, 3)
     expect(store.getState().planSemesters[3]).toBe(CURRENT_SEMESTER_CODE)
+
+    store.setState({ planSemesters: STALE })
+    store.getState().updateTimetable({ CZ2004: "D1" }, 0, { replace: true })
+    expect(store.getState().planSemesters[0]).toBe(CURRENT_SEMESTER_CODE)
   })
 
   it("resetTimetables tags every plan current", () => {

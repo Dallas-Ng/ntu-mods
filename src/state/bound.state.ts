@@ -49,7 +49,9 @@ export const migrateBoundState = (
   }
 
   // v5: each saved plan remembers the semester it was built for. v4 plans
-  // were built against the semester that has been the default since then.
+  // carry no semester, so they are tagged with the current one. A plan last
+  // edited for an earlier semester is therefore not flagged on this upgrade;
+  // only later semester changes are.
   if (version < 5) {
     const plans = Array.isArray(state.timetables) ? state.timetables.length : 5
     state.planSemesters = Array.from(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { durationLabel, timeToFull } from "@/lib/vacancy/history"
+import { durationLabel, fillLabel, timeToFull } from "@/lib/vacancy/history"
 
 const MIN = 60_000
 const at = (minutes: number) => 1_700_000_000_000 + minutes * MIN
@@ -73,5 +73,12 @@ describe("durationLabel", () => {
     [2 * 24 * 60 * MIN, "2 days"]
   ])("%i ms reads %s", (ms, label) => {
     expect(durationLabel(ms)).toBe(label)
+  })
+})
+
+describe("fillLabel", () => {
+  it("reads naturally in the Went full column", () => {
+    expect(fillLabel(5 * MIN)).toBe("In under 10 min")
+    expect(fillLabel(3 * 60 * MIN)).toBe("After 3 hr")
   })
 })

@@ -128,6 +128,7 @@ export const ModuleCardDetail = ({
               their tooltips open on hover as well as on focus. */}
           <ModuleLabelChips
             labels={getModuleLabels(moduleData)}
+            module={moduleData}
             className="relative z-10"
             chipClassName={isCurrentSemester ? "bg-background" : "bg-muted"}
           />
@@ -197,10 +198,11 @@ export const ModuleListRow = ({
               {MODULE_CATEGORY[category]}
             </span>
           ))}
-          {/* The labels are icons, but the row still only takes them once
+          {/* The facts are icons, but the row still only takes them once
               there is room; the card view shows them instead. */}
           <ModuleLabelChips
             labels={getModuleLabels(moduleData)}
+            module={moduleData}
             className="relative z-10 hidden lg:flex"
             chipClassName="bg-background"
           />

@@ -98,15 +98,17 @@ async function landingPage(context) {
               })
             : "No modules are listed for this semester."
         ].join("\n\n"),
-    [
-      "## Questions",
-      config.faqs
-        .map(
-          (faq) =>
-            `### ${escapeMarkdown(faq.question)}\n\n${escapeMarkdown(faq.answer)}`
-        )
-        .join("\n\n")
-    ].join("\n\n"),
+    config.faqs.length
+      ? [
+          "## Questions",
+          config.faqs
+            .map(
+              (faq) =>
+                `### ${escapeMarkdown(faq.question)}\n\n${escapeMarkdown(faq.answer)}`
+            )
+            .join("\n\n")
+        ].join("\n\n")
+      : "",
     [
       "## Keep reading",
       config.related

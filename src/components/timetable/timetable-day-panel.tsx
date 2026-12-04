@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useEffect, useState } from "react"
+import { Fragment, lazy, Suspense, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { track } from "@/lib/analytics"
@@ -9,12 +9,16 @@ import { type Stop } from "@/lib/venue-map"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TextLink } from "@/components/ui/text-link"
-import CampusMap, { type Focus } from "@/components/map/campus-map"
+import type { Focus } from "@/components/map/campus-map"
 import { LegRow, StopRow } from "@/components/map/day-route"
 import { useWalkDay } from "@/components/timetable/use-walk-day"
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const NO_CATS = new Set<never>()
+
+// The map is a large chunk that only this dialog needs, so it loads on its own
+// rather than with the timetable page. The panel's placeholder holds its box.
+const CampusMap = lazy(() => import("@/components/map/campus-map"))
 
 const TimetableDayPanel = () => {
   const [selected, setSelected] = useState<string>()
@@ -89,27 +93,29 @@ const TimetableDayPanel = () => {
 
   const map =
     data && !loading ? (
-      <CampusMap
-        data={data}
-        level={level}
-        onLevel={setLevel}
-        pins={pins}
-        routes={routes}
-        onPin={(id) => {
-          const s = stops.find((x) => x.id === id)
-          if (s) pick(s)
-        }}
-        cats={NO_CATS}
-        buildingLabels
-        roomLabels={false}
-        focus={zoom ?? focus}
-        noIntro
-        fullscreen={full}
-        pinned={full}
-        preview={phone && !full}
-        onFullscreen={() => setFull((f) => !f)}
-        className="absolute inset-0"
-      />
+      <Suspense fallback={<Skeleton className="size-full rounded-none" />}>
+        <CampusMap
+          data={data}
+          level={level}
+          onLevel={setLevel}
+          pins={pins}
+          routes={routes}
+          onPin={(id) => {
+            const s = stops.find((x) => x.id === id)
+            if (s) pick(s)
+          }}
+          cats={NO_CATS}
+          buildingLabels
+          roomLabels={false}
+          focus={zoom ?? focus}
+          noIntro
+          fullscreen={full}
+          pinned={full}
+          preview={phone && !full}
+          onFullscreen={() => setFull((f) => !f)}
+          className="absolute inset-0"
+        />
+      </Suspense>
     ) : (
       <Skeleton className="size-full rounded-none" />
     )

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useBoundState } from "@/state/bound.state"
 import { Copy } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 import { track } from "@/lib/analytics"
 import { planHasData } from "@/lib/plan-name"

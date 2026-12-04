@@ -1,5 +1,8 @@
+import { LANDING_PAGES } from "@/config/landing-pages"
 import { siteConfig } from "@/config/site"
 import { formatCount } from "@/lib/format"
+import { MODULE_LABELS } from "@/lib/module-labels"
+import { MODULE_TOPICS } from "@/lib/module-topics"
 import type { SiteFacts } from "@/astro/lib/site-facts"
 
 const articleLines = (facts: SiteFacts) =>
@@ -11,6 +14,15 @@ const articleLines = (facts: SiteFacts) =>
           .join("\n")}`
     )
     .join("\n\n")
+
+/** Every BDE and topic landing page, as its Markdown export. */
+const landingLines = (url: string) =>
+  LANDING_PAGES.map(
+    ({ name, path, summary }) => `- [${name}](${url}${path}.md): ${summary}`
+  ).join("\n")
+
+const TOPIC_SLUGS = MODULE_TOPICS.map((topic) => topic.slug).join(", ")
+const LABEL_IDS = MODULE_LABELS.map((label) => label.id).join(", ")
 
 export function getLlmsIndex() {
   const { url } = siteConfig
@@ -26,6 +38,10 @@ export function getLlmsIndex() {
 - [Exam schedule](${url}/exams.md): Officially published exam dates and times grouped by semester.
 - [Academic calendar](${url}/calendar.md): Teaching weeks, recess, exams and public holidays.
 - [Campus map](${url}/maps.md): Find venues and estimate walks between classes.
+
+## Finding modules
+
+${landingLines(url)}
 
 ## Developer and agent resources
 
@@ -76,7 +92,7 @@ ${articleLines(facts)}
 - [AI Catalog](${url}/.well-known/ai-catalog.json): Machine-readable list of what agents can use on this site, following the AI Catalog format.
 - [Campus Map](${url}/maps): Interactive NTU campus map. Search any lecture theatre, tutorial room, hall or canteen, see which level it is on with indoor floor plans, and get walking directions with times. Standard, hybrid and satellite views, and links that share an exact view.
 - [WebMCP tools](${url}/.well-known/webmcp.json): Search modules, read indexes and exams, build timetables, export to calendar, plan CGPA and optimise FGO in supporting browsers. The grade tools calculate from numeric summaries supplied in the visitor's tab. Use the site tools for local transcript processing.
-- [MCP server](${url}/developers/mcp): A public, read-only MCP server at ${url}/mcp (POST, no sign-in). Tools: list_semesters, search_modules, get_module, get_module_indexes, get_exam and list_exams. Add it to Claude, ChatGPT, Claude Code or Cursor; steps are on the developers page.
+- [MCP server](${url}/developers/mcp): A public, read-only MCP server at ${url}/mcp (POST, no sign-in). Tools: list_semesters, search_modules, get_module, get_module_indexes, get_exam and list_exams. search_modules filters by curated topic (${TOPIC_SLUGS}) and by objective label (${LABEL_IDS}). A BDE here means a module NTU tags GLOAD and does not mark as not offered as a BDE. Add it to Claude, ChatGPT, Claude Code or Cursor; steps are on the developers page.
 - [Module API](${url}/api/modules/SC1003): GET /api/modules/{code} returns one module as JSON (example shown). Open data files: [modules](${url}/data/api/modules.json), the [academic calendar](${url}/data/api/calendar.json), plus class indexes and exams per semester under /data/api/indexes/ and /data/api/exams/. Docs: [WebMCP](${url}/developers/webmcp).
 
 ## Guides & Reference

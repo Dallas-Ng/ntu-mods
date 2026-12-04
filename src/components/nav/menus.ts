@@ -6,6 +6,7 @@ import {
   Calculator,
   CalendarCheck,
   CalendarDays,
+  CalendarOff,
   ClipboardCheck,
   Compass,
   FileText,
@@ -14,6 +15,7 @@ import {
   GraduationCap,
   Heart,
   House,
+  Languages,
   Layers,
   Library,
   Map as MapIcon,
@@ -157,10 +159,22 @@ export const NAV_MENUS: Record<string, Menu> = {
       },
       {
         label: "BDEs",
-        href: "/mods?moduleType=GLOAD",
+        href: "/bde",
         desc: "Broadening and deepening electives",
         icon: Shapes,
         count: "GLOAD"
+      },
+      {
+        label: "BDEs with no exam",
+        href: "/bde/no-exam",
+        desc: "Coursework or tests in teaching weeks",
+        icon: CalendarOff
+      },
+      {
+        label: "Language BDEs",
+        href: "/bde/languages",
+        desc: "Arabic, Chinese, Japanese, Korean and more",
+        icon: Languages
       },
       {
         label: "Minors",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { buildModuleMeta } from "@/lib/module-meta"
+import { buildModuleMeta, buildRelatedArticles } from "@/lib/module-meta"
 import type { DbModule } from "@/lib/server/db/types"
 
 const mod = (over: Partial<DbModule>) =>
@@ -43,5 +43,44 @@ describe("buildModuleMeta whitespace", () => {
       mod({ description: "line one\nline two\n\n  line three" })
     )
     expect(description).toBe("line one line two line three")
+  })
+})
+
+describe("buildRelatedArticles", () => {
+  const hrefs = (over: Partial<DbModule>) =>
+    buildRelatedArticles(mod(over)).map((link) => link.href)
+
+  it("links a BDE to the BDE landing page before the BDE guides", () => {
+    const links = buildRelatedArticles(mod({ categories: ["GLOAD"] }))
+    expect(links.slice(0, 3)).toEqual([
+      { href: "/bde", label: "All BDEs this semester" },
+      {
+        href: "/articles/complete-ntu-bde-list",
+        label: "Complete NTU BDE List"
+      },
+      {
+        href: "/articles/how-to-bid-for-bde-at-ntu",
+        label: "How to Bid for a BDE at NTU"
+      }
+    ])
+  })
+
+  it("leaves out BDE links when NTU marks the module as not offered as a BDE", () => {
+    expect(
+      hrefs({ categories: ["GLOAD"], notOfferedAsBde: "true" })
+    ).not.toContain("/bde")
+    expect(
+      hrefs({ categories: ["GLOAD"], notOfferedAsBde: "true" })
+    ).not.toContain("/articles/complete-ntu-bde-list")
+  })
+
+  it("does not add BDE links to a module that is not a BDE", () => {
+    expect(hrefs({ categories: ["CORE"] })).not.toContain("/bde")
+  })
+
+  it("keeps the faculty guide first for its school", () => {
+    expect(hrefs({ categories: ["CORE"], faculty: "EEE" })[0]).toBe(
+      "/articles/ntu-eee-modules"
+    )
   })
 })

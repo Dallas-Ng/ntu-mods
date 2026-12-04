@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { durationLabel } from "@/lib/vacancy/history"
+import { fillLabel } from "@/lib/vacancy/history"
 import { cn } from "@/lib/utils"
 import { useCourseVacancies } from "@/hooks/use-vacancies"
 import { useVacancyHistory } from "@/hooks/use-vacancy-history"
@@ -73,7 +73,7 @@ const ModsVacancies = ({ moduleKey, semester, indexKeys }: Props) => {
                     className={cn(
                       fill === undefined && "text-muted-foreground"
                     )}>
-                    {fill === undefined ? "-" : `after ${durationLabel(fill)}`}
+                    {fill === undefined ? "-" : fillLabel(fill)}
                   </td>
                 )}
               </tr>

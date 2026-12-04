@@ -12,6 +12,12 @@ import { useTimetable } from "@/hooks/use-timetable"
 import { Button } from "@/components/ui/button"
 import { cardVariants, controlOnCard } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger
+} from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
 import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
@@ -21,6 +27,36 @@ const PAGE_SIZE = 50
 
 /** "3.0" reads as "3" in the AU chips; "3.5" keeps its point. */
 const formatAu = (au: string) => (au.endsWith(".0") ? au.slice(0, -2) : au)
+
+/** "Any AU" is the only value that is not a specific AU. */
+const ANY_AU = "all"
+
+interface Filters {
+  query: string
+  /** Selected label ids; a module must match every one. */
+  labels: string[]
+  /** A single AU, or `ANY_AU`. */
+  au: string
+}
+
+/** Whether a module passes the current filters. */
+const matches = (module: AllModule, { query, labels, au }: Filters) => {
+  const term = query.trim().toLowerCase()
+  if (term && !`${module.code} ${module.title}`.toLowerCase().includes(term))
+    return false
+
+  if (
+    labels.length > 0 &&
+    !labels.every((id) => {
+      const label = MODULE_LABELS.find((item) => item.id === id)
+      return label ? label.test(module) : false
+    })
+  )
+    return false
+
+  if (au !== ANY_AU && module.au !== au) return false
+  return true
+}
 
 interface Props {
   /** The landing page path, used as the analytics `page` property. */
@@ -42,7 +78,7 @@ interface Props {
 const TopicModuleList = ({ page, modules, year, semester }: Props) => {
   const [query, setQuery] = useState("")
   const [labels, setLabels] = useState<string[]>([])
-  const [aus, setAus] = useState<string[]>([])
+  const [au, setAu] = useState<string>(ANY_AU)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
   const { timetables } = useTimetable()
@@ -69,32 +105,39 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
     [modules]
   )
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    return modules.filter((module) => {
-      if (
-        term &&
-        !`${module.code} ${module.title}`.toLowerCase().includes(term)
-      )
-        return false
+  const filtered = useMemo(
+    () => modules.filter((module) => matches(module, { query, labels, au })),
+    [modules, query, labels, au]
+  )
 
-      if (
-        labels.length > 0 &&
-        !labels.every((id) => {
-          const label = MODULE_LABELS.find((item) => item.id === id)
-          return label ? label.test(module) : false
-        })
-      )
-        return false
+  // Each button shows what the list would hold if it were the only change to
+  // the current filters, so the numbers stay honest once other filters narrow
+  // the set. A selected label keeps the current result count.
+  const facetCounts = useMemo(() => {
+    const labelCounts: Record<string, number> = {}
+    const auCounts: Record<string, number> = {}
 
-      if (aus.length > 0 && !aus.includes(module.au)) return false
-      return true
-    })
-  }, [modules, query, labels, aus])
+    for (const label of availableLabels) {
+      const nextLabels = labels.includes(label.id)
+        ? labels
+        : [...labels, label.id]
+      labelCounts[label.id] = modules.filter((module) =>
+        matches(module, { query, labels: nextLabels, au })
+      ).length
+    }
+
+    for (const option of auOptions) {
+      auCounts[option] = modules.filter((module) =>
+        matches(module, { query, labels, au: option })
+      ).length
+    }
+
+    return { labelCounts, auCounts }
+  }, [modules, query, labels, au, availableLabels, auOptions])
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE)
-  }, [query, labels, aus])
+  }, [query, labels, au])
 
   // Additions happen inside the add-to-timetable button, so watch the plans
   // rather than the button. Only count a module this page lists, and only
@@ -130,24 +173,20 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
     setLabels(next)
   }
 
-  const changeAus = (next: string[]) => {
-    const added = next.find((value) => !aus.includes(value))
-    const removed = aus.find((value) => !next.includes(value))
-    const value = added ?? removed
-    if (value) {
-      track("landing_page_filter_changed", {
-        page,
-        filter: "au",
-        value
-      })
-    }
-    setAus(next)
+  const changeAu = (next: string) => {
+    if (next === au) return
+    track("landing_page_filter_changed", {
+      page,
+      filter: "au",
+      value: next
+    })
+    setAu(next)
   }
 
   const clearFilters = () => {
     setQuery("")
     setLabels([])
-    setAus([])
+    setAu(ANY_AU)
     track("landing_page_filter_changed", {
       page,
       filter: "all",
@@ -178,7 +217,7 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
           />
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
+        <div className="flex flex-wrap items-center gap-2">
           {availableLabels.length > 0 && (
             <ToggleGroup
               type="multiple"
@@ -186,14 +225,17 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
               value={labels}
               onValueChange={changeLabels}
               aria-label="Filter by label"
-              className="flex-nowrap">
+              className="flex-wrap">
               {availableLabels.map((label) => {
-                const count = modules.filter(label.test).length
+                const count = facetCounts.labelCounts[label.id] ?? 0
+                const selected = labels.includes(label.id)
                 return (
                   <ToggleGroupItem
                     key={label.id}
                     value={label.id}
                     title={label.description}
+                    disabled={count === 0 && !selected}
+                    aria-disabled={count === 0 && !selected}
                     className="bg-muted text-foreground data-[state=on]:bg-primary-subtle data-[state=on]:text-foreground h-8 rounded-full px-3">
                     {label.label}
                     <span className="text-xs tabular-nums">{count}</span>
@@ -204,28 +246,31 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
           )}
 
           {auOptions.length > 0 && (
-            <ToggleGroup
-              type="multiple"
-              spacing={1}
-              value={aus}
-              onValueChange={changeAus}
-              aria-label="Filter by academic units"
-              className="flex-nowrap">
-              {auOptions.map((au) => {
-                const count = modules.filter(
-                  (module) => module.au === au
-                ).length
-                return (
-                  <ToggleGroupItem
-                    key={au}
-                    value={au}
-                    className="bg-muted text-foreground data-[state=on]:bg-primary-subtle data-[state=on]:text-foreground h-8 rounded-full px-3">
-                    {formatAu(au)} AU
-                    <span className="text-xs tabular-nums">{count}</span>
-                  </ToggleGroupItem>
-                )
-              })}
-            </ToggleGroup>
+            <Select value={au} onValueChange={changeAu}>
+              <SelectTrigger
+                size="sm"
+                aria-label="Filter by academic units"
+                className="w-auto shrink-0">
+                {au === ANY_AU ? "Any AU" : `${formatAu(au)} AU`}
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ANY_AU}>Any AU</SelectItem>
+                {auOptions.map((option) => {
+                  const count = facetCounts.auCounts[option] ?? 0
+                  return (
+                    <SelectItem
+                      key={option}
+                      value={option}
+                      disabled={count === 0}>
+                      {formatAu(option)} AU
+                      <span className="text-muted-foreground ml-1 text-xs tabular-nums">
+                        {count}
+                      </span>
+                    </SelectItem>
+                  )
+                })}
+              </SelectContent>
+            </Select>
           )}
         </div>
       </div>

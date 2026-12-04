@@ -197,8 +197,8 @@ export const ModuleListRow = ({
               {MODULE_CATEGORY[category]}
             </span>
           ))}
-          {/* The label names are long, so the row only takes them once there
-              is room; the card view shows them wrapped instead. */}
+          {/* The labels are icons, but the row still only takes them once
+              there is room; the card view shows them instead. */}
           <ModuleLabelChips
             labels={getModuleLabels(moduleData)}
             className="relative z-10 hidden lg:flex"

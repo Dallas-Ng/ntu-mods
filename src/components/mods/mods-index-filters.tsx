@@ -126,11 +126,17 @@ export function IndexFilterRow({
   filters,
   onChange,
   hasVacancies,
+  showVacancies,
+  vacanciesLoading,
   updatedAt
 }: {
   filters: IndexFilters
   onChange: (update: (filters: IndexFilters) => IndexFilters) => void
   hasVacancies: boolean
+  /** Whether this offering shows vacancy numbers at all. */
+  showVacancies: boolean
+  /** Whether the vacancy feed has not settled yet. */
+  vacanciesLoading: boolean
   /** When the vacancy numbers were fetched, for the "Updated" note. */
   updatedAt: number | null
 }) {
@@ -173,11 +179,12 @@ export function IndexFilterRow({
         />
       </FilterChip>
 
-      {hasVacancies && (
+      {showVacancies && (
         <Button
           variant="outline"
           size="sm"
           aria-pressed={filters.hideFull}
+          disabled={!hasVacancies}
           className={cn(
             "h-8 shrink-0 rounded-full px-3",
             filters.hideFull && ACTIVE
@@ -197,8 +204,12 @@ export function IndexFilterRow({
         </Button>
       )}
 
-      {updatedAt !== null && (
-        <VacancyUpdated at={updatedAt} className="ms-auto" />
+      {showVacancies && (
+        <VacancyUpdated
+          at={updatedAt}
+          loading={vacanciesLoading}
+          className="ms-auto max-sm:w-full max-sm:justify-end"
+        />
       )}
     </div>
   )

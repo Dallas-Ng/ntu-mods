@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { CalendarDays, Table2 } from "lucide-react"
 
 import { useVacancyHistory } from "@/hooks/use-vacancy-history"
-import { useCourseVacancies } from "@/hooks/use-vacancies"
+import { fetchVacancies, useCourseVacancies } from "@/hooks/use-vacancies"
 import { cn } from "@/lib/utils"
 
 import { cardVariants } from "@/components/ui/card"
@@ -27,9 +27,6 @@ const STORAGE_KEY = "mods-index-view"
 
 type IndexView = "table" | "timetable"
 
-const isIndexView = (value: string | null): value is IndexView =>
-  value === "table" || value === "timetable"
-
 interface Props {
   moduleKey: string
   /** "2026_2": vacancies only show for the semester NTU is registering. */
@@ -44,8 +41,10 @@ interface Props {
 /**
  * The module's indexes: a table of classes and places, or the timetable grid,
  * picked with a toggle. One filter row applies to both views. The choice is
- * remembered per browser, after mount, so the server and first client render
- * always agree on the table.
+ * remembered per browser. The inline script in ModsModulePage.astro reads it
+ * before the section paints and marks the root, so the saved view is there at
+ * first paint instead of swapping in after mount. React takes over from the
+ * same attribute once it mounts.
  */
 const ModsIndexes = ({
   moduleKey,
@@ -59,22 +58,35 @@ const ModsIndexes = ({
   // False for the server render and the first client render, so the static
   // grid from Astro hydrates without a mismatch. True once mounted.
   const [mounted, setMounted] = useState(false)
+  // The feed can resolve without this module, which also leaves `course` null,
+  // so the filter row needs its own signal for "still loading".
+  const [vacanciesLoading, setVacanciesLoading] = useState(showVacancies)
   const course = useCourseVacancies(moduleKey, semester, showVacancies)
   const fillTimes = useVacancyHistory(moduleKey, semester)
 
   useEffect(() => {
     setMounted(true)
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY)
-      if (isIndexView(saved)) setView(saved)
-    } catch {
-      // Storage can be blocked; the default view still works.
+    if (document.documentElement.dataset.indexView === "timetable") {
+      setView("timetable")
     }
   }, [])
+
+  useEffect(() => {
+    if (!showVacancies) return
+    let live = true
+    // Shares useCourseVacancies' request; this only watches for it to settle.
+    fetchVacancies().then(() => {
+      if (live) setVacanciesLoading(false)
+    })
+    return () => {
+      live = false
+    }
+  }, [showVacancies])
 
   const changeView = (next: string) => {
     const value: IndexView = next === "timetable" ? "timetable" : "table"
     setView(value)
+    document.documentElement.dataset.indexView = value
     try {
       localStorage.setItem(STORAGE_KEY, value)
     } catch {
@@ -117,17 +129,21 @@ const ModsIndexes = ({
           filters={filters}
           onChange={setFilters}
           hasVacancies={Boolean(course)}
+          showVacancies={showVacancies}
+          vacanciesLoading={vacanciesLoading}
           updatedAt={course ? course.at : null}
         />
       )}
 
-      <div hidden={view !== "table"}>
+      <div data-index-panel="table">
         {hasIndexes ? (
           <ModsIndexesTable
             indexes={filtered}
             own={own}
             course={course}
             fillTimes={fillTimes}
+            showVacancies={showVacancies}
+            vacanciesLoading={vacanciesLoading}
           />
         ) : (
           <div className={cn(cardVariants(), "p-5 text-center text-sm")}>
@@ -138,7 +154,7 @@ const ModsIndexes = ({
         )}
       </div>
 
-      <div hidden={view !== "timetable"}>
+      <div data-index-panel="timetable">
         {/* Astro's children are static HTML. Keep them for the server render
             and the first client render, then swap in the live grid: its scroll
             fades, hover highlighting and tooltips need client-side measurement

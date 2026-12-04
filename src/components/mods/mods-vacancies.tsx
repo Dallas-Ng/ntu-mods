@@ -20,6 +20,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from "../ui/tooltip"
+import { Skeleton } from "../ui/skeleton"
 import { textLinkVariants } from "../ui/text-link"
 import { ClassSlotTooltip } from "./class-slot-tooltip"
 import { NoMatchingIndexes } from "./mods-index-filters"
@@ -34,6 +35,10 @@ interface Props {
   own: Record<string, Index[]>
   /** Only the current offering has vacancy numbers to show and sort by. */
   course: { at: number; indexes: Record<string, VacancyCounts> } | null
+  /** Whether the Places column and fill note belong on this page at all. */
+  showVacancies: boolean
+  /** Whether the vacancy feed has not settled yet. */
+  vacanciesLoading: boolean
   fillTimes: Record<string, number> | null
 }
 
@@ -79,11 +84,13 @@ function SortHeader({
   label,
   active,
   direction,
+  disabled = false,
   onClick
 }: {
   label: string
   active: boolean
   direction: "asc" | "desc"
+  disabled?: boolean
   onClick: () => void
 }) {
   const Icon = !active ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown
@@ -91,7 +98,8 @@ function SortHeader({
     <button
       type="button"
       onClick={onClick}
-      className="hover:bg-accent -m-1 inline-flex items-center gap-1 rounded-md p-1 transition-colors">
+      disabled={disabled}
+      className="hover:bg-accent -m-1 inline-flex items-center gap-1 rounded-md p-1 transition-colors disabled:pointer-events-none disabled:opacity-50">
       {label}
       <Icon className="text-muted-foreground size-3" aria-hidden />
     </button>
@@ -104,7 +112,14 @@ function SortHeader({
  * took to fill. Sorting and collapsing live here; the filters live above so
  * they apply to the timetable too.
  */
-const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
+const ModsIndexesTable = ({
+  indexes,
+  own,
+  course,
+  showVacancies,
+  vacanciesLoading,
+  fillTimes
+}: Props) => {
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
   const [expanded, setExpanded] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -112,6 +127,10 @@ const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
   const rows = sortRows(Object.entries(indexes), sort, course)
   const shown = expanded ? rows : rows.slice(0, COLLAPSED_ROWS)
   const anyFill = !!course && !!fillTimes && Object.keys(fillTimes).length > 0
+  // The column is always there on a current offering: reserving it stops the
+  // table reflowing when the history arrives. Its cells are skeletons until
+  // then and stay empty for an index with no recorded fill.
+  const showFilled = showVacancies
 
   const ariaSort = (key: SortKey): "ascending" | "descending" | "none" =>
     sort.key === key
@@ -158,17 +177,22 @@ const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
                     />
                   </th>
                   <th>Classes</th>
-                  {course && (
-                    <th aria-sort={ariaSort("places")}>
+                  {showVacancies && (
+                    <th aria-sort={course ? ariaSort("places") : "none"}>
                       <SortHeader
                         label="Places"
                         active={sort.key === "places"}
                         direction={sort.dir}
+                        disabled={!course}
                         onClick={() => toggleSort("places")}
                       />
                     </th>
                   )}
-                  {anyFill && <th className="hidden sm:table-cell">Filled</th>}
+                  {showFilled && (
+                    <th className="hidden w-48 whitespace-nowrap sm:table-cell">
+                      Filled
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -223,32 +247,40 @@ const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
                           })}
                         </div>
                       </td>
-                      {course && (
-                        <td className="w-px whitespace-nowrap">
-                          {counts ? (
-                            <>
-                              <p
+                      {showVacancies && (
+                        <td className="w-px whitespace-nowrap sm:min-w-36">
+                          {!course && vacanciesLoading ? (
+                            <Skeleton className="h-5 w-20 sm:w-28" />
+                          ) : counts ? (
+                            <p className="flex items-baseline gap-1">
+                              <span
                                 className={cn(
                                   vacancyTone(counts) === "full" &&
                                     "font-medium",
                                   VACANCY_TONE_CLASS[vacancyTone(counts)]
                                 )}>
                                 {vacancyLabel(counts)}
-                              </p>
+                              </span>
                               {counts[1] > 0 && (
-                                <p className="text-muted-foreground text-xs">
-                                  {counts[1]} waiting
-                                </p>
+                                <span className="text-muted-foreground text-xs">
+                                  · {counts[1]} waiting
+                                </span>
                               )}
-                            </>
+                            </p>
                           ) : (
                             <p className="text-muted-foreground">Not listed</p>
                           )}
                         </td>
                       )}
-                      {anyFill && (
-                        <td className="text-muted-foreground hidden sm:table-cell">
-                          {fill !== undefined ? fillLabel(fill) : ""}
+                      {showFilled && (
+                        <td className="text-muted-foreground hidden w-48 whitespace-nowrap sm:table-cell">
+                          {vacanciesLoading ? (
+                            <Skeleton className="h-5 w-24" />
+                          ) : fill !== undefined ? (
+                            fillLabel(fill)
+                          ) : (
+                            ""
+                          )}
                         </td>
                       )}
                     </tr>
@@ -260,7 +292,7 @@ const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
         </TooltipProvider>
       )}
 
-      {(rows.length > COLLAPSED_ROWS || anyFill) && (
+      {rows.length > 0 && (rows.length > COLLAPSED_ROWS || showVacancies) && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           {rows.length > COLLAPSED_ROWS && (
             <button
@@ -270,8 +302,13 @@ const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
               {expanded ? "Show fewer" : `Show all ${rows.length} indexes`}
             </button>
           )}
-          {anyFill && (
-            <p className="text-muted-foreground text-xs">
+          {showVacancies && (
+            <p
+              aria-hidden={!anyFill}
+              className={cn(
+                "text-muted-foreground text-xs",
+                !anyFill && "invisible"
+              )}>
               Fill times count from when NTUMods first saw a place free.
             </p>
           )}

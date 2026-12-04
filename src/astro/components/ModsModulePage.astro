@@ -208,6 +208,30 @@ const jsonLd = [
     )
   }
 
+  <script is:inline>
+    try {
+      if (localStorage.getItem("mods-index-view") === "timetable") {
+        document.documentElement.dataset.indexView = "timetable"
+      }
+    } catch {
+      // Storage can be blocked; the table view still works.
+    }
+  </script>
+
+  <style is:global>
+    /* The saved view has to be there before the section paints. The inline
+       script above sets the root attribute during parse; changeView keeps it in
+       sync, so the panels themselves need no hidden attribute (which Tailwind
+       hides with !important) and SSR and the first client render still match. */
+    html:not([data-index-view="timetable"]) [data-index-panel="timetable"] {
+      display: none;
+    }
+
+    html[data-index-view="timetable"] [data-index-panel="table"] {
+      display: none;
+    }
+  </style>
+
   <section class="space-y-4">
     <ModsIndexes
       client:idle

@@ -1,6 +1,6 @@
 # Proposal: finding modules by intent
 
-Status: accepted, 4 December 2026. Being built in one session. Phases below order the work; they are not release dates. Decisions are in section 6.
+Status: Phases 0 to 2 built on 4 December 2026. Phases below order the work; they are not release dates. Decisions are in section 6.
 
 Part of [NTUMods](../../README.md). Related: [architecture.md](../architecture.md), [design.md](../design.md), [mcp.md](../mcp.md), [markdown.md](../markdown.md).
 

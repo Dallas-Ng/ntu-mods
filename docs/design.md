@@ -31,6 +31,7 @@ Never copy a shared piece's classes into a page. If it cannot do what you need, 
 | Section nav on phones             | `SideNavDrawer`                                                       | `<details>` or a floating button         |
 | Side nav link styles              | `sideNavLabel`, `sideNavItem` from `ui/side-nav.ts`                   | Your own active state                    |
 | Loading placeholder               | `Skeleton` with no colour class                                       | `bg-foreground/10 dark:bg-background`    |
+| Objective module label            | `ModuleLabelChips` (`src/components/mods/module-label-chips.tsx`), with `MODULE_LABELS` as the only source of label text | Your own label text or chip              |
 
 All of these live in `src/components/ui/` except `Header` and `SectionHeading` (`components/header.tsx`), `NewBadge` (`components/new-dot.tsx`) and `ArticleToc` (`components/articles/article-toc.tsx`). React components render fine in `.astro` files without a `client:` directive; pass `className`, not `class`, and never pass JSX as a prop from Astro (it arrives as an object and breaks the render).
 
@@ -170,6 +171,7 @@ The strip is the only element above dialogs that touches the top edge (toasts ar
 - No em dashes. Use a colon, a comma or two sentences.
 - Toasts: `toast.success` for a done action in "Thing done" form ("Link copied", "Duplicated to Plan 2"); `toast.error` with "Could not … ." or "Something went wrong. Try again later."; `toast.info` for hints ("Add modules to your timetable first"). One sentence has no full stop; two sentences do.
 - Links to official NTU pages are checked live before they are added; do not write a URL from memory.
+- Never call a module "easy" or "fun". Labels state facts and name their source.
 
 ## Before you finish a UI change
 

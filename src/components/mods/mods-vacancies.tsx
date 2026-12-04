@@ -81,7 +81,7 @@ function SortHeader({
       onClick={onClick}
       className="hover:bg-accent -m-1 inline-flex items-center gap-1 rounded-md p-1 transition-colors">
       {label}
-      <Icon className="text-muted-foreground size-4" aria-hidden />
+      <Icon className="text-muted-foreground size-3" aria-hidden />
     </button>
   )
 }

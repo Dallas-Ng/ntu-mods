@@ -1,0 +1,27 @@
+import type { APIRoute } from "astro"
+import { env, waitUntil } from "cloudflare:workers"
+
+import { json } from "@/lib/server/json"
+import { readVacancyFeed } from "@/lib/server/vacancy/feed"
+
+export const prerender = false
+
+// Index vacancies for the current registration semester, as last read from
+// NTU by the scheduled sweep (src/worker.ts). Visitors never cause a request to
+// NTU: this only reads D1, and the whole feed is one cached response, so a
+// location reads D1 at most once a minute however many people are looking.
+
+const MAX_AGE = 60
+
+export const GET: APIRoute = async ({ url }) => {
+  const cacheKey = new Request(`${url.origin}/api/vacancies`)
+  const hit = await caches.default.match(cacheKey)
+  if (hit) return hit
+
+  const feed = await readVacancyFeed(env.DB, Date.now())
+  const response = json(feed, 200, {
+    "Cache-Control": `public, max-age=${MAX_AGE}, s-maxage=${MAX_AGE}`
+  })
+  waitUntil(caches.default.put(cacheKey, response.clone()))
+  return response
+}

@@ -229,22 +229,80 @@ describe("runVacancySweep", () => {
     ).toBeUndefined()
   })
 
-  it("starts no request after 45 seconds, so a run never overlaps the next", async () => {
+  it("spreads requests over 40 seconds, reply times included", async () => {
     let t = 0
-    const calls: string[] = []
+    const starts: number[] = []
     const result = await runVacancySweep(
       {
-        ...deps(() => new Response(page({ "10001": [5, 0] })), calls),
+        ...deps(() => {
+          starts.push(t)
+          t += 300 // each reply takes 0.3s
+          return new Response(page({ "10001": [5, 0] }))
+        }),
         clock: () => t,
-        sleep: async () => {
-          t += 30_000
+        sleep: async (ms: number) => {
+          t += ms
         }
       },
       NOW
     )
     expect(result.status).toBe("done")
-    // Requests at 30s; the next gap would start one at 60s.
-    expect(calls).toHaveLength(1)
+    expect(result.reason).toBeUndefined()
+    expect(starts).toHaveLength(CODES.length)
+    expect(Math.max(...starts)).toBeLessThan(40_000)
+  })
+
+  it("starts no request after 45 seconds, so a run never overlaps the next", async () => {
+    // A large slice, so slow replies cannot all fit in the minute.
+    for (let i = 0; i < 400; i++)
+      sqlite.exec(`INSERT INTO class_indexes VALUES ('YY${i}', '2026_2', '1')`)
+    let t = 0
+    const starts: number[] = []
+    const result = await runVacancySweep(
+      {
+        ...deps(() => {
+          starts.push(t)
+          t += 4_900 // slow, but not slow enough to stop the run
+          return new Response(page({ "10001": [5, 0] }))
+        }),
+        clock: () => t,
+        sleep: async (ms: number) => {
+          t += ms
+        }
+      },
+      NOW
+    )
+    expect(result.status).toBe("done")
+    expect(result.reason).toMatch(/^deadline, \d+ left/)
+    expect(Math.max(...starts)).toBeLessThanOrEqual(45_000)
+  })
+
+  it("does not release a lease another run has taken since", async () => {
+    const result = await runVacancySweep(
+      deps(() => {
+        // This run overran its lease and the next minute's run took it.
+        sqlite.exec(
+          "INSERT OR REPLACE INTO vacancy_state VALUES ('lease', 'next-run')"
+        )
+        return new Response(page({ "10001": [5, 0] }))
+      }),
+      NOW
+    )
+    expect(result.status).toBe("done")
+    expect(
+      sqlite
+        .prepare("SELECT value FROM vacancy_state WHERE key = 'lease'")
+        .get()
+    ).toEqual({ value: "next-run" })
+  })
+
+  it("treats an unreadable breaker row as closed", async () => {
+    sqlite.exec("INSERT INTO vacancy_state VALUES ('breaker', 'not json')")
+    const result = await runVacancySweep(
+      deps(() => new Response(page({ "10001": [5, 0] }))),
+      NOW
+    )
+    expect(result.status).toBe("done")
   })
 
   it("does nothing outside the registration and term windows", async () => {
@@ -285,5 +343,27 @@ describe("retryAfterMs", () => {
     const now = Date.parse("2026-12-04T00:00:00Z")
     expect(retryAfterMs("Fri, 04 Dec 2026 01:00:00 GMT", now)).toBe(3_600_000)
     expect(retryAfterMs("nonsense", now)).toBe(0)
+    expect(retryAfterMs("0x1e", now)).toBe(0)
+    expect(retryAfterMs("1e3", now)).toBe(0)
+    expect(retryAfterMs("-5", now)).toBe(0)
+  })
+})
+
+describe("nextBreaker with Retry-After", () => {
+  const closed = { failures: 0, trips: 0, pausedUntil: 0 }
+  const day = 24 * 60 * 60_000
+
+  it("pauses for what NTU asked, capped at a day", () => {
+    expect(nextBreaker(closed, true, 0, 2 * day).pausedUntil).toBe(day)
+    expect(nextBreaker(closed, true, 0, 60_000).pausedUntil).toBe(30 * 60_000)
+  })
+
+  it("does not shrink the next pause after a long Retry-After", () => {
+    const afterDay = nextBreaker(closed, true, 0, day)
+    expect(nextBreaker(afterDay, true, 0).pausedUntil).toBe(8 * 60 * 60_000)
+    const afterTwoHours = nextBreaker(closed, true, 0, 2 * 60 * 60_000)
+    expect(nextBreaker(afterTwoHours, true, 0).pausedUntil).toBe(
+      4 * 60 * 60_000
+    )
   })
 })

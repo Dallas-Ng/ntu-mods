@@ -21,9 +21,9 @@ function fetchHistory(code: string): Promise<HistoryResponse | null> {
         return res.json() as Promise<HistoryResponse>
       })
       .catch((e) => {
-        reportError("vacancy_history_fetch", e)
         // Forget the failure, so the next component that asks tries again.
         pending.delete(code)
+        reportError("vacancy_history_fetch", e)
         return null
       })
     pending.set(code, request)

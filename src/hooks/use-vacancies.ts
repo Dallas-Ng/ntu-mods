@@ -15,9 +15,9 @@ export function fetchVacancies(): Promise<VacancyFeed | null> {
       return res.json() as Promise<VacancyFeed>
     })
     .catch((e) => {
-      reportError("vacancies_fetch", e)
       // Forget the failure, so the next component that asks tries again.
       pending = null
+      reportError("vacancies_fetch", e)
       return null
     })
   return pending

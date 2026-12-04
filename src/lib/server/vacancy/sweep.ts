@@ -58,7 +58,8 @@ const CLOSED: Breaker = { failures: 0, trips: 0, pausedUntil: 0 }
  * FAILURES_TO_TRIP failed runs in a row; once it has tripped (half-open), the
  * first failure trips it again. Each trip doubles the pause, capped at
  * MAX_PAUSE_MS. `retryAfterMs`, from NTU's Retry-After header, trips it at once
- * and sets the pause to at least that long.
+ * and sets the pause to at least that long; the trip count jumps to match, so
+ * the pause after a long Retry-After does not shrink back to 30 minutes.
  */
 export function nextBreaker(
   prev: Breaker,
@@ -70,17 +71,22 @@ export function nextBreaker(
   const failures = prev.failures + 1
   if (!retryAfterMs && prev.trips === 0 && failures < FAILURES_TO_TRIP)
     return { ...prev, failures }
-  const trips = Math.min(prev.trips + 1, MAX_TRIPS)
+  const asked = Math.min(retryAfterMs, MAX_RETRY_AFTER_MS)
+  // The trip whose back-off first covers what NTU asked for.
+  const askedTrips = asked
+    ? Math.ceil(Math.log2(Math.max(asked, FIRST_PAUSE_MS) / FIRST_PAUSE_MS)) + 1
+    : 0
+  const trips = Math.min(Math.max(prev.trips + 1, askedTrips), MAX_TRIPS)
   const backoff = Math.min(FIRST_PAUSE_MS * 2 ** (trips - 1), MAX_PAUSE_MS)
-  const pause = Math.max(backoff, Math.min(retryAfterMs, MAX_RETRY_AFTER_MS))
+  const pause = Math.max(backoff, asked)
   return { failures: 0, trips, pausedUntil: now + pause }
 }
 
 /** Retry-After as milliseconds from now: seconds or an HTTP date. 0 if absent. */
 export function retryAfterMs(header: string | null, now: number): number {
   if (!header) return 0
-  const seconds = Number(header)
-  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000)
+  // Seconds are digits only; Number() would also take "0x1e" or "1e3".
+  if (/^\s*\d+\s*$/.test(header)) return Number(header) * 1000
   const date = Date.parse(header)
   return Number.isFinite(date) ? Math.max(0, date - now) : 0
 }
@@ -118,7 +124,8 @@ const SAVE_BREAKER_SQL = `INSERT INTO vacancy_state (key, value) VALUES ('breake
 const TAKE_LEASE_SQL = `INSERT INTO vacancy_state (key, value) VALUES ('lease', ?1)
   ON CONFLICT (key) DO UPDATE SET value = excluded.value
   WHERE CAST(vacancy_state.value AS INTEGER) < ?2`
-const RELEASE_LEASE_SQL = "DELETE FROM vacancy_state WHERE key = 'lease'"
+const RELEASE_LEASE_SQL =
+  "DELETE FROM vacancy_state WHERE key = 'lease' AND value = ?1"
 const CODES_SQL = "SELECT DISTINCT code FROM class_indexes WHERE sem = ?1"
 const PREVIOUS_SQL = `SELECT code, data FROM vacancy_latest
   WHERE sem = ?1 AND code IN (SELECT value FROM json_each(?2))`
@@ -129,6 +136,24 @@ const SAVE_HISTORY_SQL = `INSERT OR IGNORE INTO vacancy_history
 
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * A missing or unreadable breaker row reads as closed, so it cannot wedge the
+ * sweep.
+ */
+function readBreaker(value: string | undefined): Breaker {
+  if (!value) return CLOSED
+  try {
+    const b = JSON.parse(value) as Partial<Breaker>
+    return {
+      failures: Number(b.failures) || 0,
+      trips: Number(b.trips) || 0,
+      pausedUntil: Number(b.pausedUntil) || 0
+    }
+  } catch {
+    return CLOSED
+  }
+}
 
 function shuffle<T>(items: T[], random: () => number): T[] {
   const out = [...items]
@@ -148,9 +173,7 @@ export async function runVacancySweep(
   const clock = deps.clock ?? Date.now
 
   const savedBreaker = await db.prepare(BREAKER_SQL).first<{ value: string }>()
-  const breaker: Breaker = savedBreaker
-    ? JSON.parse(savedBreaker.value)
-    : CLOSED
+  const breaker = readBreaker(savedBreaker?.value)
   if (breaker.pausedUntil > now) return { status: "paused" }
 
   const latest = await db.prepare(LATEST_SEMESTER_SQL).first<{ sem: string }>()
@@ -160,16 +183,15 @@ export async function runVacancySweep(
   const interval = VACANCY_INTERVAL_MINUTES[vacancyMode(now, sem)]
   if (!interval) return { status: "off", sem }
 
-  const leaseAt = clock()
-  const lease = await db
-    .prepare(TAKE_LEASE_SQL)
-    .bind(String(leaseAt + LEASE_MS), leaseAt)
-    .run()
+  // The expiry doubles as this run's token, so a run that overran its lease
+  // cannot release the next run's.
+  const token = String(clock() + LEASE_MS)
+  const lease = await db.prepare(TAKE_LEASE_SQL).bind(token, clock()).run()
   if (!lease.meta.changes) return { status: "busy", sem }
   try {
     return await sweepSlice(deps, now, sem, interval, breaker)
   } finally {
-    await db.prepare(RELEASE_LEASE_SQL).run()
+    await db.prepare(RELEASE_LEASE_SQL).bind(token).run()
   }
 }
 
@@ -216,11 +238,19 @@ async function sweepSlice(
   let stop: { status: SweepResult["status"]; reason: string } | null = null
   let retryAfter = 0
 
-  for (const code of codes) {
-    // Jittered gap before every request, so the minute's requests are spread
-    // across it rather than bunched at the start.
-    await sleep(gap * (0.5 + random()))
-    if (clock() - started > RUN_DEADLINE_MS) break
+  for (const [i, code] of codes.entries()) {
+    // Request i starts at a random point in its own gap-wide window, measured
+    // from the start of the run, so reply times are absorbed by the gaps
+    // rather than added to them, and the requests stay spread over the budget.
+    const at = started + (i + random()) * gap
+    await sleep(Math.max(0, at - clock()))
+    if (clock() - started > RUN_DEADLINE_MS) {
+      stop = {
+        status: "done",
+        reason: `deadline, ${codes.length - i} left for next pass`
+      }
+      break
+    }
 
     const t = clock()
     let html: string

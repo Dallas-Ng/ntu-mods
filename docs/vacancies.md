@@ -22,8 +22,9 @@ flowchart LR
 ```
 
 - **Visitors never reach NTU.** `/api/vacancies` only reads D1, and the whole semester is one cached response, so each Cloudflare location reads D1 at most once a minute.
-- **The load on NTU is fixed by the schedule**, not by traffic. Each course is hashed to one minute of the cycle (`inSlice` in `src/lib/vacancy/schedule.ts`), so a full pass is spread evenly across it. Within a run, requests go one at a time with gaps of 0.5 to 1.5 times `40s / slice size`, in a shuffled order. No request starts after 45s, so even one that hits the 10s timeout ends before the next run. A lease in `vacancy_state` (taken in one statement, released at the end, expiring after 70s) means two runs never overlap.
+- **The load on NTU is fixed by the schedule**, not by traffic. Each course is hashed to one minute of the cycle (`inSlice` in `src/lib/vacancy/schedule.ts`), so a full pass is spread evenly across it. Within a run, requests go one at a time in a shuffled order. Request `i` starts at a random point in its own window of `40s / slice size`, measured from the start of the run, so reply times are absorbed by the gaps rather than added to them. No request starts after 45s, so even one that hits the 10s timeout ends before the next run; any courses left over are read on the next pass and the run logs `deadline` in its `reason`. A lease in `vacancy_state` (taken in one statement, expiring after 70s, and released only by the run that holds it) stops two runs overlapping.
 - **Cadence** (`vacancyModeFor`): every 10 minutes from six weeks before teaching week 1 to the end of week 2 (registration and add/drop), hourly from week 3 until exams start, and off otherwise. NTU publishes no registration dates, so the window is derived from `src/data/api/calendar.json`. A semester with no published calendar reads hourly.
+- **Needs Workers Paid.** A registration run makes about 120 subrequests (NTU plus D1), over the free plan's 50 per invocation.
 - At about 1,150 courses, that is roughly 2 requests a second during registration and 1 every 3 seconds during term.
 
 The same text is shown to students through the (i) next to "Updated N min ago" (`VACANCY_INFO` in `src/lib/vacancy/format.ts`). Change both together.
@@ -32,7 +33,7 @@ The same text is shown to students through the (i) next to "Updated N min ago" (
 
 - A run stops at the first non-200 reply, network error or timeout (10s), reply slower than 5s, or page the parser does not recognise.
 - Three failed runs in a row trip a circuit breaker stored in `vacancy_state`. Sweeps then pause for 30 minutes. After a pause the breaker is half-open: the first failed run pauses again, for twice as long, up to a cap of 8 hours (30, 60, 120, 240, 480, 480 minutes). The trip count stops growing at the cap. One clean run resets it.
-- A `Retry-After` header on an error reply (seconds or an HTTP date) trips the breaker at once and pauses for at least that long, capped at 24 hours.
+- A `Retry-After` header on an error reply (seconds or an HTTP date) trips the breaker at once and pauses for at least that long, capped at 24 hours. The back-off picks up from there, so the next pause is never shorter.
 - If NTU reports a different semester from our newest one, the run stores nothing, and the next check is an hour later. It does not count towards the back-off. This happens around a data refresh. Publish the new semester to clear it.
 - The User-Agent is a generic `vacancy-sync/1.0`, and nothing from visitors is sent upstream.
 

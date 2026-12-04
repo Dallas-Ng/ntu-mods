@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
 
+import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 import { TRUN_DAY_MAP } from "@/lib/module-constants"
 import { cn } from "@/lib/utils"
 import { vacancyLabel } from "@/lib/vacancy/format"
@@ -166,14 +167,31 @@ const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
                   <tr key={index}>
                     <td className="w-px font-medium">{index}</td>
                     <td>
-                      {(own[index] ?? []).map((s, i) => (
-                        <span key={i} className="mr-3 inline-block">
-                          <span className="text-muted-foreground">
-                            {s.type}
-                          </span>{" "}
-                          {dayName(s.day)} {s.time}
-                        </span>
-                      ))}
+                      {/* Fixed-width slots, so the same column lines up
+                          down the table whatever the day name's width. */}
+                      <div className="flex flex-wrap gap-x-4 gap-y-1">
+                        {(own[index] ?? []).map((s, i) => {
+                          const style = getIndexTypeStyle(s.type)
+                          return (
+                            <span
+                              key={i}
+                              className="inline-grid grid-cols-[2.75rem_2rem_5.75rem] items-center gap-1.5 whitespace-nowrap">
+                              {/* The timetable's colours; not clickable, so
+                                  its hover fill is switched off. */}
+                              <span
+                                className={cn(
+                                  "pointer-events-none rounded-full py-0.5 text-center text-xs font-medium",
+                                  style.background,
+                                  style.text
+                                )}>
+                                {s.type}
+                              </span>
+                              <span>{dayName(s.day)}</span>
+                              <span>{s.time}</span>
+                            </span>
+                          )
+                        })}
+                      </div>
                     </td>
                     {course && (
                       <td className="w-px whitespace-nowrap">

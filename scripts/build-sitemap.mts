@@ -11,6 +11,7 @@ import path from "path"
 import { fileURLToPath } from "url"
 
 import * as json from "../src/lib/server/db/json-source.ts"
+import { LANDING_PAGES } from "../src/config/landing-pages.ts"
 import { slugifyCategory } from "../src/lib/server/articles.ts"
 import {
   moduleYearCutoff,
@@ -54,6 +55,15 @@ function gitDate(file) {
   return gitDates.get(file)
 }
 const semDate = (sem) => gitDate(`src/data/api/metadata/${sem}.json`)
+
+// A landing page lists the current semester's modules, so it changes when that
+// semester's module data does. It therefore carries the same date as the module
+// pages built from the same file, and none when git history is unavailable.
+const LATEST_SEM = json.semestersWithOfferings()[0]?.sem
+const LANDING_ROUTES: SitemapRoute[] = LANDING_PAGES.map(({ path }) => ({
+  loc: path,
+  lastmod: LATEST_SEM ? semDate(LATEST_SEM) : undefined
+}))
 
 const SITEMAP_YEAR_CUTOFF = versionedYearCutoff()
 const MODULE_YEAR_CUTOFF = moduleYearCutoff()
@@ -192,6 +202,7 @@ async function main() {
 
   const allRoutes: SitemapRoute[] = [
     ...CORE_ROUTES.map((loc) => ({ loc })),
+    ...LANDING_ROUTES,
     ...articleRoutes,
     ...moduleRoutes
   ]

@@ -1,6 +1,19 @@
+import {
+  LANDING_PAGES,
+  LANDING_SEMESTER_LABEL,
+  getLandingPage
+} from "../../src/config/landing-pages.ts"
 import { siteConfig } from "../../src/config/site.ts"
 import { MCP_CLIENTS } from "../../src/lib/developers/mcp-clients.ts"
 import { DEV_LINKS } from "../../src/lib/developers/pages.ts"
+import { formatCount } from "../../src/lib/format.ts"
+import { escapeMarkdown, markdownTable } from "../../src/lib/markdown/format.ts"
+import { getModuleLabels } from "../../src/lib/module-labels.ts"
+import { getModuleUrl } from "../../src/lib/module-url.ts"
+import {
+  getLandingChildren,
+  getLandingModules
+} from "../../src/lib/server/landing-data.ts"
 import { calendar, changelog, modules } from "./catalogues.mjs"
 import { apiReference, exams, modulePage } from "./data.mjs"
 import {
@@ -18,6 +31,83 @@ function landing(context) {
   demo?.closest("section")?.remove()
   discardIslands(context, ["landing-showcase"])
   splitCardLinks(context)
+}
+
+/**
+ * BDE and topic landing pages.
+ *
+ * Their HTML body is the page config plus an interactive island, so the
+ * Markdown is rebuilt from the same config and data instead of read back from
+ * the DOM. That also keeps the table complete: the HTML only shows the first 50
+ * module rows until "Show more" is pressed.
+ */
+async function landingPage(context) {
+  const { page, url } = context
+  const config = getLandingPage(page)
+  if (!config) throw new Error(`No landing page config for ${page}`)
+
+  const [data, children] = await Promise.all([
+    getLandingModules(config),
+    getLandingChildren(config.path)
+  ])
+
+  // Landing pages and the catalogue are exported as Markdown too. Module pages
+  // keep their HTML URL, as they do in the exam and module renderers.
+  const pageUrl = (path) => new URL(`${path}.md`, url).href
+
+  const rows = data.modules.map((module) => [
+    `[${escapeMarkdown(module.code)}](${new URL(getModuleUrl(module.code), url).href})`,
+    module.title,
+    module.au?.replace(/\.0$/, "") ?? "",
+    getModuleLabels(module)
+      .map((label) => label.label)
+      .join(", ")
+  ])
+
+  return [
+    `# ${escapeMarkdown(config.title)}`,
+    `${formatCount(data.count)} ${config.countNoun} in ${LANDING_SEMESTER_LABEL}. ${escapeMarkdown(config.subtitleTail)}`,
+    config.intro.map(escapeMarkdown).join("\n\n"),
+    children.length
+      ? [
+          "## Popular starting points",
+          children
+            .map(
+              ({ page: child, count }) =>
+                `- [${escapeMarkdown(child.name)}](${pageUrl(child.path)}): ${escapeMarkdown(child.summary)} ${formatCount(count)} modules.`
+            )
+            .join("\n")
+        ].join("\n\n")
+      : "",
+    [
+      `## ${escapeMarkdown(config.listHeading)}`,
+      rows.length
+        ? markdownTable(["Module", "Title", "AU", "Labels"], rows, {
+            formattedColumns: [0]
+          })
+        : "No modules are listed for this semester."
+    ].join("\n\n"),
+    [
+      "## Questions",
+      config.faqs
+        .map(
+          (faq) =>
+            `### ${escapeMarkdown(faq.question)}\n\n${escapeMarkdown(faq.answer)}`
+        )
+        .join("\n\n")
+    ].join("\n\n"),
+    [
+      "## Keep reading",
+      config.related
+        .map(
+          (link) => `- [${escapeMarkdown(link.label)}](${pageUrl(link.href)})`
+        )
+        .join("\n")
+    ].join("\n\n"),
+    `Data from NTU's class schedule and exam timetable for ${LANDING_SEMESTER_LABEL}. Counts change when the site is rebuilt.`
+  ]
+    .filter(Boolean)
+    .join("\n\n")
 }
 
 function timetable(context) {
@@ -153,6 +243,7 @@ function prose({ content }) {
 }
 
 const pages = new Map([
+  ...LANDING_PAGES.map(({ path }) => [path, landingPage]),
   ...DEV_LINKS.map(({ href }) => [href, developerDocs]),
   ...MCP_CLIENTS.map(({ id }) => [`/developers/mcp/${id}`, developerDocs]),
   ["/", landing],

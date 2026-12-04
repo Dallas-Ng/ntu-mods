@@ -20,13 +20,25 @@ const REQUIRED_PATHS = [
   "/topics",
   "/topics/ai",
   "/topics/sustainability",
-  "/topics/film"
+  "/topics/film",
+  "/topics/finance",
+  "/topics/marketing",
+  "/topics/psychology",
+  "/topics/music",
+  "/topics/history",
+  "/topics/art-and-design",
+  "/topics/photography",
+  "/topics/data-science",
+  "/topics/cybersecurity",
+  "/topics/robotics",
+  "/topics/philosophy",
+  "/topics/entrepreneurship"
 ]
 
 const ARTICLE_LINK_RE = /^\/articles\/([a-z0-9-]+)$/
 
 describe("landing page config", () => {
-  it("defines exactly the eight planned pages", () => {
+  it("defines exactly the twenty planned pages", () => {
     expect(LANDING_PAGES.map((page) => page.path)).toEqual(REQUIRED_PATHS)
   })
 
@@ -120,7 +132,19 @@ describe("landing page config", () => {
     expect(getPagesUnder("/topics").map((page) => page.path)).toEqual([
       "/topics/ai",
       "/topics/sustainability",
-      "/topics/film"
+      "/topics/film",
+      "/topics/finance",
+      "/topics/marketing",
+      "/topics/psychology",
+      "/topics/music",
+      "/topics/history",
+      "/topics/art-and-design",
+      "/topics/photography",
+      "/topics/data-science",
+      "/topics/cybersecurity",
+      "/topics/robotics",
+      "/topics/philosophy",
+      "/topics/entrepreneurship"
     ])
   })
 })

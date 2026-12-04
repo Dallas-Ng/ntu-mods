@@ -118,4 +118,29 @@ describe("matchLandingPage", () => {
       }
     })
   })
+
+  describe("typed words for every topic", () => {
+    function pathFor(text: string) {
+      return matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
+        ?.path
+    }
+
+    it("matches a new topic alias to its page", () => {
+      const cases: Record<string, string> = {
+        finance: "/topics/finance",
+        investment: "/topics/finance",
+        psychology: "/topics/psychology",
+        photography: "/topics/photography",
+        cyber: "/topics/cybersecurity",
+        startup: "/topics/entrepreneurship"
+      }
+      for (const [text, path] of Object.entries(cases)) {
+        expect(pathFor(text), text).toBe(path)
+      }
+    })
+
+    it("still only matches the whole query", () => {
+      expect(pathFor("finance history")).toBeUndefined()
+    })
+  })
 })

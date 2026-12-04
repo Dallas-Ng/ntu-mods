@@ -2,9 +2,12 @@
 
 import { useState } from "react"
 
+import { durationLabel } from "@/lib/vacancy/history"
 import { cn } from "@/lib/utils"
 import { useCourseVacancies } from "@/hooks/use-vacancies"
+import { useVacancyHistory } from "@/hooks/use-vacancy-history"
 
+import InfoTip from "../timetable/info-tip"
 import { textLinkVariants } from "../ui/text-link"
 import VacancyUpdated from "../vacancy-updated"
 
@@ -21,6 +24,7 @@ interface Props {
 /** Vacancies and waitlist per index, from the scheduled sweep of NTU's page. */
 const ModsVacancies = ({ moduleKey, semester, indexKeys }: Props) => {
   const course = useCourseVacancies(moduleKey, semester)
+  const history = useVacancyHistory(moduleKey, semester)
   const [expanded, setExpanded] = useState(false)
   if (!course) return null
 
@@ -28,6 +32,7 @@ const ModsVacancies = ({ moduleKey, semester, indexKeys }: Props) => {
   if (!listed.length) return null
   const unlisted = indexKeys.filter((k) => !(k in course.indexes)).length
   const shown = expanded ? listed : listed.slice(0, COLLAPSED_ROWS)
+  const fillTimes = history && Object.keys(history).length > 0 ? history : null
 
   return (
     <div className="max-w-xl space-y-2">
@@ -42,18 +47,38 @@ const ModsVacancies = ({ moduleKey, semester, indexKeys }: Props) => {
             <th>Index</th>
             <th>Vacancies</th>
             <th>Waitlist</th>
+            {fillTimes && (
+              <th>
+                Went full
+                <InfoTip>
+                  How long the index took to fill this registration round, from
+                  when NTUMods first saw a place free.
+                </InfoTip>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
-          {shown.map(([index, [vacancies, waitlist]]) => (
-            <tr key={index}>
-              <td>{index}</td>
-              <td className={cn(vacancies === 0 && "text-destructive")}>
-                {vacancies === 0 ? "Full" : vacancies}
-              </td>
-              <td>{waitlist}</td>
-            </tr>
-          ))}
+          {shown.map(([index, [vacancies, waitlist]]) => {
+            const fill = fillTimes?.[index]
+            return (
+              <tr key={index}>
+                <td>{index}</td>
+                <td className={cn(vacancies === 0 && "text-destructive")}>
+                  {vacancies === 0 ? "Full" : vacancies}
+                </td>
+                <td>{waitlist}</td>
+                {fillTimes && (
+                  <td
+                    className={cn(
+                      fill === undefined && "text-muted-foreground"
+                    )}>
+                    {fill === undefined ? "-" : `after ${durationLabel(fill)}`}
+                  </td>
+                )}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
 

@@ -2,6 +2,7 @@
 
 import { memo, type CSSProperties } from "react"
 import { useBoundState } from "@/state/bound.state"
+import { StickyNote } from "lucide-react"
 
 import { withAppearanceDefaults } from "@/config/appearance-settings"
 import {
@@ -16,14 +17,23 @@ import {
   getActiveOverride,
   getModuleCellVars
 } from "@/lib/index-type-colors"
-import { getRemarkScope, REMARK_SCOPE_DOT_CLASS } from "@/lib/remark-scope"
+import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
+import {
+  VACANCY_TONE_CLASS,
+  VACANCY_TONE_DOT_CLASS,
+  vacancyDescription,
+  vacancyLabel,
+  vacancyTone
+} from "@/lib/vacancy/format"
+import { useCourseVacancies } from "@/hooks/use-vacancies"
 import { useSettings } from "@/hooks/use-settings"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
 } from "@/components/ui/tooltip"
+import { ClassSlotTooltip } from "@/components/mods/class-slot-tooltip"
 import { RemarkTooltipContent } from "@/components/timetable/remark-tooltip-content"
 
 import { TimetableTableCellContent } from "./cell-content"
@@ -65,6 +75,8 @@ interface Props {
   pickerDimmed?: boolean
   /** Shown only because an index is hovered in the picker, not selected. */
   hoverState?: "preview" | "current"
+  /** "2026_2": show this index's places left when the feed is for that semester. */
+  vacancySemester?: string
   // Stable handlers: the table creates these once, so every cell can stay
   // memoised while still acting on its own data.
   onIndexClick?: (
@@ -104,6 +116,7 @@ export const TimetableTableCell = memo(function TimetableTableCell(
     previewActive = false,
     pickerDimmed = false,
     hoverState,
+    vacancySemester,
     //
     onIndexClick,
     onIndexHover,
@@ -120,6 +133,15 @@ export const TimetableTableCell = memo(function TimetableTableCell(
   )
   const remarkScope = getRemarkScope(moduleRemark, indexRemark)
   const hasRemark = remarkScope !== null
+
+  const vacancyCounts = useCourseVacancies(
+    moduleKey,
+    vacancySemester ?? "",
+    Boolean(vacancySemester)
+  )?.indexes[index.key]
+  const vacancyToneValue = vacancyCounts ? vacancyTone(vacancyCounts) : null
+  const hasVacancy = vacancyCounts !== undefined
+  const markerCount = (remarkScope ? 1 : 0) + (hasVacancy ? 1 : 0)
 
   // Styling and Modifications
   const isCustom = isCustomCourseKey(moduleKey)
@@ -227,17 +249,40 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       // (and every other column sharing it) taller.
       style={cellStyle}
       onClick={handleClick}>
-      {remarkScope && (
-        <span
-          className={cn(
-            "absolute top-1 right-1 size-1.5 rounded-full",
-            REMARK_SCOPE_DOT_CLASS[remarkScope]
+      {(remarkScope || hasVacancy) && (
+        <span className="absolute top-1 right-1 flex flex-col items-center gap-0.5 md:flex-row md:gap-1">
+          {remarkScope && (
+            <StickyNote
+              aria-hidden
+              className={cn(
+                "size-3 shrink-0",
+                REMARK_SCOPE_ICON_CLASS[remarkScope]
+              )}
+            />
           )}
-        />
+          {vacancyCounts && vacancyToneValue && (
+            <span
+              aria-hidden
+              className={cn(
+                "ring-background size-2 shrink-0 rounded-full ring-2",
+                VACANCY_TONE_DOT_CLASS[vacancyToneValue]
+              )}
+            />
+          )}
+          {vacancyCounts && (
+            <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
+          )}
+        </span>
       )}
 
       <span
-        className="block w-full"
+        className={cn(
+          "block w-full",
+          // The markers sit over the first line; keep its text clear of them.
+          markerCount === 2
+            ? "[&>span:first-child]:pr-4 md:[&>span:first-child]:pr-8"
+            : markerCount === 1 && "[&>span:first-child]:pr-4"
+        )}
         data-cell-fit
         data-duration={index.duration}>
         {/*  */}
@@ -272,6 +317,9 @@ export const TimetableTableCell = memo(function TimetableTableCell(
     </CellBlock>
   )
 
+  const rawSessions = variations.length > 0 ? variations : [index]
+  const showTooltip = hasVacancy || hasRemark
+
   return (
     <td
       rowSpan={index.duration}
@@ -279,14 +327,27 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       onMouseOut={onIndexLeave}
       style={{ height: cellHeightPx }}
       className={cn("p-1", clamp && "overflow-hidden")}>
-      {hasRemark ? (
+      {showTooltip ? (
         <Tooltip>
           <TooltipTrigger asChild>{cellContent}</TooltipTrigger>
-          <TooltipContent side="top" className="max-w-56 space-y-1 text-left">
-            <RemarkTooltipContent
-              moduleRemark={moduleRemark}
-              indexRemark={indexRemark}
-            />
+          <TooltipContent
+            side="top"
+            className="border-border bg-popover text-popover-foreground [&>svg]:fill-popover [&>svg]:bg-popover max-w-72 space-y-1 border text-left shadow-md">
+            {vacancyCounts && vacancyToneValue && (
+              <p
+                className={cn(
+                  VACANCY_TONE_CLASS[vacancyToneValue] ?? "text-success"
+                )}>
+                {vacancyDescription(vacancyCounts)}
+              </p>
+            )}
+            {hasRemark && (
+              <RemarkTooltipContent
+                moduleRemark={moduleRemark}
+                indexRemark={indexRemark}
+              />
+            )}
+            <ClassSlotTooltip indexKey={index.key} sessions={rawSessions} />
           </TooltipContent>
         </Tooltip>
       ) : (

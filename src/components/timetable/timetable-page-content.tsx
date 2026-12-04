@@ -6,6 +6,7 @@ import { PanelBottom, X } from "lucide-react"
 import { track } from "@/lib/analytics"
 import { cn } from "@/lib/utils"
 import { useSettings } from "@/hooks/use-settings"
+import { CURRENT_SEMESTER_CODE } from "@/state/timetable.state"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Migration } from "@/components/migration"
@@ -20,6 +21,8 @@ import TimetableSemesterNotice from "@/components/timetable/timetable-semester-n
 import TimetableTable from "@/components/timetable/timetable-table"
 
 const LAYOUT_HINT_KEY = "ntumods-timetable-layout-hint"
+/** The vacancy feed uses "2026_2"; the plan code uses "2026;2". */
+const VACANCY_SEMESTER = CURRENT_SEMESTER_CODE.replace(";", "_")
 
 const TimetablePageContent = () => {
   const [indexPickerEnabled, setIndexPickerEnabled] = useState(false)
@@ -124,6 +127,7 @@ const TimetablePageContent = () => {
           <div className="space-y-4">
             <TimetableTable
               indexPickerEnabled={indexPickerEnabled}
+              vacancySemester={VACANCY_SEMESTER}
               onOverflowChange={setOverflow}
             />
             {/* Phones keep the drawer, so this is md and up only. */}
@@ -138,6 +142,7 @@ const TimetablePageContent = () => {
               <div>
                 <TimetableTable
                   indexPickerEnabled={indexPickerEnabled}
+                  vacancySemester={VACANCY_SEMESTER}
                   onOverflowChange={setOverflow}
                 />
               </div>

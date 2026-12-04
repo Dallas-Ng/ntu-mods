@@ -15,13 +15,13 @@ export const getRemarkScope = (
 }
 
 /**
- * Shared dot colour so a note's scope reads the same in the sidebar row and on
- * the timetable block itself.
+ * Shared note icon colour so a note's scope reads the same in the sidebar row,
+ * the tooltip and on the timetable block itself.
  */
-export const REMARK_SCOPE_DOT_CLASS: Record<
+export const REMARK_SCOPE_ICON_CLASS: Record<
   Exclude<RemarkScope, null>,
   string
 > = {
-  index: "bg-primary",
-  module: "bg-amber-500"
+  index: "text-primary",
+  module: "text-muted-foreground"
 }

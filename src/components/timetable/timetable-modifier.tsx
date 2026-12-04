@@ -2,10 +2,10 @@
 
 import { useState, type MouseEvent } from "react"
 import { useBoundState } from "@/state/bound.state"
-import { Eye, EyeOff, Trash2 } from "lucide-react"
+import { Eye, EyeOff, StickyNote, Trash2 } from "lucide-react"
 
 import { track } from "@/lib/analytics"
-import { getRemarkScope, REMARK_SCOPE_DOT_CLASS } from "@/lib/remark-scope"
+import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { cn } from "@/lib/utils"
 import {
@@ -101,16 +101,17 @@ const ModuleRow = ({
             </span>
           )}
           {remarkScope && (
-            <span
-              className={cn(
-                "size-1.5 shrink-0 rounded-full",
-                REMARK_SCOPE_DOT_CLASS[remarkScope]
-              )}
+            <StickyNote
+              role="img"
               aria-label={
                 remarkScope === "module"
                   ? "Has a note (all indexes)"
                   : "Has a note (this index)"
               }
+              className={cn(
+                "size-3 shrink-0",
+                REMARK_SCOPE_ICON_CLASS[remarkScope]
+              )}
             />
           )}
         </div>

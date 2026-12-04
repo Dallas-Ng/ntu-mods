@@ -7,9 +7,15 @@ import { TimetableTable } from "../timetable-table/table"
 interface Props {
   indexes: Record<string, Index[]>
   precomputedMatrix?: PrecomputedTimetableMatrix
+  /** "2026_2": show each index's places left when the feed is for that semester. */
+  vacancySemester?: string
 }
 
-const ModsIndexTable = ({ indexes, precomputedMatrix }: Props) => {
+const ModsIndexTable = ({
+  indexes,
+  precomputedMatrix,
+  vacancySemester
+}: Props) => {
   if (Object.values(indexes).length === 0) {
     return (
       <div className={cn(cardVariants(), "p-5 text-center text-sm")}>
@@ -24,6 +30,7 @@ const ModsIndexTable = ({ indexes, precomputedMatrix }: Props) => {
     <TimetableTable
       moduleIndexMap={indexes}
       precomputedMatrix={precomputedMatrix}
+      vacancySemester={vacancySemester}
       hideIndex
       fullCell
       showModuleKeyAsCommon

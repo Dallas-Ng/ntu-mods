@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest"
 import {
   LOW_PLACES,
   updatedLabel,
+  VACANCY_TONE_DOT_CLASS,
+  vacancyDescription,
   vacancyLabel,
   vacancyTone
 } from "@/lib/vacancy/format"
@@ -35,5 +37,29 @@ describe("vacancyTone", () => {
     expect(vacancyTone([1, 0])).toBe("low")
     expect(vacancyTone([LOW_PLACES, 0])).toBe("low")
     expect(vacancyTone([LOW_PLACES + 1, 0])).toBe("ok")
+  })
+})
+
+describe("vacancyDescription", () => {
+  it("explains plenty, almost full, one place and full", () => {
+    expect(vacancyDescription([28, 0])).toBe("28 places left: plenty of places")
+    expect(vacancyDescription([4, 0])).toBe(
+      "4 places left: almost full (5 or fewer)"
+    )
+    expect(vacancyDescription([1, 0])).toBe(
+      "1 place left: almost full (5 or fewer)"
+    )
+    expect(vacancyDescription([0, 12])).toBe(
+      "Full: no places left (12 waiting)"
+    )
+    expect(vacancyDescription([0, 0])).toBe("Full: no places left")
+  })
+})
+
+describe("VACANCY_TONE_DOT_CLASS", () => {
+  it("has a fill for every tone", () => {
+    expect(VACANCY_TONE_DOT_CLASS.full).toBe("bg-destructive")
+    expect(VACANCY_TONE_DOT_CLASS.low).toBe("bg-warning")
+    expect(VACANCY_TONE_DOT_CLASS.ok).toBe("bg-success")
   })
 })

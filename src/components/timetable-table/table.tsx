@@ -46,6 +46,8 @@ interface Props {
   commonLectures?: Set<string>
   /** Called when the grid becomes wider than its box (it then scrolls sideways). */
   onOverflowChange?: (overflow: boolean) => void
+  /** "2026_2": show each index's places left when the feed is for that semester. */
+  vacancySemester?: string
   precomputedMatrix?: PrecomputedTimetableMatrix
   indexPicker?: {
     enabled: boolean
@@ -73,6 +75,7 @@ export const TimetableTable = (props: Props) => {
     alwaysHighlightLectures = false,
     commonLectures,
     onOverflowChange,
+    vacancySemester,
     precomputedMatrix,
     indexPicker
   } = props
@@ -327,6 +330,7 @@ export const TimetableTable = (props: Props) => {
                                   }
                                   hideIndex={hideIndex}
                                   fullCell={fullCell}
+                                  vacancySemester={vacancySemester}
                                   rowHeightPx={rowPx}
                                   clamp={standardisedScale}
                                   common={common}

@@ -25,6 +25,21 @@ export const vacancyLabel = ([vacancies]: VacancyCounts) =>
 /** Five or fewer places left counts as low. */
 export const LOW_PLACES = 5
 
+/** The long form for a tooltip: "4 places left: almost full (5 or fewer)". */
+export function vacancyDescription([
+  vacancies,
+  waiting
+]: VacancyCounts): string {
+  if (vacancies === 0)
+    return waiting > 0
+      ? `Full: no places left (${waiting} waiting)`
+      : "Full: no places left"
+  const places = `${vacancies} ${vacancies === 1 ? "place" : "places"} left`
+  return vacancies <= LOW_PLACES
+    ? `${places}: almost full (${LOW_PLACES} or fewer)`
+    : `${places}: plenty of places`
+}
+
 export type VacancyTone = "full" | "low" | "ok"
 
 /** "full" for none left, "low" for five or fewer, "ok" for the rest. */
@@ -38,4 +53,11 @@ export const VACANCY_TONE_CLASS: Record<VacancyTone, string | undefined> = {
   full: "text-destructive",
   low: "text-warning",
   ok: undefined
+}
+
+/** Dot fill per tone: red when full, yellow when low, green when there is room. */
+export const VACANCY_TONE_DOT_CLASS: Record<VacancyTone, string> = {
+  full: "bg-destructive",
+  low: "bg-warning",
+  ok: "bg-success"
 }

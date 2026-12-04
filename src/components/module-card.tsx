@@ -187,6 +187,15 @@ export const ModuleListRow = ({
           </span>
         )}
 
+        {/* Below sm the chip row above is hidden, but the exam and
+            prerequisite icons are small enough to keep under the title. */}
+        <ModuleLabelChips
+          labels={getModuleLabels(moduleData)}
+          module={moduleData}
+          className="relative z-10 mt-1 sm:hidden"
+          chipClassName="bg-background"
+        />
+
         <div className="text-muted-foreground hidden shrink-0 items-center gap-1 text-xs sm:flex">
           {!isCurrentSemester && (
             <span className="bg-muted text-foreground rounded-full px-2 py-0.5">
@@ -198,12 +207,10 @@ export const ModuleListRow = ({
               {MODULE_CATEGORY[category]}
             </span>
           ))}
-          {/* The facts are icons, but the row still only takes them once
-              there is room; the card view shows them instead. */}
           <ModuleLabelChips
             labels={getModuleLabels(moduleData)}
             module={moduleData}
-            className="relative z-10 hidden lg:flex"
+            className="relative z-10"
             chipClassName="bg-background"
           />
         </div>

@@ -29,7 +29,6 @@ import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
 import { Button } from "@/components/ui/button"
 import { cardVariants, controlOnCard } from "@/components/ui/card"
-import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 import Header, { SectionHeading } from "@/components/header"
 import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
@@ -552,20 +551,6 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
             Show more
           </Button>
         </div>
-      )}
-
-      {!isLoading && (
-        <p className="text-muted-foreground text-center text-sm">
-          <TextLink
-            variant="muted"
-            href="https://wis.ntu.edu.sg/webexe/owa/aus_subj_cont.main"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1">
-            Course data from NTU, AY{year}/{nextYear}
-            <ExternalLinkIcon />
-          </TextLink>
-        </p>
       )}
     </div>
   )

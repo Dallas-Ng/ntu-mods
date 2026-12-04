@@ -47,7 +47,7 @@ function joinWithAnd(parts: string[]): string {
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`
 }
 
-/** The muted "Showing ..." line above the chips, built from the parsed parts. */
+/** The whole interpretation as a sentence, kept for screen readers. */
 export function describeIntent(intent: SearchIntent): string {
   const topic = intent.topic ? getTopic(intent.topic) : undefined
   const topicName = topic?.name.toLowerCase() ?? intent.topic
@@ -141,16 +141,43 @@ export function removeIntentPhrase(term: string, chipId: string): string {
 }
 
 /**
- * What the parser understood, shown as removable chips so the student can see
- * and correct the interpretation before trusting the results.
+ * What the parser understood, as removable chips. A fragment rather than a row:
+ * the filter rows render it as their first children, so the chips share their
+ * wrapping and line up with the filter pills.
  */
-const ModsSearchIntent = ({
+export const ModsSearchIntentChips = ({
   intent,
   onRemove
 }: {
   intent: SearchIntent
   onRemove: (chipId: string) => void
 }) => {
+  if (intent.chips.length === 0) return null
+
+  return (
+    <>
+      {intent.chips.map((chip) => (
+        <Button
+          key={chip.id}
+          variant="outline"
+          size="sm"
+          className={cn("max-w-full rounded-full", ACTIVE)}
+          aria-label={`Remove ${chip.label} from search`}
+          onClick={() => onRemove(chip.id)}>
+          <span className="truncate">{chip.label}</span>
+          <X className="size-4" />
+        </Button>
+      ))}
+    </>
+  )
+}
+
+/**
+ * What the chips cannot show: the words the parser could not measure, plus the
+ * sentence describing the whole interpretation for screen readers, since the
+ * visible chips read as a list of labels rather than as one sentence.
+ */
+const ModsSearchIntent = ({ intent }: { intent: SearchIntent }) => {
   if (intent.chips.length === 0 && intent.unmeasurable.length === 0) {
     return null
   }
@@ -160,25 +187,7 @@ const ModsSearchIntent = ({
   return (
     <div className="space-y-2">
       {intent.chips.length > 0 && (
-        <>
-          <p className="text-muted-foreground text-xs">
-            {describeIntent(intent)}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {intent.chips.map((chip) => (
-              <Button
-                key={chip.id}
-                variant="outline"
-                size="sm"
-                className={cn("max-w-full rounded-full", ACTIVE)}
-                aria-label={`Remove ${chip.label} from search`}
-                onClick={() => onRemove(chip.id)}>
-                <span className="truncate">{chip.label}</span>
-                <X className="size-4" />
-              </Button>
-            ))}
-          </div>
-        </>
+        <p className="sr-only">{describeIntent(intent)}</p>
       )}
 
       {intent.unmeasurable.length > 0 && (

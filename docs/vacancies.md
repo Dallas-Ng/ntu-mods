@@ -18,7 +18,7 @@ flowchart LR
     SWEEP -- "1 request at a time,<br/>jittered gaps" --> NTU[NTU vacancy page]
     SWEEP --> D1[("D1: vacancy_latest,<br/>vacancy_history, vacancy_state")]
     D1 --> API["/api/vacancies<br/>edge-cached 60s"]
-    API --> UI["Module page table,<br/>timetable index picker"]
+    API --> UI["Module page tiles, registered<br/>modules, index picker"]
 ```
 
 - **Visitors never reach NTU.** `/api/vacancies` only reads D1, and the whole semester is one cached response, so each Cloudflare location reads D1 at most once a minute.
@@ -57,7 +57,7 @@ Schema: `db/migrations/0005_vacancies.sql`.
 | Reader | What |
 | --- | --- |
 | `GET /api/vacancies` | The whole semester's latest readings, edge-cached 60s |
-| `GET /api/vacancy-history?code=` | Per index, how long it took to go full (`timeToFull` in `src/lib/vacancy/history.ts`), edge-cached 300s. Drives the module page's "Went full" column, which only shows once a fill is recorded |
+| `GET /api/vacancy-history?code=` | Per index, how long it took to go full (`timeToFull` in `src/lib/vacancy/history.ts`), edge-cached 300s. Drives the "Filled after" line on module page tiles, shown once a fill is recorded |
 | `get_vacancies` (MCP and WebMCP) | One course's readings; `/mcp` keeps the feed per isolate for 60s (`src/astro/pages/mcp.ts`) |
 | Generator "Skip full indexes" | `withoutFullIndexes` in `src/lib/vacancy/filter.ts`; keeps locked modules, unlisted indexes, and a module whose indexes are all full |
 

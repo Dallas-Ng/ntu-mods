@@ -52,6 +52,8 @@ export function durationLabel(ms: number): string {
   return `${days} ${days === 1 ? "day" : "days"}`
 }
 
-/** "In under 10 min", "After 3 hr": the "Went full" cell. */
+/** "Filled in under 10 min", "Filled after 3 hr": a module page tile's line. */
 export const fillLabel = (ms: number): string =>
-  ms < 10 * MINUTE ? "In under 10 min" : `After ${durationLabel(ms)}`
+  ms < 10 * MINUTE
+    ? "Filled in under 10 min"
+    : `Filled after ${durationLabel(ms)}`

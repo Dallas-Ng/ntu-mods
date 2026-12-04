@@ -14,16 +14,17 @@ When you plan around an index that is already full, you find out at registration
 
 ## Where do I see vacancies?
 
-In two places, for the semester NTU is currently registering:
+In three places, for the semester NTU is currently registering:
 
-- **Module pages.** Open any module, for example [MH1403](/mods/MH1403). Under **Available indexes** there is a **Vacancies** table with each index, its vacancies and its waitlist. Long lists show the first eight indexes; select **Show all** for the rest.
+- **Module pages.** Open any module, for example [MH1403](/mods/MH1403). Under **Available indexes**, **Vacancies** shows a tile for each index with the places left and its waitlist. Long lists show the first 18 indexes; select **Show all** for the rest.
+- **The timetable's registered modules.** In the [timetable planner](/timetable), each module under **Registered modules** shows "1 left" or "Full" beside the index you picked.
 - **The timetable's index picker.** In the [timetable planner](/timetable), select a registered module to open its index list. Each index shows "22 left" or "Full", and the number waiting if there is a waitlist.
 
 An index with no places left reads **Full** in red. A full index can still be worth choosing if its waitlist is short, since places open up as other students drop it.
 
 ## How fast do indexes fill?
 
-Once NTUMods has seen an index go from open to full in the current registration round, the module page adds a **Went full** column, for example "After 3 hr". It counts from the first time NTUMods saw a place free. Indexes that never filled, or were already full when NTUMods first read them, show a dash.
+Once NTUMods has seen an index go from open to full in the current registration round, its tile on the module page adds a line such as "Filled after 3 hr". It counts from the first time NTUMods saw a place free. Indexes that never filled, or were already full when NTUMods first read them, have no such line.
 
 ## Can the timetable generator avoid full indexes?
 
@@ -33,11 +34,11 @@ Yes. In the [timetable planner](/timetable), open **Generate timetable**, then *
 
 From NTU's public [Check Vacancies](https://wish.wis.ntu.edu.sg/webexe/owa/aus_vacancy.check_vacancy) page, the same numbers you would see by entering a course code there. NTUMods reads that page on a schedule and stores the result, so loading a module page never sends a request to NTU.
 
-A few special index groups do not appear on NTU's vacancy page. The module page counts them under the table instead of showing them as full.
+A few special index groups do not appear on NTU's vacancy page. The module page counts them under the tiles instead of showing them as full.
 
 ## How fresh are they?
 
-Each table and index list says when the course was last read, for example "Updated 4 min ago". The (i) next to it explains the schedule:
+The module page and the index picker say when the course was last read, for example "Updated 4 min ago". The (i) next to it explains the schedule:
 
 | When | How often |
 | --- | --- |

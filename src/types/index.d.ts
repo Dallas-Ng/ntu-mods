@@ -153,6 +153,8 @@ interface GenerationConfig {
   preferredDayOrder: "front-load" | "back-load" | "none"
   avoidBackToBackTypes: [IndexType, IndexType][]
   collisionIgnoreTypes: Record<string, IndexType[]>
+  /** Drop indexes NTU's vacancy page shows as full. Undefined means false. */
+  skipFullIndexes?: boolean
 }
 
 interface GeneratedCombination {

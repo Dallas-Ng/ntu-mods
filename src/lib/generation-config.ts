@@ -50,7 +50,8 @@ export const DEFAULT_GENERATION_CONFIG: GenerationConfig = {
   maxDailyHours: 0,
   preferredDayOrder: "none",
   avoidBackToBackTypes: [],
-  collisionIgnoreTypes: {}
+  collisionIgnoreTypes: {},
+  skipFullIndexes: false
 }
 
 /**
@@ -72,6 +73,7 @@ export function isDefaultGenerationConfig(config: GenerationConfig): boolean {
     config.blacklistedTimeslots.length === 0 &&
     (config.preferredFreeDays ?? []).length === 0 &&
     (config.avoidBackToBackTypes ?? []).length === 0 &&
+    (config.skipFullIndexes ?? false) === d.skipFullIndexes &&
     Object.values(config.collisionIgnoreTypes ?? {}).every(
       (types) => types.length === 0
     )

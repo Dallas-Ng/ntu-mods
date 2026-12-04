@@ -77,8 +77,8 @@ describe("durationLabel", () => {
 })
 
 describe("fillLabel", () => {
-  it("reads naturally in the Went full column", () => {
-    expect(fillLabel(5 * MIN)).toBe("In under 10 min")
-    expect(fillLabel(3 * 60 * MIN)).toBe("After 3 hr")
+  it("reads naturally on a tile", () => {
+    expect(fillLabel(5 * MIN)).toBe("Filled in under 10 min")
+    expect(fillLabel(3 * 60 * MIN)).toBe("Filled after 3 hr")
   })
 })

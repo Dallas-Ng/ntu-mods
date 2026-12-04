@@ -6,8 +6,11 @@ import { Eye, EyeOff, Trash2 } from "lucide-react"
 
 import { track } from "@/lib/analytics"
 import { getRemarkScope, REMARK_SCOPE_DOT_CLASS } from "@/lib/remark-scope"
+import { latestSemester, latestYear } from "@/lib/semesters"
 import { cn } from "@/lib/utils"
+import { vacancyLabel } from "@/lib/vacancy/format"
 import { useTimetable } from "@/hooks/use-timetable"
+import { useCourseVacancies } from "@/hooks/use-vacancies"
 import {
   Accordion,
   AccordionContent,
@@ -59,6 +62,11 @@ const ModuleRow = ({
   )
   const remarkScope = getRemarkScope(moduleRemark, indexRemark)
   const hasRemark = remarkScope !== null
+  // Places left in the chosen index, at a glance; the picker has the rest.
+  const counts = useCourseVacancies(
+    moduleKey,
+    `${latestYear}_${latestSemester}`
+  )?.indexes[indexKey]
 
   const rowDiv = (
     <div
@@ -78,6 +86,15 @@ const ModuleRow = ({
           <div className="text-muted-foreground text-sm tabular-nums">
             {indexKey}
           </div>
+          {counts && (
+            <span
+              className={cn(
+                "ml-1.5 text-xs whitespace-nowrap tabular-nums",
+                counts[0] === 0 ? "text-destructive" : "text-muted-foreground"
+              )}>
+              {vacancyLabel(counts)}
+            </span>
+          )}
           {remarkScope && (
             <span
               className={cn(

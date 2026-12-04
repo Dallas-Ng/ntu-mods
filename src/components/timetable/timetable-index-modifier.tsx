@@ -11,9 +11,11 @@ import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 import { DAY_MAP } from "@/lib/module-constants"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { cn } from "@/lib/utils"
+import { vacancyLabel } from "@/lib/vacancy/format"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
 import { useTimetable } from "@/hooks/use-timetable"
+import { useCourseVacancies } from "@/hooks/use-vacancies"
 
 import {
   Command,
@@ -32,6 +34,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Textarea } from "../ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group"
+import VacancyUpdated from "../vacancy-updated"
 import InfoTip from "./info-tip"
 
 type Indexes = Record<string, Index[]>
@@ -197,6 +200,10 @@ const TimetableIndexModifier = (props: Props) => {
   const { timetable, updateItemIndex } = useTimetable()
   const containerRef = useRef<HTMLDivElement>(null)
   const setHovered = useIndexHover((s) => s.setHovered)
+  const vacancies = useCourseVacancies(
+    moduleKey,
+    `${latestYear}_${latestSemester}`
+  )
 
   // Drop the preview when the picker closes or this row unmounts.
   useEffect(() => {
@@ -304,11 +311,23 @@ const TimetableIndexModifier = (props: Props) => {
           </div>
         )}
 
+        {vacancies && (
+          <div className="flex w-full shrink-0 justify-end border-b px-3 py-1">
+            <VacancyUpdated at={vacancies.at} />
+          </div>
+        )}
+
         {Object.keys(filteredIndexes).length > 0 && (
           <div className="bg-background sticky top-0 z-20 flex w-full items-center gap-2 border-b p-1 text-xs">
             <div className="flex gap-1">
               <span className="w-4" />
-              <span className="w-[43px] text-center">Code</span>
+              <span
+                className={cn(
+                  "text-center",
+                  vacancies ? "w-16 text-left" : "w-[43px]"
+                )}>
+                Code
+              </span>
             </div>
 
             <span className="w-full">Day / Time</span>
@@ -324,6 +343,7 @@ const TimetableIndexModifier = (props: Props) => {
         <CommandList className="max-h-none min-h-0 flex-1 overflow-y-auto">
           {Object.entries(filteredIndexes).map(([indexKey, slots]) => {
             const active = timetable[moduleKey] === indexKey
+            const counts = vacancies?.indexes[indexKey]
 
             return (
               <Fragment key={indexKey}>
@@ -341,15 +361,39 @@ const TimetableIndexModifier = (props: Props) => {
                   onMouseLeave={() => setHovered(null)}
                   className="hover:bg-accent cursor-pointer transition-colors">
                   <div className="flex w-full justify-between gap-2 text-sm">
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-start gap-1">
                       <Check
                         className={cn(
-                          "inline size-4",
+                          "mt-0.5 inline size-4 shrink-0",
                           active ? "opacity-100" : "opacity-0"
                         )}
                       />
 
-                      {indexKey}
+                      {/* Fixed width while vacancies show, so "5 waiting"
+                          does not push one row's times out of line. */}
+                      <span
+                        className={cn(
+                          "flex flex-col",
+                          vacancies && "w-16 shrink-0"
+                        )}>
+                        {indexKey}
+                        {counts && (
+                          <span
+                            className={cn(
+                              "text-xs whitespace-nowrap tabular-nums",
+                              counts[0] === 0
+                                ? "text-destructive"
+                                : "text-muted-foreground"
+                            )}>
+                            {vacancyLabel(counts)}
+                          </span>
+                        )}
+                        {counts && counts[1] > 0 && (
+                          <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
+                            {counts[1]} waiting
+                          </span>
+                        )}
+                      </span>
                     </span>
 
                     {/* Dont remove this flex-col, there can be multiple timeslots for 1 index (e.g. lab, tutorial, lecture) */}

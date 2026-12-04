@@ -19,6 +19,7 @@ import ModsHeader from "@/components/mods/mods-header"
 import ModsIndexTable from "@/components/mods/mods-index-table"
 import ModsInfoTable from "@/components/mods/mods-info-table"
 import ModsPrerequisiteGraph from "@/components/mods/mods-prerequisite-graph"
+import ModsVacancies from "@/components/mods/mods-vacancies"
 import ModsViewTracker from "@/components/mods/mods-view-tracker"
 import ModsWorkloadTable from "@/components/mods/mods-workload-table"
 import RelatedModules from "@/components/related-modules"
@@ -209,6 +210,16 @@ const jsonLd = [
 
   <section class="space-y-4">
     <SectionHeading>Available indexes</SectionHeading>
+    {
+      isCurrentOffering && (
+        <ModsVacancies
+          client:idle
+          moduleKey={moduleKey}
+          semester={`${year}_${semester}`}
+          indexKeys={Object.keys(indexes)}
+        />
+      )
+    }
     <ModsIndexTable
       indexes={indexes}
       precomputedMatrix={{ TABLE_MATRIX, TABLE_MAX_DAY_COLUMNS }}

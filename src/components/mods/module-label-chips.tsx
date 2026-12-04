@@ -19,6 +19,8 @@ const FOCUS_RING =
 /** A fact about the module itself, marked on cards as an icon chip. */
 interface ModuleFact {
   Icon: typeof BookOpen
+  /** Fill and icon colour, so the fact never reads as another category chip. */
+  tone: string
   label: string
   description: string
 }
@@ -36,6 +38,7 @@ function getModuleFacts(
   if (module.hasExam) {
     facts.push({
       Icon: BookOpen,
+      tone: "bg-warning-subtle text-warning",
       label: "Exam in timetable",
       description:
         "This module is in NTU's official exam timetable for this semester."
@@ -44,6 +47,7 @@ function getModuleFacts(
   if (!module.noPrerequisites) {
     facts.push({
       Icon: Workflow,
+      tone: "bg-primary-subtle text-primary",
       label: "Has prerequisites",
       description:
         "Check the module page for what you need before you register."
@@ -115,7 +119,8 @@ export function ModuleLabelChips({
                   CHIP,
                   "flex items-center py-1",
                   FOCUS_RING,
-                  chipClassName
+                  chipClassName,
+                  fact.tone
                 )}>
                 <fact.Icon aria-hidden="true" className="size-3" />
               </span>

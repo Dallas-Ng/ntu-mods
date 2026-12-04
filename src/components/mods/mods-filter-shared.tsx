@@ -12,6 +12,7 @@ import { MODULE_LABELS } from "@/lib/module-labels"
 import { cn } from "@/lib/utils"
 import { usePathname } from "@/hooks/use-pathname"
 import { pushSearchParams, useSearchParams } from "@/hooks/use-search-params"
+import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Select,
@@ -83,6 +84,32 @@ const FACET_ANALYTICS: Record<string, string> = {
 
 export const ACTIVE =
   "bg-foreground text-background hover:bg-foreground/90 hover:text-background dark:bg-foreground dark:hover:bg-foreground/90 border-transparent dark:border-transparent"
+
+/**
+ * An on/off filter pill: "AY26/27 S2 only" on /mods and the label filters on
+ * the landing pages. One component, so the two can never look different.
+ */
+export function FilterToggle({
+  pressed,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "variant" | "size"> & {
+  pressed: boolean
+}) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-pressed={pressed}
+      className={cn(
+        "h-8 shrink-0 rounded-full px-3",
+        pressed && ACTIVE,
+        className
+      )}
+      {...props}
+    />
+  )
+}
 
 export interface ModsFilterProps {
   moduleType: string

@@ -16,6 +16,8 @@ export function fetchVacancies(): Promise<VacancyFeed | null> {
     })
     .catch((e) => {
       reportError("vacancies_fetch", e)
+      // Forget the failure, so the next component that asks tries again.
+      pending = null
       return null
     })
   return pending

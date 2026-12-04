@@ -14,6 +14,11 @@ function d1(db: DatabaseSync): D1Database {
       (db.prepare(sql).get(...(args as string[])) as T) ?? null,
     all: async <T>() => ({
       results: db.prepare(sql).all(...(args as string[])) as T[]
+    }),
+    run: async () => ({
+      meta: {
+        changes: Number(db.prepare(sql).run(...(args as string[])).changes)
+      }
     })
   })
   return { prepare: (sql) => stmt(sql), batch: async () => [] }

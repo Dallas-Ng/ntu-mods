@@ -20,7 +20,6 @@ import {
 import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
 import {
-  VACANCY_TONE_CLASS,
   VACANCY_TONE_DOT_CLASS,
   vacancyDescription,
   vacancyLabel,
@@ -264,7 +263,7 @@ export const TimetableTableCell = memo(function TimetableTableCell(
             <span
               aria-hidden
               className={cn(
-                "ring-background size-2 shrink-0 rounded-full ring-2",
+                "size-1.5 shrink-0 rounded-full",
                 VACANCY_TONE_DOT_CLASS[vacancyToneValue]
               )}
             />
@@ -330,14 +329,16 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       {showTooltip ? (
         <Tooltip>
           <TooltipTrigger asChild>{cellContent}</TooltipTrigger>
-          <TooltipContent
-            side="top"
-            className="border-border bg-popover text-popover-foreground [&>svg]:fill-popover [&>svg]:bg-popover max-w-72 space-y-1 border text-left shadow-md">
+          <TooltipContent side="top" className="max-w-72 space-y-1 text-left">
             {vacancyCounts && vacancyToneValue && (
-              <p
-                className={cn(
-                  VACANCY_TONE_CLASS[vacancyToneValue] ?? "text-success"
-                )}>
+              <p>
+                <span
+                  aria-hidden
+                  className={cn(
+                    "mr-1 inline-block size-1.5 shrink-0 rounded-full align-text-bottom",
+                    VACANCY_TONE_DOT_CLASS[vacancyToneValue]
+                  )}
+                />
                 {vacancyDescription(vacancyCounts)}
               </p>
             )}

@@ -204,7 +204,7 @@ const ModsIndexesTable = ({
                           </TooltipTrigger>
                           <TooltipContent
                             side="top"
-                            className="border-border bg-popover text-popover-foreground [&_svg]:fill-popover [&_svg]:bg-popover max-w-56 space-y-1 border text-left shadow-md">
+                            className="max-w-56 space-y-1 text-left">
                             <IndexDetailsTooltip
                               indexKey={index}
                               sessions={indexes[index] ?? []}
@@ -248,7 +248,7 @@ const ModsIndexesTable = ({
                                 </TooltipTrigger>
                                 <TooltipContent
                                   side="top"
-                                  className="border-border bg-popover text-popover-foreground [&_svg]:fill-popover [&_svg]:bg-popover max-w-56 space-y-1 border text-left shadow-md">
+                                  className="max-w-56 space-y-1 text-left">
                                   <ClassSlotTooltip
                                     indexKey={index}
                                     sessions={sessions}

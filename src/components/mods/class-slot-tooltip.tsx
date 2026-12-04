@@ -1,15 +1,10 @@
 import type { ReactNode } from "react"
 
 import { formatRemarks } from "@/lib/format"
-import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 import { COURSE_TYPE, DAY_MAP } from "@/lib/module-constants"
 import { hhmmToMinutes } from "@/lib/parse-time"
 import { cn } from "@/lib/utils"
-import {
-  VACANCY_TONE_CLASS,
-  vacancyLabel,
-  vacancyTone
-} from "@/lib/vacancy/format"
+import { vacancyLabel } from "@/lib/vacancy/format"
 import { fillLabel } from "@/lib/vacancy/history"
 import type { VacancyCounts } from "@/lib/vacancy/parse"
 
@@ -75,26 +70,29 @@ const weeksText = (remarks: string) => {
   return formatted
 }
 
-/** One label/value pair in a `<dl>`; labels muted, values in the text colour. */
+/**
+ * One label/value pair in a `<dl>`. The tooltip is an inverted surface, so the
+ * label is plain text at the secondary opacity the site's other tooltips use,
+ * not `text-muted-foreground`.
+ */
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <>
-    <dt className="text-muted-foreground">{label}</dt>
+    <dt className="opacity-80">{label}</dt>
     <dd>{children}</dd>
   </>
 )
 
 /**
  * The details the timetable grid shows for a class, without the module code:
- * index and type in the type's colour, then a labelled list of the type's full
- * name, group, day, time, duration, venue and weeks. Sessions that differ only
- * in venue or weeks (NTU lists an odd-week and an even-week room separately)
- * each get their own block, since the shared fields are shown once.
+ * index and type, then a labelled list of the type's full name, group, day,
+ * time, duration, venue and weeks. Sessions that differ only in venue or weeks
+ * (NTU lists an odd-week and an even-week room separately) each get their own
+ * block, since the shared fields are shown once.
  */
 export const ClassSlotTooltip = ({ indexKey, sessions }: Props) => {
   const first = sessions[0]
   if (!first) return null
 
-  const style = getIndexTypeStyle(first.type)
   const day = DAY_MAP[first.day as keyof typeof DAY_MAP]
   const duration = durationOf(first)
   const variants = sessions
@@ -113,7 +111,7 @@ export const ClassSlotTooltip = ({ indexKey, sessions }: Props) => {
 
   return (
     <div className="max-w-72 space-y-1.5 text-xs">
-      <p className={cn("font-semibold", style.text)}>
+      <p className="font-semibold">
         {indexKey} {first.type}
       </p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
@@ -157,7 +155,6 @@ export const IndexDetailsTooltip = ({
   counts,
   fillMs
 }: DetailsProps) => {
-  const tone = counts ? vacancyTone(counts) : undefined
   const hasNumbers = Boolean(counts) || fillMs !== undefined
 
   return (
@@ -167,21 +164,15 @@ export const IndexDetailsTooltip = ({
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
           {counts && (
             <>
-              <dt className="text-muted-foreground">Places left</dt>
-              <dd
-                className={cn(
-                  tone === "full" && "font-medium",
-                  tone && VACANCY_TONE_CLASS[tone]
-                )}>
-                {vacancyLabel(counts)}
-              </dd>
-              <dt className="text-muted-foreground">Waiting</dt>
+              <dt className="opacity-80">Places left</dt>
+              <dd>{vacancyLabel(counts)}</dd>
+              <dt className="opacity-80">Waiting</dt>
               <dd>{counts[1]}</dd>
             </>
           )}
           {fillMs !== undefined && (
             <>
-              <dt className="text-muted-foreground">Filled</dt>
+              <dt className="opacity-80">Filled</dt>
               <dd>{fillLabel(fillMs)}</dd>
             </>
           )}
@@ -190,25 +181,20 @@ export const IndexDetailsTooltip = ({
       {sessions.length > 0 && (
         <ul className="border-border divide-border divide-y border-t">
           {sessions.map((session, i) => {
-            const style = getIndexTypeStyle(session.type)
             const day = DAY_MAP[session.day as keyof typeof DAY_MAP]
             const weeks = weeksText(session.remarks)
             return (
               <li
                 key={i}
                 className="flex flex-wrap items-baseline gap-x-1.5 py-1">
-                <span className={cn("w-8 shrink-0 font-medium", style.text)}>
-                  {session.type}
-                </span>
+                <span className="w-8 shrink-0 font-medium">{session.type}</span>
                 <span className="whitespace-nowrap">
                   {day} {session.time}
                 </span>
                 {session.venue && (
-                  <span className="text-muted-foreground">{session.venue}</span>
+                  <span className="opacity-80">{session.venue}</span>
                 )}
-                {weeks && (
-                  <span className="text-muted-foreground">{weeks}</span>
-                )}
+                {weeks && <span className="opacity-80">{weeks}</span>}
               </li>
             )
           })}

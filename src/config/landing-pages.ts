@@ -217,7 +217,8 @@ export const LANDING_PAGES: LandingPage[] = [
     listHeading: "All BDEs with no exam",
     countNoun: "BDEs with no exam in the timetable",
     subtitleTail: "Check the assessment details before you rely on the label.",
-    summary: "Coursework or tests in teaching weeks, not a central exam.",
+    summary:
+      "Not in the official exam timetable. Check each module for tests or coursework.",
     cardCta: "Browse no-exam BDEs",
     faqs: [
       {

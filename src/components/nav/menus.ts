@@ -166,7 +166,7 @@ export const NAV_MENUS: Record<string, Menu> = {
       {
         label: "Topics",
         href: "/topics",
-        desc: "AI, sustainability and film",
+        desc: "AI, finance, psychology and more",
         icon: Tags
       },
       {

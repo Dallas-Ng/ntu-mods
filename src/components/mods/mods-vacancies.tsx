@@ -22,7 +22,7 @@ import {
 } from "../ui/tooltip"
 import { Skeleton } from "../ui/skeleton"
 import { textLinkVariants } from "../ui/text-link"
-import { ClassSlotTooltip } from "./class-slot-tooltip"
+import { ClassSlotTooltip, IndexDetailsTooltip } from "./class-slot-tooltip"
 import { NoMatchingIndexes } from "./mods-index-filters"
 
 /** Rows shown before "Show all". */
@@ -127,10 +127,6 @@ const ModsIndexesTable = ({
   const rows = sortRows(Object.entries(indexes), sort, course)
   const shown = expanded ? rows : rows.slice(0, COLLAPSED_ROWS)
   const anyFill = !!course && !!fillTimes && Object.keys(fillTimes).length > 0
-  // The column is always there on a current offering: reserving it stops the
-  // table reflowing when the history arrives. Its cells are skeletons until
-  // then and stay empty for an index with no recorded fill.
-  const showFilled = showVacancies
 
   const ariaSort = (key: SortKey): "ascending" | "descending" | "none" =>
     sort.key === key
@@ -188,20 +184,36 @@ const ModsIndexesTable = ({
                       />
                     </th>
                   )}
-                  {showFilled && (
-                    <th className="hidden w-48 whitespace-nowrap sm:table-cell">
-                      Filled
-                    </th>
-                  )}
                 </tr>
               </thead>
               <tbody>
                 {shown.map(([index]) => {
                   const counts = course?.indexes[index]
                   const fill = fillTimes?.[index]
+                  const waiting = counts !== undefined && counts[1] > 0
                   return (
                     <tr key={index}>
-                      <td className="w-px font-medium">{index}</td>
+                      <td className="w-px font-medium">
+                        <Tooltip>
+                          {/* The index number opens the same details for the
+                            whole index, shared lectures included. */}
+                          <TooltipTrigger
+                            type="button"
+                            className="hover:bg-accent focus-visible:ring-ring/50 -mx-1 inline-flex items-center rounded-md px-1 py-0.5 whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]">
+                            {index}
+                          </TooltipTrigger>
+                          <TooltipContent
+                            side="top"
+                            className="border-border bg-popover text-popover-foreground [&_svg]:fill-popover [&_svg]:bg-popover max-w-56 space-y-1 border text-left shadow-md">
+                            <IndexDetailsTooltip
+                              indexKey={index}
+                              sessions={indexes[index] ?? []}
+                              counts={counts}
+                              fillMs={fill}
+                            />
+                          </TooltipContent>
+                        </Tooltip>
+                      </td>
                       <td>
                         {/* Fixed-width slots, so the same column lines up
                           down the table whatever the day name's width. */}
@@ -248,11 +260,11 @@ const ModsIndexesTable = ({
                         </div>
                       </td>
                       {showVacancies && (
-                        <td className="w-px whitespace-nowrap sm:min-w-36">
+                        <td className="w-px sm:min-w-64 sm:whitespace-nowrap">
                           {!course && vacanciesLoading ? (
                             <Skeleton className="h-5 w-20 sm:w-28" />
                           ) : counts ? (
-                            <p className="flex items-baseline gap-1">
+                            <div className="flex flex-col sm:flex-row sm:items-baseline">
                               <span
                                 className={cn(
                                   vacancyTone(counts) === "full" &&
@@ -261,25 +273,30 @@ const ModsIndexesTable = ({
                                 )}>
                                 {vacancyLabel(counts)}
                               </span>
-                              {counts[1] > 0 && (
-                                <span className="text-muted-foreground text-xs">
-                                  · {counts[1]} waiting
-                                </span>
+                              {(waiting || fill !== undefined) && (
+                                <p className="text-muted-foreground text-xs">
+                                  {/* "Full · 12 waiting · Filled after 2 hr" on
+                                    one line from sm, where rows are one line
+                                    tall; each detail on its own line below. */}
+                                  <span className="whitespace-pre max-sm:hidden">
+                                    {" · "}
+                                  </span>
+                                  {waiting && <span>{counts[1]} waiting</span>}
+                                  {waiting && fill !== undefined && (
+                                    <span className="whitespace-pre max-sm:hidden">
+                                      {" · "}
+                                    </span>
+                                  )}
+                                  {fill !== undefined && (
+                                    <span className="max-sm:block">
+                                      {fillLabel(fill)}
+                                    </span>
+                                  )}
+                                </p>
                               )}
-                            </p>
+                            </div>
                           ) : (
                             <p className="text-muted-foreground">Not listed</p>
-                          )}
-                        </td>
-                      )}
-                      {showFilled && (
-                        <td className="text-muted-foreground hidden w-48 whitespace-nowrap sm:table-cell">
-                          {vacanciesLoading ? (
-                            <Skeleton className="h-5 w-24" />
-                          ) : fill !== undefined ? (
-                            fillLabel(fill)
-                          ) : (
-                            ""
                           )}
                         </td>
                       )}

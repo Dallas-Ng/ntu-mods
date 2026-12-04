@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { AllModule } from "@/types/mods"
-import { LANDING_PAGES } from "@/config/landing-pages"
+import { LANDING_PAGES, getChildPages } from "@/config/landing-pages"
 import {
   selectLandingModules,
   type SearchEntries
@@ -118,7 +118,7 @@ describe("selectLandingModules", () => {
 })
 
 describe("current data", () => {
-  it("gives every landing page at least eight modules", () => {
+  it("gives every module page at least eight modules and every hub its children", () => {
     const [latest] = json.semestersWithOfferings()
     expect(latest).toBeDefined()
 
@@ -153,6 +153,13 @@ describe("current data", () => {
     ) as SearchEntries
 
     for (const page of LANDING_PAGES) {
+      if (page.hub) {
+        expect(
+          getChildPages(page.path).length,
+          `${page.path} children`
+        ).toBeGreaterThanOrEqual(3)
+        continue
+      }
       expect(
         selectLandingModules(page.selector, currentModules, entries).length,
         page.path

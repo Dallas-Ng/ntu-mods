@@ -26,6 +26,13 @@ interface Props {
 
 const { page, data, childPages = [] } = Astro.props
 
+// A hub lists its child pages instead of modules. Cards run from the busiest
+// topic down, so the largest one leads.
+const isHub = page.hub === true
+const children = isHub
+  ? [...childPages].sort((a, b) => b.count - a.count)
+  : childPages
+
 // Every landing page is a view of the module list, so the trail starts there.
 const crumbs = [{ name: "Modules", href: "/mods" }]
 if (page.parentPath) {
@@ -39,16 +46,22 @@ const jsonLd = [
     name: page.title,
     description: page.metaDescription,
     path: page.path,
-    items: data.modules.map((module) => ({
-      name: `${module.code} ${module.title}`,
-      url: `${siteConfig.url}${getModuleUrl(module.code)}`
-    }))
+    items: isHub
+      ? children.map(({ page: child }) => ({
+          name: child.name,
+          url: `${siteConfig.url}${child.path}`
+        }))
+      : data.modules.map((module) => ({
+          name: `${module.code} ${module.title}`,
+          url: `${siteConfig.url}${getModuleUrl(module.code)}`
+        }))
   }),
   breadcrumbListJsonLd(crumbs),
   faqPageJsonLd(page.faqs)
 ]
 
-const subtitle = `${formatCount(data.count)} ${page.countNoun} in ${LANDING_SEMESTER_LABEL}. ${page.subtitleTail}`
+const subtitleCount = isHub ? children.length : data.count
+const subtitle = `${formatCount(subtitleCount)} ${page.countNoun} in ${LANDING_SEMESTER_LABEL}. ${page.subtitleTail}`
 const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDING_SEMESTER_LABEL}. Counts change when the site is rebuilt.`
 ---
 
@@ -71,13 +84,15 @@ const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDIN
   </div>
 
   {
-    childPages.length > 0 && (
-      <section class="space-y-3" aria-labelledby="starting-points">
-        <SectionHeading id="starting-points">
-          Popular starting points
+    children.length > 0 && (
+      <section
+        class="space-y-3"
+        aria-labelledby={isHub ? "topics" : "starting-points"}>
+        <SectionHeading id={isHub ? "topics" : "starting-points"}>
+          {isHub ? page.listHeading : "Popular starting points"}
         </SectionHeading>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {childPages.map(({ page: child, count }) => (
+          {children.map(({ page: child, count }) => (
             <a
               href={child.path}
               class:list={[
@@ -101,16 +116,20 @@ const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDIN
     )
   }
 
-  <section class="space-y-3" aria-labelledby="module-list">
-    <SectionHeading id="module-list">{page.listHeading}</SectionHeading>
-    <TopicModuleList
-      client:load
-      page={page.path}
-      modules={data.modules}
-      year={data.year}
-      semester={data.semester}
-    />
-  </section>
+  {
+    !isHub && (
+      <section class="space-y-3" aria-labelledby="module-list">
+        <SectionHeading id="module-list">{page.listHeading}</SectionHeading>
+        <TopicModuleList
+          client:load
+          page={page.path}
+          modules={data.modules}
+          year={data.year}
+          semester={data.semester}
+        />
+      </section>
+    )
+  }
 
   <section class="space-y-3" aria-labelledby="questions">
     <SectionHeading id="questions">Questions</SectionHeading>

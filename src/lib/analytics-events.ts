@@ -68,6 +68,7 @@ export const ANALYTICS_EVENTS = [
   "mods_filter_applied",
   "mods_filter_cleared",
   "mods_grouped",
+  "mods_landing_card_clicked",
   "mods_view_changed",
   "module_added",
   "module_colours_changed",

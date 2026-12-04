@@ -17,7 +17,12 @@ const loadToast = () => {
     const { mountToaster } = await import("@/lib/toast-mount")
 
     return mountToaster()
-  })()
+  })().catch(() => {
+    // A failed chunk load (offline, or a deploy since the page loaded) skips
+    // this toast and lets the next one try again.
+    loaded = null
+    return null
+  })
 
   return loaded
 }
@@ -38,12 +43,12 @@ const promise = <T>(
   promise: PromiseInput<T>,
   data?: PromiseOptions
 ): { unwrap: () => Promise<T> } => {
-  const shown = loadToast().then((toast) => {
-    if (!toast) return Promise.reject(new Error("No document to toast in"))
-    return toast.promise(promise, data)
-  })
+  // Start the work now and settle with it alone, so whether the toast
+  // library loads never changes what the caller sees.
+  const work = typeof promise === "function" ? promise() : promise
+  void loadToast().then((toast) => toast?.promise(work, data))
 
-  return { unwrap: () => shown.then((result) => result.unwrap()) }
+  return { unwrap: () => work }
 }
 
 const toast = {

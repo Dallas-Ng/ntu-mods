@@ -7,7 +7,6 @@ import { Font } from "astro:assets"
 import { siteConfig } from "@/config/site"
 import { IS_PROD } from "@/lib/constants"
 import { markdownPath } from "@/lib/markdown/metadata"
-import { Toaster } from "@/components/ui/sonner"
 import AppearanceStyleProvider from "@/components/appearance-style-provider"
 import MobileTracker from "@/components/mobile-tracker"
 import WebMcpProvider from "@/components/webmcp-provider"
@@ -123,7 +122,6 @@ const resolvedTitle =
     <ConsentBanner />
     <MobileTracker client:idle />
     <WebMcpProvider client:idle />
-    <Toaster client:idle position="top-center" />
     {IS_PROD && <Analytics />}
   </body>
 </html>

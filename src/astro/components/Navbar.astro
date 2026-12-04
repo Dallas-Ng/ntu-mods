@@ -6,6 +6,7 @@ import NavActions from "@/components/nav-actions"
 import MainNav from "@/components/nav/main-nav"
 import MobileNav from "@/components/nav/mobile-nav"
 import SemesterStatus from "@/components/nav/semester-status"
+import { isActive } from "@/components/nav/nav-shared"
 
 // usePathname() reads window.location.pathname verbatim. Prerendered pages
 // report their output file here (/index.html, /exams.html) while the browser
@@ -15,6 +16,13 @@ const pathname = Astro.url.pathname
   .replace(/^\/index\.html$/, "/")
   .replace(/\.html$/, "")
 const isHome = pathname === "/"
+
+// The pages students open most, kept in the bar on phones as well as in the
+// drawer. Plain links, so they work before any script loads.
+const PHONE_ROUTES = ["/timetable", "/mods", "/maps"]
+const phoneLinks = siteConfig.navLinks.filter((link) =>
+  PHONE_ROUTES.includes(link.route)
+)
 ---
 
 <header class="sticky top-0 z-10 w-full">
@@ -39,7 +47,7 @@ const isHome = pathname === "/"
 
         <span
           class:list={[
-            "hover:text-foreground ml-1 inline-block font-bold transition-colors sm:hidden lg:inline-block",
+            "hover:text-foreground ml-1 hidden font-bold transition-colors min-[380px]:inline-block sm:hidden lg:inline-block",
             isHome ? "text-foreground" : "text-muted-foreground"
           ]}>{siteConfig.name}</span
         >
@@ -51,10 +59,35 @@ const isHome = pathname === "/"
           only hydrates from sm up, where it is visible. */
       }
       <MainNav client:media="(min-width: 640px)" />
+
+      <nav aria-label="Main" class="ml-1 flex min-w-0 items-center sm:hidden">
+        {
+          phoneLinks.map((link) => {
+            const active = isActive(pathname, link.route)
+            return (
+              <a
+                href={link.route}
+                aria-current={active ? "page" : undefined}
+                class:list={[
+                  "hover:text-foreground rounded-md px-1.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors min-[380px]:px-2",
+                  active ? "text-foreground" : "text-muted-foreground"
+                ]}>
+                {link.label}
+              </a>
+            )
+          })
+        }
+      </nav>
     </div>
 
     <div class="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
-      <SemesterStatus client:idle />
+      {
+        /* On phones the bar holds the main links instead, and the semester
+          card is a section of the menu drawer. */
+      }
+      <div class="hidden sm:flex">
+        <SemesterStatus client:media="(min-width: 640px)" />
+      </div>
 
       {
         /* One row, so the three icons are evenly spaced. Hidden below md,

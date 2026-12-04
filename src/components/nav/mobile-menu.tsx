@@ -26,9 +26,15 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ExternalLinkIcon, LinkArrow } from "@/components/ui/text-link"
 import { NewBadge, NewDot } from "@/components/new-dot"
 
+import { LATEST_SEMESTER_LABEL_SHORT } from "@/lib/semesters"
+
 import { formatCount, useDataStatus, useSemesterWeek } from "./data-status"
 import { NAV_MENUS, type Menu, type MenuLink } from "./menus"
 import { isActive, NEW_DOTS, SITE_MENU_ID } from "./nav-shared"
+import { StatusCard } from "./status-card"
+
+// The semester pill leaves the bar on phones, so its card is a drawer section.
+const SEMESTER_SECTION = "semester"
 
 const linkProps = (
   link: { href: string; external?: boolean },
@@ -260,7 +266,27 @@ const MobileMenu = ({ open, onOpenChange, returnFocusTo }: MobileMenuProps) => {
         <nav
           aria-label="Site menu"
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
-          <Accordion type="single" collapsible defaultValue={current}>
+          <Accordion
+            type="single"
+            collapsible
+            defaultValue={current}
+            onValueChange={(value) => {
+              if (value === SEMESTER_SECTION) track("semester_status_opened")
+            }}>
+            <AccordionItem value={SEMESTER_SECTION} className="border-b-0">
+              <AccordionTrigger
+                headingAs="h2"
+                className={cn(
+                  sectionClass(false),
+                  "hover:bg-accent items-center rounded-lg px-3 py-3 hover:no-underline"
+                )}>
+                {LATEST_SEMESTER_LABEL_SHORT}
+              </AccordionTrigger>
+              <AccordionContent className="px-3 pt-1 pb-3">
+                <StatusCard />
+              </AccordionContent>
+            </AccordionItem>
+
             {siteConfig.navLinks.map((link) => {
               const menu = NAV_MENUS[link.route]
               const active = isActive(pathname, link.route)

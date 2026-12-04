@@ -91,7 +91,7 @@ export const ModuleCardDetail = ({
     <div
       className={cn(
         cardVariants({ interactive: true }),
-        "group relative flex min-h-32 flex-col p-4"
+        "group relative isolate flex min-h-32 flex-col p-4"
       )}>
       <a
         href={getHref(moduleData, code)}
@@ -167,7 +167,7 @@ export const ModuleListRow = ({
   const faculty = moduleData.faculty ?? ""
 
   return (
-    <div className={cn("flex overflow-hidden transition-colors")}>
+    <div className="isolate flex overflow-hidden transition-colors">
       {/* Left: navigable link area */}
       <a
         href={getHref(moduleData, code)}

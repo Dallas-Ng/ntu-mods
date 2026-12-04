@@ -159,6 +159,8 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
     <link rel="icon" href="/favicon.ico" />
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
     <link rel="ard" href="/.well-known/ard.json" />
+    {/* Per-page head tags, such as data preloads for an island. */}
+    <slot name="head" />
 
     <Font cssVariable="--font-inter" />
     <FontPreload cssVariable="--font-inter" />

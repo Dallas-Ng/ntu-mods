@@ -18,6 +18,9 @@ import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 // server-rendered so crawlers and no-JS visitors can reach every module page.
 export const prerender = true
 
+// The head preload below starts the browser's download of modules.json with
+// the JS instead of after hydration. It must match the URL use-all-modules
+// fetches.
 const { year, semester } = await getLatestSemester()
 const modules = await getAllModuleMetadata(year, semester)
 
@@ -69,6 +72,14 @@ const modsJsonLd = collectionPageJsonLd({
   canonical="/mods"
   ogImage={`${siteConfig.url}/og/mods.png`}
   ogImageAlt="NTUMods module browser searching NTU modules, listing Digital Logic and other SC modules">
+  <Fragment slot="head">
+    <link
+      rel="preload"
+      href="/data/api/modules.json"
+      as="fetch"
+      crossorigin="anonymous"
+    />
+  </Fragment>
   <JsonLd data={modsJsonLd} />
   <ModsPage client:load initialModules={initialModules} />
 

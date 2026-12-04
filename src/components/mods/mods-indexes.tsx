@@ -1,13 +1,26 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { CalendarDays, Table2 } from "lucide-react"
 
+import { useVacancyHistory } from "@/hooks/use-vacancy-history"
+import { useCourseVacancies } from "@/hooks/use-vacancies"
 import { cn } from "@/lib/utils"
 
 import { cardVariants } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SectionHeading } from "@/components/header"
 
+import ModsIndexTable from "./mods-index-table"
+import {
+  EMPTY_INDEX_FILTERS,
+  filterIndexes,
+  hasIndexFilters,
+  IndexFilterRow,
+  NoMatchingIndexes,
+  ownSessions,
+  type IndexFilters
+} from "./mods-index-filters"
 import ModsIndexesTable from "./mods-vacancies"
 
 /** The viewer's choice, kept per browser. */
@@ -31,8 +44,9 @@ interface Props {
 
 /**
  * The module's indexes: a table of classes and places, or the timetable grid,
- * picked with a toggle. The choice is remembered per browser, after mount, so
- * the server and first client render always agree on the table.
+ * picked with a toggle. One filter row applies to both views. The choice is
+ * remembered per browser, after mount, so the server and first client render
+ * always agree on the table.
  */
 const ModsIndexes = ({
   moduleKey,
@@ -42,6 +56,9 @@ const ModsIndexes = ({
   children
 }: Props) => {
   const [view, setView] = useState<IndexView>("table")
+  const [filters, setFilters] = useState<IndexFilters>(EMPTY_INDEX_FILTERS)
+  const course = useCourseVacancies(moduleKey, semester, showVacancies)
+  const fillTimes = useVacancyHistory(moduleKey, semester)
 
   useEffect(() => {
     try {
@@ -63,26 +80,52 @@ const ModsIndexes = ({
   }
 
   const hasIndexes = Object.keys(indexes).length > 0
+  // Own classes come from the unfiltered indexes, so a filter that leaves one
+  // index does not make its lectures look like its own classes.
+  const own = useMemo(() => ownSessions(indexes), [indexes])
+  const filtered = useMemo(
+    () => filterIndexes(indexes, own, filters, course),
+    [indexes, own, filters, course]
+  )
+  const filtering = hasIndexFilters(filters, Boolean(course))
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <SectionHeading>Available indexes</SectionHeading>
-        <Tabs value={view} onValueChange={changeView}>
-          <TabsList>
-            <TabsTrigger value="table">Table</TabsTrigger>
-            <TabsTrigger value="timetable">Timetable</TabsTrigger>
+        <Tabs
+          value={view}
+          onValueChange={changeView}
+          className="w-full sm:w-64">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="table">
+              <Table2 className="size-4" aria-hidden />
+              Table
+            </TabsTrigger>
+            <TabsTrigger value="timetable">
+              <CalendarDays className="size-4" aria-hidden />
+              Timetable
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
+      {hasIndexes && (
+        <IndexFilterRow
+          filters={filters}
+          onChange={setFilters}
+          hasVacancies={Boolean(course)}
+          updatedAt={course ? course.at : null}
+        />
+      )}
+
       <div hidden={view !== "table"}>
         {hasIndexes ? (
           <ModsIndexesTable
-            moduleKey={moduleKey}
-            semester={semester}
-            indexes={indexes}
-            showVacancies={showVacancies}
+            indexes={filtered}
+            own={own}
+            course={course}
+            fillTimes={fillTimes}
           />
         ) : (
           <div className={cn(cardVariants(), "p-5 text-center text-sm")}>
@@ -93,7 +136,18 @@ const ModsIndexes = ({
         )}
       </div>
 
-      <div hidden={view !== "timetable"}>{children}</div>
+      <div hidden={view !== "timetable"}>
+        {/* Astro's children are static HTML, so keep them mounted and hide
+            them rather than swapping the node in and out. */}
+        <div hidden={filtering && hasIndexes}>{children}</div>
+        {filtering &&
+          hasIndexes &&
+          (Object.keys(filtered).length > 0 ? (
+            <ModsIndexTable indexes={filtered} />
+          ) : (
+            <NoMatchingIndexes hasVacancies={Boolean(course)} />
+          ))}
+      </div>
     </div>
   )
 }

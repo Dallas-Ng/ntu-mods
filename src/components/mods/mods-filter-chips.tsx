@@ -97,7 +97,7 @@ export const ModsFilterChips = (props: ModsFilterProps) => {
   )
 }
 
-function FilterChip({
+export function FilterChip({
   label,
   active,
   wide,

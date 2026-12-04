@@ -1,157 +1,160 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
 
-import { useVacancyHistory } from "@/hooks/use-vacancy-history"
-import { useCourseVacancies } from "@/hooks/use-vacancies"
 import { TRUN_DAY_MAP } from "@/lib/module-constants"
 import { cn } from "@/lib/utils"
 import { vacancyLabel } from "@/lib/vacancy/format"
 import { fillLabel } from "@/lib/vacancy/history"
+import type { VacancyCounts } from "@/lib/vacancy/parse"
 
-import { Label } from "../ui/label"
-import { Switch } from "../ui/switch"
 import { textLinkVariants } from "../ui/text-link"
-import VacancyUpdated from "../vacancy-updated"
-import { ChipGroup } from "./mods-filter-shared"
+import { NoMatchingIndexes } from "./mods-index-filters"
 
 /** Rows shown before "Show all". */
 const COLLAPSED_ROWS = 10
 
 interface Props {
-  moduleKey: string
-  /** "2026_2": vacancies only show for the semester NTU is registering. */
-  semester: string
-  /** The offering's classes per index, to show and filter by when they are. */
+  /** The offering's classes per index, already filtered. */
   indexes: Record<string, Index[]>
-  /** Only the current offering has vacancy numbers to show. */
-  showVacancies: boolean
-}
-
-const sessionKey = (s: Index) => `${s.type} ${s.day} ${s.time}`
-
-/**
- * The classes that tell an index apart: every session except those all indexes
- * share (usually the lectures). A module with one index keeps them all.
- */
-function ownSessions(indexes: Record<string, Index[]>) {
-  const lists = Object.values(indexes)
-  const shared = new Set(
-    lists.length > 1
-      ? lists[0]
-          .map(sessionKey)
-          .filter((k) => lists.every((l) => l.some((s) => sessionKey(s) === k)))
-      : []
-  )
-  const out: Record<string, Index[]> = {}
-  for (const [key, list] of Object.entries(indexes)) {
-    // NTU lists a class once per set of weeks; show each slot once.
-    const seen = new Set<string>()
-    out[key] = list
-      .filter((s) => !shared.has(sessionKey(s)))
-      .filter((s) => {
-        const k = sessionKey(s)
-        if (seen.has(k)) return false
-        seen.add(k)
-        return true
-      })
-      .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time))
-  }
-  return out
+  /** Own classes per index, from the unfiltered list, for the Classes column. */
+  own: Record<string, Index[]>
+  /** Only the current offering has vacancy numbers to show and sort by. */
+  course: { at: number; indexes: Record<string, VacancyCounts> } | null
+  fillTimes: Record<string, number> | null
 }
 
 const dayName = (day: number) =>
   TRUN_DAY_MAP[day as keyof typeof TRUN_DAY_MAP] ?? ""
 
+type SortKey = "index" | "places"
+
+interface Sort {
+  key: SortKey
+  dir: "asc" | "desc"
+}
+
+const DEFAULT_SORT: Sort = { key: "index", dir: "asc" }
+
+type Row = [string, Index[]]
+
+const byIndex = (a: Row, b: Row) =>
+  a[0].localeCompare(b[0], "en", { numeric: true })
+
+/** Index ascending, or places left with indexes NTU does not list last. */
+function sortRows(rows: Row[], sort: Sort, course: Props["course"]) {
+  const sorted = [...rows]
+  if (sort.key === "index") {
+    sorted.sort((a, b) => (sort.dir === "asc" ? byIndex(a, b) : byIndex(b, a)))
+    return sorted
+  }
+  const places = (row: Row) => course?.indexes[row[0]]?.[0]
+  sorted.sort((a, b) => {
+    const pa = places(a)
+    const pb = places(b)
+    if (pa === undefined || pb === undefined) {
+      if (pa === undefined && pb === undefined) return byIndex(a, b)
+      return pa === undefined ? 1 : -1
+    }
+    if (pa !== pb) return sort.dir === "desc" ? pb - pa : pa - pb
+    return byIndex(a, b)
+  })
+  return sorted
+}
+
+function SortHeader({
+  label,
+  active,
+  direction,
+  onClick
+}: {
+  label: string
+  active: boolean
+  direction: "asc" | "desc"
+  onClick: () => void
+}) {
+  const Icon = !active ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="hover:bg-accent -m-1 inline-flex items-center gap-1 rounded-md p-1 transition-colors">
+      {label}
+      <Icon className="text-muted-foreground size-4" aria-hidden />
+    </button>
+  )
+}
+
 /**
  * The module's indexes as a table: each index's own classes, and, when NTU's
  * vacancy feed lists the module, the places left, the waitlist and how long it
- * took to fill. Filter by the days those classes are on, or hide full indexes.
+ * took to fill. Sorting and collapsing live here; the filters live above so
+ * they apply to the timetable too.
  */
-const ModsIndexesTable = ({
-  moduleKey,
-  semester,
-  indexes,
-  showVacancies
-}: Props) => {
-  const course = useCourseVacancies(moduleKey, semester, showVacancies)
-  const fillTimes = useVacancyHistory(moduleKey, semester)
-  const [days, setDays] = useState<string[]>([])
-  const [hideFull, setHideFull] = useState(false)
+const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
+  const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
   const [expanded, setExpanded] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
 
-  const own = ownSessions(indexes)
-  const dayOptions = [
-    ...new Set(Object.values(own).flatMap((l) => l.map((s) => s.day)))
-  ].sort()
+  const rows = sortRows(Object.entries(indexes), sort, course)
+  const shown = expanded ? rows : rows.slice(0, COLLAPSED_ROWS)
   const anyFill = !!course && !!fillTimes && Object.keys(fillTimes).length > 0
 
-  // An index matches when every class of its own is on a chosen day.
-  const rows = Object.entries(indexes).filter(([index]) => {
-    if (course && hideFull && course.indexes[index]?.[0] === 0) return false
-    if (!days.length) return true
-    const sessions = own[index] ?? []
-    return (
-      sessions.length > 0 && sessions.every((s) => days.includes(String(s.day)))
+  const ariaSort = (key: SortKey): "ascending" | "descending" | "none" =>
+    sort.key === key
+      ? sort.dir === "asc"
+        ? "ascending"
+        : "descending"
+      : "none"
+
+  const toggleSort = (key: SortKey) =>
+    setSort((s) =>
+      s.key === key
+        ? { key, dir: s.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "places" ? "desc" : "asc" }
     )
-  })
-  const filtered = days.length > 0 || (!!course && hideFull)
-  const shown = expanded ? rows : rows.slice(0, COLLAPSED_ROWS)
+
+  const toggleExpanded = () => {
+    if (!expanded) {
+      setExpanded(true)
+      return
+    }
+    setExpanded(false)
+    // Bring the table's top back into view if collapsing left it above it.
+    if (rootRef.current && rootRef.current.getBoundingClientRect().top < 0) {
+      rootRef.current.scrollIntoView({ block: "start", behavior: "smooth" })
+    }
+  }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {dayOptions.length > 1 && (
-          <ChipGroup
-            value={days}
-            onValueChange={setDays}
-            options={dayOptions.map((d) => ({
-              value: String(d),
-              label: dayName(d)
-            }))}
-            className="w-auto"
-          />
-        )}
-        {course && (
-          <div className="flex items-center gap-2">
-            <Switch
-              id="vacancies-hide-full"
-              checked={hideFull}
-              onCheckedChange={setHideFull}
-            />
-            <Label htmlFor="vacancies-hide-full" className="cursor-pointer">
-              Hide full
-            </Label>
-          </div>
-        )}
-        {filtered && (
-          <button
-            type="button"
-            className={cn(textLinkVariants({ variant: "muted" }), "text-sm")}
-            onClick={() => {
-              setDays([])
-              setHideFull(false)
-            }}>
-            Clear
-          </button>
-        )}
-        {course && <VacancyUpdated at={course.at} className="ms-auto" />}
-      </div>
-
+    <div ref={rootRef} className="scroll-mt-28 space-y-3">
       {rows.length === 0 ? (
-        <p className="border-border text-muted-foreground rounded-xl border border-dashed p-4 text-center text-sm">
-          {course
-            ? "No indexes match. Try other days, or show full indexes."
-            : "No indexes match. Try other days."}
-        </p>
+        <NoMatchingIndexes hasVacancies={Boolean(course)} />
       ) : (
         <div className="overflow-x-auto">
           <table className="data-table w-full tabular-nums">
             <thead>
               <tr>
-                <th>Index</th>
+                <th aria-sort={ariaSort("index")} className="w-px">
+                  <SortHeader
+                    label="Index"
+                    active={sort.key === "index"}
+                    direction={sort.dir}
+                    onClick={() => toggleSort("index")}
+                  />
+                </th>
                 <th>Classes</th>
-                {course && <th>Places</th>}
+                {course && (
+                  <th aria-sort={ariaSort("places")}>
+                    <SortHeader
+                      label="Places"
+                      active={sort.key === "places"}
+                      direction={sort.dir}
+                      onClick={() => toggleSort("places")}
+                    />
+                  </th>
+                )}
                 {anyFill && <th className="hidden sm:table-cell">Filled</th>}
               </tr>
             </thead>
@@ -213,7 +216,7 @@ const ModsIndexesTable = ({
             <button
               type="button"
               className={cn(textLinkVariants({ variant: "action" }), "text-sm")}
-              onClick={() => setExpanded((e) => !e)}>
+              onClick={toggleExpanded}>
               {expanded ? "Show fewer" : `Show all ${rows.length} indexes`}
             </button>
           )}

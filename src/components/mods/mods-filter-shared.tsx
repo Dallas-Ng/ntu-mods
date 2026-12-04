@@ -131,19 +131,8 @@ export function useFilters(props: ModsFilterProps) {
   const days = parseFilterList(props.moduleDay).map(Number)
   const timeFrom = props.moduleTimeStart !== "all" ? props.moduleTimeStart : ""
   const timeTo = props.moduleTimeEnd !== "all" ? props.moduleTimeEnd : ""
-  const timeLabel = (v: string) =>
-    TIME_OPTIONS.find((t) => String(t.value) === v)?.label ?? v
-  const timeSummary =
-    timeFrom && timeTo
-      ? `${timeLabel(timeFrom)}–${timeLabel(timeTo)}`
-      : timeFrom
-        ? `after ${timeLabel(timeFrom)}`
-        : timeTo
-          ? `before ${timeLabel(timeTo)}`
-          : ""
-  const daySummary = days
-    .map((d) => TRUN_DAY_MAP[d as keyof typeof TRUN_DAY_MAP])
-    .join(", ")
+  const timeSummary = summariseTime(timeFrom, timeTo)
+  const daySummary = summariseDays(days)
   const semesterOnly = props.currentOnly === "true"
 
   const activeCount = [
@@ -182,6 +171,23 @@ export function summarise(
       return options.find((o) => o.value === v)?.label ?? v
     })
     .join(", ")
+}
+
+/** "Mon, Wed", or "" when no days are chosen. */
+export function summariseDays(days: number[]) {
+  return days
+    .map((d) => TRUN_DAY_MAP[d as keyof typeof TRUN_DAY_MAP])
+    .join(", ")
+}
+
+/** "10:00–14:00", "after 10:00", "before 14:00", or "" with neither bound. */
+export function summariseTime(from: string, to: string) {
+  const timeLabel = (v: string) =>
+    TIME_OPTIONS.find((t) => String(t.value) === v)?.label ?? v
+  if (from && to) return `${timeLabel(from)}–${timeLabel(to)}`
+  if (from) return `after ${timeLabel(from)}`
+  if (to) return `before ${timeLabel(to)}`
+  return ""
 }
 
 export function ClearLink({ onClick }: { onClick: () => void }) {
@@ -330,16 +336,19 @@ function PickerHeader({
 
 export function DaysPicker({
   days,
-  onChange
+  onChange,
+  hint = "Only modules with classes on these days"
 }: {
   days: number[]
   onChange: (next: number[]) => void
+  /** The line under the title; the module page says "indexes" instead. */
+  hint?: string
 }) {
   return (
     <div className="flex flex-col gap-3 p-1">
       <PickerHeader
         title="Class days"
-        hint="Only modules with classes on these days"
+        hint={hint}
         onClear={days.length > 0 ? () => onChange([]) : undefined}
       />
       <ChipGroup
@@ -423,20 +432,19 @@ export function TimePicker({
   from,
   to,
   onChange,
-  onClear
+  onClear,
+  hint = "Only modules with classes inside this window"
 }: {
   from: string
   to: string
   onChange: (key: string, value: string) => void
   onClear?: () => void
+  /** The line under the title; the module page says "indexes" instead. */
+  hint?: string
 }) {
   return (
     <div className="flex flex-col gap-3 p-1">
-      <PickerHeader
-        title="Class times"
-        hint="Only modules with classes inside this window"
-        onClear={onClear}
-      />
+      <PickerHeader title="Class times" hint={hint} onClear={onClear} />
       <div className="grid grid-cols-2 gap-3">
         <TimeField
           label="From"

@@ -27,6 +27,12 @@ export interface AllModule {
    * it.
    */
   noExam?: true
+  /**
+   * Latest offering's semester has a released exam timetable with an entry for
+   * it. The exact complement of `noExam`; neither is set when no timetable is
+   * released yet, because then we do not know.
+   */
+  hasExam?: true
   /** The raw record has no `prerequisite` field at all. */
   noPrerequisites?: true
   /** Raw `gradeType`, e.g. "Pass/Fail". */

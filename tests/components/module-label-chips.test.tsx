@@ -33,25 +33,36 @@ describe("ModuleCardDetail objective labels", () => {
     expect(html(mod({ categories: ["GLOAD"] }))).toContain(">BDE<")
   })
 
-  it("shows the exam and prerequisite labels as icon chips", () => {
+  it("marks a module in the exam timetable and one with prerequisites", () => {
+    const out = html(mod({ hasExam: true }))
+    expect(out).toContain('aria-label="Exam in timetable"')
+    expect(out).toContain('aria-label="Has prerequisites"')
+  })
+
+  it("marks a module with prerequisites but no exam", () => {
+    const out = html(mod({ noExam: true }))
+    expect(out).not.toContain('aria-label="Exam in timetable"')
+    expect(out).toContain('aria-label="Has prerequisites"')
+  })
+
+  it("marks neither for a module with no exam and no prerequisites", () => {
     const out = html(mod({ noExam: true, noPrerequisites: true }))
-    expect(out).toContain('aria-label="No exam in timetable"')
-    expect(out).toContain('aria-label="No prerequisites"')
+    expect(out).not.toContain('aria-label="Exam in timetable"')
+    expect(out).not.toContain('aria-label="Has prerequisites"')
   })
 
   it("keeps the label text off the card, so the chip row stays one line", () => {
-    const out = html(
-      mod({ noExam: true, noPrerequisites: true, gradeType: "Pass/Fail" })
-    )
+    const out = html(mod({ hasExam: true, gradeType: "Pass/Fail" }))
     expect(out).not.toContain(">No exam in timetable<")
     expect(out).not.toContain(">No prerequisites<")
     expect(out).toContain(">Pass/Fail<")
   })
 
   it("shows no chips when the module carries no labels", () => {
-    const out = html(mod())
+    const out = html(mod({ noExam: true, noPrerequisites: true }))
     expect(out).not.toContain("No exam in timetable")
     expect(out).not.toContain("No prerequisites")
+    expect(out).not.toContain("aria-label=")
   })
 
   it("keeps the text chips the module page renders without a tooltip", () => {

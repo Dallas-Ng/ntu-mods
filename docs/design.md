@@ -33,7 +33,7 @@ Never copy a shared piece's classes into a page. If it cannot do what you need, 
 | Loading placeholder               | `Skeleton` with no colour class                                       | `bg-foreground/10 dark:bg-background`    |
 | Objective module label            | `ModuleLabelChips` (`src/components/mods/module-label-chips.tsx`), with `MODULE_LABELS` as the only source of label text | Your own label text or chip              |
 
-`ModuleLabelChips` shows the exam and prerequisite labels as icon chips with a `<label>: <description>` tooltip, so a card's chip row stays on one line, and keeps the rest as text chips ("Pass/Fail"). The module page renders statically, so it turns the tooltips off and shows every label as text.
+`ModuleLabelChips` marks the minority on cards: an open-book icon for a module in the exam timetable and a flow icon for a module with prerequisites, each with a `<label>: <description>` tooltip, so a card's chip row stays on one line, and keeps the rest as text chips ("Pass/Fail"). The /mods Labels filter (`MODULE_LABELS`) and the module page keep the "No exam in timetable" and "No prerequisites" text labels; the module page renders statically, so it turns the tooltips off.
 
 All of these live in `src/components/ui/` except `Header` and `SectionHeading` (`components/header.tsx`), `NewBadge` (`components/new-dot.tsx`) and `ArticleToc` (`components/articles/article-toc.tsx`). React components render fine in `.astro` files without a `client:` directive; pass `className`, not `class`, and never pass JSX as a prop from Astro (it arrives as an object and breaks the render).
 

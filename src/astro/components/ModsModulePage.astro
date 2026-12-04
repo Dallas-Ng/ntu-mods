@@ -164,7 +164,7 @@ const jsonLd = [
       {
         isCurrentOffering && (
           <ModsAddToTimetableButton
-            client:idle
+            client:load
             moduleKey={moduleKey}
             year={year}
             semester={semester}
@@ -173,7 +173,7 @@ const jsonLd = [
         )
       }
       <ModsFavouriteButton
-        client:idle
+        client:load
         moduleKey={moduleKey}
         className="hover:bg-accent size-8 shrink-0 rounded-md border"
       />

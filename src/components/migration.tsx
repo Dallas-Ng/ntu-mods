@@ -2,6 +2,8 @@
 
 import { useEffect } from "react"
 
+import { useBoundState } from "@/state/bound.state"
+
 export const Migration = () => {
   useEffect(() => {
     try {
@@ -9,7 +11,8 @@ export const Migration = () => {
       const lastUpdatedDate = existingKey ? existingKey : null
 
       if (!lastUpdatedDate) {
-        localStorage.removeItem("ntu-mods")
+        // Through the store, so a write it still has queued is cancelled too.
+        useBoundState.persist.clearStorage()
         localStorage.setItem("lastUpdatedDate", new Date().toString())
       }
     } catch {}

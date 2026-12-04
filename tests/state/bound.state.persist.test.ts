@@ -85,6 +85,26 @@ describe("createCoalescingStorage", () => {
     expect(storage.getItem("ntu-mods")).toBeNull()
   })
 
+  it("skips a write that matches what storage already holds", () => {
+    local.entries.set("ntu-mods", "saved")
+    const storage = bound.createCoalescingStorage()
+
+    expect(storage.getItem("ntu-mods")).toBe("saved")
+    storage.setItem("ntu-mods", "saved")
+    vi.runAllTimers()
+    expect(local.writes).toEqual([])
+
+    // Another tab saved meanwhile; the echo must not overwrite it.
+    local.entries.set("ntu-mods", "newer")
+    storage.setItem("ntu-mods", "saved")
+    vi.runAllTimers()
+    expect(local.entries.get("ntu-mods")).toBe("newer")
+
+    storage.setItem("ntu-mods", "changed")
+    vi.runAllTimers()
+    expect(local.writes).toEqual([{ name: "ntu-mods", value: "changed" }])
+  })
+
   it("flushes when the page is hidden", () => {
     const storage = bound.createCoalescingStorage()
 

@@ -117,6 +117,18 @@ const interactionDirective: ClientDirective = (load, _options, el) => {
     if (finished) return
     const target = event.target
     if (!(target instanceof Element)) return
+    // Links work without React, and a replayed click could not carry a
+    // modifier (open in a new tab) or user activation (target="_blank"), so
+    // the browser handles those itself.
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      target.closest("a[href]")
+    )
+      return
     const path = pathOf(target, el)
     if (!path) return
     // React already owns this node, so its real handler will run normally.
@@ -205,8 +217,12 @@ const interactionDirective: ClientDirective = (load, _options, el) => {
       await hydrate()
     } catch (error) {
       // Astro already reports this as astro:hydration-error. Stop catching
-      // clicks so the browser's own behaviour at least still works.
+      // clicks so the browser's own behaviour at least still works, and do
+      // not replay: nothing would handle the clicks but a native submit.
       console.error("[interaction] hydration failed", error)
+      finished = true
+      cleanup()
+      return
     }
     await restore()
     await replay()

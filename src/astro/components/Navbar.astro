@@ -65,7 +65,10 @@ const isHome = pathname === "/"
         <NavActions client:media="(min-width: 768px)" />
       </div>
 
-      <MobileNav client:media="(max-width: 767.98px)" />
+      {
+        /* Same boundary as md:hidden on its button, with no gap at fractional widths. */
+      }
+      <MobileNav client:media="(width < 48rem)" />
     </div>
   </div>
 </header>

@@ -88,6 +88,11 @@ export const createCoalescingStorage = (): CoalescingStorage => {
   let pendingValue: string | (() => string) | null = null
   // The storage a queued write goes to, captured when it was queued.
   let pendingStorage: Storage | null = null
+  // What localStorage is known to hold per key, from the last read or write.
+  // persist writes the whole store back straight after rehydrating; skipping
+  // a write that matches keeps that echo from costing a storage write, and
+  // from landing late over a newer value another tab saved meanwhile.
+  const known = new Map<string, string | null>()
 
   // Serialising the whole store is the expensive part, so a lazy value is
   // only turned into a string once, when it is read or written.
@@ -119,7 +124,10 @@ export const createCoalescingStorage = (): CoalescingStorage => {
     try {
       // Checked above, so this is a string once resolved.
       const value = resolvePending() as string
-      pendingStorage?.setItem(name, value)
+      if (known.get(name) !== value) {
+        pendingStorage?.setItem(name, value)
+        known.set(name, value)
+      }
     } catch {
       // Quota exceeded or storage disabled mid-session: the default storage
       // threw here too. Drop the write rather than break the state update.
@@ -171,7 +179,9 @@ export const createCoalescingStorage = (): CoalescingStorage => {
       // persist would hydrate an older value than the one just saved.
       if (name === pendingName && pendingValue !== null) return resolvePending()
       try {
-        return localStorageOrNull()?.getItem(name) ?? null
+        const value = localStorageOrNull()?.getItem(name) ?? null
+        known.set(name, value)
+        return value
       } catch {
         return null
       }
@@ -179,6 +189,7 @@ export const createCoalescingStorage = (): CoalescingStorage => {
     setItem: (name, value) => schedule(name, value),
     setItemLazy: (name, produce) => schedule(name, produce),
     removeItem: (name) => {
+      known.delete(name)
       if (name === pendingName) {
         pendingName = null
         pendingValue = null
@@ -287,22 +298,39 @@ const trackMobileViewport = () => {
   media.addEventListener("change", sync)
 }
 
+// Must match THEME_CHANGE_EVENT in @/hooks/use-theme.
+const THEME_CHANGE_EVENT = "ntumods:theme-change"
+
 const trackAppearance = () => {
   // The store has already rehydrated here, and the page script applied the
   // same saved settings, so only a later change needs writing.
   let applied = useBoundStore.getState().settings.appearance
-
-  useBoundStore.subscribe((state) => {
-    if (state.settings.appearance === applied) return
-    applied = state.settings.appearance
+  const apply = () =>
     applyAppearance(
       applied,
       document.documentElement.classList.contains("dark")
     )
+
+  // From here on the store owns the appearance. The page script reads
+  // localStorage, which lags a live edit by the write delay, so it stands
+  // down and a theme change is reapplied from the store instead.
+  // Tests in a node environment may stub a window without events.
+  if (typeof window.addEventListener === "function") {
+    document.documentElement.dataset.appearanceOwner = "store"
+    window.addEventListener(THEME_CHANGE_EVENT, apply)
+    window.addEventListener("storage", (event) => {
+      if (event.key === null || event.key === "theme") apply()
+    })
+  }
+
+  useBoundStore.subscribe((state) => {
+    if (state.settings.appearance === applied) return
+    applied = state.settings.appearance
+    apply()
   })
 }
 
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && typeof document !== "undefined") {
   trackMobileViewport()
   trackAppearance()
 }

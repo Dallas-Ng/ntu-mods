@@ -30,8 +30,10 @@ const MobileNav = () => {
         type="button"
         aria-label="Open navigation menu"
         aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? SITE_MENU_ID : undefined}
+        // Until the drawer has loaded there is nothing to point at.
+        aria-expanded={open && ready}
+        aria-controls={open && ready ? SITE_MENU_ID : undefined}
+        aria-busy={open && !ready}
         onPointerDown={preload}
         onFocus={preload}
         onClick={() => {

@@ -29,6 +29,9 @@ const readStoredAppearance = () => {
 }
 
 const apply = () => {
+  // Once the store has loaded it applies live edits itself (bound.state.ts),
+  // and localStorage may not hold them yet.
+  if (document.documentElement.dataset.appearanceOwner === "store") return
   applyAppearance(
     readStoredAppearance(),
     document.documentElement.classList.contains("dark")

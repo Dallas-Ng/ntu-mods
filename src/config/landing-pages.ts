@@ -258,28 +258,16 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `NTU modules by topic for ${LANDING_SEMESTER_LABEL}: AI, finance, sustainability and more`,
     metaDescription: `NTU modules on artificial intelligence, finance, sustainability, film and other topics in ${LANDING_SEMESTER_LABEL}, from every school. Pick a topic or add a module to your timetable.`,
     intro: [
-      "Each topic is a reviewed keyword rule over module titles and descriptions, not an official NTU classification. A topic spans every school and every category, so a module can be a core requirement for one programme and a BDE for another.",
-      "Each topic page explains its rule and the modules it matches. Open a module page to check its prerequisites and restrictions before you register."
+      "These pages gather NTU modules by subject: artificial intelligence, sustainability, film, finance, marketing, psychology, music, history, art and design, photography, data science, cybersecurity, robotics, philosophy and entrepreneurship. Modules come from many schools, so a list can mix core modules, BDEs and unrestricted electives.",
+      "Pick a topic to see what runs this semester, then open a module page to check its prerequisites, restrictions and timetable before you register."
     ],
     selector: { kind: "topics" },
     hub: true,
     listHeading: "All topics",
     countNoun: "topics",
-    subtitleTail:
-      "Choose a topic to see its modules and why the rule selected them.",
+    subtitleTail: "Choose a topic to see the modules it covers.",
     summary: "AI, finance, sustainability and more, from every school.",
-    faqs: [
-      {
-        question: "How are topics chosen?",
-        answer:
-          "A topic needs steady search demand on NTUMods and enough modules this semester to be worth a page. Each one uses a keyword rule that is reviewed by hand, with modules added or removed where the rule gets it wrong."
-      },
-      {
-        question: "Are topic modules BDEs?",
-        answer:
-          "Some are. A topic covers every category, so the list mixes core modules, BDEs and unrestricted electives. Each row shows the categories NTU records, and the BDE pages list only BDEs."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -299,8 +287,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `AI modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules that teach or apply artificial intelligence, machine learning and generative AI in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over module titles and descriptions, not an official NTU classification. It catches modules that teach AI or apply it in another field, from accounting and law to engineering and the arts.",
-      "A module can appear without AI in its title when its description returns to the subject several times. Open the module page to see how much of the syllabus is about AI before you choose it."
+      "AI modules at NTU cover machine learning, deep learning, neural networks, natural language processing and generative models, alongside courses that apply AI in accounting, finance, healthcare, communication, law and art.",
+      "The list draws mostly on computer science and engineering, with business, art, design and media, and other schools where AI is part of the syllabus. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "ai" },
     listHeading: "All AI modules",
@@ -308,23 +296,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "AI, machine learning and generative AI across every school.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names AI, artificial intelligence, machine learning, deep learning, neural networks, generative AI or large language models counts. A description has to name them at least three times, so a module that only uses AI tools is left out, and the matches are then reviewed by hand."
-      },
-      {
-        question: "Are these modules only for computing students?",
-        answer:
-          "No. The list spans every faculty and includes modules from business, law, humanities, art and design, and engineering. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all AI modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -348,8 +320,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Sustainability modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about sustainability, climate, clean energy and the circular economy in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions, so it covers modules about climate, clean energy, environmental policy and the circular economy, not only modules with sustainability in the name.",
-      "The rule leaves out engineering uses of carbon materials such as carbon steel and carbon fibre, which mention carbon without being about the environment. Read the description before you assume a module's focus."
+      "Sustainability modules at NTU cover climate change, clean energy, environmental systems, sustainable finance and reporting, and environmental policy. Some are science and engineering courses on energy, water and ecology, and others come from business, accountancy, history and the social sciences.",
+      "Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "sustainability" },
     listHeading: "All sustainability modules",
@@ -357,23 +329,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Climate, clean energy and the circular economy.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "Titles and descriptions are checked for sustainability, climate, carbon, renewable and circular economy terms. Manually reviewed phrases about carbon materials are removed before the match."
-      },
-      {
-        question: "Are these modules only for environmental students?",
-        answer:
-          "No. The list includes business, finance, engineering, science, humanities and design modules. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all sustainability modules BDEs?",
-        answer:
-          "No. Some are core modules, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -397,8 +353,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Film and cinema modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about film, cinema, documentary and screenwriting in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions, covering film production, cinema studies, documentary, screenwriting and animation.",
-      "The rule leaves out thin-film engineering and a single passing mention of a film in a long description, so a module appears only when film or cinema is a real part of the subject. Check the module page for the syllabus."
+      "Film modules at NTU cover production, cinematography, screenwriting, editing, sound and documentary practice, alongside cinema history and film theory.",
+      "Most sit in art, design and media and in communication studies, with film and literature, history and writing courses from other schools. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "film" },
     listHeading: "All film and cinema modules",
@@ -406,23 +362,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Film production, cinema studies and screenwriting.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title or description that names film, cinema, documentary, screenwriting or a related term, with engineering uses such as thin film deposition removed. A description needs more than one passing mention to match."
-      },
-      {
-        question: "Are these modules only for art and design students?",
-        answer:
-          "No. The list includes modules from communication, humanities, art and design, and other schools. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all film modules BDEs?",
-        answer:
-          "No. Some are core modules, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -446,8 +386,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Finance modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about finance, investing, accounting and financial markets in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over module titles and descriptions, not an official NTU classification. It covers modules about finance, investing, banking, accounting and financial markets, from corporate finance to portfolio management.",
-      "A title that names one of those subjects counts on its own, while a description needs three mentions before the module is included. The rule leaves out business courses that discuss financial performance once or twice, prescriptive analytics courses that use finance cases but teach analytics, and a Business Chinese module that teaches finance vocabulary."
+      "Finance modules at NTU cover corporate finance, investments, portfolio management, derivatives, banking, fintech and accounting. The list mixes introductory and advanced courses, and includes applied work such as financial modelling, valuation and sustainable finance.",
+      "Most come from the business school and accountancy, with economics, mathematics and other schools represented. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "finance" },
     listHeading: "All finance modules",
@@ -455,23 +395,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Finance, investing, accounting and financial markets.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names finance, financial, fintech, investments, banking, accounting, derivatives or securities counts. A description needs at least three mentions of those terms, or of asset pricing and portfolio management, and the matches are then reviewed by hand."
-      },
-      {
-        question: "Are these modules only for business students?",
-        answer:
-          "No. The list includes modules from business, engineering, humanities and other schools where the subject appears. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all finance modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -495,8 +419,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Marketing modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about marketing, consumer behaviour, branding and advertising in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about marketing, consumer behaviour, branding, advertising and market research, whether the module sits in a business school or another faculty.",
-      "The word market on its own does not count, since financial markets are not marketing. A title that names one of the subjects is enough, while a description needs three mentions, so a communications course that mentions advertising once stays out."
+      "Marketing modules at NTU cover consumer behaviour, brand management, digital marketing, marketing analytics, advertising and market research. Some focus on strategy, and others apply marketing to sustainability, luxury goods, health or cross-cultural audiences.",
+      "The list comes mostly from the business school, with communication, accountancy and other schools where marketing is part of the syllabus. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "marketing" },
     listHeading: "All marketing modules",
@@ -504,23 +428,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Marketing, consumer behaviour, branding and advertising.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names marketing, consumer behaviour, branding, advertising or market research counts. A description needs at least three of those terms, so a single passing mention does not add a module."
-      },
-      {
-        question: "Are these modules only for business students?",
-        answer:
-          "No. The list includes modules from business, communication and other schools where marketing is part of the subject. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all marketing modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -544,8 +452,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Psychology modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about psychology, including cognitive, social and clinical psychology, in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions, not an official NTU classification. It covers modules about psychology, cognitive science, mental health and behavioural science, from introductory courses to specialist electives.",
-      "A title that names psychology or cognitive science is enough. A description needs three mentions of psychology, mental health or behavioural science, so a module that discusses behaviour in general stays out."
+      "Psychology modules at NTU cover social, developmental, cognitive, abnormal and positive psychology, along with research design, statistics and laboratory work. Several courses apply psychology to health, work, the environment and correctional settings.",
+      "Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "psychology" },
     listHeading: "All psychology modules",
@@ -553,23 +461,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Psychology, cognitive science and mental health.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names psychology, cognitive science or mental health counts. A description needs at least three mentions of psychology, cognitive science, mental health or behavioural science."
-      },
-      {
-        question: "Are these modules only for psychology students?",
-        answer:
-          "No. The list includes modules from humanities, social sciences, business, engineering and other schools. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all psychology modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -593,8 +485,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Music modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about music, performance, theory and ensembles in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about music, including performance, theory, history and music in culture, plus named ensembles such as choir, orchestra and jazz ensemble.",
-      "Ensemble on its own does not count, since statistical mechanics uses the word. A description needs two mentions of music or a named ensemble, so a film editing course that mentions soundtracks is left out."
+      "Music modules at NTU cover performance in choir and piano ensemble, music theory, aural skills, arranging with music technology, and the study of Chinese and Malay music. A further course looks at music through language and culture.",
+      "Most sit in NIE's arts programmes, with the remainder from linguistics and multilingual studies. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "music" },
     listHeading: "All music modules",
@@ -602,23 +494,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Music, performance, theory and ensembles.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names music, choir, orchestra or a named ensemble counts. A description needs at least two mentions, and bare ensemble is ignored because statistical mechanics uses the word."
-      },
-      {
-        question: "Are these modules only for music students?",
-        answer:
-          "No. The list includes modules from humanities, art and design, communication and other schools. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all music modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -642,8 +518,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `History modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about history, including regional, global and art history, in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about history, from regional and global survey courses to art history and historiography.",
-      "A title that names history or historical study is enough, while a description needs three mentions. A literature course that discusses its historical context is left out, so a module appears only when history is the subject."
+      "History modules at NTU cover regional and global survey courses, modern Europe, Southeast Asia, China, Japan and Korea, environmental history and historiography. Courses on art history, film history, communication and the history of mathematics sit alongside them.",
+      "Most sit in history and the humanities, with art, design and media, communication and NIE represented. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "history" },
     listHeading: "All history modules",
@@ -651,23 +527,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Regional, global and art history.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names history, historical or historiography counts. A description needs at least three mentions, and a literature module that only discusses historical context is left out."
-      },
-      {
-        question: "Are these modules only for history students?",
-        answer:
-          "No. The list includes modules from humanities, social sciences and other schools. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all history modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -691,8 +551,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Art and design modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about art and design, from drawing and painting to product and visual design, in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about drawing, painting, sculpture, ceramics, printmaking, illustration and visual art, plus named design subjects such as product, fashion, interior, graphic and interface design.",
-      "The word design on its own does not count, since Steel Design and Algorithm Design are engineering courses. A description needs two art terms to match, and language modules that discuss art as culture are left out."
+      "Art and design modules at NTU cover drawing, painting, printmaking, sculpture and ceramics, alongside product, fashion, interior, graphic and interface design, illustration, typography and design thinking.",
+      "Most come from art, design and media and from NIE's arts programmes, with further courses from the humanities. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "art-and-design" },
     listHeading: "All art and design modules",
@@ -700,23 +560,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Drawing, painting, ceramics and visual design.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names a visual art form or a named design subject counts. Bare design is ignored, because engineering courses also use the word, and a description needs at least two art terms."
-      },
-      {
-        question: "Are these modules only for art and design students?",
-        answer:
-          "No. The list includes modules from art and design, humanities, communication and other schools. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all art and design modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -740,8 +584,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Photography modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about photography, from camera craft to documentary practice, in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about photography and photographic practice, including camera craft, documentary work and experimental image making.",
-      "A title that names photography is enough, while a description needs two mentions. A negotiation course that mentions photography in passing is removed by hand, so the list stays close to modules where the subject is central."
+      "Photography modules at NTU cover camera craft, digital and black and white photography, colour and lighting, experimental and location work, documentary practice and the history of photography.",
+      "Most sit in art, design and media, with a photojournalism course from communication studies. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "photography" },
     listHeading: "All photography modules",
@@ -749,23 +593,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Camera craft, documentary and experimental photography.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names photography, photograph or photographer counts, and a description needs at least two mentions. A passing mention in an unrelated course is removed by hand."
-      },
-      {
-        question: "Are these modules only for art and design students?",
-        answer:
-          "No. The list includes modules from art and design, communication and other schools. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all photography modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -789,8 +617,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Data science modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about data science, statistics and analytics in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about data science, data analytics, data mining, statistics and applied analytics, from introductory courses to specialist electives.",
-      "Statistical mechanics is physics, so those modules are left out. A title that names one of the subjects is enough, while a description needs three mentions, and a digital accounting course that teaches office tools does not count."
+      "Data science modules at NTU cover statistics, probability, data mining, analytics and programming, from foundations in probability and statistical methods to applied work in business, finance, supply chains and social research.",
+      "The list spans business, mathematics, computing, accountancy, engineering, psychology and the social sciences. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "data-science" },
     listHeading: "All data science modules",
@@ -798,23 +626,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Data science, statistics and analytics.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names data science, analytics, statistics or statistical methods counts. A description needs at least three mentions, and statistical mechanics is excluded as a physics topic."
-      },
-      {
-        question: "Are these modules only for computing students?",
-        answer:
-          "No. The list includes modules from engineering, computing, business, social sciences and other schools. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all data science modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -834,8 +646,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Cybersecurity modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about cybersecurity, including network, software and systems security, in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about cybersecurity, including network security, software security, cryptography, malware and encryption.",
-      "Security also appears in policy courses, so phrases such as national security, food security and security studies are removed before the match. A title that names cyber or security counts, while a description needs two mentions."
+      "Cybersecurity modules at NTU cover computer, software, application and network security, security management, detection engineering, and the security of cyber physical systems.",
+      "They come from computer science and computing. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "cybersecurity" },
     listHeading: "All cybersecurity modules",
@@ -843,23 +655,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Network, software and systems security.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names cyber, security or cryptography counts, and a description needs at least two mentions of those terms or of malware and encryption. Policy uses of security are removed before the match."
-      },
-      {
-        question: "Are these modules only for computing students?",
-        answer:
-          "No. The list includes modules from computing, engineering and other schools where security is part of the syllabus. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all cybersecurity modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -879,8 +675,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Robotics modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about robotics and mechatronics, including robot mechanics and autonomous systems, in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about robotics and mechatronics, including robot mechanics, mechatronics and autonomous systems.",
-      "Robotic process automation is business software, so those modules are left out. A title that names a robot or mechatronics counts, while a description needs two mentions, and a management course that discusses social robots as one example is removed by hand."
+      "Robotics modules at NTU cover robot mechanics and manipulation, mechatronics, control theory, realtime software, and autonomous flight. One course applies machine learning to engineering, and another explores creative robotics through art and design.",
+      "Most come from mechanical engineering, with art, design and media for the creative course. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "robotics" },
     listHeading: "All robotics modules",
@@ -888,23 +684,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Robot mechanics, mechatronics and autonomous systems.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names a robot, robotics or mechatronics counts, and a description needs at least two mentions. Robotic process automation is treated as business software, not robotics."
-      },
-      {
-        question: "Are these modules only for engineering students?",
-        answer:
-          "No. The list includes modules from engineering and other schools where the subject appears. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all robotics modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -928,8 +708,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Philosophy modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about philosophy and ethics, from political philosophy to applied ethics, in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about philosophy and ethics, from political philosophy and moral theory to applied ethics.",
-      "A title that names philosophy, ethics or morality is enough, while a description needs three mentions. A social entrepreneurship course that covers business ethics as a foundation is left out, so the list stays close to modules where the subject is central."
+      "Philosophy modules at NTU cover political philosophy, early modern philosophy, philosophy of religion, language and science, comparative and intercultural philosophy, and applied ethics in medicine, business and public life.",
+      "Most sit in philosophy, with ethics courses from business and other schools. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "philosophy" },
     listHeading: "All philosophy modules",
@@ -937,23 +717,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Political philosophy, ethics and applied ethics.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names philosophy, ethics or morality counts. A description needs at least three mentions, and a business course that covers ethics as a foundation is left out."
-      },
-      {
-        question: "Are these modules only for humanities students?",
-        answer:
-          "No. The list includes modules from humanities, business, engineering and other schools. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all philosophy modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",
@@ -977,8 +741,8 @@ export const LANDING_PAGES: LandingPage[] = [
     metaTitle: `Entrepreneurship modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about entrepreneurship, start-ups and new venture creation in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
-      "This list is a reviewed keyword rule over titles and descriptions. It covers modules about entrepreneurship, start-ups and new venture creation, including venture capital and innovation and enterprise courses.",
-      "A title that names entrepreneurship, a start-up, a venture or innovation and enterprise counts, while a description needs three mentions. A finance course that names venture capital once as a career path stays out."
+      "Entrepreneurship modules at NTU cover new venture creation, innovation and enterprise, entrepreneurial sales and marketing, and a simulation course that runs a venture from start to finish. Some apply entrepreneurship to social causes, biotechnology and sustainability.",
+      "Most sit in the Nanyang Technopreneurship Centre, with business, accountancy and chemical engineering represented. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
     selector: { kind: "topic", topic: "entrepreneurship" },
     listHeading: "All entrepreneurship modules",
@@ -986,23 +750,7 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail:
       "Check the prerequisites and restrictions before you register.",
     summary: "Entrepreneurship, start-ups and new venture creation.",
-    faqs: [
-      {
-        question: "How are these modules chosen?",
-        answer:
-          "A title that names entrepreneurship, a start-up, a venture or innovation and enterprise counts. A description needs at least three mentions, and a finance course that names venture capital once stays out."
-      },
-      {
-        question: "Are these modules only for business students?",
-        answer:
-          "No. The list includes modules from business and other schools where the subject appears. Check the restrictions and prerequisites on each module page."
-      },
-      {
-        question: "Are all entrepreneurship modules BDEs?",
-        answer:
-          "No. Some are core modules for a programme, and others are BDEs or unrestricted electives. The list includes every category, and each row shows the categories NTU records."
-      }
-    ],
+    faqs: [],
     related: [
       {
         label: "Browse every NTU BDE",

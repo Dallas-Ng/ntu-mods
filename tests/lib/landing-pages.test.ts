@@ -59,12 +59,30 @@ describe("landing page config", () => {
     expect(new Set(descriptions).size).toBe(descriptions.length)
   })
 
-  it("has one or two intro paragraphs and two to four questions", () => {
+  it("has one or two intro paragraphs and the right number of questions", () => {
     for (const page of LANDING_PAGES) {
       expect(page.intro.length, page.path).toBeGreaterThanOrEqual(1)
       expect(page.intro.length, page.path).toBeLessThanOrEqual(2)
+
+      // Topic pages answer the subject in the introduction instead of a FAQ.
+      if (page.path.startsWith("/topics")) {
+        expect(page.faqs.length, page.path).toBe(0)
+        continue
+      }
+
       expect(page.faqs.length, page.path).toBeGreaterThanOrEqual(2)
       expect(page.faqs.length, page.path).toBeLessThanOrEqual(4)
+    }
+  })
+
+  it("describes topic modules without explaining how the list was made", () => {
+    for (const page of LANDING_PAGES.filter((candidate) =>
+      candidate.path.startsWith("/topics")
+    )) {
+      const copy = [page.metaDescription, page.summary, ...page.intro].join(" ")
+      expect(copy, page.path).not.toMatch(
+        /rule|review|keyword|classification|hand/i
+      )
     }
   })
 

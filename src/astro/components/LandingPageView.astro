@@ -57,7 +57,7 @@ const jsonLd = [
         }))
   }),
   breadcrumbListJsonLd(crumbs),
-  faqPageJsonLd(page.faqs)
+  page.faqs.length > 0 ? faqPageJsonLd(page.faqs) : null
 ]
 
 const subtitleCount = isHub ? children.length : data.count
@@ -131,19 +131,21 @@ const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDIN
     )
   }
 
-  <section class="space-y-3" aria-labelledby="questions">
-    <SectionHeading id="questions">Questions</SectionHeading>
-    <div class="space-y-4">
-      {
-        page.faqs.map((faq) => (
-          <div class="space-y-1">
-            <SectionHeading as="h3">{faq.question}</SectionHeading>
-            <p class="text-sm leading-relaxed text-pretty">{faq.answer}</p>
-          </div>
-        ))
-      }
-    </div>
-  </section>
+  {
+    page.faqs.length > 0 && (
+      <section class="space-y-3" aria-labelledby="questions">
+        <SectionHeading id="questions">Questions</SectionHeading>
+        <div class="space-y-4">
+          {page.faqs.map((faq) => (
+            <div class="space-y-1">
+              <SectionHeading as="h3">{faq.question}</SectionHeading>
+              <p class="text-sm leading-relaxed text-pretty">{faq.answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
 
   <section class="space-y-3" aria-labelledby="related">
     <SectionHeading id="related">Keep reading</SectionHeading>

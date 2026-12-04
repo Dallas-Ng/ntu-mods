@@ -17,8 +17,8 @@ const FOCUS_RING =
 
 /**
  * The labels with an icon chip instead of a text chip, so a card keeps them on
- * one line with the category chips. A 16px icon plus the chip's padding is the
- * same 20px tall as a text chip.
+ * one line with the category chips. A 12px icon with 4px padding above and
+ * below is the same 20px tall as a text chip.
  */
 const ICONS: Partial<Record<ModuleLabel["id"], typeof CalendarOff>> = {
   noExam: CalendarOff,
@@ -76,11 +76,11 @@ export function ModuleLabelChips({
                     aria-label={label.label}
                     className={cn(
                       CHIP,
-                      "flex items-center",
+                      "flex items-center py-1",
                       FOCUS_RING,
                       chipClassName
                     )}>
-                    <Icon aria-hidden="true" className="size-4" />
+                    <Icon aria-hidden="true" className="size-3" />
                   </span>
                 ) : (
                   <span
@@ -92,7 +92,7 @@ export function ModuleLabelChips({
               </TooltipTrigger>
               {/* The icon alone does not say what it means, so its tooltip
                   repeats the label above the description. */}
-              <TooltipContent>
+              <TooltipContent className="max-w-64 text-pretty">
                 {Icon
                   ? `${label.label}: ${label.description}`
                   : label.description}

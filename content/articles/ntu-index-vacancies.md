@@ -34,7 +34,7 @@ Yes. In the [timetable planner](/timetable), open **Generate timetable**, then *
 
 From NTU's public [Check Vacancies](https://wish.wis.ntu.edu.sg/webexe/owa/aus_vacancy.check_vacancy) page, the same numbers you would see by entering a course code there. NTUMods reads that page on a schedule and stores the result, so loading a module page never sends a request to NTU.
 
-A few special index groups do not appear on NTU's vacancy page. The module page counts them under the tiles instead of showing them as full.
+A few special index groups do not appear on NTU's vacancy page. The module page counts them under the table instead of showing them as full.
 
 ## How fresh are they?
 

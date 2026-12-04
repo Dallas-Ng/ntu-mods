@@ -302,7 +302,7 @@ export function ChipGroup({
             "data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground/90 data-[state=on]:hover:text-background data-[state=on]:border-transparent data-[state=on]:font-semibold",
             layout === "grid"
               ? dense
-                ? "h-8 rounded-full px-0 text-xs"
+                ? "h-7 rounded-md px-0 text-xs"
                 : "h-10 rounded-lg px-0"
               : "h-9 min-w-12 rounded-full px-3.5",
             o.faded && !value.includes(o.value) && "opacity-40"

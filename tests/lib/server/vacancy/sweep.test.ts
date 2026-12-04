@@ -161,6 +161,7 @@ describe("runVacancySweep", () => {
     )
     const result = await runVacancySweep(other, NOW)
     expect(result.status).toBe("semester-mismatch")
+    expect(result.alert).toBeUndefined()
     expect(count("vacancy_latest")).toBe(0)
 
     expect((await runVacancySweep(other, NOW + 59 * 60_000)).status).toBe(
@@ -171,7 +172,63 @@ describe("runVacancySweep", () => {
     const breaker = sqlite
       .prepare("SELECT value FROM vacancy_state WHERE key = 'breaker'")
       .get() as { value: string }
-    expect(JSON.parse(breaker.value)).toMatchObject({ failures: 0, trips: 0 })
+    expect(JSON.parse(breaker.value)).toMatchObject({
+      failures: 0,
+      trips: 0,
+      mismatches: 1
+    })
+  })
+
+  it("alerts from the sixth hourly semester mismatch", async () => {
+    const HOUR = 60 * 60_000
+    const other = deps(() => new Response(page({ "10001": [5, 0] }, "2027 1")))
+    for (let run = 0; run < 5; run++) {
+      const result = await runVacancySweep(other, NOW + run * HOUR)
+      expect(result.status).toBe("semester-mismatch")
+      expect(result.alert).toBeUndefined()
+    }
+    const sixth = await runVacancySweep(other, NOW + 5 * HOUR)
+    expect(sixth.status).toBe("semester-mismatch")
+    expect(sixth.alert).toBe(
+      "semester mismatch for 6 hours: ntu 2027_1, ours 2026_2"
+    )
+  })
+
+  it("a clean run resets the mismatch count", async () => {
+    const HOUR = 60 * 60_000
+    const other = deps(() => new Response(page({ "10001": [5, 0] }, "2027 1")))
+    for (let run = 0; run < 5; run++)
+      await runVacancySweep(other, NOW + run * HOUR)
+
+    const clean = await runVacancySweep(
+      deps(() => new Response(page({ "10001": [5, 0] }))),
+      NOW + 5 * HOUR
+    )
+    expect(clean.status).toBe("done")
+
+    const next = await runVacancySweep(other, NOW + 6 * HOUR)
+    expect(next.status).toBe("semester-mismatch")
+    expect(next.alert).toBeUndefined()
+    const breaker = sqlite
+      .prepare("SELECT value FROM vacancy_state WHERE key = 'breaker'")
+      .get() as { value: string }
+    expect(JSON.parse(breaker.value)).toMatchObject({ mismatches: 1 })
+  })
+
+  it("reads an old breaker row with no mismatch count", async () => {
+    sqlite.exec(
+      `INSERT INTO vacancy_state VALUES ('breaker', '{"failures":0,"trips":0,"pausedUntil":0}')`
+    )
+    const result = await runVacancySweep(
+      deps(() => new Response(page({ "10001": [5, 0] }, "2027 1"))),
+      NOW
+    )
+    expect(result.status).toBe("semester-mismatch")
+    expect(result.alert).toBeUndefined()
+    const breaker = sqlite
+      .prepare("SELECT value FROM vacancy_state WHERE key = 'breaker'")
+      .get() as { value: string }
+    expect(JSON.parse(breaker.value)).toMatchObject({ mismatches: 1 })
   })
 
   it("after a pause, the first failure pauses again for longer", async () => {
@@ -318,7 +375,7 @@ describe("runVacancySweep", () => {
 
 describe("nextBreaker", () => {
   it("trips after three failures, then on each failure, doubling up to eight hours", () => {
-    let b = { failures: 0, trips: 0, pausedUntil: 0 }
+    let b = { failures: 0, trips: 0, pausedUntil: 0, mismatches: 0 }
     const pauses: number[] = []
     for (let i = 0; i < 50; i++) {
       b = nextBreaker(b, true, 0)
@@ -331,7 +388,17 @@ describe("nextBreaker", () => {
     expect(nextBreaker(b, false, 0)).toEqual({
       failures: 0,
       trips: 0,
-      pausedUntil: 0
+      pausedUntil: 0,
+      mismatches: 0
+    })
+  })
+
+  it("leaves the mismatch count alone on failure", () => {
+    const open = { failures: 2, trips: 0, pausedUntil: 0, mismatches: 3 }
+    expect(nextBreaker(open, true, 0)).toMatchObject({
+      failures: 0,
+      trips: 1,
+      mismatches: 3
     })
   })
 })
@@ -350,7 +417,7 @@ describe("retryAfterMs", () => {
 })
 
 describe("nextBreaker with Retry-After", () => {
-  const closed = { failures: 0, trips: 0, pausedUntil: 0 }
+  const closed = { failures: 0, trips: 0, pausedUntil: 0, mismatches: 0 }
   const day = 24 * 60 * 60_000
 
   it("pauses for what NTU asked, capped at a day", () => {

@@ -41,6 +41,8 @@ const MAX_TRIPS = Math.ceil(Math.log2(MAX_PAUSE_MS / FIRST_PAUSE_MS)) + 1
 const MAX_RETRY_AFTER_MS = 24 * 60 * 60_000
 /** NTU is on another semester: check again after this. */
 const MISMATCH_PAUSE_MS = 60 * 60_000
+/** Consecutive mismatched runs before the result carries an alert. */
+const MISMATCH_ALERT_RUNS = 6
 
 export interface Breaker {
   /** Failed runs in a row. */
@@ -49,17 +51,21 @@ export interface Breaker {
   trips: number
   /** No sweep before this time, epoch milliseconds. */
   pausedUntil: number
+  /** Consecutive runs that found NTU on another semester. */
+  mismatches: number
 }
 
-const CLOSED: Breaker = { failures: 0, trips: 0, pausedUntil: 0 }
+const CLOSED: Breaker = { failures: 0, trips: 0, pausedUntil: 0, mismatches: 0 }
 
 /**
- * The breaker after a run. A clean run closes it. Closed, it trips after
- * FAILURES_TO_TRIP failed runs in a row; once it has tripped (half-open), the
- * first failure trips it again. Each trip doubles the pause, capped at
- * MAX_PAUSE_MS. `retryAfterMs`, from NTU's Retry-After header, trips it at once
- * and sets the pause to at least that long; the trip count jumps to match, so
- * the pause after a long Retry-After does not shrink back to 30 minutes.
+ * The breaker after a run. A clean run closes it, clearing the failures and the
+ * mismatch count; a failed run leaves the mismatch count alone. Closed, it
+ * trips after FAILURES_TO_TRIP failed runs in a row; once it has tripped
+ * (half-open), the first failure trips it again. Each trip doubles the pause,
+ * capped at MAX_PAUSE_MS. `retryAfterMs`, from NTU's Retry-After header, trips
+ * it at once and sets the pause to at least that long; the trip count jumps to
+ * match, so the pause after a long Retry-After does not shrink back to 30
+ * minutes.
  */
 export function nextBreaker(
   prev: Breaker,
@@ -79,7 +85,12 @@ export function nextBreaker(
   const trips = Math.min(Math.max(prev.trips + 1, askedTrips), MAX_TRIPS)
   const backoff = Math.min(FIRST_PAUSE_MS * 2 ** (trips - 1), MAX_PAUSE_MS)
   const pause = Math.max(backoff, asked)
-  return { failures: 0, trips, pausedUntil: now + pause }
+  return {
+    failures: 0,
+    trips,
+    pausedUntil: now + pause,
+    mismatches: prev.mismatches
+  }
 }
 
 /** Retry-After as milliseconds from now: seconds or an HTTP date. 0 if absent. */
@@ -114,6 +125,8 @@ export interface SweepResult {
   fetched?: number
   changed?: number
   reason?: string
+  /** Set when NTU has been on another semester for hours, not just once. */
+  alert?: string
 }
 
 const BREAKER_SQL = "SELECT value FROM vacancy_state WHERE key = 'breaker'"
@@ -148,7 +161,8 @@ function readBreaker(value: string | undefined): Breaker {
     return {
       failures: Number(b.failures) || 0,
       trips: Number(b.trips) || 0,
-      pausedUntil: Number(b.pausedUntil) || 0
+      pausedUntil: Number(b.pausedUntil) || 0,
+      mismatches: Number(b.mismatches) || 0
     }
   } catch {
     return CLOSED
@@ -319,14 +333,27 @@ async function sweepSlice(
   }
 
   const failed = stop?.status === "stopped"
-  const after =
-    stop?.status === "semester-mismatch"
-      ? // Not a fault, so the back-off is untouched; just ask less often.
-        { ...breaker, pausedUntil: now + MISMATCH_PAUSE_MS }
-      : nextBreaker(breaker, failed, now, retryAfter)
+  const mismatched = stop?.status === "semester-mismatch"
+  const after = mismatched
+    ? // Not a fault, so the back-off counters are untouched; just ask less
+      // often, and remember how long this has gone on.
+      {
+        ...breaker,
+        mismatches: breaker.mismatches + 1,
+        pausedUntil: now + MISMATCH_PAUSE_MS
+      }
+    : nextBreaker(breaker, failed, now, retryAfter)
   if (JSON.stringify(after) !== JSON.stringify(breaker))
     writes.push(db.prepare(SAVE_BREAKER_SQL).bind(JSON.stringify(after)))
   if (writes.length) await db.batch(writes)
+
+  // A mismatch that has lasted this long needs a human: a data refresh has not
+  // caught up, and the sweep can go on checking hourly indefinitely.
+  const alert =
+    stop?.status === "semester-mismatch" &&
+    after.mismatches >= MISMATCH_ALERT_RUNS
+      ? `semester mismatch for ${after.mismatches} hours: ${stop.reason}`
+      : undefined
 
   return {
     status: stop?.status ?? "done",
@@ -334,6 +361,7 @@ async function sweepSlice(
     slice,
     fetched,
     changed,
-    reason: stop?.reason
+    reason: stop?.reason,
+    alert
   }
 }

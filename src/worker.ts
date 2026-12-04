@@ -28,7 +28,13 @@ export default {
     if (env.VACANCY_SWEEP_DISABLED || !env.DB) return
     ctx.waitUntil(
       runVacancySweep({ db: env.DB }, controller.scheduledTime).then(
-        (result) => console.log(JSON.stringify({ vacancySweep: result })),
+        (result) => {
+          const line = JSON.stringify({ vacancySweep: result })
+          // An alert is a standing problem, not routine: Workers Logs shows it
+          // as an error so it can be filtered and flagged.
+          if (result.alert) console.error(line)
+          else console.log(line)
+        },
         (error) =>
           console.error(
             JSON.stringify({ vacancySweep: "error", error: String(error) })

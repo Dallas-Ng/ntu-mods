@@ -34,7 +34,7 @@ The same text is shown to students through the (i) next to "Updated N min ago" (
 - A run stops at the first non-200 reply, network error or timeout (10s), reply slower than 5s, or page the parser does not recognise.
 - Three failed runs in a row trip a circuit breaker stored in `vacancy_state`. Sweeps then pause for 30 minutes. After a pause the breaker is half-open: the first failed run pauses again, for twice as long, up to a cap of 8 hours (30, 60, 120, 240, 480, 480 minutes). The trip count stops growing at the cap. One clean run resets it.
 - A `Retry-After` header on an error reply (seconds or an HTTP date) trips the breaker at once and pauses for at least that long, capped at 24 hours. The back-off picks up from there, so the next pause is never shorter.
-- If NTU reports a different semester from our newest one, the run stores nothing, and the next check is an hour later. It does not count towards the back-off. This happens around a data refresh. Publish the new semester to clear it.
+- If NTU reports a different semester from our newest one, the run stores nothing, and the next check is an hour later. It does not count towards the back-off. This happens around a data refresh. Publish the new semester to clear it. After 6 mismatched runs in a row (6 hours) the run's log line carries an `alert` and is logged as an error.
 - The User-Agent is a generic `vacancy-sync/1.0`, and nothing from visitors is sent upstream.
 
 **Kill switch.** Set the `VACANCY_SWEEP_DISABLED` secret to any value and the next cron run does nothing. The site keeps showing the last readings with their real age.
@@ -46,7 +46,7 @@ npx wrangler secret delete VACANCY_SWEEP_DISABLED --name ntu-mods   # turn it ba
 
 ## Storage
 
-Schema: `db/migrations/0005_vacancies.sql`.
+Schema: `db/migrations/0005_vacancies.sql`, plus an index on `vacancy_latest (at)` in `0006` for finding the newest reading.
 
 | Table             | What                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------- |
@@ -56,16 +56,16 @@ Schema: `db/migrations/0005_vacancies.sql`.
 
 ## Readers
 
-| Reader                           | What                                                                                                                                                                                                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/vacancies`             | The whole semester's latest readings, edge-cached 60s                                                                                                                                                                                                                                             |
-| `GET /api/vacancy-history?code=` | Per index, how long it took to go full (`timeToFull` in `src/lib/vacancy/history.ts`), edge-cached 300s per module. A cache miss counts against `MODULE_API_LIMITER`, so made-up codes cannot run up D1 reads. Drives the Filled column of the module page table, shown once a fill is recorded |
-| `get_vacancies` (MCP and WebMCP) | One course's readings; `/mcp` keeps the feed per isolate for 60s (`src/astro/pages/mcp.ts`)                                                                                                                                                                                                       |
-| Generator "Skip full indexes"    | `withoutFullIndexes` in `src/lib/vacancy/filter.ts`; keeps locked modules, unlisted indexes, and a module whose indexes are all full                                                                                                                                                              |
+| Reader                           | What                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/vacancies`             | The whole semester's latest readings, edge-cached 60s                                                                                                                                                                                                                                                                                                                          |
+| `GET /api/vacancy-history?code=` | Per index, how long it took to go full (`timeToFull` in `src/lib/vacancy/history.ts`), edge-cached 300s per module. A cache miss counts against its own `VACANCY_HISTORY_LIMITER` (300 a minute per IP, generous because students share campus IPs), so made-up codes cannot run up D1 reads. Drives the Filled column of the module page table, shown once a fill is recorded |
+| `get_vacancies` (MCP and WebMCP) | One course's readings; `/mcp` keeps the feed per isolate for 60s (`src/astro/pages/mcp.ts`)                                                                                                                                                                                                                                                                                    |
+| Generator "Skip full indexes"    | `withoutFullIndexes` in `src/lib/vacancy/filter.ts`; keeps locked modules, unlisted indexes, and a module whose indexes are all full                                                                                                                                                                                                                                           |
 
 ## Logs
 
-Each run logs one line, `{"vacancySweep": {status, sem, slice, fetched, changed, reason}}`. `status` is `done`, `stopped` (with a `reason`), `paused`, `busy` (another run holds the lease), `off`, `semester-mismatch` or `no-semester`. Find them in Workers Logs for `ntu-mods`.
+Each run logs one line, `{"vacancySweep": {status, sem, slice, fetched, changed, reason, alert}}`. `status` is `done`, `stopped` (with a `reason`), `paused`, `busy` (another run holds the lease), `off`, `semester-mismatch` or `no-semester`. Find them in Workers Logs for `ntu-mods`; a line with `alert` is logged at error level.
 
 ## Local testing
 

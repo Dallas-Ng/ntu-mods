@@ -48,6 +48,11 @@ export interface LandingPage {
   /** One or two paragraphs that add something the list cannot show. */
   intro: string[]
   selector: LandingSelector
+  /**
+   * A hub lists its child pages as cards instead of listing modules. `/topics`
+   * is the hub for every topic page.
+   */
+  hub?: true
   listHeading: string
   /** Noun for the count line, e.g. "BDEs" or "modules". */
   countNoun: string
@@ -254,13 +259,14 @@ export const LANDING_PAGES: LandingPage[] = [
     metaDescription: `NTU modules on artificial intelligence, sustainability and film in ${LANDING_SEMESTER_LABEL}, from every school. Pick a topic or add a module to your timetable.`,
     intro: [
       "Each topic is a reviewed keyword rule over module titles and descriptions, not an official NTU classification. A topic spans every school and every category, so a module can be a core requirement for one programme and a BDE for another.",
-      "Pick a topic to see why its modules were chosen, or browse the full list below. Open a module page to check its prerequisites and restrictions before you register."
+      "Each topic page explains its rule and the modules it matches. Open a module page to check its prerequisites and restrictions before you register."
     ],
     selector: { kind: "topics" },
-    listHeading: "All topic modules",
-    countNoun: "modules across these topics",
+    hub: true,
+    listHeading: "All topics",
+    countNoun: "topics",
     subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
+      "Choose a topic to see its modules and why the rule selected them.",
     summary: "AI, sustainability and film modules from every school.",
     faqs: [
       {

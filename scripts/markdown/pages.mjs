@@ -46,10 +46,17 @@ async function landingPage(context) {
   const config = getLandingPage(page)
   if (!config) throw new Error(`No landing page config for ${page}`)
 
-  const [data, children] = await Promise.all([
+  const [data, childPages] = await Promise.all([
     getLandingModules(config),
     getLandingChildren(config.path)
   ])
+
+  // A hub lists its child pages instead of modules, busiest first.
+  const isHub = config.hub === true
+  const children = isHub
+    ? [...childPages].sort((a, b) => b.count - a.count)
+    : childPages
+  const count = isHub ? children.length : data.count
 
   // Landing pages and the catalogue are exported as Markdown too. Module pages
   // keep their HTML URL, as they do in the exam and module renderers.
@@ -66,11 +73,13 @@ async function landingPage(context) {
 
   return [
     `# ${escapeMarkdown(config.title)}`,
-    `${formatCount(data.count)} ${config.countNoun} in ${LANDING_SEMESTER_LABEL}. ${escapeMarkdown(config.subtitleTail)}`,
+    `${formatCount(count)} ${config.countNoun} in ${LANDING_SEMESTER_LABEL}. ${escapeMarkdown(config.subtitleTail)}`,
     config.intro.map(escapeMarkdown).join("\n\n"),
     children.length
       ? [
-          "## Popular starting points",
+          `## ${escapeMarkdown(
+            isHub ? config.listHeading : "Popular starting points"
+          )}`,
           children
             .map(
               ({ page: child, count }) =>
@@ -79,14 +88,16 @@ async function landingPage(context) {
             .join("\n")
         ].join("\n\n")
       : "",
-    [
-      `## ${escapeMarkdown(config.listHeading)}`,
-      rows.length
-        ? markdownTable(["Module", "Title", "AU", "Labels"], rows, {
-            formattedColumns: [0]
-          })
-        : "No modules are listed for this semester."
-    ].join("\n\n"),
+    isHub
+      ? ""
+      : [
+          `## ${escapeMarkdown(config.listHeading)}`,
+          rows.length
+            ? markdownTable(["Module", "Title", "AU", "Labels"], rows, {
+                formattedColumns: [0]
+              })
+            : "No modules are listed for this semester."
+        ].join("\n\n"),
     [
       "## Questions",
       config.faqs

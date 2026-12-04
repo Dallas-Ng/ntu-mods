@@ -56,6 +56,12 @@ describe("landing page config", () => {
     }
   })
 
+  it("makes /topics a hub of its child pages", () => {
+    expect(getLandingPage("/topics")?.hub).toBe(true)
+    expect(getChildPages("/topics").length).toBeGreaterThanOrEqual(3)
+    expect(getLandingPage("/bde")?.hub).toBeUndefined()
+  })
+
   it("uses no em dash in visible copy", () => {
     for (const page of LANDING_PAGES) {
       const copy = [

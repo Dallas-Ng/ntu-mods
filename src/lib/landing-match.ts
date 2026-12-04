@@ -40,6 +40,85 @@ const TOPIC_PAGES: Record<string, LandingMatch> = {
 }
 
 /**
+ * Languages with a BDE on the language page, in lower case, plus the variants
+ * people type. "english" is deliberately absent: no English module is on that
+ * page, so the card would link somewhere without what was searched for.
+ */
+const LANGUAGE_WORDS = [
+  "arabic",
+  "bahasa",
+  "bahasa indonesia",
+  "business chinese",
+  "business korean",
+  "chinese",
+  "french",
+  "german",
+  "hindi",
+  "indonesian",
+  "italian",
+  "japanese",
+  "korean",
+  "malay",
+  "mandarin",
+  "portuguese",
+  "sgsl",
+  "sign language",
+  "singapore sign language",
+  "spanish",
+  "tamil",
+  "thai",
+  "vietnamese",
+  // Country names, which students type instead of the language.
+  "china",
+  "france",
+  "germany",
+  "india",
+  "indonesia",
+  "italy",
+  "japan",
+  "korea",
+  "malaysia",
+  "portugal",
+  "spain",
+  "thailand",
+  "vietnam"
+]
+
+/** Sports with a BDE on the sports page, plus the words people use for them. */
+const SPORT_WORDS = [
+  "badminton",
+  "basketball",
+  "biomechanics",
+  "coaching",
+  "dance",
+  "dancing",
+  "fitness",
+  "floorball",
+  "football",
+  "gym",
+  "hip hop",
+  "hip-hop",
+  "hockey",
+  "netball",
+  "pe",
+  "physical education",
+  "pilates",
+  "ping pong",
+  "rugby",
+  "soccer",
+  "squash",
+  "table tennis",
+  "tchoukball",
+  "tennis",
+  "volleyball",
+  "yoga"
+]
+
+function wordsToTopic(words: string[], topic: string): Record<string, string> {
+  return Object.fromEntries(words.map((word) => [word, topic]))
+}
+
+/**
  * Topic words a person types as a whole query. The parser only turns languages
  * and sports into a topic filter, so these cover the rest. The whole query has
  * to match: "ai finance" stays a keyword search, not the AI page.
@@ -66,7 +145,9 @@ const TOPIC_ALIASES: Record<string, string> = {
   language: "languages",
   languages: "languages",
   sport: "sports",
-  sports: "sports"
+  sports: "sports",
+  ...wordsToTopic(LANGUAGE_WORDS, "languages"),
+  ...wordsToTopic(SPORT_WORDS, "sports")
 }
 
 /** Lower case, collapse whitespace, drop punctuation around the query. */
@@ -76,6 +157,27 @@ function normaliseQuery(text: string): string {
     .trim()
     .replace(/\s+/g, " ")
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")
+}
+
+/**
+ * Drop a level suffix or the word "language": "japanese 1", "japanese level 2",
+ * "korean language level 3", "chinese languages" all end up as the language.
+ */
+function stripLanguageSuffix(query: string): string {
+  return query.replace(/\s+(?:level\s+)?\d+$/, "").replace(/\s+languages?$/, "")
+}
+
+/**
+ * The topic a typed query names. A language accepts a level or "language"
+ * suffix; everything else has to match the whole query, so "chinese history"
+ * and "korean drama" stay keyword searches.
+ */
+function topicForSearchText(text: string): string | undefined {
+  const query = normaliseQuery(text)
+  if (TOPIC_ALIASES[query]) return TOPIC_ALIASES[query]
+  const head = stripLanguageSuffix(query)
+  if (head !== query && LANGUAGE_WORDS.includes(head)) return "languages"
+  return undefined
 }
 
 const NO_EXAM_BDE: LandingMatch = {
@@ -114,9 +216,7 @@ export function matchLandingPage({
   searchText?: string
 }): LandingMatch | undefined {
   if (topic && TOPIC_PAGES[topic]) return TOPIC_PAGES[topic]
-  const alias = searchText
-    ? TOPIC_ALIASES[normaliseQuery(searchText)]
-    : undefined
+  const alias = searchText ? topicForSearchText(searchText) : undefined
   if (alias && TOPIC_PAGES[alias]) return TOPIC_PAGES[alias]
   const bdeOnly = moduleTypes.length === 1 && moduleTypes[0] === "GLOAD"
   if (!bdeOnly) return undefined

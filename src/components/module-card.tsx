@@ -187,14 +187,21 @@ export const ModuleListRow = ({
           </span>
         )}
 
-        {/* Below sm the chip row above is hidden, but the exam and
-            prerequisite icons are small enough to keep under the title. */}
-        <ModuleLabelChips
-          labels={getModuleLabels(moduleData)}
-          module={moduleData}
-          className="relative z-10 mt-1 sm:hidden"
-          chipClassName="bg-background"
-        />
+        {/* Below sm the inline chip row is hidden, so the categories and the
+            exam and prerequisite icons wrap under the title instead. */}
+        <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1 text-xs sm:hidden">
+          {categories.map((category, i) => (
+            <span key={i} className="bg-background rounded-full px-2 py-0.5">
+              {MODULE_CATEGORY[category]}
+            </span>
+          ))}
+          <ModuleLabelChips
+            labels={getModuleLabels(moduleData)}
+            module={moduleData}
+            className="relative z-10"
+            chipClassName="bg-background"
+          />
+        </div>
 
         <div className="text-muted-foreground hidden shrink-0 items-center gap-1 text-xs sm:flex">
           {!isCurrentSemester && (

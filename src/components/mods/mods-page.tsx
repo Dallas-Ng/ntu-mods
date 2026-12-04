@@ -8,13 +8,15 @@ import { track } from "@/lib/analytics"
 import {
   filterModules,
   filterModulesWithMatches,
-  groupModules
+  groupModules,
+  parseFilterList
 } from "@/lib/filter-modules"
 import { formatCount } from "@/lib/format"
 import { isBde, MODULE_LABELS } from "@/lib/module-labels"
 import type { SearchMatch } from "@/lib/module-search"
 import { getTopic, matchesTopic } from "@/lib/module-topics"
 import { parseSearchIntent } from "@/lib/search-intent"
+import { matchLandingPage } from "@/lib/landing-match"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { cn } from "@/lib/utils"
 import { useAllModules } from "@/hooks/use-all-modules"
@@ -45,6 +47,7 @@ import {
 } from "@/components/mods/mods-filter-shared"
 import { ModsGroupBySelect } from "@/components/mods/mods-group-by-select"
 import ModsSearchInput from "@/components/mods/mods-search-input"
+import ModsLandingCard from "./mods-landing-card"
 import ModsSearchIntent, {
   removeIntentPhrase
 } from "@/components/mods/mods-search-intent"
@@ -89,6 +92,19 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
 
   const intent = useMemo(() => parseSearchIntent(searchTerm), [searchTerm])
   const descriptions = useSearchIndex(intent.text)
+
+  // A typed BDE or label counts as much as the same filter set from a pill.
+  const landingMatch = useMemo(
+    () =>
+      matchLandingPage({
+        moduleTypes: intent.moduleType
+          ? [intent.moduleType]
+          : parseFilterList(moduleType),
+        labels: [...parseFilterList(moduleLabels), ...intent.moduleLabels],
+        topic: intent.topic
+      }),
+    [intent, moduleType, moduleLabels]
+  )
 
   const urlDays = useMemo(
     () =>
@@ -408,6 +424,10 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
         <ModsFilterPills drawer={filterDrawer} {...filterProps} />
         <ModsFilterDrawer drawer={filterDrawer} {...filterProps} />
       </div>
+
+      {landingMatch && favouritesOnly !== "true" && (
+        <ModsLandingCard page={landingMatch} />
+      )}
 
       {!isLoading && filteredModules.length === 0 && (
         <ModsEmptyCard

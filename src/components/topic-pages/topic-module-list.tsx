@@ -21,6 +21,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
 import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
+import { ACTIVE } from "@/components/mods/mods-filter-shared"
 import { ModuleListRow } from "@/components/module-card"
 
 const PAGE_SIZE = 50
@@ -236,7 +237,11 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
                     title={label.description}
                     disabled={count === 0 && !selected}
                     aria-disabled={count === 0 && !selected}
-                    className="bg-muted text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 h-8 rounded-full px-3">
+                    className={cn(
+                      "bg-muted text-foreground h-8 rounded-full px-3",
+                      // Same white fill as an active filter chip on /mods.
+                      selected && ACTIVE
+                    )}>
                     {label.label}
                     <span className="text-xs tabular-nums">{count}</span>
                   </ToggleGroupItem>

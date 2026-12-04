@@ -236,7 +236,7 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
                     title={label.description}
                     disabled={count === 0 && !selected}
                     aria-disabled={count === 0 && !selected}
-                    className="bg-muted text-foreground data-[state=on]:bg-primary-subtle data-[state=on]:text-foreground h-8 rounded-full px-3">
+                    className="bg-muted text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 h-8 rounded-full px-3">
                     {label.label}
                     <span className="text-xs tabular-nums">{count}</span>
                   </ToggleGroupItem>

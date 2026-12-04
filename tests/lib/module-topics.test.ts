@@ -57,15 +57,24 @@ describe("keyword topics", () => {
         topic,
         "SC4000",
         "Computational Methods",
-        "Covers deep learning and neural networks"
+        "Covers machine learning, deep learning and neural networks"
       )
     ).toBe(true)
+    // One passing mention in a description is not an AI module.
+    expect(
+      matchesTopic(
+        topic,
+        "MA3006",
+        "Fluid Mechanics",
+        "Covers flow solvers, including AI-assisted ones"
+      )
+    ).toBe(false)
     expect(
       matchesTopic(
         topic,
         "BC2410",
-        "Prescriptive Analytics",
-        "With generative AI"
+        "Prescriptive Analytics with Generative AI",
+        ""
       )
     ).toBe(true)
   })

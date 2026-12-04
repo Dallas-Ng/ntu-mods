@@ -26,9 +26,21 @@ const SPORTS_CODE_RE = /^SS5\d{3}$/
 
 // Case-sensitive so lower-case "ai" inside a word cannot match. Phrases are
 // case-insensitive because titles and descriptions are sentence case.
-const AI_UPPER_RE = /\bAI\b/
+const AI_UPPER_RE = /\bAI\b|\bA\.I\./
 const AI_PHRASE_RE =
-  /artificial intelligence|\bmachine learning|\bdeep learning|\bneural networks?|\bgenerative|\blarge language models?/i
+  /artificial intelligence|\bmachine learning|\bdeep learning|\bneural networks?|\bgenerative (?:ai|artificial|models?)\b|\blarge language models?/i
+const AI_GLOBAL_RES = [
+  new RegExp(AI_UPPER_RE.source, "g"),
+  new RegExp(AI_PHRASE_RE.source, "gi")
+]
+
+/** How often a text names AI, so a passing mention can be told apart. */
+function aiMentions(value: string): number {
+  return AI_GLOBAL_RES.reduce(
+    (total, re) => total + (value.match(re)?.length ?? 0),
+    0
+  )
+}
 
 // "Carbon steel", "carbon fibre" and "carbon nanotubes" are materials, not
 // climate. Remove those phrases before looking for the sustainability stem.
@@ -73,10 +85,16 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules that teach or apply artificial intelligence, machine learning and related methods.",
-    matches: (_code, title, description) => {
-      const value = text(title, description)
-      return AI_UPPER_RE.test(value) || AI_PHRASE_RE.test(value)
-    }
+    // A title that names AI is enough. A description needs three mentions,
+    // so "uses AI tools" in a fluid mechanics or careers course does not count.
+    // Reviewed: the excluded modules use AI as a tool or name it as one
+    // application among many.
+    include: ["EE4228", "SC4003"],
+    exclude: ["AB1601", "BS3022", "MA1602", "MH4520"],
+    matches: (_code, title, description) =>
+      AI_UPPER_RE.test(title) ||
+      AI_PHRASE_RE.test(title) ||
+      aiMentions(description) >= 3
   },
   {
     slug: "sustainability",

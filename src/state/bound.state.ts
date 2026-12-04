@@ -1,5 +1,10 @@
 import { create } from "zustand"
-import { createJSONStorage, persist, StateStorage } from "zustand/middleware"
+import {
+  persist,
+  type PersistStorage,
+  type StateStorage,
+  type StorageValue
+} from "zustand/middleware"
 
 import { withAppearanceDefaults } from "@/config/appearance-settings"
 import { normalizeCustomCourses } from "@/lib/custom-course-migrate"
@@ -72,9 +77,23 @@ export const migrateBoundState = (
 // unchanged; only the moment of the write moves.
 const PERSIST_WRITE_DELAY_MS = 250
 
-export const createCoalescingStorage = (): StateStorage => {
+type CoalescingStorage = StateStorage & {
+  /** Queue a write whose value is only serialised when it is flushed. */
+  setItemLazy: (name: string, produce: () => string) => void
+}
+
+export const createCoalescingStorage = (): CoalescingStorage => {
   let pendingName: string | null = null
-  let pendingValue: string | null = null
+  let pendingValue: string | (() => string) | null = null
+  // The storage a queued write goes to, captured when it was queued.
+  let pendingStorage: Storage | null = null
+
+  // Serialising the whole store is the expensive part, so a lazy value is
+  // only turned into a string once, when it is read or written.
+  const resolvePending = () => {
+    if (typeof pendingValue === "function") pendingValue = pendingValue()
+    return pendingValue
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   let listening = false
 
@@ -96,14 +115,17 @@ export const createCoalescingStorage = (): StateStorage => {
     }
     if (pendingName === null || pendingValue === null) return
     const name = pendingName
-    const value = pendingValue
-    pendingName = null
-    pendingValue = null
     try {
-      localStorageOrNull()?.setItem(name, value)
+      // Checked above, so this is a string once resolved.
+      const value = resolvePending() as string
+      pendingStorage?.setItem(name, value)
     } catch {
       // Quota exceeded or storage disabled mid-session: the default storage
       // threw here too. Drop the write rather than break the state update.
+    } finally {
+      pendingName = null
+      pendingValue = null
+      pendingStorage = null
     }
   }
 
@@ -129,31 +151,37 @@ export const createCoalescingStorage = (): StateStorage => {
     document.addEventListener("visibilitychange", handleVisibilityChange)
   }
 
+  const schedule = (name: string, value: string | (() => string)) => {
+    // Without storage (server render, blocked browser) there is nothing to
+    // schedule, and a dangling timer must not be left behind.
+    const storage = localStorageOrNull()
+    if (!storage) return
+    pendingStorage = storage
+    pendingName = name
+    pendingValue = value
+    listen()
+    if (timer !== undefined) clearTimeout(timer)
+    timer = setTimeout(flush, PERSIST_WRITE_DELAY_MS)
+  }
+
   return {
     getItem: (name) => {
       // A read must see a write that has not reached localStorage yet, or
       // persist would hydrate an older value than the one just saved.
-      if (name === pendingName && pendingValue !== null) return pendingValue
+      if (name === pendingName && pendingValue !== null) return resolvePending()
       try {
         return localStorageOrNull()?.getItem(name) ?? null
       } catch {
         return null
       }
     },
-    setItem: (name, value) => {
-      // Without storage (server render, blocked browser) there is nothing to
-      // schedule, and a dangling timer must not be left behind.
-      if (!localStorageOrNull()) return
-      pendingName = name
-      pendingValue = value
-      listen()
-      if (timer !== undefined) clearTimeout(timer)
-      timer = setTimeout(flush, PERSIST_WRITE_DELAY_MS)
-    },
+    setItem: (name, value) => schedule(name, value),
+    setItemLazy: (name, produce) => schedule(name, produce),
     removeItem: (name) => {
       if (name === pendingName) {
         pendingName = null
         pendingValue = null
+        pendingStorage = null
         if (timer !== undefined) {
           clearTimeout(timer)
           timer = undefined
@@ -165,6 +193,23 @@ export const createCoalescingStorage = (): StateStorage => {
         // Nothing to persist, so there is nothing to clean up.
       }
     }
+  }
+}
+
+// The JSON storage zustand ships stringifies inside every set; this one hands
+// the state object to the coalescing storage and stringifies it only when the
+// write is flushed, so a burst of updates costs one JSON.stringify.
+const createPersistStorage = (): PersistStorage<StoreState> | undefined => {
+  if (typeof window === "undefined") return undefined
+  const storage = createCoalescingStorage()
+  return {
+    getItem: (name) => {
+      const raw = storage.getItem(name) as string | null
+      return raw === null ? null : (JSON.parse(raw) as StorageValue<StoreState>)
+    },
+    setItem: (name, value) =>
+      storage.setItemLazy(name, () => JSON.stringify(value)),
+    removeItem: (name) => storage.removeItem(name)
   }
 }
 
@@ -189,7 +234,7 @@ const useBoundStore = create(
       name: "ntu-mods",
       version: 5,
       migrate: migrateBoundState,
-      storage: createJSONStorage<StoreState>(createCoalescingStorage)
+      storage: createPersistStorage()
     }
   )
 )

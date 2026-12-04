@@ -70,6 +70,27 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Index vacancies and waitlists",
+    date: "4 Dec 2026",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Module pages and the timetable&apos;s index picker now show how many
+            places each index has left and how many students are waiting, from
+            NTU&apos;s public vacancy page. They refresh every 10 minutes during
+            registration and add/drop, and hourly during the semester. See the{" "}
+            <ChangelogLink href="/articles/ntu-index-vacancies">
+              vacancies guide
+            </ChangelogLink>
+            .
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Semester 2 data refresh and exam schedule default",
     date: "3 Dec 2026",
     items: [

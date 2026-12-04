@@ -101,8 +101,13 @@ export const ModsFilterButton = ({
 /** Mobile: the three filters people use most. */
 export const ModsFilterPills = ({
   drawer,
+  leading,
   ...props
-}: ModsFilterProps & { drawer: FilterDrawer }) => {
+}: ModsFilterProps & {
+  drawer: FilterDrawer
+  /** The parsed search intent's pills, first in the row. */
+  leading?: React.ReactNode
+}) => {
   const f = useFilters(props)
   const schools = parseFilterList(props.moduleFaculty)
   const types = parseFilterList(props.moduleType)
@@ -116,6 +121,7 @@ export const ModsFilterPills = ({
 
   return (
     <div className="flex flex-wrap gap-2 md:hidden">
+      {leading}
       <Pill active={schools.length > 0} caret onClick={drawer.openSchool}>
         {label("School", schools, FACULTY_OPTIONS)}
       </Pill>

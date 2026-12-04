@@ -24,11 +24,18 @@ import {
 } from "./mods-filter-shared"
 
 /** Desktop: one row of chips, each opening a small popover menu. */
-export const ModsFilterChips = (props: ModsFilterProps) => {
+export const ModsFilterChips = ({
+  leading,
+  ...props
+}: ModsFilterProps & {
+  /** The parsed search intent's pills, first in the row. */
+  leading?: React.ReactNode
+}) => {
   const f = useFilters(props)
 
   return (
     <div className="hidden flex-wrap gap-2 md:flex">
+      {leading}
       {FACETS.map(({ key, label, options }) => {
         const selected = parseFilterList(f.values[key])
         const summary = summarise(key, selected, options)

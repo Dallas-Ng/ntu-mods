@@ -49,6 +49,7 @@ import { ModsGroupBySelect } from "@/components/mods/mods-group-by-select"
 import ModsSearchInput from "@/components/mods/mods-search-input"
 import ModsLandingCard from "./mods-landing-card"
 import ModsSearchIntent, {
+  ModsSearchIntentChips,
   removeIntentPhrase
 } from "@/components/mods/mods-search-intent"
 import {
@@ -420,10 +421,27 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
           <ModsFilterButton drawer={filterDrawer} {...filterProps} />
         </div>
 
-        <ModsSearchIntent intent={intent} onRemove={removeIntentChip} />
-        <ModsFilterChips {...filterProps} />
-        <ModsFilterPills drawer={filterDrawer} {...filterProps} />
+        <ModsFilterChips
+          {...filterProps}
+          leading={
+            <ModsSearchIntentChips
+              intent={intent}
+              onRemove={removeIntentChip}
+            />
+          }
+        />
+        <ModsFilterPills
+          drawer={filterDrawer}
+          {...filterProps}
+          leading={
+            <ModsSearchIntentChips
+              intent={intent}
+              onRemove={removeIntentChip}
+            />
+          }
+        />
         <ModsFilterDrawer drawer={filterDrawer} {...filterProps} />
+        <ModsSearchIntent intent={intent} />
       </div>
 
       {landingMatch && favouritesOnly !== "true" && (

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { AllModule } from "@/types/mods"
 import {
   filterModules,
+  filterModulesWithMatches,
   getGroupKey,
   getGroupLabel,
   groupModules,
@@ -189,7 +190,7 @@ describe("filterModules", () => {
     expect(result.map((m) => m.code)).toEqual(["CZ2001", "AB1234"])
   })
 
-  it("matches by title or code for a non-code-shaped query", () => {
+  it("matches a word query on a word start in the title", () => {
     const modules = [
       mod({ code: "CZ2001", title: "Algorithms" }),
       mod({ code: "MH1000", title: "Calculus" })
@@ -213,6 +214,59 @@ describe("filterModules", () => {
     module.title = "Data Structures"
     expect(byTitle("algorithms")).toEqual([])
     expect(byTitle("data")).toEqual(["CZ2001"])
+  })
+
+  it("matches short queries on word starts, so 'ai' does not match inside words", () => {
+    const modules = [
+      mod({ code: "DP2001", title: "Painting with Oil and Acrylic" }),
+      mod({ code: "SC1315", title: "Artificial Intelligence" }),
+      mod({ code: "BC3409", title: "AI in Accounting" })
+    ]
+    const result = filterModules(modules, { ...baseOpts, searchTerm: "ai" })
+    expect(result.map((m) => m.code)).toEqual(["SC1315", "BC3409"])
+  })
+
+  it("searches descriptions once the search file has loaded", () => {
+    const modules = [
+      mod({ code: "CZ1011", title: "Programming Fundamentals" }),
+      mod({ code: "CZ2001", title: "Algorithms" })
+    ]
+    const descriptions: Record<string, [string, string]> = {
+      CZ1011: ["Programming Fundamentals", "Uses Python for data analysis"]
+    }
+
+    expect(
+      filterModules(modules, { ...baseOpts, searchTerm: "python" }).map(
+        (m) => m.code
+      )
+    ).toEqual([])
+    expect(
+      filterModules(modules, {
+        ...baseOpts,
+        searchTerm: "python",
+        descriptions
+      }).map((m) => m.code)
+    ).toEqual(["CZ1011"])
+  })
+
+  it("reports how each result matched, for search analytics", () => {
+    const modules = [
+      mod({ code: "CZ1011", title: "Programming Fundamentals" }),
+      mod({ code: "CZ2001", title: "Algorithms" })
+    ]
+    const descriptions: Record<string, [string, string]> = {
+      CZ1011: ["Programming Fundamentals", "Uses Python for data analysis"],
+      CZ2001: ["Algorithms", "Python exercises in every lab"]
+    }
+
+    const { modules: results, matchedBy } = filterModulesWithMatches(modules, {
+      ...baseOpts,
+      searchTerm: "python",
+      descriptions
+    })
+
+    expect(results.map((m) => m.code)).toEqual(["CZ1011", "CZ2001"])
+    expect(matchedBy).toEqual({ CZ1011: "description", CZ2001: "description" })
   })
 
   it("filters by allowed days, requiring every slot of an index to be on an allowed day", () => {

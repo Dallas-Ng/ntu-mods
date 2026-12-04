@@ -1,8 +1,10 @@
 import type { AllModule } from "@/types/mods"
 import { MODULE_CATEGORY } from "@/lib/module-constants"
+import { getModuleLabels, isBde } from "@/lib/module-labels"
 import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
+import { ModuleLabelChips } from "@/components/mods/module-label-chips"
 
 import { Skeleton } from "./ui/skeleton"
 
@@ -79,7 +81,10 @@ export const ModuleCardDetail = ({
   favouriteButton
 }: ModuleCardDetailProps) => {
   const isCurrentSemester = moduleData.isCurrentSemester !== false
-  const categories = moduleData.categories ?? []
+  // The BDE badge follows isBde, so a module NTU excludes never reads as one.
+  const categories = (moduleData.categories ?? []).filter(
+    (category) => category !== "GLOAD" || isBde(moduleData)
+  )
   const faculty = moduleData.faculty ?? ""
 
   return (
@@ -119,6 +124,13 @@ export const ModuleCardDetail = ({
               {MODULE_CATEGORY[category]}
             </span>
           ))}
+          {/* z-10 lifts the chips above the card link's after overlay, so
+              their tooltips open on hover as well as on focus. */}
+          <ModuleLabelChips
+            labels={getModuleLabels(moduleData)}
+            className="relative z-10"
+            chipClassName={isCurrentSemester ? "bg-background" : "bg-muted"}
+          />
         </div>
       </a>
 
@@ -148,7 +160,10 @@ export const ModuleListRow = ({
   favouriteButton
 }: ModuleCardDetailProps) => {
   const isCurrentSemester = moduleData.isCurrentSemester !== false
-  const categories = moduleData.categories ?? []
+  // Same rule as the card: the BDE badge follows isBde.
+  const categories = (moduleData.categories ?? []).filter(
+    (category) => category !== "GLOAD" || isBde(moduleData)
+  )
   const faculty = moduleData.faculty ?? ""
 
   return (
@@ -182,6 +197,13 @@ export const ModuleListRow = ({
               {MODULE_CATEGORY[category]}
             </span>
           ))}
+          {/* The label names are long, so the row only takes them once there
+              is room; the card view shows them wrapped instead. */}
+          <ModuleLabelChips
+            labels={getModuleLabels(moduleData)}
+            className="relative z-10 hidden lg:flex"
+            chipClassName="bg-background"
+          />
         </div>
 
         <span className="text-muted-foreground hidden shrink-0 text-xs sm:block">

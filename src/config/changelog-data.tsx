@@ -85,8 +85,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             <ChangelogLink href="/bde/no-exam">
               no exam in the timetable
             </ChangelogLink>
-            . New topic pages cover{" "}
-            <ChangelogLink href="/topics/ai">AI</ChangelogLink>,{" "}
+            . <ChangelogLink href="/topics">New topic pages</ChangelogLink>{" "}
+            cover <ChangelogLink href="/topics/ai">AI</ChangelogLink>,{" "}
             <ChangelogLink href="/topics/sustainability">
               sustainability
             </ChangelogLink>{" "}

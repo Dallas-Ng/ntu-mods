@@ -1,0 +1,18 @@
+---
+import { getLandingPage } from "@/config/landing-pages"
+import {
+  getLandingChildren,
+  getLandingModules
+} from "@/lib/server/landing-data"
+import LandingPageView from "@/astro/components/LandingPageView.astro"
+
+export const prerender = true
+
+const page = getLandingPage("/topics")
+if (!page) throw new Error("Missing the /topics landing page config")
+
+const data = await getLandingModules(page)
+const childPages = await getLandingChildren("/topics")
+---
+
+<LandingPageView page={page} data={data} childPages={childPages} />

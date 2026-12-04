@@ -228,8 +228,12 @@ const delivery = [
     </h2>
     <ul>
       <li>
-        Seat vacancies, bidding results and waitlists. Those live in STARS.
+        Index vacancies and waitlists in the open data files. They change every
+        few minutes during registration, so they are served by GET
+        /api/vacancies and the get_vacancies tool instead, read from NTU's
+        vacancy page every 10 minutes during registration.
       </li>
+      <li>Bidding results. Those live in STARS.</li>
       <li>Exam venues and seats.</li>
       <li>Grades, past papers and student reviews.</li>
       <li>

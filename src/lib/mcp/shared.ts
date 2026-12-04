@@ -1,5 +1,7 @@
 import type { AllModule } from "@/types/mods"
 import { filterModules } from "@/lib/filter-modules"
+import { VACANCY_INFO } from "@/lib/vacancy/format"
+import type { VacancyFeed } from "@/lib/vacancy/feed"
 
 // Pure helpers shared by the browser WebMCP handlers and the worker's /mcp
 // handlers, so both search, filter and describe data the same way.
@@ -91,6 +93,30 @@ export function searchModuleList(
           : null,
       url: `${base}/mods/${m.code}`
     }))
+  }
+}
+
+/**
+ * Get_vacancies: one module's index vacancies and waitlist lengths from the
+ * feed /api/vacancies serves. Null when the feed has no data for the code, or
+ * for no semester yet.
+ */
+export function vacancyResult(feed: VacancyFeed, code: string) {
+  if (!feed.semester) return null
+  const course = feed.courses[code]
+  if (!course) return null
+  return {
+    code,
+    semester: feed.semester,
+    updatedAt: new Date(course.at).toISOString(),
+    refresh: VACANCY_INFO,
+    indexes: Object.entries(course.indexes)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([index, [vacancies, waitlist]]) => ({
+        index,
+        vacancies,
+        waitlist
+      }))
   }
 }
 

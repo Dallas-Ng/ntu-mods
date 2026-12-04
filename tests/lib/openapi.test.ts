@@ -8,7 +8,9 @@ const paths = Object.keys(spec.paths)
 describe("openapi", () => {
   it("only lists public routes", () => {
     for (const p of paths) {
-      expect(p).toMatch(/^\/(api\/modules|data\/api|\.well-known|llms\.)/)
+      expect(p).toMatch(
+        /^\/(api\/(modules|vacancies)|data\/api|\.well-known|llms\.)/
+      )
     }
   })
 
@@ -39,5 +41,19 @@ describe("openapi", () => {
       "429",
       "503"
     ])
+  })
+
+  it("documents the vacancy feed by module code", () => {
+    const vacancies = spec.paths["/api/vacancies"].get
+    expect(vacancies.responses["200"].content).toHaveProperty(
+      "application/json.schema.$ref",
+      "#/components/schemas/VacancyFeed"
+    )
+    expect(spec.components.schemas.VacancyFeed).toMatchObject({
+      properties: {
+        semester: { type: ["string", "null"] },
+        courses: { additionalProperties: { type: "object" } }
+      }
+    })
   })
 })

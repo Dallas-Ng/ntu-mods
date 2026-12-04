@@ -55,6 +55,13 @@ const indexes = {
   CC1003: { "300": [slot("300", 3, "0900-1000")] }
 }
 
+const vacancies = {
+  semester: `${latestYear}_${latestSemester}`,
+  mode: "registration",
+  intervalMinutes: 10,
+  courses: { AA1001: { at: 1_790_000_000_000, indexes: { "100": [5, 2] } } }
+}
+
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
@@ -62,6 +69,7 @@ beforeEach(() => {
       if (url.endsWith("/modules.json")) return Response.json({ modules })
       if (url.endsWith(`/indexes/${latestYear}_${latestSemester}.json`))
         return Response.json(indexes)
+      if (url.endsWith("/api/vacancies")) return Response.json(vacancies)
       if (url.includes("/exams/")) return Response.json({})
       return new Response("{}", { status: 404 })
     })
@@ -292,6 +300,29 @@ describe("data tools", () => {
     await expect(
       h.get_module_indexes({ code: "AA1001", year: "2025" })
     ).rejects.toThrow(/both year and semester/)
+  })
+
+  it("returns vacancy counts with the refresh note", async () => {
+    const result = (await h.get_vacancies({ code: "aa1001" })) as {
+      code: string
+      semester: string
+      updatedAt: string
+      refresh: string
+      indexes: { index: string; vacancies: number; waitlist: number }[]
+    }
+    expect(result).toMatchObject({
+      code: "AA1001",
+      semester: `${latestYear}_${latestSemester}`,
+      updatedAt: new Date(1_790_000_000_000).toISOString(),
+      indexes: [{ index: "100", vacancies: 5, waitlist: 2 }]
+    })
+    expect(result.refresh).toContain("STARS has the final say")
+  })
+
+  it("rejects a module the vacancy feed does not list", async () => {
+    await expect(h.get_vacancies({ code: "BB1002" })).rejects.toThrow(
+      /no vacancy data/
+    )
   })
 
   it("only navigates to pages of this site", async () => {

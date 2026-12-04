@@ -16,6 +16,7 @@ A public, read-only [MCP](https://modelcontextprotocol.io) server at `https://nt
 | `search_modules`     | Code, title, AU, school, categories and last offered semester per match | `/data/api/modules.json` via `env.ASSETS`                                                  | 0                                                       |
 | `get_module`         | The full module record, the same JSON as `GET /api/modules/{code}`      | D1 via `getLatestModuleSnapshot`, behind `getKnownCodes` and `caches.default`              | About 12 on a cold miss, 0 when cached                  |
 | `get_module_indexes` | Every class index of one module in one semester, with timeslots         | Latest semester: `/data/api/indexes/{sem}.json`. Older: D1 via `getModuleSnapshot`, cached | Latest: 0. Older: about 7 on a cold miss, 0 when cached |
+| `get_vacancies`      | Vacancies and waitlist length per class index of one module             | `readVacancyFeed` from D1, the same feed as `/api/vacancies`                               | About 2 on each call; the sweep writes the rows         |
 | `get_exam`           | Exam date, time and duration for one module in a semester               | `/data/api/exams/{sem}.json` via `env.ASSETS`                                              | 0                                                       |
 | `list_exams`         | Exams in a semester, filtered by text and date                          | `/data/api/exams/{sem}.json` via `env.ASSETS`                                              | 0                                                       |
 
@@ -26,10 +27,10 @@ A public, read-only [MCP](https://modelcontextprotocol.io) server at `https://nt
 The tools are WebMCP tools picked by name, so there is one description and input schema per tool:
 
 - `src/lib/webmcp/definitions.ts` holds the names, descriptions and JSON Schema inputs.
-- `src/lib/mcp/tools.ts` picks the six that make sense on a server (`MCP_TOOL_NAMES`, `MCP_TOOLS`).
+- `src/lib/mcp/tools.ts` picks the seven that make sense on a server (`MCP_TOOL_NAMES`, `MCP_TOOLS`).
 - `src/lib/server/mcp/server.ts` registers exactly `MCP_TOOLS`, and `/developers/mcp` renders its tool table from them (`src/lib/developers/mcp-docs.ts`).
 
-To change a tool, edit its definition and its handler in `src/lib/server/mcp/handlers.ts`. To add one, also add its name to `MCP_TOOL_NAMES`. The shared pure code (`toModuleJson`, `searchModuleList`, `filterExams`, `describeSlot`, `normaliseDate`) lives in `src/lib/module-json.ts` and `src/lib/mcp/shared.ts`, so the REST route, the browser tools and `/mcp` return the same shapes. The one difference is that `/mcp` links modules with absolute URLs.
+To change a tool, edit its definition and its handler in `src/lib/server/mcp/handlers.ts`. To add one, also add its name to `MCP_TOOL_NAMES`. The shared pure code (`toModuleJson`, `searchModuleList`, `filterExams`, `describeSlot`, `normaliseDate`, `vacancyResult`) lives in `src/lib/module-json.ts` and `src/lib/mcp/shared.ts`, so the REST route, the browser tools and `/mcp` return the same shapes. The one difference is that `/mcp` links modules with absolute URLs.
 
 ## How it works
 

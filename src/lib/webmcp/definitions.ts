@@ -145,7 +145,7 @@ export const WEBMCP_TOOLS = [
     name: "get_site_info",
     title: "About NTUMods",
     description:
-      "Describe NTUMods and its current data: the latest semester, what each page does, and the limits of the data (no live vacancies, no registration). Call this first if you are unsure what the site can do.",
+      "Describe NTUMods and its current data: the latest semester, what each page does, and the limits of the data (vacancies are not real-time, no registration). Call this first if you are unsure what the site can do.",
     inputSchema: object({}),
     readOnly: true
   },
@@ -241,6 +241,14 @@ export const WEBMCP_TOOLS = [
     description:
       "Every class index of a module with its timeslots (type, group, day, time, venue, remarks). An index is a class group; pick one per module for a timetable.",
     inputSchema: object({ code: CODE, ...SEMESTER_PROPS }, ["code"]),
+    readOnly: true
+  },
+  {
+    name: "get_vacancies",
+    title: "Get vacancies",
+    description:
+      "Vacancies and waitlist length for each class index of a module, from NTU's public vacancy page. The page is refreshed about every 10 minutes during registration and add/drop and hourly during term, so the numbers can lag STARS. STARS has the final say.",
+    inputSchema: object({ code: CODE }, ["code"]),
     readOnly: true
   },
   {

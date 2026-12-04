@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest"
+
+import { updatedLabel, vacancyLabel } from "@/lib/vacancy/format"
+
+const MIN = 60_000
+
+describe("updatedLabel", () => {
+  it.each([
+    [0, "Updated just now"],
+    [4 * MIN, "Updated 4 min ago"],
+    [59 * MIN, "Updated 59 min ago"],
+    [2 * 60 * MIN, "Updated 2 hr ago"],
+    [24 * 60 * MIN, "Updated 1 day ago"],
+    [3 * 24 * 60 * MIN, "Updated 3 days ago"]
+  ])("%i ms ago reads %s", (age, label) => {
+    expect(updatedLabel(1_000_000_000_000, 1_000_000_000_000 + age)).toBe(label)
+  })
+})
+
+describe("vacancyLabel", () => {
+  it("says how many are left, or Full", () => {
+    expect(vacancyLabel([22, 0])).toBe("22 left")
+    expect(vacancyLabel([0, 5])).toBe("Full")
+  })
+})

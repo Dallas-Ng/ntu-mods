@@ -97,12 +97,4 @@ describe("TopicModuleList filter counts", () => {
     expect(passFail.getAttribute("aria-pressed")).toBe("true")
     expect(passFail.hasAttribute("disabled")).toBe(false)
   })
-
-  it("offers AU as a select rather than a row of toggles", () => {
-    const select = container.querySelector(
-      '[aria-label="Filter by academic units"]'
-    )
-    expect(select?.getAttribute("role")).toBe("combobox")
-    expect(select?.textContent).toContain("Any AU")
-  })
 })

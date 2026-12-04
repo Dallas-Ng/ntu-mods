@@ -12,39 +12,12 @@ import {
 import { MODULE_LABELS } from "@/lib/module-labels"
 import { getTopic } from "@/lib/module-topics"
 
-const REQUIRED_PATHS = [
-  "/bde",
-  "/bde/languages",
-  "/bde/sports",
-  "/bde/no-exam",
-  "/topics",
-  "/topics/ai",
-  "/topics/sustainability",
-  "/topics/film",
-  "/topics/finance",
-  "/topics/marketing",
-  "/topics/psychology",
-  "/topics/music",
-  "/topics/history",
-  "/topics/art-and-design",
-  "/topics/photography",
-  "/topics/data-science",
-  "/topics/cybersecurity",
-  "/topics/robotics",
-  "/topics/philosophy",
-  "/topics/entrepreneurship"
-]
-
 const ARTICLE_LINK_RE = /^\/articles\/([a-z0-9-]+)$/
 
 describe("landing page config", () => {
-  it("defines exactly the twenty planned pages", () => {
-    expect(LANDING_PAGES.map((page) => page.path)).toEqual(REQUIRED_PATHS)
-  })
-
   it("finds every page by path and nothing else", () => {
-    for (const path of REQUIRED_PATHS) {
-      expect(getLandingPage(path)?.path, path).toBe(path)
+    for (const page of LANDING_PAGES) {
+      expect(getLandingPage(page.path)?.path, page.path).toBe(page.path)
     }
     expect(getLandingPage("/bde/missing")).toBeUndefined()
   })

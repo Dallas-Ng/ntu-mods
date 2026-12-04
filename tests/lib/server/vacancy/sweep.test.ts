@@ -4,25 +4,32 @@ import { DatabaseSync } from "node:sqlite"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { readVacancyFeed } from "@/lib/server/vacancy/feed"
-import { nextBreaker, runVacancySweep } from "@/lib/server/vacancy/sweep"
+import {
+  nextBreaker,
+  retryAfterMs,
+  runVacancySweep
+} from "@/lib/server/vacancy/sweep"
 import { inSlice } from "@/lib/vacancy/schedule"
 
 // D1's surface over node:sqlite: enough for the sweep and the feed.
-type Stmt = D1PreparedStatement & { run(): void }
 function d1(db: DatabaseSync): D1Database {
-  const stmt = (sql: string, args: unknown[] = []): Stmt => ({
+  const stmt = (sql: string, args: unknown[] = []): D1PreparedStatement => ({
     bind: (...a: unknown[]) => stmt(sql, a),
     first: async <T>() =>
       (db.prepare(sql).get(...(args as string[])) as T) ?? null,
     all: async <T>() => ({
       results: db.prepare(sql).all(...(args as string[])) as T[]
     }),
-    run: () => void db.prepare(sql).run(...(args as string[]))
+    run: async () => ({
+      meta: {
+        changes: Number(db.prepare(sql).run(...(args as string[])).changes)
+      }
+    })
   })
   return {
     prepare: (sql) => stmt(sql),
     batch: async (statements) => {
-      for (const s of statements) (s as Stmt).run()
+      for (const s of statements) await s.run()
       return []
     }
   }
@@ -146,14 +153,98 @@ describe("runVacancySweep", () => {
     expect(count("vacancy_latest")).toBe(0)
   })
 
-  it("stores nothing when NTU is on another semester", async () => {
-    const result = await runVacancySweep(
-      deps(() => new Response(page({ "10001": [5, 0] }, "2027 1"))),
-      NOW
+  it("stores nothing when NTU is on another semester, and checks hourly", async () => {
+    const calls: string[] = []
+    const other = deps(
+      () => new Response(page({ "10001": [5, 0] }, "2027 1")),
+      calls
     )
+    const result = await runVacancySweep(other, NOW)
     expect(result.status).toBe("semester-mismatch")
     expect(count("vacancy_latest")).toBe(0)
-    expect(count("vacancy_state")).toBe(0)
+
+    expect((await runVacancySweep(other, NOW + 59 * 60_000)).status).toBe(
+      "paused"
+    )
+    expect(calls).toHaveLength(1)
+    // Not a fault: the back-off counters are untouched.
+    const breaker = sqlite
+      .prepare("SELECT value FROM vacancy_state WHERE key = 'breaker'")
+      .get() as { value: string }
+    expect(JSON.parse(breaker.value)).toMatchObject({ failures: 0, trips: 0 })
+  })
+
+  it("after a pause, the first failure pauses again for longer", async () => {
+    const failing = deps(() => new Response("busy", { status: 503 }))
+    for (let run = 0; run < 3; run++)
+      await runVacancySweep(failing, NOW + run * 10 * 60_000)
+    // First pause ends 30 min after the third run.
+    const next = NOW + 20 * 60_000 + 31 * 60_000
+    expect((await runVacancySweep(failing, next)).status).toBe("stopped")
+    expect((await runVacancySweep(failing, next + 59 * 60_000)).status).toBe(
+      "paused"
+    )
+  })
+
+  it("honours NTU's Retry-After", async () => {
+    const calls: string[] = []
+    const limited = deps(
+      () =>
+        new Response("slow down", {
+          status: 429,
+          headers: { "Retry-After": "7200" }
+        }),
+      calls
+    )
+    expect((await runVacancySweep(limited, NOW)).status).toBe("stopped")
+    // Paused at once, for at least the two hours asked.
+    expect((await runVacancySweep(limited, NOW + 119 * 60_000)).status).toBe(
+      "paused"
+    )
+    expect(calls).toHaveLength(1)
+  })
+
+  it("never runs two sweeps at once", async () => {
+    sqlite.exec(
+      `INSERT INTO vacancy_state VALUES ('lease', '${Date.now() + 60_000}')`
+    )
+    const calls: string[] = []
+    const result = await runVacancySweep(
+      deps(() => new Response(page({})), calls),
+      NOW
+    )
+    expect(result.status).toBe("busy")
+    expect(calls).toHaveLength(0)
+  })
+
+  it("takes an expired lease and releases it afterwards", async () => {
+    sqlite.exec(`INSERT INTO vacancy_state VALUES ('lease', '1')`)
+    const result = await runVacancySweep(
+      deps(() => new Response(page({ "10001": [5, 0] }))),
+      NOW
+    )
+    expect(result.status).toBe("done")
+    expect(
+      sqlite.prepare("SELECT * FROM vacancy_state WHERE key = 'lease'").get()
+    ).toBeUndefined()
+  })
+
+  it("starts no request after 45 seconds, so a run never overlaps the next", async () => {
+    let t = 0
+    const calls: string[] = []
+    const result = await runVacancySweep(
+      {
+        ...deps(() => new Response(page({ "10001": [5, 0] })), calls),
+        clock: () => t,
+        sleep: async () => {
+          t += 30_000
+        }
+      },
+      NOW
+    )
+    expect(result.status).toBe("done")
+    // Requests at 30s; the next gap would start one at 60s.
+    expect(calls).toHaveLength(1)
   })
 
   it("does nothing outside the registration and term windows", async () => {
@@ -168,18 +259,31 @@ describe("runVacancySweep", () => {
 })
 
 describe("nextBreaker", () => {
-  it("doubles the pause on each trip, up to eight hours", () => {
+  it("trips after three failures, then on each failure, doubling up to eight hours", () => {
     let b = { failures: 0, trips: 0, pausedUntil: 0 }
     const pauses: number[] = []
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 50; i++) {
       b = nextBreaker(b, true, 0)
-      if (b.failures === 0) pauses.push(b.pausedUntil / 60_000)
+      if (b.pausedUntil) pauses.push(b.pausedUntil / 60_000)
     }
-    expect(pauses).toEqual([30, 60, 120, 240, 480, 480])
+    expect(pauses.slice(0, 7)).toEqual([30, 60, 120, 240, 480, 480, 480])
+    expect(pauses).toHaveLength(48)
+    // The trip count stops growing once the cap is reached.
+    expect(b.trips).toBe(5)
     expect(nextBreaker(b, false, 0)).toEqual({
       failures: 0,
       trips: 0,
       pausedUntil: 0
     })
+  })
+})
+
+describe("retryAfterMs", () => {
+  it("reads seconds or an HTTP date", () => {
+    expect(retryAfterMs(null, 0)).toBe(0)
+    expect(retryAfterMs("120", 0)).toBe(120_000)
+    const now = Date.parse("2026-12-04T00:00:00Z")
+    expect(retryAfterMs("Fri, 04 Dec 2026 01:00:00 GMT", now)).toBe(3_600_000)
+    expect(retryAfterMs("nonsense", now)).toBe(0)
   })
 })

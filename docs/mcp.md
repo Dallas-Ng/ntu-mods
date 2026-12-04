@@ -10,14 +10,18 @@ A public, read-only [MCP](https://modelcontextprotocol.io) server at `https://nt
 
 ## What it exposes
 
-| Tool                 | Returns                                                                 | Source                                                                                     | D1 queries                                              |
-| -------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `list_semesters`     | Every semester with data, and which is current                          | `src/data/api/semesters.json`, bundled                                                     | 0                                                       |
-| `search_modules`     | Code, title, AU, school, categories and last offered semester per match | `/data/api/modules.json` via `env.ASSETS`                                                  | 0                                                       |
-| `get_module`         | The full module record, the same JSON as `GET /api/modules/{code}`      | D1 via `getLatestModuleSnapshot`, behind `getKnownCodes` and `caches.default`              | About 12 on a cold miss, 0 when cached                  |
-| `get_module_indexes` | Every class index of one module in one semester, with timeslots         | Latest semester: `/data/api/indexes/{sem}.json`. Older: D1 via `getModuleSnapshot`, cached | Latest: 0. Older: about 7 on a cold miss, 0 when cached |
-| `get_exam`           | Exam date, time and duration for one module in a semester               | `/data/api/exams/{sem}.json` via `env.ASSETS`                                              | 0                                                       |
-| `list_exams`         | Exams in a semester, filtered by text and date                          | `/data/api/exams/{sem}.json` via `env.ASSETS`                                              | 0                                                       |
+| Tool                 | Returns                                                                                                  | Source                                                                                                          | D1 queries                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `list_semesters`     | Every semester with data, and which is current                                                           | `src/data/api/semesters.json`, bundled                                                                          | 0                                                       |
+| `search_modules`     | Code, title, AU, school, categories, last offered semester, labels and whether it is a BDE, per match     | `/data/api/modules.json` via `env.ASSETS`, plus `/data/api/search/{sem}.json` for a non-code query or a topic   | 0                                                       |
+| `get_module`         | The full module record, the same JSON as `GET /api/modules/{code}`                                       | D1 via `getLatestModuleSnapshot`, behind `getKnownCodes` and `caches.default`                                   | About 12 on a cold miss, 0 when cached                  |
+| `get_module_indexes` | Every class index of one module in one semester, with timeslots                                          | Latest semester: `/data/api/indexes/{sem}.json`. Older: D1 via `getModuleSnapshot`, cached                      | Latest: 0. Older: about 7 on a cold miss, 0 when cached |
+| `get_exam`           | Exam date, time and duration for one module in a semester                                                | `/data/api/exams/{sem}.json` via `env.ASSETS`                                                                   | 0                                                       |
+| `list_exams`         | Exams in a semester, filtered by text and date                                                           | `/data/api/exams/{sem}.json` via `env.ASSETS`                                                                   | 0                                                       |
+
+**Search intent.** `search_modules` matches codes and titles from `modules.json`, and descriptions from the separate search file. The file is fetched on the first non-code query or topic filter, so a code query never pays for it.
+
+`category: "GLOAD"` means BDE, using the one definition in `src/lib/module-labels.ts`: tagged GLOAD and not marked `notOfferedAsBde`. The `noExam`, `noPrerequisites` and `passFail` inputs and the `labels` in the output are objective facts from NTU's own data, and `isBde` says whether the BDE definition applies.
 
 **Not exposed:** anything that needs the user's browser state (timetables, plans, favourites, generation settings, CGPA, share links), anything that navigates or writes, raw SQL and bulk export. Bulk users download `/data/api/*.json`. The browser-only tools are WebMCP tools, documented at `/developers/webmcp`.
 
@@ -42,12 +46,13 @@ To change a tool, edit its definition and its handler in `src/lib/server/mcp/han
 
 A Workers isolate has 128 MB, and parsed JSON takes several times its file size.
 
-| File                        | Size                        | Held in memory           | Why                                                                            |
-| --------------------------- | --------------------------- | ------------------------ | ------------------------------------------------------------------------------ |
-| `modules.json`              | 1.1 MB                      | Always, once per isolate | Every `search_modules` call needs all of it.                                   |
-| Latest `indexes/{sem}.json` | About 1.2 MB                | Always, once per isolate | Almost every `get_module_indexes` call is for the current semester.            |
-| Older `indexes/{sem}.json`  | About 1.2 MB each, 46 files | Never                    | A caller cycling semesters would force a parse per call. They read D1 instead. |
-| `exams/{sem}.json`          | 16 to 60 KB, 252 KB for all | Each on first use        | Small enough to keep every semester.                                           |
+| File                        | Size                        | Held in memory              | Why                                                                            |
+| --------------------------- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------ |
+| `modules.json`              | 1.1 MB                      | Always, once per isolate    | Every `search_modules` call needs all of it.                                   |
+| `search/{sem}.json`         | About 0.75 MB raw           | On the first non-code query | Descriptions answer intent questions. A code query never needs them, so it never parses this file. |
+| Latest `indexes/{sem}.json` | About 1.2 MB                | Always, once per isolate    | Almost every `get_module_indexes` call is for the current semester.            |
+| Older `indexes/{sem}.json`  | About 1.2 MB each, 46 files | Never                       | A caller cycling semesters would force a parse per call. They read D1 instead. |
+| `exams/{sem}.json`          | 16 to 60 KB, 252 KB for all | Each on first use           | Small enough to keep every semester.                                           |
 
 The handlers are created once per isolate and memoise one promise per file. A failed load is dropped so the next call retries. D1 results (`get_module`, older indexes) go through `caches.default` under a synthetic key with `ON_DEMAND_CACHE_CONTROL`, and a missing offering is cached too.
 

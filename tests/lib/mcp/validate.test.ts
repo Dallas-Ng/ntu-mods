@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  flagOf,
   limitOf,
   moduleCode,
   queryOf,
   searchFilters,
-  semesterOf
+  semesterOf,
+  topicOf
 } from "@/lib/mcp/validate"
+import { MODULE_TOPICS } from "@/lib/module-topics"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { ToolError } from "@/lib/webmcp/core"
 
@@ -74,13 +77,58 @@ describe("limitOf", () => {
   })
 })
 
+describe("flagOf", () => {
+  it("passes booleans through and leaves missing flags undefined", () => {
+    expect(flagOf(true, "noExam")).toBe(true)
+    expect(flagOf(false, "noExam")).toBe(false)
+    expect(flagOf(undefined, "noExam")).toBeUndefined()
+  })
+
+  it.each(["true", 1, null, {}])("rejects %j", (value) => {
+    expect(() => flagOf(value, "noExam")).toThrow(ToolError)
+  })
+})
+
+describe("topicOf", () => {
+  it("accepts every known topic slug and leaves a missing one undefined", () => {
+    for (const topic of MODULE_TOPICS) {
+      expect(topicOf(topic.slug)).toBe(topic.slug)
+    }
+    expect(topicOf(undefined)).toBeUndefined()
+  })
+
+  it.each(["nope", "", "../film", 1])("rejects %j", (value) => {
+    expect(() => topicOf(value)).toThrow(ToolError)
+  })
+})
+
 describe("searchFilters", () => {
   it("defaults every filter to all", () => {
     expect(searchFilters({})).toEqual({
       category: "all",
       level: "all",
       school: "all",
-      au: undefined
+      au: undefined,
+      noExam: undefined,
+      noPrerequisites: undefined,
+      passFail: undefined,
+      topic: undefined
+    })
+  })
+
+  it("carries the intent filters through", () => {
+    expect(
+      searchFilters({
+        noExam: true,
+        noPrerequisites: false,
+        passFail: true,
+        topic: "film"
+      })
+    ).toMatchObject({
+      noExam: true,
+      noPrerequisites: false,
+      passFail: true,
+      topic: "film"
     })
   })
 
@@ -96,7 +144,11 @@ describe("searchFilters", () => {
     { level: "1,2" },
     { school: "C S" },
     { school: "a,b" },
-    { au: "three" }
+    { au: "three" },
+    { noExam: "yes" },
+    { noPrerequisites: 1 },
+    { passFail: "true" },
+    { topic: "everything" }
   ])("rejects %j", (args) => {
     expect(() => searchFilters(args)).toThrow(ToolError)
   })

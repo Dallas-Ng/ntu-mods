@@ -15,6 +15,7 @@ import {
   type Args
 } from "@/lib/mcp/validate"
 import { toModuleJson } from "@/lib/module-json"
+import { CODE_QUERY_RE } from "@/lib/module-search"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import type { ModuleFullSnapshot } from "@/lib/server/edge/get-module-snapshot"
 import { ToolError } from "@/lib/webmcp/core"
@@ -71,6 +72,16 @@ export function createMcpHandlers(deps: McpDeps) {
       `/data/api/exams/${year}_${semester}.json`
     )) ?? {}
 
+  // About 0.75 MB of descriptions. Loaded on the first call whose query is not
+  // code-shaped or that filters by topic, never for a code query.
+  const loadDescriptions = async () =>
+    (
+      await memo<{
+        semester: string
+        modules: Record<string, [string, string]>
+      } | null>(`/data/api/search/${latestYear}_${latestSemester}.json`)
+    )?.modules
+
   const knownOrThrow = async (code: string) => {
     const known = await deps.getKnownCodes()
     if (known && !known.has(code)) {
@@ -101,19 +112,38 @@ export function createMcpHandlers(deps: McpDeps) {
     }),
 
     search_modules: async (args: Args) => {
-      const { category, level, school, au } = searchFilters(args)
+      const {
+        category,
+        level,
+        school,
+        au,
+        noExam,
+        noPrerequisites,
+        passFail,
+        topic
+      } = searchFilters(args)
+      const query = queryOf(args.query)
+      const descriptions =
+        topic !== undefined || (query !== "" && !CODE_QUERY_RE.test(query))
+          ? await loadDescriptions()
+          : undefined
       return searchModuleList(
         await loadModules(),
         {
-          query: queryOf(args.query),
+          query,
           category,
           school,
           level,
           au,
+          noExam,
+          noPrerequisites,
+          passFail,
+          topic,
           currentOnly: args.currentSemesterOnly !== false,
           limit: limitOf(args.limit, 25, 100)
         },
-        SITE
+        SITE,
+        descriptions
       )
     },
 

@@ -288,6 +288,61 @@ describe("data tools", () => {
     expect(result.modules.map((m) => m.code)).toEqual(["BB1002"])
   })
 
+  it("never fetches the search file for a code query", async () => {
+    vi.resetModules()
+    // A stored choice stops the analytics consent lookup on re-import.
+    localStorage.setItem("ntumods-consent", "denied")
+    const fetchSpy = vi.fn(async (url: string) => {
+      if (url.endsWith("/modules.json")) return Response.json({ modules })
+      return new Response("{}", { status: 404 })
+    })
+    vi.stubGlobal("fetch", fetchSpy)
+    const { webMcpHandlers: fresh } = await import("@/lib/webmcp/handlers")
+    const result = (await fresh.search_modules({ query: "AA1001" })) as {
+      modules: { code: string }[]
+    }
+    expect(result.modules.map((m) => m.code)).toEqual(["AA1001"])
+    const searchCalls = fetchSpy.mock.calls.filter(([url]) =>
+      String(url).includes("/search/")
+    )
+    expect(searchCalls).toHaveLength(0)
+    localStorage.removeItem("ntumods-consent")
+  })
+
+  it("fetches the search file once for a non-code query", async () => {
+    vi.resetModules()
+    localStorage.setItem("ntumods-consent", "denied")
+    const fetchSpy = vi.fn(async (url: string) => {
+      if (url.endsWith("/modules.json")) return Response.json({ modules })
+      if (url.includes("/search/"))
+        return Response.json({
+          semester: `${latestYear}_${latestSemester}`,
+          modules: { BB1002: ["Beta", "A study of film and cinema."] }
+        })
+      return new Response("{}", { status: 404 })
+    })
+    vi.stubGlobal("fetch", fetchSpy)
+    const { webMcpHandlers: fresh } = await import("@/lib/webmcp/handlers")
+
+    const result = (await fresh.search_modules({ query: "film" })) as {
+      modules: { code: string }[]
+    }
+    expect(result.modules.map((m) => m.code)).toEqual(["BB1002"])
+
+    await fresh.search_modules({ query: "cinema" })
+    const searchCalls = fetchSpy.mock.calls.filter(([url]) =>
+      String(url).includes("/search/")
+    )
+    expect(searchCalls).toHaveLength(1)
+    localStorage.removeItem("ntumods-consent")
+  })
+
+  it("rejects an unknown topic", async () => {
+    await expect(h.search_modules({ topic: "everything" })).rejects.toThrow(
+      /topic/
+    )
+  })
+
   it("rejects a half-specified semester", async () => {
     await expect(
       h.get_module_indexes({ code: "AA1001", year: "2025" })

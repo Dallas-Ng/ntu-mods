@@ -168,11 +168,11 @@ export const ModuleListRow = ({
   const faculty = moduleData.faculty ?? ""
 
   return (
-    <div className="isolate flex overflow-hidden transition-colors">
+    <div className="hover:bg-accent isolate flex overflow-hidden transition-colors">
       {/* Left: navigable link area */}
       <a
         href={getHref(moduleData, code)}
-        className="hover:bg-accent flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 transition-colors sm:flex-row sm:items-center sm:gap-3">
+        className="flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
         <span className="text-muted-foreground shrink-0 font-mono text-xs sm:w-20 sm:text-sm">
           {highlightText(code, searchTerm)}
         </span>

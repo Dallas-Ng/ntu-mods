@@ -21,3 +21,21 @@ export const VACANCY_INFO = `From NTU's public vacancy page. Refreshed every ${V
 /** "22 left" or "Full". */
 export const vacancyLabel = ([vacancies]: VacancyCounts) =>
   vacancies > 0 ? `${vacancies} left` : "Full"
+
+/** Five or fewer places left counts as low. */
+export const LOW_PLACES = 5
+
+export type VacancyTone = "full" | "low" | "ok"
+
+/** "full" for none left, "low" for five or fewer, "ok" for the rest. */
+export function vacancyTone([vacancies]: VacancyCounts): VacancyTone {
+  if (vacancies === 0) return "full"
+  return vacancies <= LOW_PLACES ? "low" : "ok"
+}
+
+/** Text colour per tone. Call sites leave "ok" as their own default. */
+export const VACANCY_TONE_CLASS: Record<VacancyTone, string | undefined> = {
+  full: "text-destructive",
+  low: "text-warning",
+  ok: undefined
+}

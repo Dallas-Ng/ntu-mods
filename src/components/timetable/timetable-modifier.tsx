@@ -8,7 +8,11 @@ import { track } from "@/lib/analytics"
 import { getRemarkScope, REMARK_SCOPE_DOT_CLASS } from "@/lib/remark-scope"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { cn } from "@/lib/utils"
-import { vacancyLabel } from "@/lib/vacancy/format"
+import {
+  VACANCY_TONE_CLASS,
+  vacancyLabel,
+  vacancyTone
+} from "@/lib/vacancy/format"
 import { useTimetable } from "@/hooks/use-timetable"
 import { useCourseVacancies } from "@/hooks/use-vacancies"
 import {
@@ -90,7 +94,8 @@ const ModuleRow = ({
             <span
               className={cn(
                 "ml-1.5 text-xs whitespace-nowrap tabular-nums",
-                counts[0] === 0 ? "text-destructive" : "text-muted-foreground"
+                VACANCY_TONE_CLASS[vacancyTone(counts)] ??
+                  "text-muted-foreground"
               )}>
               {vacancyLabel(counts)}
             </span>

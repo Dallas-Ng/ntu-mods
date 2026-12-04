@@ -11,7 +11,11 @@ import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 import { DAY_MAP } from "@/lib/module-constants"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { cn } from "@/lib/utils"
-import { vacancyLabel } from "@/lib/vacancy/format"
+import {
+  VACANCY_TONE_CLASS,
+  vacancyLabel,
+  vacancyTone
+} from "@/lib/vacancy/format"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
 import { useTimetable } from "@/hooks/use-timetable"
@@ -381,9 +385,8 @@ const TimetableIndexModifier = (props: Props) => {
                           <span
                             className={cn(
                               "text-xs whitespace-nowrap tabular-nums",
-                              counts[0] === 0
-                                ? "text-destructive"
-                                : "text-muted-foreground"
+                              VACANCY_TONE_CLASS[vacancyTone(counts)] ??
+                                "text-muted-foreground"
                             )}>
                             {vacancyLabel(counts)}
                           </span>

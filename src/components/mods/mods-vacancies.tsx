@@ -6,7 +6,11 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
 import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 import { TRUN_DAY_MAP } from "@/lib/module-constants"
 import { cn } from "@/lib/utils"
-import { vacancyLabel } from "@/lib/vacancy/format"
+import {
+  VACANCY_TONE_CLASS,
+  vacancyLabel,
+  vacancyTone
+} from "@/lib/vacancy/format"
 import { fillLabel } from "@/lib/vacancy/history"
 import type { VacancyCounts } from "@/lib/vacancy/parse"
 
@@ -199,8 +203,8 @@ const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
                           <>
                             <p
                               className={cn(
-                                counts[0] === 0 &&
-                                  "text-destructive font-medium"
+                                vacancyTone(counts) === "full" && "font-medium",
+                                VACANCY_TONE_CLASS[vacancyTone(counts)]
                               )}>
                               {vacancyLabel(counts)}
                             </p>

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { updatedLabel, vacancyLabel } from "@/lib/vacancy/format"
+import {
+  LOW_PLACES,
+  updatedLabel,
+  vacancyLabel,
+  vacancyTone
+} from "@/lib/vacancy/format"
 
 const MIN = 60_000
 
@@ -21,5 +26,14 @@ describe("vacancyLabel", () => {
   it("says how many are left, or Full", () => {
     expect(vacancyLabel([22, 0])).toBe("22 left")
     expect(vacancyLabel([0, 5])).toBe("Full")
+  })
+})
+
+describe("vacancyTone", () => {
+  it("is full at 0, low up to the threshold, ok above it", () => {
+    expect(vacancyTone([0, 0])).toBe("full")
+    expect(vacancyTone([1, 0])).toBe("low")
+    expect(vacancyTone([LOW_PLACES, 0])).toBe("low")
+    expect(vacancyTone([LOW_PLACES + 1, 0])).toBe("ok")
   })
 })

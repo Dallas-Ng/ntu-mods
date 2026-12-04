@@ -29,6 +29,7 @@ import {
   DAYS,
   FacetOptions,
   FACULTY_OPTIONS,
+  LABEL_OPTIONS,
   LEVEL_OPTIONS,
   TimeSelect,
   TYPE_OPTIONS,
@@ -358,6 +359,20 @@ export const ModsFilterDrawer = ({
                     options={typeChips}
                     onValueChange={(next) =>
                       f.setParam("moduleType", next.join(","))
+                    }
+                  />
+                </Group>
+
+                <Group title="Labels">
+                  <ChipGroup
+                    value={parseFilterList(f.values.moduleLabels)}
+                    options={LABEL_OPTIONS.map((o) => ({
+                      value: o.value,
+                      label: o.label,
+                      faded: props.countOption("moduleLabels", o.value) === 0
+                    }))}
+                    onValueChange={(next) =>
+                      f.setParam("moduleLabels", next.join(","))
                     }
                   />
                 </Group>

@@ -396,6 +396,8 @@ export const MODULE_TOPICS: ModuleTopic[] = [
       "music theory",
       "music production"
     ],
+    // Reviewed: film editing mentions soundtracks but is not about music.
+    exclude: ["DF2001"],
     matches: (_code, title, description) =>
       MUSIC_TITLE_RE.test(title) || mentions(description, MUSIC_DESC_RE) >= 2
   },

@@ -69,9 +69,9 @@ const FAQ_CONFIG: FaqConfig[] = [
   {
     id: "live-vacancies",
     group: "about",
-    question: "Can you show live vacancies for indexes?",
+    question: "Can you show vacancies for indexes?",
     answer:
-      "No. Vacancy data is not publicly available from NTU's systems. Use NTUMods to figure out which indexes fit your schedule, then check STARS for real-time availability when registration opens."
+      "Yes, for the semester NTU is registering. Module pages and the timetable's index picker show each index's vacancies and waitlist from NTU's public vacancy page. They refresh every 10 minutes during registration and add/drop, and hourly during the semester, so they can be a few minutes behind. STARS has the final say when you register."
   },
   {
     id: "plan-timetable",

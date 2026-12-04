@@ -1,6 +1,13 @@
 "use client"
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react"
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState
+} from "react"
 import { ChevronDown } from "lucide-react"
 import { NavigationMenu } from "radix-ui"
 
@@ -9,9 +16,14 @@ import { cn } from "@/lib/utils"
 import { usePathname } from "@/hooks/use-pathname"
 import { NewDot } from "@/components/new-dot"
 
-import MegaMenu from "./mega-menu"
 import { NAV_MENUS } from "./menus"
 import { isActive, NEW_DOTS } from "./nav-shared"
+import { usePreload } from "./use-preload"
+
+const loadMegaMenu = () => import("./mega-menu")
+// A dropdown's contents are hidden until it opens, so they can arrive later
+// than the triggers and the panel around them.
+const MegaMenu = lazy(loadMegaMenu)
 
 const MORE = "more"
 // The 16px page gutter a menu keeps from the window edge.
@@ -76,6 +88,7 @@ function usePriorityNav(moreEnabled: boolean) {
  */
 const MainNav = () => {
   const pathname = usePathname()
+  const [megaReady, preloadMegaMenu] = usePreload(loadMegaMenu)
   const [moreEnabled, setMoreEnabled] = useState(true)
   const { rootRef, itemRefs, moreRef, visible, measured } =
     usePriorityNav(moreEnabled)
@@ -160,6 +173,8 @@ const MainNav = () => {
       value={value}
       onValueChange={onValueChange}
       delayDuration={100}
+      onPointerEnter={preloadMegaMenu}
+      onFocus={preloadMegaMenu}
       className="relative ml-1 hidden min-w-0 flex-1 sm:block">
       <NavigationMenu.List
         className={cn("flex items-center", !measured && "overflow-hidden")}>
@@ -230,7 +245,13 @@ const MainNav = () => {
                   <NavigationMenu.Content
                     data-menu-route={link.route}
                     className={menuContentClass}>
-                    <MegaMenu menu={menu} name={link.label} />
+                    {/* Nothing to show while the chunk is on its way: the
+                        panel is measured again once the contents land. */}
+                    {megaReady && (
+                      <Suspense fallback={null}>
+                        <MegaMenu menu={menu} name={link.label} />
+                      </Suspense>
+                    )}
                   </NavigationMenu.Content>
                 </>
               ) : (

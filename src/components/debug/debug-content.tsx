@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useBoundState } from "@/state/bound.state"
 import { ArrowLeft } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"

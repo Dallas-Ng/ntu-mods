@@ -1,17 +1,33 @@
-// Warms the HTTP cache for an internal link on hover/touch so the navigation
-// is a cache hit. Plain fetch() instead of Astro's built-in prefetch, which
-// uses <link rel="prefetch">: Chrome tags those with `Sec-Purpose: prefetch`
+// Warms the HTTP cache for an internal link on hover/touch/focus so the
+// navigation is a cache hit. Plain fetch() instead of Astro's built-in
+// prefetch, which uses <link rel="prefetch">: Chrome tags those with
+// `Sec-Purpose: prefetch`
 // and Cloudflare answers every one with 503 ("prefetch refused: disabled for
 // worker requests"). An untagged fetch is served from the edge cache like any
 // other request and honours the long Cache-Control on prerendered pages.
 const seen = new Set<string>()
 const moduleSnapshotPath = /^\/mods\/[^/]+\/\d{4}\/[12ST]\/?$/i
+// Prefetching would compete with the page's own requests on a slow link.
+const slowEffectiveTypes = new Set(["slow-2g", "2g"])
 let timer: number | undefined
 
-const conn = (navigator as { connection?: { saveData?: boolean } }).connection
+const conn = (
+  navigator as {
+    connection?: { saveData?: boolean; effectiveType?: string }
+  }
+).connection
+
+function shouldSkip() {
+  if (!navigator.onLine) return true
+  if (conn?.saveData) return true
+  return (
+    conn?.effectiveType !== undefined &&
+    slowEffectiveTypes.has(conn.effectiveType)
+  )
+}
 
 function prefetch(target: EventTarget | null) {
-  if (conn?.saveData || !navigator.onLine) return
+  if (shouldSkip()) return
   const a = (target as Element | null)?.closest?.("a")
   if (!a || a.target === "_blank" || a.hasAttribute("download")) return
   if (a.dataset.noPrefetch !== undefined) return
@@ -41,5 +57,9 @@ document.addEventListener("mouseout", () => window.clearTimeout(timer), {
   passive: true
 })
 document.addEventListener("touchstart", (e) => prefetch(e.target), {
+  passive: true
+})
+// Keyboard users tab to links without ever hovering them.
+document.addEventListener("focusin", (e) => prefetch(e.target), {
   passive: true
 })

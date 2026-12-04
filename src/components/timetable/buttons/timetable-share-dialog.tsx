@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { ClipboardCopy, LinkIcon } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 import { reportError, track } from "@/lib/analytics"
 import { BASE_URL } from "@/lib/constants"

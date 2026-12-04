@@ -22,7 +22,7 @@ import {
   Share2,
   X
 } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 import { track } from "@/lib/analytics"
 import { searchPlaces } from "@/lib/place-search"

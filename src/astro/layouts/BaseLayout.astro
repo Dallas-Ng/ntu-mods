@@ -4,22 +4,19 @@ import "@/styles/globals.css"
 import { Font } from "astro:assets"
 import { X } from "lucide-react"
 
+import { CHANGELOG_IDS } from "@/config/changelog-data"
 import { siteConfig } from "@/config/site"
 import { BUILD_ENV, IS_PROD } from "@/lib/constants"
 import { markdownPath } from "@/lib/markdown/metadata"
-import { Toaster } from "@/components/ui/sonner"
-import AppearanceStyleProvider from "@/components/appearance-style-provider"
 import { Banner, BANNER_ID } from "@/components/banner"
 import Container from "@/components/container"
 import FeedbackSection from "@/components/feedback-section"
 import Footer from "@/components/footer"
-import MobileTracker from "@/components/mobile-tracker"
-import Navbar from "@/components/navbar"
-import WebMcpProvider from "@/components/webmcp-provider"
 import Analytics from "@/astro/components/Analytics.astro"
 import AgentSearchMetadata from "@/astro/components/AgentSearchMetadata.astro"
 import ConsentBanner from "@/astro/components/ConsentBanner.astro"
 import FontPreload from "@/astro/components/FontPreload.astro"
+import Navbar from "@/astro/components/Navbar.astro"
 import StaleChunkReload from "@/astro/components/StaleChunkReload.astro"
 import TranslationGuard from "@/astro/components/TranslationGuard.astro"
 
@@ -159,6 +156,17 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
     <link rel="icon" href="/favicon.ico" />
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
     <link rel="ard" href="/.well-known/ard.json" />
+    {
+      /* Changelog ids for the navbar badge; see use-changelog-unseen. Kept on
+        the page so the release notes stay out of every page's JavaScript. */
+    }
+    <script
+      type="application/json"
+      id="changelog-ids"
+      set:html={JSON.stringify(CHANGELOG_IDS)}
+    />
+    {/* Per-page head tags, such as data preloads for an island. */}
+    <slot name="head" />
 
     <Font cssVariable="--font-inter" />
     <FontPreload cssVariable="--font-inter" />
@@ -186,6 +194,17 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
       })()
     </script>
 
+    {
+      /* Appearance and WebMCP used to be React islands on every page. They
+        need neither React nor the store, so they run as page scripts: the
+        appearance is applied before the islands hydrate, and WebMCP only
+        fetches its tool code in browsers that support it. */
+    }
+    <script>
+      import "@/astro/lib/appearance"
+      import "@/astro/lib/webmcp"
+    </script>
+
     <script>
       import "@/astro/lib/posthog-client-init"
       import "@/astro/lib/hover-prefetch"
@@ -194,7 +213,6 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
   <body class="antialiased" data-build-env={BUILD_ENV}>
     {/* Tints the iOS status bar; see .toolbar-edge in globals.css. */}
     <div aria-hidden="true" class="toolbar-edge"></div>
-    <AppearanceStyleProvider client:load />
     <div id="announcement" class="relative [&_p]:px-6">
       <Banner />
       <button
@@ -220,7 +238,7 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
     </script>
     <div
       class={`bg-background flex min-h-screen flex-col ${outerClassName ?? ""}`}>
-      <Navbar client:load />
+      <Navbar />
       <main class="relative flex-1 px-3 py-4 sm:py-6 lg:px-5">
         <Container
           size={size}
@@ -228,13 +246,10 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
           <slot />
         </Container>
       </main>
-      {showFeedback && <FeedbackSection client:visible />}
+      {showFeedback && <FeedbackSection client:interaction />}
       <Footer />
     </div>
     <ConsentBanner />
-    <MobileTracker client:idle />
-    <WebMcpProvider client:idle />
-    <Toaster client:idle position="top-center" />
     {IS_PROD && <Analytics />}
   </body>
 </html>

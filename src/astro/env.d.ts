@@ -1,5 +1,13 @@
 /// <reference types="astro/client" />
 
+// Added by the inline integration in astro.config.mjs; see
+// src/astro/lib/interaction-directive.ts.
+declare namespace Astro {
+  interface ClientDirectives {
+    "client:interaction": boolean
+  }
+}
+
 // Deliberately minimal and hand-written rather than pulling in
 // @cloudflare/workers-types — that package redeclares global Response/fetch/
 // Request, which collides with the "dom" lib the client React code relies on

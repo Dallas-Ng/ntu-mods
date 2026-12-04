@@ -7,10 +7,6 @@ import { Font } from "astro:assets"
 import { siteConfig } from "@/config/site"
 import { IS_PROD } from "@/lib/constants"
 import { markdownPath } from "@/lib/markdown/metadata"
-import { Toaster } from "@/components/ui/sonner"
-import AppearanceStyleProvider from "@/components/appearance-style-provider"
-import MobileTracker from "@/components/mobile-tracker"
-import WebMcpProvider from "@/components/webmcp-provider"
 import Analytics from "@/astro/components/Analytics.astro"
 import ConsentBanner from "@/astro/components/ConsentBanner.astro"
 import FontPreload from "@/astro/components/FontPreload.astro"
@@ -106,11 +102,12 @@ const resolvedTitle =
     </script>
 
     <script>
+      import "@/astro/lib/appearance"
+      import "@/astro/lib/webmcp"
       import "@/astro/lib/posthog-client-init"
     </script>
   </head>
   <body class="antialiased">
-    <AppearanceStyleProvider client:load />
     <slot />
     <footer id="cookie-settings" class="px-3 py-2 text-center">
       <button
@@ -121,9 +118,6 @@ const resolvedTitle =
       </button>
     </footer>
     <ConsentBanner />
-    <MobileTracker client:idle />
-    <WebMcpProvider client:idle />
-    <Toaster client:idle position="top-center" />
     {IS_PROD && <Analytics />}
   </body>
 </html>

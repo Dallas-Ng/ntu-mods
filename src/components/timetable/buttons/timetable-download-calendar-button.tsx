@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useBoundState } from "@/state/bound.state"
 import { Calendar } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 import { reportError, track } from "@/lib/analytics"
 import { customCoursesToIcsInputs } from "@/lib/custom-course-to-index"

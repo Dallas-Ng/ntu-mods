@@ -228,9 +228,10 @@ const delivery = [
     </h2>
     <ul>
       <li>
-        Index vacancies and waitlists. The site shows them, read from NTU's
-        vacancy page every 10 minutes during registration, but they are not in
-        the open data files or the API yet.
+        Index vacancies and waitlists in the open data files. They change every
+        few minutes during registration, so they are served by GET
+        /api/vacancies and the get_vacancies tool instead, read from NTU's
+        vacancy page every 10 minutes during registration.
       </li>
       <li>Bidding results. Those live in STARS.</li>
       <li>Exam venues and seats.</li>

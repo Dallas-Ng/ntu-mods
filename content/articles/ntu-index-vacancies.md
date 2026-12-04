@@ -21,6 +21,14 @@ In two places, for the semester NTU is currently registering:
 
 An index with no places left reads **Full** in red. A full index can still be worth choosing if its waitlist is short, since places open up as other students drop it.
 
+## How fast do indexes fill?
+
+Once NTUMods has seen an index go from open to full in the current registration round, the module page adds a **Went full** column, for example "After 3 hr". It counts from the first time NTUMods saw a place free. Indexes that never filled, or were already full when NTUMods first read them, show a dash.
+
+## Can the timetable generator avoid full indexes?
+
+Yes. In the [timetable planner](/timetable), open **Generate timetable**, then **Generation settings**, and turn on **Skip full indexes**. Generated timetables then leave out indexes NTU shows as full. Locked modules keep their index, indexes NTU does not list are kept, and a module whose indexes are all full is still scheduled.
+
 ## Where do the numbers come from?
 
 From NTU's public [Check Vacancies](https://wish.wis.ntu.edu.sg/webexe/owa/aus_vacancy.check_vacancy) page, the same numbers you would see by entering a course code there. NTUMods reads that page on a schedule and stores the result, so loading a module page never sends a request to NTU.

@@ -52,7 +52,14 @@ Schema: `db/migrations/0005_vacancies.sql`.
 | `vacancy_history` | A row only when an index's numbers change (and its first reading), so a quiet index costs one row    |
 | `vacancy_state`   | The circuit breaker                                                                                   |
 
-`vacancy_history` is the base for demand history (how fast an index fills). Nothing reads it yet.
+## Readers
+
+| Reader | What |
+| --- | --- |
+| `GET /api/vacancies` | The whole semester's latest readings, edge-cached 60s |
+| `GET /api/vacancy-history?code=` | Per index, how long it took to go full (`timeToFull` in `src/lib/vacancy/history.ts`), edge-cached 300s. Drives the module page's "Went full" column, which only shows once a fill is recorded |
+| `get_vacancies` (MCP and WebMCP) | One course's readings; `/mcp` keeps the feed per isolate for 60s (`src/astro/pages/mcp.ts`) |
+| Generator "Skip full indexes" | `withoutFullIndexes` in `src/lib/vacancy/filter.ts`; keeps locked modules, unlisted indexes, and a module whose indexes are all full |
 
 ## Logs
 

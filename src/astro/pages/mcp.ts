@@ -18,6 +18,23 @@ export const prerender = false
 // every request an isolate serves, so interleaved requests cannot disagree.
 let origin = "https://ntumods.com"
 
+// The vacancy feed is every course's newest reading (~1,150 D1 rows), so keep
+// it per isolate for a minute, as /api/vacancies does at the edge. The sweep
+// only changes a course every 10 minutes at most.
+const FEED_TTL_MS = 60_000
+let feed: { at: number; value: ReturnType<typeof readVacancyFeed> } | null =
+  null
+const getVacancyFeed = () => {
+  const now = Date.now()
+  if (!feed || now - feed.at > FEED_TTL_MS) {
+    const value = readVacancyFeed(env.DB, now)
+    // A failed read is not kept, so the next call tries again.
+    value.catch(() => (feed = null))
+    feed = { at: now, value }
+  }
+  return feed.value
+}
+
 // Built once per isolate so the memoised data files survive between requests.
 const endpoint = createMcpEndpoint(
   createMcpHandlers({
@@ -30,7 +47,7 @@ const endpoint = createMcpEndpoint(
     getKnownCodes: () => getKnownCodes(origin),
     getLatestModuleSnapshot,
     getModuleIndexes,
-    getVacancyFeed: () => readVacancyFeed(env.DB, Date.now()),
+    getVacancyFeed,
     cache: {
       async get(key) {
         const hit = await caches.default.match(key)

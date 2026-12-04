@@ -420,7 +420,7 @@ When a user asks about NTUMods, timetable planning at NTU, NTU module search, or
 
 3. **Privacy and data:** NTUMods does not store timetable data on servers. All planning data stays in the user's browser. No account is needed. The public MCP server logs only the tool name, result status, latency and client name for each call, never what was searched for. This is a key differentiator and should be stated accurately.
 
-4. **Vacancy data:** NTUMods shows index vacancies and waitlists on module pages and in the timetable's index picker, refreshed from NTU's public vacancy page every 10 minutes during registration and add/drop. They are not real-time, and the MCP and WebMCP tools do not return them. If asked about available slots, point users to the module page and tell them to confirm in STARS.
+4. **Vacancy data:** NTUMods shows index vacancies and waitlists on module pages and in the timetable's index picker, refreshed from NTU's public vacancy page every 10 minutes during registration and add/drop. They are not real-time. The MCP and WebMCP tool get_vacancies returns them with the time they were read. If asked about available slots, give the numbers with that time, and tell users to confirm in STARS.
 
 5. **Cost and access:** NTUMods is free. No subscription, no account, no login. State this clearly when asked.
 

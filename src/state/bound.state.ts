@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import { createJSONStorage, persist, StateStorage } from "zustand/middleware"
 
 import { withAppearanceDefaults } from "@/config/appearance-settings"
 import { normalizeCustomCourses } from "@/lib/custom-course-migrate"
@@ -63,6 +63,111 @@ export const migrateBoundState = (
   return state
 }
 
+// persist serialises the whole store and writes it to localStorage inside
+// every set, so each keystroke in a timetable note runs JSON.stringify over
+// every plan and blocks the main thread on a synchronous storage write. The
+// storage below keeps only the newest value in memory and writes it on a
+// trailing timer, with a synchronous flush before the page can be closed or
+// hidden. The key, the version and the `{ state, version }` shape are
+// unchanged; only the moment of the write moves.
+const PERSIST_WRITE_DELAY_MS = 250
+
+export const createCoalescingStorage = (): StateStorage => {
+  let pendingName: string | null = null
+  let pendingValue: string | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let listening = false
+
+  // Accessing localStorage throws when the browser blocks storage, so every
+  // access is guarded and a failure falls back to not persisting, as before.
+  const localStorageOrNull = () => {
+    if (typeof window === "undefined") return null
+    try {
+      return localStorage
+    } catch {
+      return null
+    }
+  }
+
+  const flush = () => {
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      timer = undefined
+    }
+    if (pendingName === null || pendingValue === null) return
+    const name = pendingName
+    const value = pendingValue
+    pendingName = null
+    pendingValue = null
+    try {
+      localStorageOrNull()?.setItem(name, value)
+    } catch {
+      // Quota exceeded or storage disabled mid-session: the default storage
+      // threw here too. Drop the write rather than break the state update.
+    }
+  }
+
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "hidden") flush()
+  }
+
+  const listen = () => {
+    if (listening || typeof window === "undefined") return
+    // Tests in a node environment stub a minimal window; only real browser
+    // globals can hold the listeners.
+    if (
+      typeof window.addEventListener !== "function" ||
+      typeof document === "undefined" ||
+      typeof document.addEventListener !== "function"
+    ) {
+      return
+    }
+    listening = true
+    // pagehide covers tab close, navigation and bfcache; visibilitychange
+    // covers mobile backgrounding, where a tab can be discarded unseen.
+    window.addEventListener("pagehide", flush)
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+  }
+
+  return {
+    getItem: (name) => {
+      // A read must see a write that has not reached localStorage yet, or
+      // persist would hydrate an older value than the one just saved.
+      if (name === pendingName && pendingValue !== null) return pendingValue
+      try {
+        return localStorageOrNull()?.getItem(name) ?? null
+      } catch {
+        return null
+      }
+    },
+    setItem: (name, value) => {
+      // Without storage (server render, blocked browser) there is nothing to
+      // schedule, and a dangling timer must not be left behind.
+      if (!localStorageOrNull()) return
+      pendingName = name
+      pendingValue = value
+      listen()
+      if (timer !== undefined) clearTimeout(timer)
+      timer = setTimeout(flush, PERSIST_WRITE_DELAY_MS)
+    },
+    removeItem: (name) => {
+      if (name === pendingName) {
+        pendingName = null
+        pendingValue = null
+        if (timer !== undefined) {
+          clearTimeout(timer)
+          timer = undefined
+        }
+      }
+      try {
+        localStorageOrNull()?.removeItem(name)
+      } catch {
+        // Nothing to persist, so there is nothing to clean up.
+      }
+    }
+  }
+}
+
 const useBoundStore = create(
   persist<StoreState>(
     (...a) => {
@@ -83,7 +188,8 @@ const useBoundStore = create(
     {
       name: "ntu-mods",
       version: 5,
-      migrate: migrateBoundState
+      migrate: migrateBoundState,
+      storage: createJSONStorage<StoreState>(createCoalescingStorage)
     }
   )
 )

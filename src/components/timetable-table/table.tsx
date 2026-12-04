@@ -115,6 +115,19 @@ export const TimetableTable = (props: Props) => {
       )
     }, [moduleIndexMap, isMobile, precomputedMatrix])
 
+  // Each cell needs the module it belongs to. Searching the map per cell made
+  // every rendered cell scan every module's indexes, so build the lookup once
+  // instead. First module wins, matching the search it replaces.
+  const moduleKeyByIndexKey = useMemo(() => {
+    const map = new Map<string, string>()
+    Object.entries(moduleIndexMap).forEach(([moduleKey, indexes]) => {
+      indexes.forEach((item) => {
+        if (!map.has(item.key)) map.set(item.key, moduleKey)
+      })
+    })
+    return map
+  }, [moduleIndexMap])
+
   useLayoutEffect(() => {
     const table = tableRef.current
     if (!standardisedScale || !table) return
@@ -257,12 +270,8 @@ export const TimetableTable = (props: Props) => {
                               firstIndex === tsIndex &&
                               rowDayIndex === index.day
                             ) {
-                              const moduleKey = Object.keys(
-                                moduleIndexMap
-                              ).find((x) =>
-                                moduleIndexMap[x].some(
-                                  (y) => y.key === index.key
-                                )
+                              const moduleKey = moduleKeyByIndexKey.get(
+                                index.key
                               ) as string // Guaranteed to be defined
                               const indexPickerEnabled = indexPicker?.enabled
                               const previewActive =

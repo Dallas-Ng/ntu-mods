@@ -9,6 +9,7 @@ type Key =
   | "moduleType"
   | "moduleFaculty"
   | "moduleLevel"
+  | "moduleLabels"
   | "currentOnly"
   | "favouritesOnly"
   | "moduleDay"

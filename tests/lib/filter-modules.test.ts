@@ -132,6 +132,54 @@ describe("filterModules", () => {
     expect(codes({ moduleFaculty: "EEE,ME" })).toEqual(["EE3001", "ME4001"])
   })
 
+  it("the BDE type filter excludes modules NTU does not offer as BDEs", () => {
+    const modules = [
+      mod({ code: "A", categories: ["GLOAD"] }),
+      mod({ code: "B", categories: ["GLOAD"], notOfferedAsBde: true })
+    ]
+    const result = filterModules(modules, { ...baseOpts, moduleType: "GLOAD" })
+    expect(result.map((m) => m.code)).toEqual(["A"])
+  })
+
+  it("keeps other type filters on the raw categories", () => {
+    const modules = [
+      mod({ code: "A", categories: ["CORE"] }),
+      mod({ code: "B", categories: ["GLOAD"], notOfferedAsBde: true })
+    ]
+    expect(
+      filterModules(modules, { ...baseOpts, moduleType: "CORE" }).map(
+        (m) => m.code
+      )
+    ).toEqual(["A"])
+  })
+
+  it("requires every listed module label to match", () => {
+    const modules = [
+      mod({ code: "A", noExam: true, noPrerequisites: true }),
+      mod({ code: "B", noExam: true }),
+      mod({ code: "C" })
+    ]
+    const codes = (moduleLabels: string) =>
+      filterModules(modules, { ...baseOpts, moduleLabels }).map((m) => m.code)
+    expect(codes("noExam")).toEqual(["A", "B"])
+    expect(codes("noExam,noPrerequisites")).toEqual(["A"])
+    expect(codes("noPrerequisites,noExam")).toEqual(["A"])
+    expect(codes("all")).toEqual(["A", "B", "C"])
+  })
+
+  it("filters pass/fail modules by grade type", () => {
+    const modules = [
+      mod({ code: "A", gradeType: "Pass/Fail" }),
+      mod({ code: "B", gradeType: "Letter" }),
+      mod({ code: "C" })
+    ]
+    expect(
+      filterModules(modules, { ...baseOpts, moduleLabels: "passFail" }).map(
+        (m) => m.code
+      )
+    ).toEqual(["A"])
+  })
+
   it("ranks code matches before title matches for a course-code-shaped query", () => {
     const modules = [
       mod({ code: "AB1234", title: "CZ2001 in the description" }),

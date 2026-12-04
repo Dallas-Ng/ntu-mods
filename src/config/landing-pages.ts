@@ -259,7 +259,7 @@ export const LANDING_PAGES: LandingPage[] = [
     metaDescription: `NTU modules that teach or apply artificial intelligence, machine learning and generative AI in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
     intro: [
       "This list is a reviewed keyword rule over module titles and descriptions, not an official NTU classification. It catches modules that teach AI or apply it in another field, from accounting and law to engineering and the arts.",
-      "Because the rule reads descriptions, a module can appear even when its title does not mention AI. Open the module page to see how much of the syllabus is about AI before you choose it."
+      "A module can appear without AI in its title when its description returns to the subject several times. Open the module page to see how much of the syllabus is about AI before you choose it."
     ],
     selector: { kind: "topic", topic: "ai" },
     listHeading: "All AI modules",
@@ -271,7 +271,7 @@ export const LANDING_PAGES: LandingPage[] = [
       {
         question: "How are these modules chosen?",
         answer:
-          "A title or description that contains AI, artificial intelligence, machine learning, deep learning, neural networks, generative AI or large language models, after a manual review of the matches."
+          "A title that names AI, artificial intelligence, machine learning, deep learning, neural networks, generative AI or large language models counts. A description has to name them at least three times, so a module that only uses AI tools is left out, and the matches are then reviewed by hand."
       },
       {
         question: "Are these modules only for computing students?",

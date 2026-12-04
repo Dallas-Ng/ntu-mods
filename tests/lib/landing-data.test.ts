@@ -68,7 +68,10 @@ const modules: AllModule[] = [
 const search: SearchEntries = {
   AI1001: ["AI Basics", "An introduction to artificial intelligence"],
   LK5001: ["Korean Language Level 1", ""],
-  SC1005: ["Digital Logic", "Covers machine learning and neural networks"],
+  SC1005: [
+    "Digital Logic",
+    "Covers machine learning, deep learning and neural networks"
+  ],
   SS5101: ["Badminton", "Practical court sessions"]
 }
 

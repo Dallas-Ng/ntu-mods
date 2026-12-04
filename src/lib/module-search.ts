@@ -64,6 +64,17 @@ function wordStartRegExp(phrase: string): RegExp {
   return new RegExp(`\\b${words.join("\\W+")}`, "i")
 }
 
+/**
+ * An abbreviation with a synonym ("ai", "ml") must match a whole word, so "ai"
+ * does not find "Aided" or "Aircraft". Other terms match word starts.
+ */
+function termRegExp(phrase: string): RegExp {
+  if (phrase.length <= 3 && SYNONYMS[phrase]) {
+    return new RegExp(`\\b${escapeRegExp(phrase)}\\b`, "i")
+  }
+  return wordStartRegExp(phrase)
+}
+
 interface QueryTerm {
   alternatives: RegExp[]
 }
@@ -92,7 +103,7 @@ function queryTerms(query: string): QueryTerm[] {
       const synonyms = SYNONYMS[phrase]
       if (synonyms) {
         terms.push({
-          alternatives: [phrase, ...synonyms].map(wordStartRegExp)
+          alternatives: [phrase, ...synonyms].map(termRegExp)
         })
         i += size
         merged = true
@@ -102,7 +113,7 @@ function queryTerms(query: string): QueryTerm[] {
     if (merged) continue
     const token = tokens[i]
     terms.push({
-      alternatives: [token, ...(SYNONYMS[token] ?? [])].map(wordStartRegExp)
+      alternatives: [token, ...(SYNONYMS[token] ?? [])].map(termRegExp)
     })
     i++
   }

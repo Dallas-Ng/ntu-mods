@@ -37,6 +37,17 @@ describe("searchModules", () => {
     expect(matchedBy.DP2001).toBeUndefined()
   })
 
+  it("matches an abbreviation as a whole word", () => {
+    const modules = [
+      mod("DR3002", "Computer Aided Design II"),
+      mod("MA4872", "Aircraft Reliability & Maintainability"),
+      mod("MA4891", "AI/ML to Engineering Applications")
+    ]
+
+    expect(codes(searchModules(modules, "ai").results)).toEqual(["MA4891"])
+    expect(codes(searchModules(modules, "ml").results)).toEqual(["MA4891"])
+  })
+
   it("does not search descriptions for short queries", () => {
     const modules = [mod("CZ1011", "Programming Fundamentals")]
     const descriptions: Record<string, [string, string]> = {

@@ -38,7 +38,7 @@ function getModuleFacts(
   if (module.hasExam) {
     facts.push({
       Icon: BookOpen,
-      tone: "bg-primary-subtle text-primary",
+      tone: "bg-warning-subtle text-warning",
       label: "Exam in timetable",
       description:
         "This module is in NTU's official exam timetable for this semester."
@@ -47,7 +47,7 @@ function getModuleFacts(
   if (!module.noPrerequisites) {
     facts.push({
       Icon: Workflow,
-      tone: "bg-primary-subtle text-primary",
+      tone: "bg-warning-subtle text-warning",
       label: "Has prerequisites",
       description:
         "Check the module page for what you need before you register."

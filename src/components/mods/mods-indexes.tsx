@@ -15,7 +15,6 @@ import ModsIndexTable from "./mods-index-table"
 import {
   EMPTY_INDEX_FILTERS,
   filterIndexes,
-  hasIndexFilters,
   IndexFilterRow,
   NoMatchingIndexes,
   ownSessions,
@@ -38,7 +37,7 @@ interface Props {
   indexes: Record<string, Index[]>
   /** Only the current offering has vacancy numbers to show. */
   showVacancies: boolean
-  /** The timetable grid, rendered by Astro so it is not hydrated. */
+  /** The timetable grid as static HTML: the server and first client render. */
   children?: ReactNode
 }
 
@@ -57,10 +56,14 @@ const ModsIndexes = ({
 }: Props) => {
   const [view, setView] = useState<IndexView>("table")
   const [filters, setFilters] = useState<IndexFilters>(EMPTY_INDEX_FILTERS)
+  // False for the server render and the first client render, so the static
+  // grid from Astro hydrates without a mismatch. True once mounted.
+  const [mounted, setMounted] = useState(false)
   const course = useCourseVacancies(moduleKey, semester, showVacancies)
   const fillTimes = useVacancyHistory(moduleKey, semester)
 
   useEffect(() => {
+    setMounted(true)
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
       if (isIndexView(saved)) setView(saved)
@@ -87,7 +90,6 @@ const ModsIndexes = ({
     () => filterIndexes(indexes, own, filters, course),
     [indexes, own, filters, course]
   )
-  const filtering = hasIndexFilters(filters, Boolean(course))
 
   return (
     <div className="space-y-4">
@@ -137,16 +139,19 @@ const ModsIndexes = ({
       </div>
 
       <div hidden={view !== "timetable"}>
-        {/* Astro's children are static HTML, so keep them mounted and hide
-            them rather than swapping the node in and out. */}
-        <div hidden={filtering && hasIndexes}>{children}</div>
-        {filtering &&
-          hasIndexes &&
-          (Object.keys(filtered).length > 0 ? (
+        {/* Astro's children are static HTML. Keep them for the server render
+            and the first client render, then swap in the live grid: its scroll
+            fades, hover highlighting and tooltips need client-side measurement
+            and state that static HTML never gets. */}
+        {mounted && hasIndexes ? (
+          Object.keys(filtered).length > 0 ? (
             <ModsIndexTable indexes={filtered} />
           ) : (
             <NoMatchingIndexes hasVacancies={Boolean(course)} />
-          ))}
+          )
+        ) : (
+          children
+        )}
       </div>
     </div>
   )

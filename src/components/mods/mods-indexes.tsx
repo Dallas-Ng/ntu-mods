@@ -161,7 +161,10 @@ const ModsIndexes = ({
             and state that static HTML never gets. */}
         {mounted && hasIndexes ? (
           Object.keys(filtered).length > 0 ? (
-            <ModsIndexTable indexes={filtered} />
+            <ModsIndexTable
+              indexes={filtered}
+              vacancySemester={showVacancies ? semester : undefined}
+            />
           ) : (
             <NoMatchingIndexes hasVacancies={Boolean(course)} />
           )

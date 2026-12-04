@@ -7,6 +7,7 @@ import {
 } from "zustand/middleware"
 
 import { withAppearanceDefaults } from "@/config/appearance-settings"
+import { applyAppearance } from "@/lib/apply-appearance"
 import { normalizeCustomCourses } from "@/lib/custom-course-migrate"
 
 import { createFavouritesSlice, FavouritesSlice } from "./favourites.state"
@@ -259,3 +260,49 @@ export const useBoundState = Object.assign(
     )) as typeof useBoundStore,
   useBoundStore
 )
+
+// Browser state used to be synced by React islands mounted on every page:
+// MobileTracker wrote `isMobile`, AppearanceStyleProvider wrote the appearance
+// CSS variables. Both now run from this module, so only pages that already
+// load the store pay for them. The appearance on a page without the store is
+// applied from a page script instead (src/astro/lib/appearance.ts).
+
+const MOBILE_QUERY = "(max-width: 768px)"
+
+const trackMobileViewport = () => {
+  // Tests in a node environment may stub a window without a viewport.
+  if (typeof window.matchMedia !== "function") return
+
+  const media = window.matchMedia(MOBILE_QUERY)
+  const sync = () => {
+    const { settings, updateSettings } = useBoundStore.getState()
+    if (settings.isMobile === media.matches) return
+    updateSettings({ isMobile: media.matches })
+  }
+
+  // Deferred past this module's evaluation so the first update lands after
+  // React has hydrated: the prerendered HTML shows the desktop layout, and
+  // getServerState keeps the hydration render matching it (see above).
+  queueMicrotask(sync)
+  media.addEventListener("change", sync)
+}
+
+const trackAppearance = () => {
+  // The store has already rehydrated here, and the page script applied the
+  // same saved settings, so only a later change needs writing.
+  let applied = useBoundStore.getState().settings.appearance
+
+  useBoundStore.subscribe((state) => {
+    if (state.settings.appearance === applied) return
+    applied = state.settings.appearance
+    applyAppearance(
+      applied,
+      document.documentElement.classList.contains("dark")
+    )
+  })
+}
+
+if (typeof window !== "undefined") {
+  trackMobileViewport()
+  trackAppearance()
+}

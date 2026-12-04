@@ -8,14 +8,11 @@ import { CHANGELOG_IDS } from "@/config/changelog-data"
 import { siteConfig } from "@/config/site"
 import { BUILD_ENV, IS_PROD } from "@/lib/constants"
 import { markdownPath } from "@/lib/markdown/metadata"
-import AppearanceStyleProvider from "@/components/appearance-style-provider"
 import { Banner, BANNER_ID } from "@/components/banner"
 import Container from "@/components/container"
 import FeedbackSection from "@/components/feedback-section"
 import Footer from "@/components/footer"
-import MobileTracker from "@/components/mobile-tracker"
 import Navbar from "@/components/navbar"
-import WebMcpProvider from "@/components/webmcp-provider"
 import Analytics from "@/astro/components/Analytics.astro"
 import AgentSearchMetadata from "@/astro/components/AgentSearchMetadata.astro"
 import ConsentBanner from "@/astro/components/ConsentBanner.astro"
@@ -197,6 +194,17 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
       })()
     </script>
 
+    {
+      /* Appearance and WebMCP used to be React islands on every page. They
+        need neither React nor the store, so they run as page scripts: the
+        appearance is applied before the islands hydrate, and WebMCP only
+        fetches its tool code in browsers that support it. */
+    }
+    <script>
+      import "@/astro/lib/appearance"
+      import "@/astro/lib/webmcp"
+    </script>
+
     <script>
       import "@/astro/lib/posthog-client-init"
       import "@/astro/lib/hover-prefetch"
@@ -205,7 +213,6 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
   <body class="antialiased" data-build-env={BUILD_ENV}>
     {/* Tints the iOS status bar; see .toolbar-edge in globals.css. */}
     <div aria-hidden="true" class="toolbar-edge"></div>
-    <AppearanceStyleProvider client:load />
     <div id="announcement" class="relative [&_p]:px-6">
       <Banner />
       <button
@@ -243,8 +250,6 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
       <Footer />
     </div>
     <ConsentBanner />
-    <MobileTracker client:idle />
-    <WebMcpProvider client:idle />
     {IS_PROD && <Analytics />}
   </body>
 </html>

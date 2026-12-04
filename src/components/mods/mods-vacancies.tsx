@@ -14,7 +14,14 @@ import {
 import { fillLabel } from "@/lib/vacancy/history"
 import type { VacancyCounts } from "@/lib/vacancy/parse"
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from "../ui/tooltip"
 import { textLinkVariants } from "../ui/text-link"
+import { ClassSlotTooltip } from "./class-slot-tooltip"
 import { NoMatchingIndexes } from "./mods-index-filters"
 
 /** Rows shown before "Show all". */
@@ -137,99 +144,120 @@ const ModsIndexesTable = ({ indexes, own, course, fillTimes }: Props) => {
       {rows.length === 0 ? (
         <NoMatchingIndexes hasVacancies={Boolean(course)} />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="data-table w-full tabular-nums">
-            <thead>
-              <tr>
-                <th aria-sort={ariaSort("index")} className="w-px">
-                  <SortHeader
-                    label="Index"
-                    active={sort.key === "index"}
-                    direction={sort.dir}
-                    onClick={() => toggleSort("index")}
-                  />
-                </th>
-                <th>Classes</th>
-                {course && (
-                  <th aria-sort={ariaSort("places")}>
+        <TooltipProvider delayDuration={200}>
+          <div className="overflow-x-auto">
+            <table className="data-table w-full tabular-nums">
+              <thead>
+                <tr>
+                  <th aria-sort={ariaSort("index")} className="w-px">
                     <SortHeader
-                      label="Places"
-                      active={sort.key === "places"}
+                      label="Index"
+                      active={sort.key === "index"}
                       direction={sort.dir}
-                      onClick={() => toggleSort("places")}
+                      onClick={() => toggleSort("index")}
                     />
                   </th>
-                )}
-                {anyFill && <th className="hidden sm:table-cell">Filled</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map(([index]) => {
-                const counts = course?.indexes[index]
-                const fill = fillTimes?.[index]
-                return (
-                  <tr key={index}>
-                    <td className="w-px font-medium">{index}</td>
-                    <td>
-                      {/* Fixed-width slots, so the same column lines up
+                  <th>Classes</th>
+                  {course && (
+                    <th aria-sort={ariaSort("places")}>
+                      <SortHeader
+                        label="Places"
+                        active={sort.key === "places"}
+                        direction={sort.dir}
+                        onClick={() => toggleSort("places")}
+                      />
+                    </th>
+                  )}
+                  {anyFill && <th className="hidden sm:table-cell">Filled</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(([index]) => {
+                  const counts = course?.indexes[index]
+                  const fill = fillTimes?.[index]
+                  return (
+                    <tr key={index}>
+                      <td className="w-px font-medium">{index}</td>
+                      <td>
+                        {/* Fixed-width slots, so the same column lines up
                           down the table whatever the day name's width. */}
-                      <div className="flex flex-wrap gap-x-4 gap-y-1">
-                        {(own[index] ?? []).map((s, i) => {
-                          const style = getIndexTypeStyle(s.type)
-                          return (
-                            <span
-                              key={i}
-                              className="inline-grid grid-cols-[2.75rem_2rem_5.75rem] items-center gap-1.5 whitespace-nowrap">
-                              {/* The timetable's colours; not clickable, so
-                                  its hover fill is switched off. */}
-                              <span
+                        <div className="flex flex-wrap gap-x-4 gap-y-1">
+                          {(own[index] ?? []).map((s) => {
+                            const style = getIndexTypeStyle(s.type)
+                            // The slot is one class per type, day and time; the
+                            // tooltip wants every raw session behind it.
+                            const sessions = (indexes[index] ?? []).filter(
+                              (r) =>
+                                r.type === s.type &&
+                                r.day === s.day &&
+                                r.time === s.time
+                            )
+                            return (
+                              <Tooltip key={`${s.type}-${s.day}-${s.time}`}>
+                                {/* The timetable's colours; the slot itself only
+                                  gains the accent surface on hover. */}
+                                <TooltipTrigger
+                                  type="button"
+                                  className="hover:bg-accent focus-visible:ring-ring/50 -mx-1 inline-grid grid-cols-[2.75rem_2rem_5.75rem] items-center gap-1.5 rounded-md px-1 py-0.5 whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]">
+                                  <span
+                                    className={cn(
+                                      "pointer-events-none rounded-full py-0.5 text-center text-xs font-medium",
+                                      style.background,
+                                      style.text
+                                    )}>
+                                    {s.type}
+                                  </span>
+                                  <span>{dayName(s.day)}</span>
+                                  <span>{s.time}</span>
+                                </TooltipTrigger>
+                                <TooltipContent
+                                  side="top"
+                                  className="border-border bg-popover text-popover-foreground [&_svg]:fill-popover [&_svg]:bg-popover max-w-56 space-y-1 border text-left shadow-md">
+                                  <ClassSlotTooltip
+                                    indexKey={index}
+                                    sessions={sessions}
+                                  />
+                                </TooltipContent>
+                              </Tooltip>
+                            )
+                          })}
+                        </div>
+                      </td>
+                      {course && (
+                        <td className="w-px whitespace-nowrap">
+                          {counts ? (
+                            <>
+                              <p
                                 className={cn(
-                                  "pointer-events-none rounded-full py-0.5 text-center text-xs font-medium",
-                                  style.background,
-                                  style.text
+                                  vacancyTone(counts) === "full" &&
+                                    "font-medium",
+                                  VACANCY_TONE_CLASS[vacancyTone(counts)]
                                 )}>
-                                {s.type}
-                              </span>
-                              <span>{dayName(s.day)}</span>
-                              <span>{s.time}</span>
-                            </span>
-                          )
-                        })}
-                      </div>
-                    </td>
-                    {course && (
-                      <td className="w-px whitespace-nowrap">
-                        {counts ? (
-                          <>
-                            <p
-                              className={cn(
-                                vacancyTone(counts) === "full" && "font-medium",
-                                VACANCY_TONE_CLASS[vacancyTone(counts)]
-                              )}>
-                              {vacancyLabel(counts)}
-                            </p>
-                            {counts[1] > 0 && (
-                              <p className="text-muted-foreground text-xs">
-                                {counts[1]} waiting
+                                {vacancyLabel(counts)}
                               </p>
-                            )}
-                          </>
-                        ) : (
-                          <p className="text-muted-foreground">Not listed</p>
-                        )}
-                      </td>
-                    )}
-                    {anyFill && (
-                      <td className="text-muted-foreground hidden sm:table-cell">
-                        {fill !== undefined ? fillLabel(fill) : ""}
-                      </td>
-                    )}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                              {counts[1] > 0 && (
+                                <p className="text-muted-foreground text-xs">
+                                  {counts[1]} waiting
+                                </p>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-muted-foreground">Not listed</p>
+                          )}
+                        </td>
+                      )}
+                      {anyFill && (
+                        <td className="text-muted-foreground hidden sm:table-cell">
+                          {fill !== undefined ? fillLabel(fill) : ""}
+                        </td>
+                      )}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </TooltipProvider>
       )}
 
       {(rows.length > COLLAPSED_ROWS || anyFill) && (

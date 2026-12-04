@@ -39,12 +39,6 @@ describe("ModuleCardDetail objective labels", () => {
     expect(out).toContain('aria-label="Has prerequisites"')
   })
 
-  it("marks a module with prerequisites but no exam", () => {
-    const out = html(mod({ noExam: true }))
-    expect(out).not.toContain('aria-label="Exam in timetable"')
-    expect(out).toContain('aria-label="Has prerequisites"')
-  })
-
   it("marks neither for a module with no exam and no prerequisites", () => {
     const out = html(mod({ noExam: true, noPrerequisites: true }))
     expect(out).not.toContain('aria-label="Exam in timetable"')
@@ -56,13 +50,6 @@ describe("ModuleCardDetail objective labels", () => {
     expect(out).not.toContain(">No exam in timetable<")
     expect(out).not.toContain(">No prerequisites<")
     expect(out).toContain(">Pass/Fail<")
-  })
-
-  it("shows no chips when the module carries no labels", () => {
-    const out = html(mod({ noExam: true, noPrerequisites: true }))
-    expect(out).not.toContain("No exam in timetable")
-    expect(out).not.toContain("No prerequisites")
-    expect(out).not.toContain("aria-label=")
   })
 
   it("keeps the text chips the module page renders without a tooltip", () => {

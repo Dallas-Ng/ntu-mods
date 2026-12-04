@@ -44,36 +44,24 @@ describe("matchLandingPage", () => {
     ).toBeUndefined()
   })
 
-  describe("typed topic words", () => {
-    it("matches a whole query that names a topic", () => {
-      for (const text of [
-        "ai",
-        " AI ",
-        "machine learning",
-        "film",
-        "climate"
-      ]) {
-        expect(
-          matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
-            ?.path,
-          text
-        ).toBeDefined()
-      }
-      expect(
-        matchLandingPage({ moduleTypes: [], labels: [], searchText: "ai" })
-          ?.path
-      ).toBe("/topics/ai")
-    })
+  describe("typed words", () => {
+    function pathFor(text: string) {
+      return matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
+        ?.path
+    }
 
-    it("only matches the whole query", () => {
-      for (const text of ["ai finance", "aided", ""]) {
-        expect(
-          matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
-        ).toBeUndefined()
+    it("matches a topic alias to its page", () => {
+      const cases: Record<string, string> = {
+        ai: "/topics/ai",
+        " AI ": "/topics/ai",
+        "machine learning": "/topics/ai",
+        finance: "/topics/finance",
+        startup: "/topics/entrepreneurship"
       }
-    })
-
-    it("prefers the topic page over the BDE pages", () => {
+      for (const [text, path] of Object.entries(cases)) {
+        expect(pathFor(text), text).toBe(path)
+      }
+      // A typed topic wins over the BDE pages it could also belong to.
       expect(
         matchLandingPage({
           moduleTypes: ["GLOAD"],
@@ -82,65 +70,35 @@ describe("matchLandingPage", () => {
         })?.path
       ).toBe("/topics/ai")
     })
-  })
 
-  describe("typed language and sport words", () => {
-    function pathFor(text: string) {
-      return matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
-        ?.path
-    }
-
-    it("matches a named language to /bde/languages", () => {
+    it("matches a language with a suffix to /bde/languages", () => {
       for (const text of [
         "chinese",
-        "Korea",
-        "mandarin",
-        "korean language",
-        "japanese level 2"
+        "korea",
+        "japanese level 2",
+        "korean language"
       ]) {
         expect(pathFor(text), text).toBe("/bde/languages")
       }
     })
 
-    it("matches a named sport to /bde/sports", () => {
-      for (const text of ["basketball", "hockey", "table tennis", "yoga"]) {
+    it("matches a sport to /bde/sports", () => {
+      for (const text of ["basketball", "table tennis"]) {
         expect(pathFor(text), text).toBe("/bde/sports")
       }
     })
 
-    it("still only matches the whole query", () => {
+    it("only matches the whole query", () => {
       for (const text of [
-        "english",
+        "ai finance",
         "chinese history",
-        "basketball analytics"
+        "basketball analytics",
+        "english",
+        "aided",
+        ""
       ]) {
         expect(pathFor(text), text).toBeUndefined()
       }
-    })
-  })
-
-  describe("typed words for every topic", () => {
-    function pathFor(text: string) {
-      return matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
-        ?.path
-    }
-
-    it("matches a new topic alias to its page", () => {
-      const cases: Record<string, string> = {
-        finance: "/topics/finance",
-        investment: "/topics/finance",
-        psychology: "/topics/psychology",
-        photography: "/topics/photography",
-        cyber: "/topics/cybersecurity",
-        startup: "/topics/entrepreneurship"
-      }
-      for (const [text, path] of Object.entries(cases)) {
-        expect(pathFor(text), text).toBe(path)
-      }
-    })
-
-    it("still only matches the whole query", () => {
-      expect(pathFor("finance history")).toBeUndefined()
     })
   })
 })

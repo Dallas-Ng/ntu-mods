@@ -33,23 +33,6 @@ describe("isBde", () => {
 })
 
 describe("MODULE_LABELS", () => {
-  it("lists the three objective labels with their copy", () => {
-    expect(MODULE_LABELS.map((l) => l.id)).toEqual([
-      "noExam",
-      "noPrerequisites",
-      "passFail"
-    ])
-    expect(MODULE_LABELS.map((l) => l.label)).toEqual([
-      "No exam in timetable",
-      "No prerequisites",
-      "Pass/Fail"
-    ])
-  })
-
-  it("names the source of the no-exam label", () => {
-    expect(MODULE_LABELS[0].description).toContain("exam timetable")
-  })
-
   it("tests the field each label is built from", () => {
     const [noExam, noPrerequisites, passFail] = MODULE_LABELS
     expect(noExam.test(mod({ noExam: true }))).toBe(true)

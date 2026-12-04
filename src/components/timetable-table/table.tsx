@@ -157,21 +157,28 @@ export const TimetableTable = (props: Props) => {
   // Set while a common lecture is hovered: every index of that module lights up.
   const [hoverCommonModule, setHoverCommonModule] = useState("")
 
-  const handleIndexClick = (
-    moduleKey: string,
-    indexKey: string,
-    indexPickerEnabled: boolean | undefined,
-    previewCandidate: boolean
-  ) => {
-    if (!indexPickerEnabled) return
+  // The picker object is rebuilt on every render of its owner, so read it
+  // through a ref: the handlers below keep one identity and the grid cells can
+  // stay memoised.
+  const indexPickerRef = useRef(indexPicker)
+  useEffect(() => {
+    indexPickerRef.current = indexPicker
+  }, [indexPicker])
 
-    if (previewCandidate) {
-      indexPicker?.onIndexSelect(moduleKey, indexKey)
-      return
-    }
+  const handleIndexClick = useCallback(
+    (moduleKey: string, indexKey: string, previewCandidate: boolean) => {
+      const picker = indexPickerRef.current
+      if (!picker?.enabled) return
 
-    indexPicker?.onActiveModuleChange(moduleKey)
-  }
+      if (previewCandidate) {
+        picker.onIndexSelect(moduleKey, indexKey)
+        return
+      }
+
+      picker.onActiveModuleChange(moduleKey)
+    },
+    []
+  )
 
   // Edge fades say there is more table to scroll to, like the map's chip row.
   const scroller = useRef<HTMLDivElement>(null)
@@ -197,19 +204,32 @@ export const TimetableTable = (props: Props) => {
     }
   }, [measure, onOverflowChange, TABLE_MATRIX, TABLE_OVERFLOW_THRESHOLD])
 
-  const handleIndexMouseOver = (
-    indexKey: string,
-    isLecture: boolean,
-    commonModule?: string
-  ) => {
-    if (commonModule) {
-      setHoverCommonModule(commonModule)
-      return
-    }
-    // Hovering on lectures will not highlight other indexes as they are common lectures
-    if (isLecture && alwaysHighlightLectures) return
-    setCurrentHoverKey(indexKey)
-  }
+  const handleIndexHover = useCallback(
+    (
+      moduleKey: string,
+      indexKey: string,
+      isLecture: boolean,
+      common: boolean,
+      suppressed: boolean
+    ) => {
+      // While picking an index for one module, the other modules are faded
+      // out: hovering them must not dim anything.
+      if (suppressed) return
+      if (common) {
+        setHoverCommonModule(moduleKey)
+        return
+      }
+      // Hovering on lectures will not highlight other indexes as they are common lectures
+      if (isLecture && alwaysHighlightLectures) return
+      setCurrentHoverKey(indexKey)
+    },
+    [alwaysHighlightLectures]
+  )
+
+  const handleIndexLeave = useCallback(() => {
+    setCurrentHoverKey("")
+    setHoverCommonModule("")
+  }, [])
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -282,7 +302,7 @@ export const TimetableTable = (props: Props) => {
                                 !!indexPickerEnabled &&
                                 indexPicker.activeModuleKey === moduleKey &&
                                 index.key !== indexPicker.activeIndexKey
-                              const pickerDimmed =
+                              const indexPickerDimmed =
                                 !!indexPickerEnabled &&
                                 !!indexPicker.activeModuleKey &&
                                 indexPicker.activeModuleKey !== moduleKey
@@ -320,7 +340,7 @@ export const TimetableTable = (props: Props) => {
                                   previewActive={previewActive}
                                   previewCandidate={previewCandidate}
                                   pickerDimmed={
-                                    pickerDimmed ||
+                                    indexPickerDimmed ||
                                     (!!hoveredPicker &&
                                       hoveredPicker.moduleKey !== moduleKey)
                                   }
@@ -332,32 +352,12 @@ export const TimetableTable = (props: Props) => {
                                         ? "preview"
                                         : "current"
                                   }
-                                  onClick={
-                                    indexPickerEnabled
-                                      ? () =>
-                                          handleIndexClick(
-                                            moduleKey,
-                                            index.key,
-                                            indexPickerEnabled,
-                                            previewCandidate
-                                          )
-                                      : undefined
-                                  }
-                                  onMouseOver={() => {
-                                    // While picking an index for one module, the
-                                    // other modules are faded out: hovering them
-                                    // must not dim anything.
-                                    if (pickerDimmed) return
-                                    handleIndexMouseOver(
-                                      index.key,
-                                      isLecture,
-                                      common ? moduleKey : undefined
-                                    )
-                                  }}
-                                  onMouseOut={() => {
-                                    setCurrentHoverKey("")
-                                    setHoverCommonModule("")
-                                  }}
+                                  indexPickerEnabled={indexPickerEnabled}
+                                  isLecture={isLecture}
+                                  hoverSuppressed={indexPickerDimmed}
+                                  onIndexClick={handleIndexClick}
+                                  onIndexHover={handleIndexHover}
+                                  onIndexLeave={handleIndexLeave}
                                 />
                               )
                             }

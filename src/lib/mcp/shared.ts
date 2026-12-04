@@ -2,6 +2,9 @@ import type { AllModule } from "@/types/mods"
 import { filterModules } from "@/lib/filter-modules"
 import { VACANCY_INFO } from "@/lib/vacancy/format"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
+import { getModuleLabels, isBde } from "@/lib/module-labels"
+import { searchModules } from "@/lib/module-search"
+import { getTopic, matchesTopic } from "@/lib/module-topics"
 
 // Pure helpers shared by the browser WebMCP handlers and the worker's /mcp
 // handlers, so both search, filter and describe data the same way.
@@ -56,26 +59,65 @@ export interface SearchArgs {
   au?: number
   currentOnly: boolean
   limit: number
+  /** Only modules NTU does not list in the exam timetable. */
+  noExam?: boolean
+  noPrerequisites?: boolean
+  passFail?: boolean
+  /** A MODULE_TOPICS slug. */
+  topic?: string
+}
+
+const labelFilter = (args: SearchArgs): string | undefined => {
+  const ids: string[] = []
+  if (args.noExam) ids.push("noExam")
+  if (args.noPrerequisites) ids.push("noPrerequisites")
+  if (args.passFail) ids.push("passFail")
+  return ids.length > 0 ? ids.join(",") : undefined
 }
 
 /**
  * Search_modules for the browser and for /mcp. `base` prefixes the module URL:
  * empty in the page, the site origin for agents that are not on it.
+ * `descriptions` is the lazy search file (code -> [title, description]);
+ * without it only codes and titles are matched, which is what the agent gets
+ * for a code-shaped query that never needs the file.
  */
 export function searchModuleList(
   modules: AllModule[],
   args: SearchArgs,
-  base = ""
+  base = "",
+  descriptions?: Record<string, [string, string]>
 ) {
   let results = filterModules(modules, {
-    searchTerm: args.query,
+    searchTerm: "",
     moduleType: args.category,
     moduleFaculty: args.school,
     moduleLevel: args.level,
+    moduleLabels: labelFilter(args),
     currentOnly: args.currentOnly
   })
   if (args.au !== undefined) {
     results = results.filter((m) => parseFloat(m.au) === args.au)
+  }
+  if (args.query.trim()) {
+    results = searchModules(results, args.query, descriptions).results
+  }
+  if (args.topic) {
+    const topic = getTopic(args.topic)
+    // The validator and the input schema reject unknown slugs; ignoring one
+    // here would silently return unfiltered results instead of failing.
+    if (topic) {
+      results = results.filter((m) => {
+        if (topic.scope === "bde" && !isBde(m)) return false
+        const entry = descriptions?.[m.code]
+        return matchesTopic(
+          topic,
+          m.code,
+          m.title || entry?.[0] || "",
+          entry?.[1] ?? ""
+        )
+      })
+    }
   }
   return {
     total: results.length,
@@ -86,6 +128,8 @@ export function searchModuleList(
       au: parseFloat(m.au),
       school: m.faculty || null,
       categories: m.categories ?? [],
+      isBde: isBde(m),
+      labels: getModuleLabels(m).map((l) => l.id),
       offeredThisSemester: Boolean(m.isCurrentSemester),
       lastOffered:
         m.latestYear && m.latestSemester

@@ -4,6 +4,7 @@
 
 import SEMESTERS from "@/data/api/semesters.json"
 
+import { MODULE_TOPICS, getTopic } from "@/lib/module-topics"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { ToolError } from "@/lib/webmcp/core"
 
@@ -62,6 +63,27 @@ export function limitOf(value: unknown, fallback: number, max: number) {
   return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : fallback
 }
 
+/** A boolean search flag, or undefined when the caller left it out. */
+export function flagOf(value: unknown, name: string): boolean | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== "boolean") {
+    throw new ToolError(`${name} must be true or false.`)
+  }
+  return value
+}
+
+/** A MODULE_TOPICS slug, or undefined when the caller left it out. */
+export function topicOf(value: unknown): string | undefined {
+  if (value === undefined) return undefined
+  const slug = String(value)
+  if (!getTopic(slug)) {
+    throw new ToolError(
+      `topic must be one of ${MODULE_TOPICS.map((t) => t.slug).join(", ")}.`
+    )
+  }
+  return slug
+}
+
 /** Filters for search_modules. "all" means no filter. */
 export function searchFilters(args: Args) {
   const category = String(args.category ?? "all")
@@ -82,5 +104,14 @@ export function searchFilters(args: Args) {
     au = Number(args.au)
     if (!Number.isFinite(au)) throw new ToolError("au must be a number.")
   }
-  return { category, level, school, au }
+  return {
+    category,
+    level,
+    school,
+    au,
+    noExam: flagOf(args.noExam, "noExam"),
+    noPrerequisites: flagOf(args.noPrerequisites, "noPrerequisites"),
+    passFail: flagOf(args.passFail, "passFail"),
+    topic: topicOf(args.topic)
+  }
 }

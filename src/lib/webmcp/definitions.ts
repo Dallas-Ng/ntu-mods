@@ -244,6 +244,14 @@ export const WEBMCP_TOOLS = [
     readOnly: true
   },
   {
+    name: "get_vacancies",
+    title: "Get vacancies",
+    description:
+      "Vacancies and waitlist length for each class index of a module, from NTU's public vacancy page. The page is refreshed about every 10 minutes during registration and add/drop and hourly during term, so the numbers can lag STARS. STARS has the final say.",
+    inputSchema: object({ code: CODE }, ["code"]),
+    readOnly: true
+  },
+  {
     name: "find_compatible_indexes",
     title: "Find indexes that fit",
     description:

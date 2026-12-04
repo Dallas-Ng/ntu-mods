@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { ToolError } from "@/lib/webmcp/core"
 
-import { exam, modules, setup } from "./fixtures"
+import { exam, LATEST, modules, setup, vacancyFeed } from "./fixtures"
 
 describe("list_semesters", () => {
   it("names the latest semester as current", () => {
@@ -110,6 +110,39 @@ describe("get_module_indexes", () => {
     await expect(
       handlers.get_module_indexes({ code: "AB1001" })
     ).rejects.toThrow(/no indexes/)
+  })
+})
+
+describe("get_vacancies", () => {
+  it("returns one module's index vacancies with the refresh note", async () => {
+    const { handlers } = setup()
+    expect(await handlers.get_vacancies({ code: "ab1000" })).toEqual({
+      code: "AB1000",
+      semester: LATEST,
+      updatedAt: new Date(1_790_000_000_000).toISOString(),
+      refresh: expect.stringContaining("STARS has the final say"),
+      indexes: [{ index: "10001", vacancies: 22, waitlist: 0 }]
+    })
+  })
+
+  it("errors when the feed has no data for the code", async () => {
+    const { handlers } = setup()
+    await expect(handlers.get_vacancies({ code: "AB1001" })).rejects.toThrow(
+      /no vacancy data/
+    )
+  })
+
+  it("errors before the first sweep", async () => {
+    const { handlers } = setup({
+      getVacancyFeed: vi.fn(async () => ({
+        ...vacancyFeed,
+        semester: null,
+        courses: {}
+      }))
+    })
+    await expect(handlers.get_vacancies({ code: "AB1000" })).rejects.toThrow(
+      /no vacancy data/
+    )
   })
 })
 

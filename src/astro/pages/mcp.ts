@@ -9,6 +9,7 @@ import {
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { createMcpEndpoint } from "@/lib/server/mcp/endpoint"
 import { createMcpHandlers } from "@/lib/server/mcp/handlers"
+import { readVacancyFeed } from "@/lib/server/vacancy/feed"
 
 export const prerender = false
 
@@ -29,6 +30,7 @@ const endpoint = createMcpEndpoint(
     getKnownCodes: () => getKnownCodes(origin),
     getLatestModuleSnapshot,
     getModuleIndexes,
+    getVacancyFeed: () => readVacancyFeed(env.DB, Date.now()),
     cache: {
       async get(key) {
         const hit = await caches.default.match(key)

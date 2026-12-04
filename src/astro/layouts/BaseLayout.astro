@@ -246,7 +246,7 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
           <slot />
         </Container>
       </main>
-      {showFeedback && <FeedbackSection client:visible />}
+      {showFeedback && <FeedbackSection client:interaction />}
       <Footer />
     </div>
     <ConsentBanner />

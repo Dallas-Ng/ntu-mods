@@ -51,6 +51,24 @@ const BUILD_ENV =
     ? "ci"
     : "local"
 
+// `client:interaction` (src/astro/lib/interaction-directive.ts) hydrates an
+// island on its first pointerdown, focusin, keydown or touchstart instead of
+// when it scrolls into view. Used by the feedback form at the bottom of every
+// page, so its ~37 kB gzip is never downloaded unless someone uses it.
+const interactionDirective = () => ({
+  name: "interaction-client-directive",
+  hooks: {
+    "astro:config:setup": ({ addClientDirective }) => {
+      addClientDirective({
+        name: "interaction",
+        entrypoint: fileURLToPath(
+          new URL("./src/astro/lib/interaction-directive.ts", import.meta.url)
+        )
+      })
+    }
+  }
+})
+
 export default defineConfig({
   srcDir: "./src/astro",
   output: "server",
@@ -77,7 +95,7 @@ export default defineConfig({
   // namespace is gone (deploy error 10210). memory() satisfies the
   // adapter's session requirement without needing any KV namespace at all.
   session: { driver: sessionDrivers.memory() },
-  integrations: [react()],
+  integrations: [react(), interactionDirective()],
   // Replaces next/font's Inter. Same deal: self-hosted, so there's no
   // render-blocking request to fonts.googleapis.com and no third-party origin in
   // the critical path. Wired to Tailwind's --font-sans in src/styles/globals.css.

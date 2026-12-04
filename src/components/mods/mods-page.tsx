@@ -52,6 +52,7 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
   const moduleType = searchParams.get("moduleType") ?? "all"
   const moduleFaculty = searchParams.get("moduleFaculty") ?? "all"
   const moduleLevel = searchParams.get("moduleLevel") ?? "all"
+  const moduleLabels = searchParams.get("moduleLabels") ?? "all"
   const currentOnly = searchParams.get("currentOnly") ?? "true"
   const favouritesOnly = searchParams.get("favouritesOnly") ?? "false"
   const moduleDay = searchParams.get("moduleDay") ?? "all"
@@ -98,6 +99,7 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
     moduleType !== "all" ||
     moduleFaculty !== "all" ||
     moduleLevel !== "all" ||
+    moduleLabels !== "all" ||
     currentOnly === "false" ||
     moduleDay !== "all" ||
     moduleTimeStart !== "all" ||
@@ -106,6 +108,7 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
   const clearAllFilters = () => {
     const params = new URLSearchParams(searchParams.toString())
     FILTER_KEYS.forEach((k) => params.delete(k))
+    params.delete("moduleLabels")
     pushSearchParams(pathname, params.toString())
     track("mods_filter_cleared", { filter_type: "all" })
   }
@@ -124,6 +127,7 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
       moduleType,
       moduleFaculty,
       moduleLevel,
+      moduleLabels,
       currentOnly: currentOnly === "true",
       favouritesOnly: favouritesOnly === "true",
       favouriteModules,
@@ -137,6 +141,7 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
       moduleType,
       moduleFaculty,
       moduleLevel,
+      moduleLabels,
       currentOnly,
       favouritesOnly,
       favouriteModules,

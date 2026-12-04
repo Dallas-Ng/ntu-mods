@@ -1,4 +1,5 @@
 import type { AllModule, ModsGroupBy } from "@/types/mods"
+import { MODULE_LABELS, isBde } from "@/lib/module-labels"
 import { MODULE_CATEGORY, MODULE_FACULTY } from "@/lib/module-constants"
 import type { SeasonIndexes } from "@/hooks/use-season-indexes"
 
@@ -104,6 +105,8 @@ export function filterModules(
     moduleType: string
     moduleFaculty: string
     moduleLevel: string
+    /** Comma list of MODULE_LABELS ids; every one listed must match. */
+    moduleLabels?: string
     currentOnly: boolean
     favouritesOnly?: boolean
     favouriteModules?: string[]
@@ -126,8 +129,21 @@ export function filterModules(
   const types = parseFilterList(opts.moduleType)
   if (types.length > 0) {
     filtered = filtered.filter((m) =>
-      (m.categories ?? []).some((c) => types.includes(c))
+      types.some((t) =>
+        // GLOAD means BDE, which is isBde's call, not a raw category check.
+        t === "GLOAD"
+          ? isBde(m)
+          : (m.categories ?? []).includes(t as ModuleType)
+      )
     )
+  }
+
+  const labelIds = parseFilterList(opts.moduleLabels)
+  if (labelIds.length > 0) {
+    const tests = MODULE_LABELS.filter((l) => labelIds.includes(l.id)).map(
+      (l) => l.test
+    )
+    filtered = filtered.filter((m) => tests.every((test) => test(m)))
   }
 
   const faculties = parseFilterList(opts.moduleFaculty)

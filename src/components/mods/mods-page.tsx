@@ -155,8 +155,29 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
     [allModules, filterOpts]
   )
 
-  const countOption = (key: FacetKey, value: string) =>
-    filterModules(allModules, { ...filterOpts, [key]: value }).length
+  // Facet counts are expensive (a full filter pass each), and the facet lists
+  // ask for the same counts on every render. Cache them per (filterOpts,
+  // option) so each is computed at most once and then read. A change to the
+  // modules or the filters starts a fresh cache.
+  const facetCache = useMemo(() => {
+    const counts = new Map<string, number>()
+    return { allModules, filterOpts, counts }
+  }, [allModules, filterOpts])
+
+  const countOption = useCallback(
+    (key: FacetKey, value: string) => {
+      const cacheKey = `${key}\u0000${value}`
+      const cached = facetCache.counts.get(cacheKey)
+      if (cached !== undefined) return cached
+      const count = filterModules(facetCache.allModules, {
+        ...facetCache.filterOpts,
+        [key]: value
+      }).length
+      facetCache.counts.set(cacheKey, count)
+      return count
+    },
+    [facetCache]
+  )
 
   const filterDrawer = useFilterDrawer()
   const filterProps = {

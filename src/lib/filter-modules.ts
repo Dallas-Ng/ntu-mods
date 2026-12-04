@@ -77,6 +77,26 @@ export function parseFilterList(value: string | undefined): string[] {
   return value.split(",").filter(Boolean)
 }
 
+interface LowerTitle {
+  title: string
+  lower: string
+}
+
+const lowerTitleCache = new WeakMap<AllModule, LowerTitle>()
+
+/**
+ * Lowercased title, cached per module object so repeat filter passes (one per
+ * facet option) skip the work. The original title is checked too, so a module
+ * whose title changes still gets a fresh value.
+ */
+function lowerTitle(module: AllModule): string {
+  const cached = lowerTitleCache.get(module)
+  if (cached && cached.title === module.title) return cached.lower
+  const lower = module.title.toLowerCase()
+  lowerTitleCache.set(module, { title: module.title, lower })
+  return lower
+}
+
 export function filterModules(
   modules: AllModule[],
   opts: {
@@ -158,14 +178,12 @@ export function filterModules(
         m.code.toLowerCase().includes(q)
       )
       const titleMatches = filtered.filter(
-        (m) =>
-          !m.code.toLowerCase().includes(q) && m.title.toLowerCase().includes(q)
+        (m) => !m.code.toLowerCase().includes(q) && lowerTitle(m).includes(q)
       )
       filtered = [...codeMatches, ...titleMatches]
     } else {
       filtered = filtered.filter(
-        (m) =>
-          m.title.toLowerCase().includes(q) || m.code.toLowerCase().includes(q)
+        (m) => lowerTitle(m).includes(q) || m.code.toLowerCase().includes(q)
       )
     }
   }

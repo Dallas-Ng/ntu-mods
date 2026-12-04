@@ -153,6 +153,20 @@ describe("filterModules", () => {
     expect(result.map((m) => m.code)).toEqual(["CZ2001"])
   })
 
+  it("reuses cached lowercased titles without changing results", () => {
+    const module = mod({ code: "CZ2001", title: "Algorithms" })
+    const byTitle = (searchTerm: string) =>
+      filterModules([module], { ...baseOpts, searchTerm }).map((m) => m.code)
+
+    expect(byTitle("algorithms")).toEqual(["CZ2001"])
+    expect(byTitle("algorithms")).toEqual(["CZ2001"])
+    expect(byTitle("nope")).toEqual([])
+
+    module.title = "Data Structures"
+    expect(byTitle("algorithms")).toEqual([])
+    expect(byTitle("data")).toEqual(["CZ2001"])
+  })
+
   it("filters by allowed days, requiring every slot of an index to be on an allowed day", () => {
     const modules = [mod({ code: "A" }), mod({ code: "B" })]
     const indexes = {

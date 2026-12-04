@@ -2,18 +2,17 @@
 
 import { useState } from "react"
 
+import { useVacancyHistory } from "@/hooks/use-vacancy-history"
+import { useCourseVacancies } from "@/hooks/use-vacancies"
 import { TRUN_DAY_MAP } from "@/lib/module-constants"
 import { cn } from "@/lib/utils"
 import { vacancyLabel } from "@/lib/vacancy/format"
 import { fillLabel } from "@/lib/vacancy/history"
-import { useCourseVacancies } from "@/hooks/use-vacancies"
-import { useVacancyHistory } from "@/hooks/use-vacancy-history"
 
 import { Label } from "../ui/label"
 import { Switch } from "../ui/switch"
 import { textLinkVariants } from "../ui/text-link"
 import VacancyUpdated from "../vacancy-updated"
-import { SectionHeading } from "../header"
 import { ChipGroup } from "./mods-filter-shared"
 
 /** Rows shown before "Show all". */
@@ -25,6 +24,8 @@ interface Props {
   semester: string
   /** The offering's classes per index, to show and filter by when they are. */
   indexes: Record<string, Index[]>
+  /** Only the current offering has vacancy numbers to show. */
+  showVacancies: boolean
 }
 
 const sessionKey = (s: Index) => `${s.type} ${s.day} ${s.time}`
@@ -63,49 +64,42 @@ const dayName = (day: number) =>
   TRUN_DAY_MAP[day as keyof typeof TRUN_DAY_MAP] ?? ""
 
 /**
- * Vacancies per index as a table: the index's own classes, places left, the
- * waitlist, and how long it took to fill. Filter by the days those classes are
- * on, or hide full indexes. From the scheduled sweep of NTU's vacancy page.
+ * The module's indexes as a table: each index's own classes, and, when NTU's
+ * vacancy feed lists the module, the places left, the waitlist and how long it
+ * took to fill. Filter by the days those classes are on, or hide full indexes.
  */
-const ModsVacancies = ({ moduleKey, semester, indexes }: Props) => {
-  const course = useCourseVacancies(moduleKey, semester)
+const ModsIndexesTable = ({
+  moduleKey,
+  semester,
+  indexes,
+  showVacancies
+}: Props) => {
+  const course = useCourseVacancies(moduleKey, semester, showVacancies)
   const fillTimes = useVacancyHistory(moduleKey, semester)
   const [days, setDays] = useState<string[]>([])
   const [hideFull, setHideFull] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  if (!course) return null
-
-  const listed = Object.entries(course.indexes)
-  if (!listed.length) return null
 
   const own = ownSessions(indexes)
   const dayOptions = [
     ...new Set(Object.values(own).flatMap((l) => l.map((s) => s.day)))
   ].sort()
-  const unlisted = Object.keys(indexes).filter(
-    (k) => !(k in course.indexes)
-  ).length
-  const anyFill = !!fillTimes && Object.keys(fillTimes).length > 0
+  const anyFill = !!course && !!fillTimes && Object.keys(fillTimes).length > 0
 
   // An index matches when every class of its own is on a chosen day.
-  const rows = listed.filter(([index, [vacancies]]) => {
-    if (hideFull && vacancies === 0) return false
+  const rows = Object.entries(indexes).filter(([index]) => {
+    if (course && hideFull && course.indexes[index]?.[0] === 0) return false
     if (!days.length) return true
     const sessions = own[index] ?? []
     return (
       sessions.length > 0 && sessions.every((s) => days.includes(String(s.day)))
     )
   })
-  const filtered = hideFull || days.length > 0
+  const filtered = days.length > 0 || (!!course && hideFull)
   const shown = expanded ? rows : rows.slice(0, COLLAPSED_ROWS)
 
   return (
-    <div className="space-y-3 pb-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <SectionHeading as="h3">Vacancies</SectionHeading>
-        <VacancyUpdated at={course.at} />
-      </div>
-
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {dayOptions.length > 1 && (
           <ChipGroup
@@ -118,16 +112,18 @@ const ModsVacancies = ({ moduleKey, semester, indexes }: Props) => {
             className="w-auto"
           />
         )}
-        <div className="flex items-center gap-2">
-          <Switch
-            id="vacancies-hide-full"
-            checked={hideFull}
-            onCheckedChange={setHideFull}
-          />
-          <Label htmlFor="vacancies-hide-full" className="cursor-pointer">
-            Hide full
-          </Label>
-        </div>
+        {course && (
+          <div className="flex items-center gap-2">
+            <Switch
+              id="vacancies-hide-full"
+              checked={hideFull}
+              onCheckedChange={setHideFull}
+            />
+            <Label htmlFor="vacancies-hide-full" className="cursor-pointer">
+              Hide full
+            </Label>
+          </div>
+        )}
         {filtered && (
           <button
             type="button"
@@ -139,11 +135,14 @@ const ModsVacancies = ({ moduleKey, semester, indexes }: Props) => {
             Clear
           </button>
         )}
+        {course && <VacancyUpdated at={course.at} className="ms-auto" />}
       </div>
 
       {rows.length === 0 ? (
         <p className="border-border text-muted-foreground rounded-xl border border-dashed p-4 text-center text-sm">
-          No indexes match. Try other days, or show full indexes.
+          {course
+            ? "No indexes match. Try other days, or show full indexes."
+            : "No indexes match. Try other days."}
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -152,13 +151,13 @@ const ModsVacancies = ({ moduleKey, semester, indexes }: Props) => {
               <tr>
                 <th>Index</th>
                 <th>Classes</th>
-                <th>Places</th>
+                {course && <th>Places</th>}
                 {anyFill && <th className="hidden sm:table-cell">Filled</th>}
               </tr>
             </thead>
             <tbody>
-              {shown.map(([index, counts]) => {
-                const [vacancies, waitlist] = counts
+              {shown.map(([index]) => {
+                const counts = course?.indexes[index]
                 const fill = fillTimes?.[index]
                 return (
                   <tr key={index}>
@@ -173,19 +172,28 @@ const ModsVacancies = ({ moduleKey, semester, indexes }: Props) => {
                         </span>
                       ))}
                     </td>
-                    <td className="w-px whitespace-nowrap">
-                      <p
-                        className={cn(
-                          vacancies === 0 && "text-destructive font-medium"
-                        )}>
-                        {vacancyLabel(counts)}
-                      </p>
-                      {waitlist > 0 && (
-                        <p className="text-muted-foreground text-xs">
-                          {waitlist} waiting
-                        </p>
-                      )}
-                    </td>
+                    {course && (
+                      <td className="w-px whitespace-nowrap">
+                        {counts ? (
+                          <>
+                            <p
+                              className={cn(
+                                counts[0] === 0 &&
+                                  "text-destructive font-medium"
+                              )}>
+                              {vacancyLabel(counts)}
+                            </p>
+                            {counts[1] > 0 && (
+                              <p className="text-muted-foreground text-xs">
+                                {counts[1]} waiting
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-muted-foreground">Not listed</p>
+                        )}
+                      </td>
+                    )}
                     {anyFill && (
                       <td className="text-muted-foreground hidden sm:table-cell">
                         {fill !== undefined ? fillLabel(fill) : ""}
@@ -199,7 +207,7 @@ const ModsVacancies = ({ moduleKey, semester, indexes }: Props) => {
         </div>
       )}
 
-      {(rows.length > COLLAPSED_ROWS || unlisted > 0 || anyFill) && (
+      {(rows.length > COLLAPSED_ROWS || anyFill) && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           {rows.length > COLLAPSED_ROWS && (
             <button
@@ -209,12 +217,9 @@ const ModsVacancies = ({ moduleKey, semester, indexes }: Props) => {
               {expanded ? "Show fewer" : `Show all ${rows.length} indexes`}
             </button>
           )}
-          {(unlisted > 0 || anyFill) && (
+          {anyFill && (
             <p className="text-muted-foreground text-xs">
-              {anyFill &&
-                "Fill times count from when NTUMods first saw a place free. "}
-              {unlisted > 0 &&
-                `${unlisted} ${unlisted === 1 ? "index is" : "indexes are"} not on NTU's vacancy page.`}
+              Fill times count from when NTUMods first saw a place free.
             </p>
           )}
         </div>
@@ -223,4 +228,4 @@ const ModsVacancies = ({ moduleKey, semester, indexes }: Props) => {
   )
 }
 
-export default ModsVacancies
+export default ModsIndexesTable

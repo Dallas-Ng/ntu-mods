@@ -17,9 +17,9 @@ import ModsExpandableFields from "@/components/mods/mods-expandable-fields"
 import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
 import ModsHeader from "@/components/mods/mods-header"
 import ModsIndexTable from "@/components/mods/mods-index-table"
+import ModsIndexes from "@/components/mods/mods-indexes"
 import ModsInfoTable from "@/components/mods/mods-info-table"
 import ModsPrerequisiteGraph from "@/components/mods/mods-prerequisite-graph"
-import ModsVacancies from "@/components/mods/mods-vacancies"
 import ModsViewTracker from "@/components/mods/mods-view-tracker"
 import ModsWorkloadTable from "@/components/mods/mods-workload-table"
 import RelatedModules from "@/components/related-modules"
@@ -209,21 +209,17 @@ const jsonLd = [
   }
 
   <section class="space-y-4">
-    <SectionHeading>Available indexes</SectionHeading>
-    {
-      isCurrentOffering && (
-        <ModsVacancies
-          client:idle
-          moduleKey={moduleKey}
-          semester={`${year}_${semester}`}
-          indexes={indexes}
-        />
-      )
-    }
-    <ModsIndexTable
+    <ModsIndexes
+      client:idle
+      moduleKey={moduleKey}
+      semester={`${year}_${semester}`}
       indexes={indexes}
-      precomputedMatrix={{ TABLE_MATRIX, TABLE_MAX_DAY_COLUMNS }}
-    />
+      showVacancies={isCurrentOffering}>
+      <ModsIndexTable
+        indexes={indexes}
+        precomputedMatrix={{ TABLE_MATRIX, TABLE_MAX_DAY_COLUMNS }}
+      />
+    </ModsIndexes>
   </section>
 
   {

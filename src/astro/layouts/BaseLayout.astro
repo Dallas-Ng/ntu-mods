@@ -12,11 +12,11 @@ import { Banner, BANNER_ID } from "@/components/banner"
 import Container from "@/components/container"
 import FeedbackSection from "@/components/feedback-section"
 import Footer from "@/components/footer"
-import Navbar from "@/components/navbar"
 import Analytics from "@/astro/components/Analytics.astro"
 import AgentSearchMetadata from "@/astro/components/AgentSearchMetadata.astro"
 import ConsentBanner from "@/astro/components/ConsentBanner.astro"
 import FontPreload from "@/astro/components/FontPreload.astro"
+import Navbar from "@/astro/components/Navbar.astro"
 import StaleChunkReload from "@/astro/components/StaleChunkReload.astro"
 import TranslationGuard from "@/astro/components/TranslationGuard.astro"
 
@@ -238,7 +238,7 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
     </script>
     <div
       class={`bg-background flex min-h-screen flex-col ${outerClassName ?? ""}`}>
-      <Navbar client:idle />
+      <Navbar />
       <main class="relative flex-1 px-3 py-4 sm:py-6 lg:px-5">
         <Container
           size={size}

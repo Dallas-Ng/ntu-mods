@@ -1,0 +1,84 @@
+---
+import { siteConfig } from "@/config/site"
+
+import ChangelogButton from "@/components/changelog-button"
+import NavActions from "@/components/nav-actions"
+import MainNav from "@/components/nav/main-nav"
+import MobileNav from "@/components/nav/mobile-nav"
+import SemesterStatus from "@/components/nav/semester-status"
+
+// usePathname() reads window.location.pathname verbatim. Prerendered pages
+// report their output file here (/index.html, /exams.html) while the browser
+// sees the slashless route (trailingSlash "ignore", build.format "file"), so
+// strip the extension before comparing.
+const pathname = Astro.url.pathname
+  .replace(/^\/index\.html$/, "/")
+  .replace(/\.html$/, "")
+const isHome = pathname === "/"
+---
+
+<header class="sticky top-0 z-10 w-full">
+  {
+    /* The glass sits on an absolute child, not on the sticky header. Safari
+      26 reads background-color and backdrop-filter from the sticky element
+      itself for the toolbar tint, so a blur here would tint the status bar
+      with whatever is scrolling behind it, scrim included. Absolute
+      children are ignored. See .toolbar-edge in globals.css. */
+  }
+  <div aria-hidden="true" class="absolute inset-0 backdrop-blur-xl"></div>
+  <div class="relative container flex h-16 items-center gap-2 px-2 lg:px-4">
+    <div class="flex min-w-0 flex-1 items-center">
+      <a href="/" class="flex shrink-0 items-center">
+        <img
+          src="/logo.webp"
+          alt="Logo"
+          width={30}
+          height={30}
+          class="size-7.5 object-contain"
+        />
+
+        <span
+          class:list={[
+            "hover:text-foreground ml-1 inline-block font-bold transition-colors sm:hidden lg:inline-block",
+            isHome ? "text-foreground" : "text-muted-foreground"
+          ]}>{siteConfig.name}</span
+        >
+      </a>
+
+      {
+        /* One nav for all breakpoints: a single copy of the links in the
+          HTML (crawlers otherwise read desktop + mobile twice). The island
+          only hydrates from sm up, where it is visible. */
+      }
+      <MainNav client:media="(min-width: 640px)" />
+    </div>
+
+    <div class="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+      <SemesterStatus client:idle />
+
+      {
+        /* One row, so the three icons are evenly spaced. Hidden below md,
+          so the icons inside never hydrate there. */
+      }
+      <div class="hidden items-center md:flex">
+        <ChangelogButton client:media="(min-width: 768px)" />
+        <NavActions client:media="(min-width: 768px)" />
+      </div>
+
+      <MobileNav client:media="(max-width: 767.98px)" />
+    </div>
+  </div>
+</header>
+
+<script>
+  // Same threshold as the React listener this replaces. Passive, so a scroll
+  // never waits on it.
+  const header = document.querySelector("header")
+  if (header) {
+    window.addEventListener(
+      "scroll",
+      () => header.classList.toggle("shadow", window.scrollY > 50),
+      { passive: true }
+    )
+  }
+</script>

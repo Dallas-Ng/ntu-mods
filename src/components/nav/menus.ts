@@ -24,6 +24,7 @@ import {
   Rocket,
   Shapes,
   Smartphone,
+  Tags,
   TrendingUp,
   Utensils,
   type LucideIcon
@@ -175,6 +176,12 @@ export const NAV_MENUS: Record<string, Menu> = {
         href: "/bde/languages",
         desc: "Arabic, Chinese, Japanese, Korean and more",
         icon: Languages
+      },
+      {
+        label: "Topics",
+        href: "/topics",
+        desc: "AI, sustainability and film",
+        icon: Tags
       },
       {
         label: "Minors",

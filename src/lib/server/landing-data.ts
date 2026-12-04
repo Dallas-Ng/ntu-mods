@@ -18,7 +18,7 @@ import type { AllModule } from "@/types/mods"
 import type { LandingPage, LandingSelector } from "@/config/landing-pages"
 import { getChildPages } from "@/config/landing-pages"
 import { isBde, MODULE_LABELS } from "@/lib/module-labels"
-import { getTopic, matchesTopic } from "@/lib/module-topics"
+import { getTopic, matchesTopic, MODULE_TOPICS } from "@/lib/module-topics"
 
 export type SearchEntries = Record<string, [title: string, description: string]>
 
@@ -80,12 +80,22 @@ export function selectLandingModules(
       return isBde(m) && label !== undefined && label.test(m)
     }
 
+    const [title, description] = search[m.code] ?? [m.title, ""]
+
+    // The hub lists every module in a topic that spans all categories.
+    if (selector.kind === "topics") {
+      return MODULE_TOPICS.some(
+        (topic) =>
+          topic.scope === "all" &&
+          matchesTopic(topic, m.code, title, description)
+      )
+    }
+
     const topic = getTopic(selector.topic)
     if (!topic) return false
 
     if (selector.kind === "bde-topic" && !isBde(m)) return false
 
-    const [title, description] = search[m.code] ?? [m.title, ""]
     return matchesTopic(topic, m.code, title, description)
   })
 

@@ -25,6 +25,7 @@ export type LandingSelector =
   | { kind: "bde-topic"; topic: string }
   | { kind: "bde-label"; label: ModuleLabelId }
   | { kind: "topic"; topic: string }
+  | { kind: "topics" }
 
 export interface LandingFaq {
   question: string
@@ -40,7 +41,6 @@ export interface LandingPage {
   path: string
   /** Short name for breadcrumbs and the parent page's cards. */
   name: string
-  eyebrow: string
   /** Page h1, including the build-time semester. */
   title: string
   metaTitle: string
@@ -87,7 +87,6 @@ export const LANDING_PAGES: LandingPage[] = [
   {
     path: "/bde",
     name: "BDEs",
-    eyebrow: "Browse modules",
     title: `BDEs for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `NTU BDEs for ${LANDING_SEMESTER_LABEL}: full list and filters`,
     metaDescription: `Every BDE running in ${LANDING_SEMESTER_LABEL}, with filters for no exam, no prerequisites and AU. Add any module to your timetable and check your programme's restrictions.`,
@@ -124,7 +123,6 @@ export const LANDING_PAGES: LandingPage[] = [
     path: "/bde/languages",
     parentPath: "/bde",
     name: "Language BDEs",
-    eyebrow: "BDEs",
     title: `Language BDEs for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Language BDEs at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `Language BDEs running in ${LANDING_SEMESTER_LABEL}, from Arabic and Bahasa Indonesia to Thai and Vietnamese. Filter the list and add a module to your timetable.`,
@@ -168,7 +166,6 @@ export const LANDING_PAGES: LandingPage[] = [
     path: "/bde/sports",
     parentPath: "/bde",
     name: "Sports BDEs",
-    eyebrow: "BDEs",
     title: `Sports BDEs for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Sports BDEs at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `Sports BDEs running in ${LANDING_SEMESTER_LABEL}, including badminton, tennis, dance and sport science. Filter the list and add a module to your timetable.`,
@@ -205,7 +202,6 @@ export const LANDING_PAGES: LandingPage[] = [
     path: "/bde/no-exam",
     parentPath: "/bde",
     name: "No exam BDEs",
-    eyebrow: "BDEs",
     title: `BDEs with no exam for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `BDEs with no exam at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `BDEs that are not in NTU's official exam timetable for ${LANDING_SEMESTER_LABEL}. Absence from the timetable does not rule out tests or coursework.`,
@@ -251,9 +247,48 @@ export const LANDING_PAGES: LandingPage[] = [
     ]
   },
   {
+    path: "/topics",
+    name: "Topics",
+    title: `Modules by topic for ${LANDING_SEMESTER_LABEL}`,
+    metaTitle: `NTU modules by topic for ${LANDING_SEMESTER_LABEL}: AI, sustainability and film`,
+    metaDescription: `NTU modules on artificial intelligence, sustainability and film in ${LANDING_SEMESTER_LABEL}, from every school. Pick a topic or add a module to your timetable.`,
+    intro: [
+      "Each topic is a reviewed keyword rule over module titles and descriptions, not an official NTU classification. A topic spans every school and every category, so a module can be a core requirement for one programme and a BDE for another.",
+      "Pick a topic to see why its modules were chosen, or browse the full list below. Open a module page to check its prerequisites and restrictions before you register."
+    ],
+    selector: { kind: "topics" },
+    listHeading: "All topic modules",
+    countNoun: "modules across these topics",
+    subtitleTail:
+      "Check the prerequisites and restrictions before you register.",
+    summary: "AI, sustainability and film modules from every school.",
+    faqs: [
+      {
+        question: "How are topics chosen?",
+        answer:
+          "A topic needs steady search demand on NTUMods and enough modules this semester to be worth a page. Each one uses a keyword rule that is reviewed by hand, with modules added or removed where the rule gets it wrong."
+      },
+      {
+        question: "Are topic modules BDEs?",
+        answer:
+          "Some are. A topic covers every category, so the list mixes core modules, BDEs and unrestricted electives. Each row shows the categories NTU records, and the BDE pages list only BDEs."
+      }
+    ],
+    related: [
+      {
+        label: "Browse every NTU BDE",
+        href: "/bde"
+      },
+      {
+        label: "Search all NTU modules",
+        href: "/mods"
+      }
+    ]
+  },
+  {
     path: "/topics/ai",
+    parentPath: "/topics",
     name: "AI modules",
-    eyebrow: "Topics",
     title: `Artificial intelligence modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `AI modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules that teach or apply artificial intelligence, machine learning and generative AI in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
@@ -301,8 +336,8 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: "/topics/sustainability",
+    parentPath: "/topics",
     name: "Sustainability modules",
-    eyebrow: "Topics",
     title: `Sustainability modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Sustainability modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about sustainability, climate, clean energy and the circular economy in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,
@@ -350,8 +385,8 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: "/topics/film",
+    parentPath: "/topics",
     name: "Film modules",
-    eyebrow: "Topics",
     title: `Film and cinema modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Film and cinema modules at NTU for ${LANDING_SEMESTER_LABEL}`,
     metaDescription: `NTU modules about film, cinema, documentary and screenwriting in ${LANDING_SEMESTER_LABEL}. Filter the list and add a module to your timetable.`,

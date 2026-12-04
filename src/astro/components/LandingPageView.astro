@@ -12,6 +12,7 @@ import {
 import { getModuleUrl } from "@/lib/module-url"
 import { CardCta, TextLink } from "@/components/ui/text-link"
 import { cardVariants } from "@/components/ui/card"
+import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
 import TopicModuleList from "@/components/topic-pages/topic-module-list"
 import JsonLd from "@/astro/components/JsonLd.astro"
@@ -25,7 +26,8 @@ interface Props {
 
 const { page, data, childPages = [] } = Astro.props
 
-const crumbs = [{ name: "Home", href: "/" }]
+// Every landing page is a view of the module list, so the trail starts there.
+const crumbs = [{ name: "Modules", href: "/mods" }]
 if (page.parentPath) {
   const parent = getLandingPage(page.parentPath)
   if (parent) crumbs.push({ name: parent.name, href: parent.path })
@@ -59,7 +61,10 @@ const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDIN
   <JsonLd data={jsonLd} />
 
   <div class="space-y-3">
-    <Header eyebrow={page.eyebrow} title={page.title} subtitle={subtitle} />
+    <Breadcrumbs
+      breadcrumbs={crumbs.map(({ name, href }) => ({ label: name, href }))}
+    />
+    <Header title={page.title} subtitle={subtitle} />
     <div class="space-y-2 text-sm leading-relaxed text-pretty">
       {page.intro.map((paragraph) => <p>{paragraph}</p>)}
     </div>

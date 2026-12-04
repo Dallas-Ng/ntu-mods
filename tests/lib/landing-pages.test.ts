@@ -17,6 +17,7 @@ const REQUIRED_PATHS = [
   "/bde/languages",
   "/bde/sports",
   "/bde/no-exam",
+  "/topics",
   "/topics/ai",
   "/topics/sustainability",
   "/topics/film"
@@ -25,7 +26,7 @@ const REQUIRED_PATHS = [
 const ARTICLE_LINK_RE = /^\/articles\/([a-z0-9-]+)$/
 
 describe("landing page config", () => {
-  it("defines exactly the seven planned pages", () => {
+  it("defines exactly the eight planned pages", () => {
     expect(LANDING_PAGES.map((page) => page.path)).toEqual(REQUIRED_PATHS)
   })
 

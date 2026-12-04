@@ -167,7 +167,7 @@ export const NAV_MENUS: Record<string, Menu> = {
       {
         label: "BDEs with no exam",
         href: "/bde/no-exam",
-        desc: "Coursework or tests in teaching weeks",
+        desc: "Not in the official exam timetable",
         icon: CalendarOff
       },
       {

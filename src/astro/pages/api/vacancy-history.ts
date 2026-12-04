@@ -25,9 +25,11 @@ export const GET: APIRoute = async ({ url, request }) => {
   const hit = await caches.default.match(cacheKey)
   if (hit) return hit
 
-  // Hits skip this. Any well-formed code misses the cache once, so a stream of
-  // made-up codes would otherwise be a D1 read each.
-  const limited = await rateLimit("MODULE_API_LIMITER", request)
+  // Hits skip this; only cache misses count. Any well-formed code misses once,
+  // so a stream of made-up codes would otherwise be a D1 read each. Its own
+  // generous limit because many students can share one campus IP, and because
+  // it no longer shares the module route's tighter budget.
+  const limited = await rateLimit("VACANCY_HISTORY_LIMITER", request)
   if (limited) return limited
 
   const { semester, rows } = await readVacancyHistory(env.DB, code)

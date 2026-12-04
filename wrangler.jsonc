@@ -116,6 +116,14 @@
       "name": "MCP_LIMITER",
       "namespace_id": "1005",
       "simple": { "limit": 3000, "period": 60 }
+    },
+    // /api/vacancy-history only spends this on a cache miss, and many students
+    // can share one campus IP, so it gets far more headroom than the module
+    // route's shared cap.
+    {
+      "name": "VACANCY_HISTORY_LIMITER",
+      "namespace_id": "1006",
+      "simple": { "limit": 300, "period": 60 }
     }
   ],
   // The MODULE_DATA KV namespace (98c8dfc5fcfb4dd180c30d37b4d000aa) held

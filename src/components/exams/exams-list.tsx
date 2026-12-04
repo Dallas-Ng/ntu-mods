@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { memo, useDeferredValue, useEffect, useMemo, useState } from "react"
 import { ChevronDown, Search } from "lucide-react"
 
 import { track } from "@/lib/analytics"
@@ -162,7 +162,11 @@ function Row({ href, children }: { href?: string; children: React.ReactNode }) {
   )
 }
 
-function ExamTable({ items }: { items: ListedExam[] }) {
+// Memoised so that typing in the search box, which re-renders the list
+// component before the deferred value catches up, does not re-render every
+// row again. The `items` array keeps its identity while the search is
+// deferred, so this is a reference check, not a deep one.
+const ExamTable = memo(function ExamTable({ items }: { items: ListedExam[] }) {
   return (
     // translate="no": in-page translation wraps text nodes, so React fails
     // with removeChild NotFoundError when filtering swaps rows (issue #326)
@@ -199,7 +203,7 @@ function ExamTable({ items }: { items: ListedExam[] }) {
       </div>
     </div>
   )
-}
+})
 
 function getLevel(code: string) {
   return code.match(/\d/)?.[0] ?? ""
@@ -297,6 +301,9 @@ const DISCLAIMER =
 
 export default function ExamsList({ exams, initialSemester }: Props) {
   const [search, setSearch] = useState("")
+  // Filtering and sorting ~400 exams is the expensive part of a keystroke, so
+  // the input reads `search` directly while the list follows `deferredSearch`.
+  const deferredSearch = useDeferredValue(search)
   const debouncedSearch = useDebounce(search, 500)
 
   useEffect(() => {
@@ -367,7 +374,7 @@ export default function ExamsList({ exams, initialSemester }: Props) {
   }, [exams])
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
+    const q = deferredSearch.trim().toLowerCase()
     const active = q && !semesterChosen ? { ...filters, semester: [] } : filters
     const base = Object.values(active).some((v) => v.length > 0)
       ? exams.filter((e) => matchesFilters(e, active))
@@ -390,7 +397,7 @@ export default function ExamsList({ exams, initialSemester }: Props) {
     return base.filter(
       (e) => e.key.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)
     )
-  }, [exams, search, filters, semesterChosen])
+  }, [exams, deferredSearch, filters, semesterChosen])
 
   const groups = useMemo(() => groupByDate(filtered), [filtered])
 

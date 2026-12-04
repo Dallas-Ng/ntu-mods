@@ -87,7 +87,6 @@ describe("TopicModuleList filter counts", () => {
     const passFail = button(container, "Pass/Fail")
     expect(passFail.textContent).toBe("Pass/Fail0")
     expect(passFail.hasAttribute("disabled")).toBe(true)
-    expect(passFail.getAttribute("aria-disabled")).toBe("true")
     expect(container.textContent).toContain("1 of 6 modules")
   })
 
@@ -95,7 +94,7 @@ describe("TopicModuleList filter counts", () => {
     act(() => button(container, "Pass/Fail").click())
 
     const passFail = button(container, "Pass/Fail")
-    expect(passFail.getAttribute("data-state")).toBe("on")
+    expect(passFail.getAttribute("aria-pressed")).toBe("true")
     expect(passFail.hasAttribute("disabled")).toBe(false)
   })
 

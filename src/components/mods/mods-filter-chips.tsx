@@ -19,6 +19,7 @@ import {
   FACETS,
   summarise,
   TimePicker,
+  FilterToggle,
   useFilters,
   type ModsFilterProps
 } from "./mods-filter-shared"
@@ -77,19 +78,13 @@ export const ModsFilterChips = ({
         />
       </FilterChip>
 
-      <Button
-        variant="outline"
-        size="sm"
-        aria-pressed={f.semesterOnly}
-        className={cn(
-          "h-8 shrink-0 rounded-full px-3",
-          f.semesterOnly && ACTIVE
-        )}
+      <FilterToggle
+        pressed={f.semesterOnly}
         onClick={() =>
           f.setParam("currentOnly", f.semesterOnly ? "false" : "true", "true")
         }>
         {LATEST_SEMESTER_LABEL_COMPACT} only
-      </Button>
+      </FilterToggle>
 
       {props.onClearAll && (
         <Button

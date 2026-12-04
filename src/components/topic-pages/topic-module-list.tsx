@@ -18,10 +18,9 @@ import {
   SelectItem,
   SelectTrigger
 } from "@/components/ui/select"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
 import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
-import { ACTIVE } from "@/components/mods/mods-filter-shared"
+import { FilterToggle } from "@/components/mods/mods-filter-shared"
 import { ModuleListRow } from "@/components/module-card"
 
 const PAGE_SIZE = 50
@@ -160,18 +159,13 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
     addedBefore.current = current
   }, [timetables, moduleCodes, page])
 
-  const changeLabels = (next: string[]) => {
-    const added = next.find((value) => !labels.includes(value))
-    const removed = labels.find((value) => !next.includes(value))
-    const value = added ?? removed
-    if (value) {
-      track("landing_page_filter_changed", {
-        page,
-        filter: "label",
-        value
-      })
-    }
-    setLabels(next)
+  const toggleLabel = (id: string) => {
+    track("landing_page_filter_changed", { page, filter: "label", value: id })
+    setLabels((current) =>
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id]
+    )
   }
 
   const changeAu = (next: string) => {
@@ -220,34 +214,26 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
 
         <div className="flex flex-wrap items-center gap-2">
           {availableLabels.length > 0 && (
-            <ToggleGroup
-              type="multiple"
-              spacing={1}
-              value={labels}
-              onValueChange={changeLabels}
+            <div
+              role="group"
               aria-label="Filter by label"
-              className="flex-wrap">
+              className="flex flex-wrap gap-2">
               {availableLabels.map((label) => {
                 const count = facetCounts.labelCounts[label.id] ?? 0
                 const selected = labels.includes(label.id)
                 return (
-                  <ToggleGroupItem
+                  <FilterToggle
                     key={label.id}
-                    value={label.id}
+                    pressed={selected}
                     title={label.description}
                     disabled={count === 0 && !selected}
-                    aria-disabled={count === 0 && !selected}
-                    className={cn(
-                      "bg-muted text-foreground h-8 rounded-full px-3",
-                      // Same white fill as an active filter chip on /mods.
-                      selected && ACTIVE
-                    )}>
+                    onClick={() => toggleLabel(label.id)}>
                     {label.label}
                     <span className="text-xs tabular-nums">{count}</span>
-                  </ToggleGroupItem>
+                  </FilterToggle>
                 )
               })}
-            </ToggleGroup>
+            </div>
           )}
 
           {auOptions.length > 0 && (
@@ -267,9 +253,11 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
                     <SelectItem
                       key={option}
                       value={option}
-                      disabled={count === 0}>
+                      disabled={count === 0}
+                      // Stretch the item text so the count sits at the right.
+                      className="*:[span]:last:flex-1 *:[span]:last:justify-between">
                       {formatAu(option)} AU
-                      <span className="text-muted-foreground ml-1 text-xs tabular-nums">
+                      <span className="text-muted-foreground text-xs tabular-nums">
                         {count}
                       </span>
                     </SelectItem>

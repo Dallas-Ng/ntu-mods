@@ -194,13 +194,14 @@ describe("request checks", () => {
 })
 
 describe("protocol", () => {
-  it("serves the six tools to a 2026 client", async () => {
+  it("serves the seven tools to a 2026 client", async () => {
     const msg = await message(await handle()(modern("tools/list")))
     expect(msg.result.tools.map((t: { name: string }) => t.name)).toEqual([
       "list_semesters",
       "search_modules",
       "get_module",
       "get_module_indexes",
+      "get_vacancies",
       "get_exam",
       "list_exams"
     ])
@@ -230,7 +231,7 @@ describe("protocol", () => {
         )
       )
     )
-    expect(list.result.tools).toHaveLength(6)
+    expect(list.result.tools).toHaveLength(7)
   })
 
   it("marks every tool read-only", async () => {

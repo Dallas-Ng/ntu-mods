@@ -13,6 +13,7 @@ const GROUPS: [string, string[]][] = [
       "search_modules",
       "get_module",
       "get_module_indexes",
+      "get_vacancies",
       "find_compatible_indexes",
       "get_exam",
       "list_exams"

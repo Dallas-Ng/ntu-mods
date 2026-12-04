@@ -87,6 +87,27 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             .
           </>
         )
+      },
+      {
+        category: "New Feature",
+        content:
+          "Generate timetable has a Skip full indexes setting, so generated timetables leave out indexes NTU shows as full."
+      },
+      {
+        category: "New Feature",
+        content:
+          "Module pages show how long each index took to go full this registration round, once NTUMods has seen it fill."
+      },
+      {
+        category: "New Feature",
+        content: (
+          <>
+            AI assistants can read vacancies through the new get_vacancies tool
+            in the{" "}
+            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink> and
+            WebMCP.
+          </>
+        )
       }
     ]
   },

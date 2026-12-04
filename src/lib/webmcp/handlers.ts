@@ -473,7 +473,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
       currentSemester: LATEST_SEMESTER_LABEL,
       modulesThisSemester: modules.filter((m) => m.isCurrentSemester).length,
       limits: [
-        "No index vacancies from these tools (module pages show them, refreshed every 10 minutes during registration) and no registration: students still register on STARS.",
+        "Index vacancies (get_vacancies) refresh every 10 minutes during registration and can lag STARS. No registration: students still register on STARS.",
         "Exam data has dates and times but no venues.",
         "Prerequisites are as scraped from NTU and may be free text."
       ],

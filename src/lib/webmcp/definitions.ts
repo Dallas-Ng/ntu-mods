@@ -145,7 +145,7 @@ export const WEBMCP_TOOLS = [
     name: "get_site_info",
     title: "About NTUMods",
     description:
-      "Describe NTUMods and its current data: the latest semester, what each page does, and the limits of the data (no vacancies from these tools, no registration). Call this first if you are unsure what the site can do.",
+      "Describe NTUMods and its current data: the latest semester, what each page does, and the limits of the data (vacancies are not real-time, no registration). Call this first if you are unsure what the site can do.",
     inputSchema: object({}),
     readOnly: true
   },

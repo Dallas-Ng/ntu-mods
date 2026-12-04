@@ -83,4 +83,39 @@ describe("matchLandingPage", () => {
       ).toBe("/topics/ai")
     })
   })
+
+  describe("typed language and sport words", () => {
+    function pathFor(text: string) {
+      return matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
+        ?.path
+    }
+
+    it("matches a named language to /bde/languages", () => {
+      for (const text of [
+        "chinese",
+        "Korea",
+        "mandarin",
+        "korean language",
+        "japanese level 2"
+      ]) {
+        expect(pathFor(text), text).toBe("/bde/languages")
+      }
+    })
+
+    it("matches a named sport to /bde/sports", () => {
+      for (const text of ["basketball", "hockey", "table tennis", "yoga"]) {
+        expect(pathFor(text), text).toBe("/bde/sports")
+      }
+    })
+
+    it("still only matches the whole query", () => {
+      for (const text of [
+        "english",
+        "chinese history",
+        "basketball analytics"
+      ]) {
+        expect(pathFor(text), text).toBeUndefined()
+      }
+    })
+  })
 })

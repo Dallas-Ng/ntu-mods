@@ -4,6 +4,8 @@
  * intro and FAQs; a test checks each path here exists there.
  */
 
+import { MODULE_TOPICS, type ModuleTopic } from "@/lib/module-topics"
+
 export interface LandingMatch {
   path: string
   /** Link text, e.g. "Language BDEs". */
@@ -11,144 +13,35 @@ export interface LandingMatch {
   summary: string
 }
 
-const TOPIC_PAGES: Record<string, LandingMatch> = {
-  languages: {
-    path: "/bde/languages",
-    name: "Language BDEs",
-    summary: "Every language BDE this semester, with prerequisites explained."
-  },
-  sports: {
-    path: "/bde/sports",
-    name: "Sports BDEs",
-    summary: "Every sports BDE this semester, with what to expect."
-  },
-  ai: {
-    path: "/topics/ai",
-    name: "AI modules",
-    summary: "AI, machine learning and generative AI across every school."
-  },
-  sustainability: {
-    path: "/topics/sustainability",
-    name: "Sustainability modules",
-    summary: "Climate, clean energy and the circular economy."
-  },
-  film: {
-    path: "/topics/film",
-    name: "Film modules",
-    summary: "Film production, cinema studies and screenwriting."
-  }
+/** The card copy for a topic, which may differ from its page copy. */
+function cardFor(topic: ModuleTopic): [string, LandingMatch] {
+  return [
+    topic.slug,
+    {
+      path:
+        topic.scope === "bde" ? `/bde/${topic.slug}` : `/topics/${topic.slug}`,
+      name: topic.cardName ?? topic.name,
+      summary: topic.cardSummary ?? topic.description
+    }
+  ]
 }
+
+/** Every topic's search card, keyed by slug. */
+const TOPIC_PAGES: Record<string, LandingMatch> = Object.fromEntries(
+  MODULE_TOPICS.map(cardFor)
+)
 
 /**
- * Languages with a BDE on the language page, in lower case, plus the variants
- * people type. "english" is deliberately absent: no English module is on that
- * page, so the card would link somewhere without what was searched for.
+ * Topic words a person types as a whole query: each topic's aliases plus its
+ * slug. The whole query has to match: "ai finance" stays a keyword search, not
+ * the AI page.
  */
-const LANGUAGE_WORDS = [
-  "arabic",
-  "bahasa",
-  "bahasa indonesia",
-  "business chinese",
-  "business korean",
-  "chinese",
-  "french",
-  "german",
-  "hindi",
-  "indonesian",
-  "italian",
-  "japanese",
-  "korean",
-  "malay",
-  "mandarin",
-  "portuguese",
-  "sgsl",
-  "sign language",
-  "singapore sign language",
-  "spanish",
-  "tamil",
-  "thai",
-  "vietnamese",
-  // Country names, which students type instead of the language.
-  "china",
-  "france",
-  "germany",
-  "india",
-  "indonesia",
-  "italy",
-  "japan",
-  "korea",
-  "malaysia",
-  "portugal",
-  "spain",
-  "thailand",
-  "vietnam"
-]
-
-/** Sports with a BDE on the sports page, plus the words people use for them. */
-const SPORT_WORDS = [
-  "badminton",
-  "basketball",
-  "biomechanics",
-  "coaching",
-  "dance",
-  "dancing",
-  "fitness",
-  "floorball",
-  "football",
-  "gym",
-  "hip hop",
-  "hip-hop",
-  "hockey",
-  "netball",
-  "pe",
-  "physical education",
-  "pilates",
-  "ping pong",
-  "rugby",
-  "soccer",
-  "squash",
-  "table tennis",
-  "tchoukball",
-  "tennis",
-  "volleyball",
-  "yoga"
-]
-
-function wordsToTopic(words: string[], topic: string): Record<string, string> {
-  return Object.fromEntries(words.map((word) => [word, topic]))
-}
-
-/**
- * Topic words a person types as a whole query. The parser only turns languages
- * and sports into a topic filter, so these cover the rest. The whole query has
- * to match: "ai finance" stays a keyword search, not the AI page.
- */
-const TOPIC_ALIASES: Record<string, string> = {
-  ai: "ai",
-  "a.i": "ai",
-  "a.i.": "ai",
-  "artificial intelligence": "ai",
-  "machine learning": "ai",
-  ml: "ai",
-  "generative ai": "ai",
-  genai: "ai",
-  sustainability: "sustainability",
-  sustainable: "sustainability",
-  climate: "sustainability",
-  "climate change": "sustainability",
-  "renewable energy": "sustainability",
-  film: "film",
-  films: "film",
-  cinema: "film",
-  filmmaking: "film",
-  movies: "film",
-  language: "languages",
-  languages: "languages",
-  sport: "sports",
-  sports: "sports",
-  ...wordsToTopic(LANGUAGE_WORDS, "languages"),
-  ...wordsToTopic(SPORT_WORDS, "sports")
-}
+const TOPIC_ALIASES: Record<string, string> = Object.fromEntries(
+  MODULE_TOPICS.flatMap((topic) => [
+    [topic.slug, topic.slug],
+    ...topic.aliases.map((alias) => [alias, topic.slug])
+  ])
+)
 
 /** Lower case, collapse whitespace, drop punctuation around the query. */
 function normaliseQuery(text: string): string {
@@ -176,7 +69,7 @@ function topicForSearchText(text: string): string | undefined {
   const query = normaliseQuery(text)
   if (TOPIC_ALIASES[query]) return TOPIC_ALIASES[query]
   const head = stripLanguageSuffix(query)
-  if (head !== query && LANGUAGE_WORDS.includes(head)) return "languages"
+  if (head !== query && TOPIC_ALIASES[head] === "languages") return "languages"
   return undefined
 }
 

@@ -17,6 +17,13 @@ export interface ModuleTopic {
   name: string
   scope: TopicScope
   description: string
+  /**
+   * Short name for the card offered on /mods, where the full name can be too
+   * long. Falls back to `name`.
+   */
+  cardName?: string
+  /** One-line summary for the search card. Falls back to `description`. */
+  cardSummary?: string
   /** Lower-case whole-query search words that mean this topic. */
   aliases: string[]
   /** Module codes forced into the topic even if the rule does not match. */
@@ -222,6 +229,9 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "bde",
     description:
       "Language modules offered as BDEs, from Arabic and Chinese to Japanese and Spanish.",
+    cardName: "Language BDEs",
+    cardSummary:
+      "Every language BDE this semester, with prerequisites explained.",
     aliases: ["language", "languages", ...LANGUAGE_WORDS],
     matches: (code) => LANGUAGE_CODE_RE.test(code)
   },
@@ -231,6 +241,8 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "bde",
     description:
       "Sports and physical activity modules offered as BDEs, from badminton to yoga.",
+    cardName: "Sports BDEs",
+    cardSummary: "Every sports BDE this semester, with what to expect.",
     aliases: ["sport", "sports", ...SPORT_WORDS],
     matches: (code) => SPORTS_CODE_RE.test(code)
   },
@@ -240,6 +252,8 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules that teach or apply artificial intelligence, machine learning and related methods.",
+    cardName: "AI modules",
+    cardSummary: "AI, machine learning and generative AI across every school.",
     aliases: [
       "ai",
       "a.i",
@@ -266,6 +280,8 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about sustainability, climate, clean energy and the circular economy.",
+    cardName: "Sustainability modules",
+    cardSummary: "Climate, clean energy and the circular economy.",
     aliases: [
       "sustainability",
       "sustainable",
@@ -292,6 +308,8 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about film, cinema, documentary and the moving image.",
+    cardName: "Film modules",
+    cardSummary: "Film production, cinema studies and screenwriting.",
     aliases: [
       "film",
       "films",
@@ -322,6 +340,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about finance, investing, accounting and financial markets.",
+    cardName: "Finance modules",
     aliases: [
       "finance",
       "financial",
@@ -349,6 +368,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about marketing, consumer behaviour, branding and advertising.",
+    cardName: "Marketing modules",
     aliases: [
       "marketing",
       "market research",
@@ -367,6 +387,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about psychology, including cognitive, social, developmental and clinical psychology.",
+    cardName: "Psychology modules",
     aliases: [
       "psychology",
       "psych",
@@ -385,6 +406,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about music, from performance and theory to music in culture.",
+    cardName: "Music modules",
     aliases: [
       "music",
       "musical",
@@ -407,6 +429,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about history, including regional, global and art history.",
+    cardName: "History modules",
     aliases: [
       "history",
       "historical",
@@ -426,6 +449,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about art and design, from drawing and painting to product and visual design.",
+    cardName: "Art and design modules",
     aliases: [
       "art",
       "arts",
@@ -460,6 +484,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about photography, from camera craft to documentary and experimental practice.",
+    cardName: "Photography modules",
     aliases: ["photography", "photograph", "photographer", "photo", "photos"],
     // Reviewed: a negotiation course that mentions photography in passing.
     exclude: ["AB5601"],
@@ -471,6 +496,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     name: "Data science and statistics",
     scope: "all",
     description: "Modules about data science, statistics and analytics.",
+    cardName: "Data science modules",
     aliases: [
       "data science",
       "statistics",
@@ -500,6 +526,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about cybersecurity, including network, software and systems security.",
+    cardName: "Cybersecurity modules",
     aliases: [
       "cybersecurity",
       "cyber security",
@@ -528,6 +555,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about robotics and mechatronics, including robot mechanics and autonomous systems.",
+    cardName: "Robotics modules",
     aliases: [
       "robotics",
       "robot",
@@ -552,6 +580,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about philosophy and ethics, from political philosophy to applied ethics.",
+    cardName: "Philosophy modules",
     aliases: [
       "philosophy",
       "ethics",
@@ -572,6 +601,7 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     scope: "all",
     description:
       "Modules about entrepreneurship, start-ups and new venture creation.",
+    cardName: "Entrepreneurship modules",
     aliases: [
       "entrepreneurship",
       "entrepreneur",

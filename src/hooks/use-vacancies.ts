@@ -8,7 +8,7 @@ import type { VacancyFeed } from "@/lib/vacancy/feed"
 let pending: Promise<VacancyFeed | null> | null = null
 
 /** One request per page load; the route is cached at the edge for a minute. */
-function fetchVacancies(): Promise<VacancyFeed | null> {
+export function fetchVacancies(): Promise<VacancyFeed | null> {
   pending ??= fetch("/api/vacancies")
     .then((res) => {
       if (!res.ok) throw new Error(`vacancies ${res.status}`)

@@ -16,8 +16,10 @@ import {
   type ConstraintSuggestion
 } from "@/lib/generate-timetable-combinations"
 import { latestSemester, latestYear } from "@/lib/semesters"
+import { withoutFullIndexes } from "@/lib/vacancy/filter"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useTimetable } from "@/hooks/use-timetable"
+import { fetchVacancies } from "@/hooks/use-vacancies"
 
 const RESULT_LIMIT = 60
 const TIME_BUDGET_MS = 300
@@ -131,19 +133,26 @@ export function useTimetableGeneration() {
       setIsGenerating(true)
       setSuggestions([])
       setIsDiagnosing(false)
-      setTimeout(() => {
-        const result = generateCombinations(
-          generationKeys,
-          allIndexes,
-          config,
-          {
-            maxResults,
-            lockedModules,
-            currentTimetable: seededTimetable,
-            uniqueTimeslotsOnly: unique,
-            timeBudgetMs: unique ? UNIQUE_TIME_BUDGET_MS : TIME_BUDGET_MS
-          }
-        )
+      setTimeout(async () => {
+        /**
+         * The vacancy feed only enters the picture when the option is on. A
+         * failed or stale fetch returns null, which keeps every index.
+         */
+        const indexes = config.skipFullIndexes
+          ? withoutFullIndexes(
+              allIndexes,
+              await fetchVacancies(),
+              `${latestYear}_${latestSemester}`,
+              lockedModules
+            )
+          : allIndexes
+        const result = generateCombinations(generationKeys, indexes, config, {
+          maxResults,
+          lockedModules,
+          currentTimetable: seededTimetable,
+          uniqueTimeslotsOnly: unique,
+          timeBudgetMs: unique ? UNIQUE_TIME_BUDGET_MS : TIME_BUDGET_MS
+        })
         setCombinations(result.combinations)
         setTruncated(result.truncated)
         setDuplicatesSkipped(result.duplicatesSkipped)
@@ -161,7 +170,7 @@ export function useTimetableGeneration() {
         if (result.combinations.length === 0) {
           setIsDiagnosing(true)
           setTimeout(() => {
-            const diag = diagnoseConstraints(generationKeys, allIndexes, config)
+            const diag = diagnoseConstraints(generationKeys, indexes, config)
             setSuggestions(diag)
             setIsDiagnosing(false)
           }, 10)

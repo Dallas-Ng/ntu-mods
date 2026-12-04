@@ -369,6 +369,17 @@ const SettingsForm = ({
 
       <UniqueOnlyToggle checked={uniqueOnly} onChange={onUniqueChange} />
 
+      <div className="flex items-center justify-between gap-3">
+        <SectionLabel tip="Leave out indexes NTU's vacancy page shows as full. Indexes NTU does not list, and locked modules, are kept.">
+          Skip full indexes
+        </SectionLabel>
+        <Switch
+          checked={config.skipFullIndexes ?? false}
+          onCheckedChange={(value) => updateConfig({ skipFullIndexes: value })}
+          aria-label="Skip full indexes"
+        />
+      </div>
+
       {/* Skippable types */}
       <div className="flex flex-col gap-2">
         <SectionLabel tip="Selected class types will ignore day/time constraints. Useful for classes like lectures that you have no control over scheduling.">
@@ -489,6 +500,10 @@ const ConfigSummary = () => {
 
   if (config.skippableTypes.length > 0) {
     chips.push(`Skip: ${config.skippableTypes.join(", ")}`)
+  }
+
+  if (config.skipFullIndexes) {
+    chips.push("Skip full")
   }
 
   if (config.blacklistedTimeslots.length > 0) {

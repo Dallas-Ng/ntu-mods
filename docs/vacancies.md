@@ -29,6 +29,8 @@ flowchart LR
 
 The same text is shown to students through the (i) next to "Updated N min ago" (`VACANCY_INFO` in `src/lib/vacancy/format.ts`). Change both together.
 
+Places left are coloured the same wherever they show (`vacancyTone` in `src/lib/vacancy/format.ts`): none left in `destructive`, 1 to 5 (`LOW_PLACES`) in `warning`, more in the surrounding text colour.
+
 ## Backing off
 
 - A run stops at the first non-200 reply, network error or timeout (10s), reply slower than 5s, or page the parser does not recognise.

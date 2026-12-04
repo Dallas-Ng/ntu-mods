@@ -43,4 +43,44 @@ describe("matchLandingPage", () => {
       matchLandingPage({ moduleTypes: [], labels: ["noExam"] })
     ).toBeUndefined()
   })
+
+  describe("typed topic words", () => {
+    it("matches a whole query that names a topic", () => {
+      for (const text of [
+        "ai",
+        " AI ",
+        "machine learning",
+        "film",
+        "climate"
+      ]) {
+        expect(
+          matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
+            ?.path,
+          text
+        ).toBeDefined()
+      }
+      expect(
+        matchLandingPage({ moduleTypes: [], labels: [], searchText: "ai" })
+          ?.path
+      ).toBe("/topics/ai")
+    })
+
+    it("only matches the whole query", () => {
+      for (const text of ["ai finance", "aided", ""]) {
+        expect(
+          matchLandingPage({ moduleTypes: [], labels: [], searchText: text })
+        ).toBeUndefined()
+      }
+    })
+
+    it("prefers the topic page over the BDE pages", () => {
+      expect(
+        matchLandingPage({
+          moduleTypes: ["GLOAD"],
+          labels: [],
+          searchText: "ai"
+        })?.path
+      ).toBe("/topics/ai")
+    })
+  })
 })

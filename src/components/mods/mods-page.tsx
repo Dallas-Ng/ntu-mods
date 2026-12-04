@@ -98,7 +98,8 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
           ? [intent.moduleType]
           : parseFilterList(moduleType),
         labels: [...parseFilterList(moduleLabels), ...intent.moduleLabels],
-        topic: intent.topic
+        topic: intent.topic,
+        searchText: intent.text
       }),
     [intent, moduleType, moduleLabels]
   )

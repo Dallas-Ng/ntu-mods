@@ -38,7 +38,7 @@ function getModuleFacts(
   if (module.hasExam) {
     facts.push({
       Icon: BookOpen,
-      tone: "bg-warning-subtle text-warning",
+      tone: "bg-primary-subtle text-primary",
       label: "Exam in timetable",
       description:
         "This module is in NTU's official exam timetable for this semester."

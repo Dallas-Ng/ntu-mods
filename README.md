@@ -32,6 +32,7 @@
 **Timetable planning**
 
 - Visual timetable builder with named plans, clash detection and an index picker that highlights alternatives
+- Index vacancies and waitlists from NTU, refreshed every 10 minutes during registration, on module pages and in the index picker; see [docs/vacancies.md](docs/vacancies.md)
 - Generate mode that produces up to 60 distinct timetables, with constraints for day hours, lunch breaks and spacing, module locks and blocked slots
 - Custom courses and blocks (gym, CCA, work) with multiple options, treated as real obstacles during generation
 - Walking time between back-to-back classes, shown on the campus map with a warning when the gap is too short

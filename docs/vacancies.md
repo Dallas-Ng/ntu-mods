@@ -1,0 +1,71 @@
+# Index vacancies
+
+Part of [NTUMods](../README.md). How the site shows vacancies and waitlists per index without sending visitor traffic to NTU.
+
+## Source
+
+NTU's public "Check Vacancies" page: `POST https://wish.wis.ntu.edu.sg/webexe/owa/aus_vacancy.check_vacancy2` with the form field `subj=<course code>`. No sign-in. The reply is an HTML table: index, vacancies, waitlist length, then that index's classes. It only covers the semester NTU is registering (its header says "Check Vacancies, 2026 2"). An unknown or unoffered course returns a short page with `alert("Invalid Course or Course not offered !")`.
+
+Coverage matches our index data for ordinary courses (92 of 92 indexes across a random 20-course sample on 2026-12-04). Some special index blocks are not listed, such as CC0001's 82001 to 82150. The module page counts those as "not on NTU's vacancy page" rather than showing them as full.
+
+The parser is `src/lib/vacancy/parse.ts`, tested against saved real replies in `tests/lib/vacancy/fixtures/`.
+
+## How it runs
+
+```mermaid
+flowchart LR
+    CRON["Cron, every minute<br/>src/worker.ts"] --> SWEEP["One slice of courses<br/>src/lib/server/vacancy/sweep.ts"]
+    SWEEP -- "1 request at a time,<br/>jittered gaps" --> NTU[NTU vacancy page]
+    SWEEP --> D1[("D1: vacancy_latest,<br/>vacancy_history, vacancy_state")]
+    D1 --> API["/api/vacancies<br/>edge-cached 60s"]
+    API --> UI["Module page table,<br/>timetable index picker"]
+```
+
+- **Visitors never reach NTU.** `/api/vacancies` only reads D1, and the whole semester is one cached response, so each Cloudflare location reads D1 at most once a minute.
+- **The load on NTU is fixed by the schedule**, not by traffic. Each course is hashed to one minute of the cycle (`inSlice` in `src/lib/vacancy/schedule.ts`), so a full pass is spread evenly across it. Within a run, requests go one at a time with gaps of 0.5 to 1.5 times `50s / slice size`, in a shuffled order.
+- **Cadence** (`vacancyModeFor`): every 10 minutes from six weeks before teaching week 1 to the end of week 2 (registration and add/drop), hourly from week 3 until exams start, and off otherwise. NTU publishes no registration dates, so the window is derived from `src/data/api/calendar.json`. A semester with no published calendar reads hourly.
+- At about 1,150 courses, that is roughly 2 requests a second during registration and 1 every 3 seconds during term.
+
+The same text is shown to students through the (i) next to "Updated N min ago" (`VACANCY_INFO` in `src/lib/vacancy/format.ts`). Change both together.
+
+## Backing off
+
+- A run stops at the first non-200 reply, network error or timeout (10s), reply slower than 5s, or page the parser does not recognise.
+- Three failed runs in a row trip a circuit breaker stored in `vacancy_state`. Sweeps then pause for 30 minutes, doubling on each further trip up to 8 hours. One clean run resets it.
+- If NTU reports a different semester from our newest one, the run stores nothing and does not count as a failure. This happens around a data refresh. Publish the new semester to clear it.
+- The User-Agent is a generic `vacancy-sync/1.0`, and nothing from visitors is sent upstream.
+
+**Kill switch.** Set the `VACANCY_SWEEP_DISABLED` secret to any value and the next cron run does nothing. The site keeps showing the last readings with their real age.
+
+```bash
+npx wrangler secret put VACANCY_SWEEP_DISABLED --name ntu-mods
+npx wrangler secret delete VACANCY_SWEEP_DISABLED --name ntu-mods   # turn it back on
+```
+
+## Storage
+
+Schema: `db/migrations/0005_vacancies.sql`.
+
+| Table             | What                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `vacancy_latest`  | One row per course: when NTU was asked and `{"<index>": [vacancies, waitlist]}`                       |
+| `vacancy_history` | A row only when an index's numbers change (and its first reading), so a quiet index costs one row    |
+| `vacancy_state`   | The circuit breaker                                                                                   |
+
+`vacancy_history` is the base for demand history (how fast an index fills). Nothing reads it yet.
+
+## Logs
+
+Each run logs one line, `{"vacancySweep": {status, sem, slice, fetched, changed, reason}}`. `status` is `done`, `stopped` (with a `reason`), `paused`, `off`, `semester-mismatch` or `no-semester`. Find them in Workers Logs for `ntu-mods`.
+
+## Local testing
+
+`pnpm db:seed-local` applies the migration. To run one real slice against NTU:
+
+```bash
+pnpm build
+npx wrangler dev --local --config dist/server/wrangler.json --persist-to .wrangler/state --test-scheduled
+curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*+*+*+*+*"
+```
+
+That sends about 115 requests to NTU over a minute during registration, the same as one production run. Do not loop it.

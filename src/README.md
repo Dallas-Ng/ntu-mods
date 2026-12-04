@@ -31,8 +31,11 @@ Cloudflare Workers has no filesystem, so every route is prerendered at build tim
 | ----------------------------- | --------------------------------------------------------- |
 | `/mods/:code/:year/:semester` | ~28k combinations; prerendering dominated build time      |
 | `/api/feedback`               | Sends mail through Resend at request time                 |
+| `/api/vacancies`              | Reads the cron sweep's results from D1 (docs/vacancies.md) |
 | `/mcp`                        | MCP server (POST only); see [docs/mcp.md](../docs/mcp.md) |
 | `/ingest/*`                   | PostHog reverse proxy                                     |
+
+The Worker entry is `src/worker.ts` (`main` in `wrangler.jsonc`): Astro's handler for requests, plus a `scheduled` handler for the vacancy sweep.
 
 On-demand routes must not import `lib/server/db/repo.ts` (or `json-source.ts` beneath it): both use `node:fs`, unavailable in Workers. Use `lib/server/edge/*`, which queries the D1 binding.
 

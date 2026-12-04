@@ -57,6 +57,16 @@ Set these as Worker secrets (not in `.env`); they are read through `locals.runti
 | `RESEND_KEY`           | `/api/feedback`, which sends the feedback email |
 | `PUBLIC_POSTHOG_TOKEN` | PostHog, client and server-side capture         |
 
+## Vacancy sweep
+
+A cron trigger (`* * * * *` in `wrangler.jsonc`) reads NTU's vacancy page in slices; see [vacancies.md](vacancies.md). Its tables come from `db/migrations/0005_vacancies.sql`, which must be applied to production before the first run that should store data:
+
+```bash
+npx wrangler d1 migrations apply DB --remote
+```
+
+Until then each run logs an error and `/api/vacancies` returns an empty feed, so the order is not critical. Preview deployments do not run cron triggers. Kill switch: the `VACANCY_SWEEP_DISABLED` secret, set and removed like `MCP_DISABLED` below.
+
 ## MCP server
 
 `/mcp` is public and needs no secret to run. It adds one rate limit binding, `MCP_LIMITER` (3000 a minute per IP, a flood ceiling rather than a per-user limit), declared in `wrangler.jsonc`. Previews do not inherit it, so previews are not limited. Design and limits: [mcp.md](mcp.md).

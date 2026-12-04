@@ -250,10 +250,11 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
               <SelectTrigger
                 size="sm"
                 aria-label="Filter by academic units"
-                className="w-auto shrink-0">
+                className="w-32 shrink-0 justify-between">
                 {au === ANY_AU ? "Any AU" : `${formatAu(au)} AU`}
               </SelectTrigger>
-              <SelectContent>
+              {/* Same width as the trigger, so the menu lines up under it. */}
+              <SelectContent className="w-(--radix-select-trigger-width)">
                 <SelectItem value={ANY_AU}>Any AU</SelectItem>
                 {auOptions.map((option) => {
                   const count = facetCounts.auCounts[option] ?? 0

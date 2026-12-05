@@ -19,6 +19,12 @@ export const cardVariants = cva("bg-muted rounded-2xl", {
 })
 
 /**
+ * The base every chip shares: a pill with tight padding. Callers add the fill
+ * and text size their surface needs, so a chip never restates the geometry.
+ */
+export const chipBase = "rounded-full px-2 py-0.5"
+
+/**
  * A white control sitting on a card or other grey surface. Its hover cannot use
  * the accent fill: that is the card's own hover colour, so the control would
  * vanish into the card. It stays white, its content turns black and a shadow

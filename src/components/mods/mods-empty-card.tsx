@@ -18,29 +18,42 @@ const ModsEmptyCard = ({
   currentSemesterLabel,
   lastOffered,
   onShowAllSemesters,
-  onReset
+  onReset,
+  compact = false
 }: {
   searchTerm?: string
   /** E.g. "Semester 2", for "Not offered in Semester 2." */
-  currentSemesterLabel: string
+  currentSemesterLabel?: string
   /** First match for the same search across every semester. */
   lastOffered?: AllModule
-  onShowAllSemesters: () => void
+  onShowAllSemesters?: () => void
   onReset: () => void
+  /** No illustration and less padding, for an inline list. */
+  compact?: boolean
 }) => {
-  const offered = lastOffered ? lastOfferedLabel(lastOffered) : undefined
+  const offered =
+    lastOffered && currentSemesterLabel
+      ? lastOfferedLabel(lastOffered)
+      : undefined
 
   return (
-    <div className={cn(cardVariants(), "w-full space-y-4 p-8 text-center")}>
-      <div className="flex justify-center">
-        <img
-          src="/not-found.svg"
-          alt=""
-          width={300}
-          height={200}
-          className="pb-4"
-        />
-      </div>
+    <div
+      className={cn(
+        cardVariants(),
+        "w-full text-center",
+        compact ? "space-y-3 p-4" : "space-y-4 p-8"
+      )}>
+      {!compact && (
+        <div className="flex justify-center">
+          <img
+            src="/not-found.svg"
+            alt=""
+            width={300}
+            height={200}
+            className="pb-4"
+          />
+        </div>
+      )}
 
       <div>
         {offered && lastOffered ? (
@@ -61,7 +74,7 @@ const ModsEmptyCard = ({
       </div>
 
       <div className="flex flex-wrap justify-center gap-2">
-        {offered && (
+        {offered && onShowAllSemesters && (
           <Button onClick={onShowAllSemesters}>
             Show modules from all semesters
           </Button>

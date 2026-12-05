@@ -51,6 +51,7 @@ import ModsSearchIntent, {
   ModsSearchIntentChips,
   removeIntentPhrase
 } from "@/components/mods/mods-search-intent"
+import ShowMore from "@/components/mods/show-more"
 import {
   ModuleCardDetail,
   ModuleCardDetailLoading,
@@ -540,17 +541,11 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
       </div>
 
       {!isLoading && hasMore && modsGroupBy === "none" && (
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-muted-foreground text-xs tabular-nums">
-            Showing {formatCount(displayedModules.length)} of{" "}
-            {formatCount(filteredModules.length)}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => setDisplayCount((c) => c + PAGE_SIZE)}>
-            Show more
-          </Button>
-        </div>
+        <ShowMore
+          shown={displayedModules.length}
+          total={filteredModules.length}
+          onClick={() => setDisplayCount((c) => c + PAGE_SIZE)}
+        />
       )}
     </div>
   )

@@ -190,7 +190,12 @@ const ModsIndexesTable = ({
                 {shown.map(([index]) => {
                   const counts = course?.indexes[index]
                   const fill = fillTimes?.[index]
-                  const waiting = counts !== undefined && counts[1] > 0
+                  const details = [
+                    counts && counts[1] > 0 && `${counts[1]} waiting`,
+                    fill !== undefined && fillLabel(fill)
+                  ].filter(
+                    (detail): detail is string => typeof detail === "string"
+                  )
                   return (
                     <tr key={index}>
                       <td className="w-px font-medium">
@@ -273,25 +278,19 @@ const ModsIndexesTable = ({
                                 )}>
                                 {vacancyLabel(counts)}
                               </span>
-                              {(waiting || fill !== undefined) && (
+                              {/* "Full · 12 waiting · Filled after 2 hr" on one
+                                line from sm, where rows are one line tall;
+                                each detail on its own line below. */}
+                              {details.length > 0 && (
                                 <p className="text-muted-foreground text-xs">
-                                  {/* "Full · 12 waiting · Filled after 2 hr" on
-                                    one line from sm, where rows are one line
-                                    tall; each detail on its own line below. */}
-                                  <span className="whitespace-pre max-sm:hidden">
-                                    {" · "}
-                                  </span>
-                                  {waiting && <span>{counts[1]} waiting</span>}
-                                  {waiting && fill !== undefined && (
-                                    <span className="whitespace-pre max-sm:hidden">
-                                      {" · "}
+                                  {details.map((detail) => (
+                                    <span key={detail} className="max-sm:block">
+                                      <span className="whitespace-pre max-sm:hidden">
+                                        {" · "}
+                                      </span>
+                                      {detail}
                                     </span>
-                                  )}
-                                  {fill !== undefined && (
-                                    <span className="max-sm:block">
-                                      {fillLabel(fill)}
-                                    </span>
-                                  )}
+                                  ))}
                                 </p>
                               )}
                             </div>

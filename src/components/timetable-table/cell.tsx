@@ -19,11 +19,7 @@ import {
 } from "@/lib/index-type-colors"
 import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
-import {
-  VACANCY_TONE_DOT_CLASS,
-  vacancyLabel,
-  vacancyTone
-} from "@/lib/vacancy/format"
+import { vacancyLabel } from "@/lib/vacancy/format"
 import { useCourseVacancies } from "@/hooks/use-vacancies"
 import { useSettings } from "@/hooks/use-settings"
 import {
@@ -31,7 +27,10 @@ import {
   TooltipContent,
   TooltipTrigger
 } from "@/components/ui/tooltip"
-import { ClassSlotTooltip } from "@/components/mods/class-slot-tooltip"
+import {
+  ClassSlotTooltip,
+  VacancyDot
+} from "@/components/mods/class-slot-tooltip"
 import { RemarkTooltipContent } from "@/components/timetable/remark-tooltip-content"
 
 import { TimetableTableCellContent } from "./cell-content"
@@ -140,9 +139,7 @@ export const TimetableTableCell = memo(function TimetableTableCell(
     vacancySemester ?? "",
     Boolean(vacancySemester)
   )?.indexes[index.key]
-  const vacancyToneValue = vacancyCounts ? vacancyTone(vacancyCounts) : null
-  const hasVacancy = vacancyCounts !== undefined
-  const markerCount = (remarkScope ? 1 : 0) + (hasVacancy ? 1 : 0)
+  const markerCount = (remarkScope ? 1 : 0) + (vacancyCounts ? 1 : 0)
 
   // Styling and Modifications
   const isCustom = isCustomCourseKey(moduleKey)
@@ -252,7 +249,7 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       // (and every other column sharing it) taller.
       style={cellStyle}
       onClick={handleClick}>
-      {(remarkScope || hasVacancy) && (
+      {(remarkScope || vacancyCounts) && (
         // Only the markers open the details, so the rest of the block stays
         // free to hover and click. The padding below and to the left makes
         // the target larger than the dot without moving it.
@@ -268,17 +265,11 @@ export const TimetableTableCell = memo(function TimetableTableCell(
                   )}
                 />
               )}
-              {vacancyCounts && vacancyToneValue && (
-                <span
-                  aria-hidden
-                  className={cn(
-                    "size-1.5 shrink-0 rounded-full",
-                    VACANCY_TONE_DOT_CLASS[vacancyToneValue]
-                  )}
-                />
-              )}
               {vacancyCounts && (
-                <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
+                <>
+                  <VacancyDot counts={vacancyCounts} />
+                  <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
+                </>
               )}
             </span>
           </TooltipTrigger>

@@ -25,38 +25,25 @@ interface Props {
   counts?: VacancyCounts
 }
 
-interface DetailsProps {
-  /** The index whose classes are being shown, e.g. "10310". */
-  indexKey: string
-  /** Every session of the index, including its shared lectures. */
-  sessions: Index[]
-  /** [places left, waitlist length], when NTU lists the index. */
-  counts?: VacancyCounts
+type DetailsProps = Props & {
   /** How long the index took to fill, in ms. */
   fillMs?: number
 }
 
-/** "50 min", "2 hr", "1 hr 50 min". */
-const minutesLabel = (minutes: number) => {
-  if (minutes < 60) return `${minutes} min`
+/**
+ * "50 min", "2 hr", "1 hr 50 min", from the time range, since `duration` rounds
+ * up to half-hour units (a 1130-1220 tutorial stores 2, one hour).
+ */
+const durationOf = ({ time, duration }: Index) => {
+  const [start, end] = time.split("-").map(Number)
+  const minutes =
+    end > start ? hhmmToMinutes(end) - hhmmToMinutes(start) : duration * 30
+  if (!(minutes > 0)) return ""
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`
-}
-
-/**
- * The slot's real length from its time range, since `duration` rounds up to
- * half-hour units (a 1130-1220 tutorial stores 2, one hour). Falls back to the
- * units when the range cannot be read.
- */
-const durationOf = (session: Index) => {
-  const [start, end] = session.time.split("-").map((value) => Number(value))
-  if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
-    const minutes = hhmmToMinutes(end) - hhmmToMinutes(start)
-    if (minutes > 0) return minutesLabel(minutes)
-  }
-  const minutes = session.duration * 30
-  return minutes > 0 ? minutesLabel(minutes) : ""
+  return [hours && `${hours} hr`, rest && `${rest} min`]
+    .filter(Boolean)
+    .join(" ")
 }
 
 /**
@@ -66,14 +53,9 @@ const durationOf = (session: Index) => {
  */
 const weeksText = (remarks: string) => {
   const formatted = formatRemarks(remarks).trim()
-  if (!formatted) return ""
-  if (
-    (formatted === "Odd Weeks" || formatted === "Even Weeks") &&
-    formatted !== remarks.trim()
-  ) {
-    return `${formatted} (${remarks.trim()})`
-  }
-  return formatted
+  return /^(Odd|Even) Weeks$/.test(formatted) && formatted !== remarks.trim()
+    ? `${formatted} (${remarks.trim()})`
+    : formatted
 }
 
 /** Every tooltip here is the same width, so they read as one set. */
@@ -82,11 +64,7 @@ export const TOOLTIP_WIDTH = "w-64"
 /** A fixed label column, so values line up across tooltips too. */
 export const TOOLTIP_LIST = "grid grid-cols-[3.5rem_1fr] gap-x-2 gap-y-0.5"
 
-/**
- * One label/value pair in a `<dl>`. The tooltip is an inverted surface, so the
- * label is plain text at the secondary opacity the site's other tooltips use,
- * not `text-muted-foreground`.
- */
+/** A label/value pair; labels use the secondary opacity of `info-tip`. */
 export const Row = ({
   label,
   children
@@ -100,16 +78,20 @@ export const Row = ({
   </>
 )
 
-/** The vacancy dot, the same one the grid cell shows, beside its text. */
+/** The places dot, on the grid cell and in its tooltip. */
+export const VacancyDot = ({ counts }: { counts: VacancyCounts }) => (
+  <span
+    aria-hidden
+    className={cn(
+      "size-1.5 shrink-0 rounded-full",
+      VACANCY_TONE_DOT_CLASS[vacancyTone(counts)]
+    )}
+  />
+)
+
 const Places = ({ counts }: { counts: VacancyCounts }) => (
   <span className="flex items-center gap-1.5">
-    <span
-      aria-hidden
-      className={cn(
-        "size-1.5 shrink-0 rounded-full",
-        VACANCY_TONE_DOT_CLASS[vacancyTone(counts)]
-      )}
-    />
+    <VacancyDot counts={counts} />
     {vacancyDescription(counts)}
   </span>
 )
@@ -126,18 +108,15 @@ export const ClassSlotTooltip = ({ indexKey, sessions, counts }: Props) => {
 
   const day = DAY_MAP[first.day as keyof typeof DAY_MAP]
   const duration = durationOf(first)
-  const variants = sessions
-    .map((session) => ({
-      venue: session.venue,
-      weeks: weeksText(session.remarks)
-    }))
-    .filter(
-      (variant, i, all) =>
-        all.findIndex(
-          (other) =>
-            other.venue === variant.venue && other.weeks === variant.weeks
-        ) === i
-    )
+  // One entry per distinct venue and weeks.
+  const variants = [
+    ...new Map(
+      sessions.map(({ venue, remarks }) => {
+        const weeks = weeksText(remarks)
+        return [`${venue}\n${weeks}`, { venue, weeks }] as const
+      })
+    ).values()
+  ]
   const shared = variants.length === 1 ? variants[0] : undefined
 
   return (

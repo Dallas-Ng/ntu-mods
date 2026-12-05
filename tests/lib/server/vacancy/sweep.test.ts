@@ -78,6 +78,9 @@ const deps = (
   calls: string[] = []
 ) => ({
   db,
+  // A fixed daytime clock, so the opening-hours check does not depend on when
+  // the tests run. Tests that move time pass their own.
+  clock: () => NOW,
   sleep: async () => {},
   random: () => 0.5,
   fetch: (async (_url: string, init: RequestInit) => {
@@ -287,12 +290,12 @@ describe("runVacancySweep", () => {
   })
 
   it("spreads requests over 40 seconds, reply times included", async () => {
-    let t = 0
+    let t = NOW
     const starts: number[] = []
     const result = await runVacancySweep(
       {
         ...deps(() => {
-          starts.push(t)
+          starts.push(t - NOW)
           t += 300 // each reply takes 0.3s
           return new Response(page({ "10001": [5, 0] }))
         }),
@@ -313,12 +316,12 @@ describe("runVacancySweep", () => {
     // A large slice, so slow replies cannot all fit in the minute.
     for (let i = 0; i < 400; i++)
       sqlite.exec(`INSERT INTO class_indexes VALUES ('YY${i}', '2026_2', '1')`)
-    let t = 0
+    let t = NOW
     const starts: number[] = []
     const result = await runVacancySweep(
       {
         ...deps(() => {
-          starts.push(t)
+          starts.push(t - NOW)
           t += 4_900 // slow, but not slow enough to stop the run
           return new Response(page({ "10001": [5, 0] }))
         }),
@@ -370,6 +373,34 @@ describe("runVacancySweep", () => {
     )
     expect(result.status).toBe("closed")
     expect(calls).toHaveLength(0)
+  })
+
+  it("stops on time when a run crosses 10pm, keeping what it read", async () => {
+    const start = Date.parse("2026-12-04T21:59:30+08:00")
+    let t = start
+    const calls: string[] = []
+    const result = await runVacancySweep(
+      {
+        ...deps(() => {
+          t += 1_000 // a quick reply
+          return new Response(page({ "10001": [5, 0] }))
+        }, calls),
+        clock: () => t,
+        // 9s between requests: the fourth would start after 10pm.
+        sleep: async () => {
+          t += 9_000
+        }
+      },
+      start
+    )
+    expect(result.status).toBe("closed")
+    expect(result.reason).toMatch(/^closing time, \d+ left for tomorrow$/)
+    expect(calls).toHaveLength(3)
+    expect(count("vacancy_latest")).toBe(3)
+    const breaker = sqlite
+      .prepare("SELECT value FROM vacancy_state WHERE key = 'breaker'")
+      .get()
+    expect(breaker).toBeUndefined()
   })
 
   it("stops at NTU's closed notice without counting a failure", async () => {

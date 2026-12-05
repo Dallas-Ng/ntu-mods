@@ -270,6 +270,16 @@ async function sweepSlice(
       }
       break
     }
+    // Checked against the clock before every request, so a run that crosses
+    // 10pm stops on time instead of waiting for NTU's notice. What was read
+    // before then is still saved.
+    if (!ntuVacancyPageOpen(clock())) {
+      stop = {
+        status: "closed",
+        reason: `closing time, ${codes.length - i} left for tomorrow`
+      }
+      break
+    }
 
     const t = clock()
     let html: string

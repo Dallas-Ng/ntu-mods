@@ -9,15 +9,15 @@ interface Props {
   precomputedMatrix?: PrecomputedTimetableMatrix
   /** "2026_2": show each index's places left when the feed is for that semester. */
   vacancySemester?: string
-  /** The module code the vacancy feed is keyed by; the grid keys by index. */
-  vacancyCourse?: string
+  /** The module code notes and vacancies are keyed by; the grid keys by index. */
+  course?: string
 }
 
 const ModsIndexTable = ({
   indexes,
   precomputedMatrix,
   vacancySemester,
-  vacancyCourse
+  course
 }: Props) => {
   if (Object.values(indexes).length === 0) {
     return (
@@ -34,7 +34,7 @@ const ModsIndexTable = ({
       moduleIndexMap={indexes}
       precomputedMatrix={precomputedMatrix}
       vacancySemester={vacancySemester}
-      vacancyCourse={vacancyCourse}
+      course={course}
       hideIndex
       fullCell
       showModuleKeyAsCommon

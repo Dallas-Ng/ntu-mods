@@ -74,8 +74,8 @@ interface Props {
   hoverState?: "preview" | "current"
   /** "2026_2": show this index's places left when the feed is for that semester. */
   vacancySemester?: string
-  /** The course to look vacancies up under, when `moduleKey` is an index. */
-  vacancyCourse?: string
+  /** The course for notes and vacancies, when `moduleKey` is an index. */
+  course?: string
   // Stable handlers: the table creates these once, so every cell can stay
   // memoised while still acting on its own data.
   onIndexClick?: (
@@ -116,7 +116,7 @@ export const TimetableTableCell = memo(function TimetableTableCell(
     pickerDimmed = false,
     hoverState,
     vacancySemester,
-    vacancyCourse,
+    course,
     //
     onIndexClick,
     onIndexHover,
@@ -127,15 +127,17 @@ export const TimetableTableCell = memo(function TimetableTableCell(
   const { settings } = useSettings()
   const { tableCell } = settings
 
-  const moduleRemark = useBoundState((s) => s.moduleRemarks[moduleKey])
+  // The module page's grid keys by index; notes and vacancies are by course.
+  const courseKey = course ?? moduleKey
+  const moduleRemark = useBoundState((s) => s.moduleRemarks[courseKey])
   const indexRemark = useBoundState(
-    (s) => s.indexRemarks[`${moduleKey}:${index.key}`]
+    (s) => s.indexRemarks[`${courseKey}:${index.key}`]
   )
   const remarkScope = getRemarkScope(moduleRemark, indexRemark)
   const hasRemark = remarkScope !== null
 
   const vacancyCounts = useCourseVacancies(
-    vacancyCourse ?? moduleKey,
+    courseKey,
     vacancySemester ?? "",
     Boolean(vacancySemester)
   )?.indexes[index.key]
@@ -250,45 +252,22 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       style={cellStyle}
       onClick={handleClick}>
       {(remarkScope || vacancyCounts) && (
-        // Only the markers open the details, so the rest of the block stays
-        // free to hover and click. The padding below and to the left makes
-        // the target larger than the dot without moving it.
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="absolute top-0 right-0 flex flex-col items-center gap-0.5 p-1 pb-3 pl-3 md:flex-row md:gap-1">
-              {remarkScope && (
-                <Flag
-                  aria-hidden
-                  className={cn(
-                    "size-3 shrink-0",
-                    REMARK_SCOPE_ICON_CLASS[remarkScope]
-                  )}
-                />
+        <span
+          aria-hidden
+          className="absolute top-1 right-1 flex flex-col items-center gap-0.5 md:flex-row md:gap-1">
+          {remarkScope && (
+            <Flag
+              className={cn(
+                "size-3 shrink-0",
+                REMARK_SCOPE_ICON_CLASS[remarkScope]
               )}
-              {vacancyCounts && (
-                <>
-                  <VacancyDot counts={vacancyCounts} />
-                  <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
-                </>
-              )}
-            </span>
-          </TooltipTrigger>
-          <TooltipContent
-            side="top"
-            className="max-w-none space-y-1.5 text-left">
-            <ClassSlotTooltip
-              indexKey={index.key}
-              sessions={rawSessions}
-              counts={vacancyCounts}
             />
-            {hasRemark && (
-              <RemarkTooltipContent
-                moduleRemark={moduleRemark}
-                indexRemark={indexRemark}
-              />
-            )}
-          </TooltipContent>
-        </Tooltip>
+          )}
+          {vacancyCounts && <VacancyDot counts={vacancyCounts} />}
+        </span>
+      )}
+      {vacancyCounts && (
+        <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
       )}
 
       <span
@@ -339,8 +318,36 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       onMouseOver={handleMouseOver}
       onMouseOut={onIndexLeave}
       style={{ height: cellHeightPx }}
-      className={cn("p-1", clamp && "overflow-hidden")}>
+      className={cn("relative p-1", clamp && "overflow-hidden")}>
       {cellContent}
+      {(remarkScope || vacancyCounts) && !pickerDimmed && (
+        // Only the markers open the details, so the rest of the block stays
+        // free to hover and click. A transparent button over them, beside the
+        // block rather than inside it (it may be a button itself), so it can
+        // take focus; 28px square, larger than the dot.
+        <Tooltip>
+          <TooltipTrigger
+            type="button"
+            aria-label={`Index ${index.key} details`}
+            className="focus-visible:outline-foreground absolute top-1 right-1 size-7 rounded-md focus-visible:outline-2"
+          />
+          <TooltipContent
+            side="top"
+            className="max-w-none space-y-1.5 text-left">
+            <ClassSlotTooltip
+              indexKey={index.key}
+              sessions={rawSessions}
+              counts={vacancyCounts}
+            />
+            {hasRemark && (
+              <RemarkTooltipContent
+                moduleRemark={moduleRemark}
+                indexRemark={indexRemark}
+              />
+            )}
+          </TooltipContent>
+        </Tooltip>
+      )}
     </td>
   )
 })

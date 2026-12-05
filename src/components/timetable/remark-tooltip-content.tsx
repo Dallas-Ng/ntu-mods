@@ -23,7 +23,11 @@ const Note = ({
   <span className="flex items-start gap-1.5">
     <Flag
       aria-hidden
-      className={cn("mt-px size-3 shrink-0", REMARK_SCOPE_ICON_CLASS[scope])}
+      className={cn(
+        "mt-px size-3 shrink-0",
+        // Muted grey is too faint on the inverted tooltip surface.
+        scope === "module" ? "opacity-80" : REMARK_SCOPE_ICON_CLASS.index
+      )}
     />
     {text}
   </span>

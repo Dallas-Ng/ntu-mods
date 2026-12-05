@@ -44,6 +44,7 @@ describe("vacancyDescription", () => {
   it("marks almost full and the waitlist", () => {
     expect(vacancyDescription([28, 0])).toBe("28 left")
     expect(vacancyDescription([4, 0])).toBe("4 left, almost full")
+    expect(vacancyDescription([1, 0])).toBe("1 left, almost full")
     expect(vacancyDescription([0, 12])).toBe("Full, 12 waiting")
     expect(vacancyDescription([0, 0])).toBe("Full")
   })

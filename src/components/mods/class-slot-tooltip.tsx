@@ -180,7 +180,8 @@ export const IndexDetailsTooltip = ({
               <Row label="Places">
                 <Places counts={counts} />
               </Row>
-              <Row label="Waiting">{counts[1]}</Row>
+              {/* A full index's places line already names the waitlist. */}
+              {counts[0] > 0 && <Row label="Waiting">{counts[1]}</Row>}
             </>
           )}
           {fillMs !== undefined && (

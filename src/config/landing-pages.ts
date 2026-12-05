@@ -88,6 +88,49 @@ const BDE_ARTICLES: LandingLink[] = [
   }
 ]
 
+const TOPIC_SUBTITLE =
+  "Check the prerequisites and restrictions before you register."
+
+/** The two links every topic page ends with, plus any topic-specific guide. */
+function topicLinks(...extra: LandingLink[]): LandingLink[] {
+  return [
+    { label: "Browse every NTU BDE", href: "/bde" },
+    { label: "Search all NTU modules", href: "/mods" },
+    ...extra
+  ]
+}
+
+interface TopicPageInput {
+  slug: string
+  name: string
+  title: string
+  metaTitle: string
+  metaDescription: string
+  intro: string[]
+  listHeading: string
+  countNoun: string
+  summary: string
+  /** Topic-specific guide, after the two links every topic page shares. */
+  related?: LandingLink[]
+}
+
+/** A topic page: same parent, selector, subtitle and links for every topic. */
+function topicPage({
+  slug,
+  related = [],
+  ...page
+}: TopicPageInput): LandingPage {
+  return {
+    path: `/topics/${slug}`,
+    parentPath: "/topics",
+    ...page,
+    selector: { kind: "topic", topic: slug },
+    subtitleTail: TOPIC_SUBTITLE,
+    faqs: [],
+    related: topicLinks(...related)
+  }
+}
+
 export const LANDING_PAGES: LandingPage[] = [
   {
     path: "/bde",
@@ -268,20 +311,10 @@ export const LANDING_PAGES: LandingPage[] = [
     subtitleTail: "Choose a topic to see the modules it covers.",
     summary: "AI, finance, sustainability and more, from every school.",
     faqs: [],
-    related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      }
-    ]
+    related: topicLinks()
   },
-  {
-    path: "/topics/ai",
-    parentPath: "/topics",
+  topicPage({
+    slug: "ai",
     name: "AI modules",
     title: `Artificial intelligence modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `AI modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -290,31 +323,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "AI modules at NTU cover machine learning, deep learning, neural networks, natural language processing and generative models, alongside courses that apply AI in accounting, finance, healthcare, communication, law and art.",
       "The list draws mostly on computer science and engineering, with business, art, design and media, and other schools where AI is part of the syllabus. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "ai" },
     listHeading: "All AI modules",
     countNoun: "modules that teach or apply AI",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "AI, machine learning and generative AI across every school.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU BDE list by category",
         href: "/articles/complete-ntu-bde-list"
       }
     ]
-  },
-  {
-    path: "/topics/sustainability",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "sustainability",
     name: "Sustainability modules",
     title: `Sustainability modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Sustainability modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -323,31 +343,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Sustainability modules at NTU cover climate change, clean energy, environmental systems, sustainable finance and reporting, and environmental policy. Some are science and engineering courses on energy, water and ecology, and others come from business, accountancy, history and the social sciences.",
       "Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "sustainability" },
     listHeading: "All sustainability modules",
     countNoun: "modules about sustainability",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Climate, clean energy and the circular economy.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU BDE list by category",
         href: "/articles/complete-ntu-bde-list"
       }
     ]
-  },
-  {
-    path: "/topics/film",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "film",
     name: "Film modules",
     title: `Film and cinema modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Film and cinema modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -356,31 +363,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Film modules at NTU cover production, cinematography, screenwriting, editing, sound and documentary practice, alongside cinema history and film theory.",
       "Most sit in art, design and media and in communication studies, with film and literature, history and writing courses from other schools. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "film" },
     listHeading: "All film and cinema modules",
     countNoun: "modules about film and cinema",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Film production, cinema studies and screenwriting.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU BDE list by category",
         href: "/articles/complete-ntu-bde-list"
       }
     ]
-  },
-  {
-    path: "/topics/finance",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "finance",
     name: "Finance modules",
     title: `Finance and investing modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Finance modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -389,31 +383,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Finance modules at NTU cover corporate finance, investments, portfolio management, derivatives, banking, fintech and accounting. The list mixes introductory and advanced courses, and includes applied work such as financial modelling, valuation and sustainable finance.",
       "Most come from the business school and accountancy, with economics, mathematics and other schools represented. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "finance" },
     listHeading: "All finance modules",
     countNoun: "modules about finance and investing",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Finance, investing, accounting and financial markets.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU business modules explained",
         href: "/articles/ntu-business-modules"
       }
     ]
-  },
-  {
-    path: "/topics/marketing",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "marketing",
     name: "Marketing modules",
     title: `Marketing modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Marketing modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -422,31 +403,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Marketing modules at NTU cover consumer behaviour, brand management, digital marketing, marketing analytics, advertising and market research. Some focus on strategy, and others apply marketing to sustainability, luxury goods, health or cross-cultural audiences.",
       "The list comes mostly from the business school, with communication, accountancy and other schools where marketing is part of the syllabus. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "marketing" },
     listHeading: "All marketing modules",
     countNoun: "modules about marketing",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Marketing, consumer behaviour, branding and advertising.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU business modules explained",
         href: "/articles/ntu-business-modules"
       }
     ]
-  },
-  {
-    path: "/topics/psychology",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "psychology",
     name: "Psychology modules",
     title: `Psychology modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Psychology modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -455,31 +423,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Psychology modules at NTU cover social, developmental, cognitive, abnormal and positive psychology, along with research design, statistics and laboratory work. Several courses apply psychology to health, work, the environment and correctional settings.",
       "Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "psychology" },
     listHeading: "All psychology modules",
     countNoun: "modules about psychology",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Psychology, cognitive science and mental health.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU humanities and social sciences modules",
         href: "/articles/ntu-humanities-arts-social-sciences-modules"
       }
     ]
-  },
-  {
-    path: "/topics/music",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "music",
     name: "Music modules",
     title: `Music modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Music modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -488,31 +443,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Music modules at NTU cover performance in choir and piano ensemble, music theory, aural skills, arranging with music technology, and the study of Chinese and Malay music. A further course looks at music through language and culture.",
       "Most sit in NIE's arts programmes, with the remainder from linguistics and multilingual studies. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "music" },
     listHeading: "All music modules",
     countNoun: "modules about music",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Music, performance, theory and ensembles.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU humanities and social sciences modules",
         href: "/articles/ntu-humanities-arts-social-sciences-modules"
       }
     ]
-  },
-  {
-    path: "/topics/history",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "history",
     name: "History modules",
     title: `History modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `History modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -521,31 +463,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "History modules at NTU cover regional and global survey courses, modern Europe, Southeast Asia, China, Japan and Korea, environmental history and historiography. Courses on art history, film history, communication and the history of mathematics sit alongside them.",
       "Most sit in history and the humanities, with art, design and media, communication and NIE represented. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "history" },
     listHeading: "All history modules",
     countNoun: "modules about history",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Regional, global and art history.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU humanities and social sciences modules",
         href: "/articles/ntu-humanities-arts-social-sciences-modules"
       }
     ]
-  },
-  {
-    path: "/topics/art-and-design",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "art-and-design",
     name: "Art and design modules",
     title: `Art and design modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Art and design modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -554,31 +483,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Art and design modules at NTU cover drawing, painting, printmaking, sculpture and ceramics, alongside product, fashion, interior, graphic and interface design, illustration, typography and design thinking.",
       "Most come from art, design and media and from NIE's arts programmes, with further courses from the humanities. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "art-and-design" },
     listHeading: "All art and design modules",
     countNoun: "modules about art and design",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Drawing, painting, ceramics and visual design.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU humanities and social sciences modules",
         href: "/articles/ntu-humanities-arts-social-sciences-modules"
       }
     ]
-  },
-  {
-    path: "/topics/photography",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "photography",
     name: "Photography modules",
     title: `Photography modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Photography modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -587,31 +503,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Photography modules at NTU cover camera craft, digital and black and white photography, colour and lighting, experimental and location work, documentary practice and the history of photography.",
       "Most sit in art, design and media, with a photojournalism course from communication studies. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "photography" },
     listHeading: "All photography modules",
     countNoun: "modules about photography",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Camera craft, documentary and experimental photography.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU humanities and social sciences modules",
         href: "/articles/ntu-humanities-arts-social-sciences-modules"
       }
     ]
-  },
-  {
-    path: "/topics/data-science",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "data-science",
     name: "Data science modules",
     title: `Data science and statistics modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Data science modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -620,27 +523,12 @@ export const LANDING_PAGES: LandingPage[] = [
       "Data science modules at NTU cover statistics, probability, data mining, analytics and programming, from foundations in probability and statistical methods to applied work in business, finance, supply chains and social research.",
       "The list spans business, mathematics, computing, accountancy, engineering, psychology and the social sciences. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "data-science" },
     listHeading: "All data science modules",
     countNoun: "modules about data science and statistics",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
-    summary: "Data science, statistics and analytics.",
-    faqs: [],
-    related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      }
-    ]
-  },
-  {
-    path: "/topics/cybersecurity",
-    parentPath: "/topics",
+    summary: "Data science, statistics and analytics."
+  }),
+  topicPage({
+    slug: "cybersecurity",
     name: "Cybersecurity modules",
     title: `Cybersecurity modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Cybersecurity modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -649,27 +537,12 @@ export const LANDING_PAGES: LandingPage[] = [
       "Cybersecurity modules at NTU cover computer, software, application and network security, security management, detection engineering, and the security of cyber physical systems.",
       "They come from computer science and computing. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "cybersecurity" },
     listHeading: "All cybersecurity modules",
     countNoun: "modules about cybersecurity",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
-    summary: "Network, software and systems security.",
-    faqs: [],
-    related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      }
-    ]
-  },
-  {
-    path: "/topics/robotics",
-    parentPath: "/topics",
+    summary: "Network, software and systems security."
+  }),
+  topicPage({
+    slug: "robotics",
     name: "Robotics modules",
     title: `Robotics and mechatronics modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Robotics modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -678,31 +551,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Robotics modules at NTU cover robot mechanics and manipulation, mechatronics, control theory, realtime software, and autonomous flight. One course applies machine learning to engineering, and another explores creative robotics through art and design.",
       "Most come from mechanical engineering, with art, design and media for the creative course. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "robotics" },
     listHeading: "All robotics modules",
     countNoun: "modules about robotics and mechatronics",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Robot mechanics, mechatronics and autonomous systems.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU MAE modules explained",
         href: "/articles/ntu-mae-modules"
       }
     ]
-  },
-  {
-    path: "/topics/philosophy",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "philosophy",
     name: "Philosophy modules",
     title: `Philosophy and ethics modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Philosophy modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -711,31 +571,18 @@ export const LANDING_PAGES: LandingPage[] = [
       "Philosophy modules at NTU cover political philosophy, early modern philosophy, philosophy of religion, language and science, comparative and intercultural philosophy, and applied ethics in medicine, business and public life.",
       "Most sit in philosophy, with ethics courses from business and other schools. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "philosophy" },
     listHeading: "All philosophy modules",
     countNoun: "modules about philosophy and ethics",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Political philosophy, ethics and applied ethics.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU humanities and social sciences modules",
         href: "/articles/ntu-humanities-arts-social-sciences-modules"
       }
     ]
-  },
-  {
-    path: "/topics/entrepreneurship",
-    parentPath: "/topics",
+  }),
+  topicPage({
+    slug: "entrepreneurship",
     name: "Entrepreneurship modules",
     title: `Entrepreneurship modules for ${LANDING_SEMESTER_LABEL}`,
     metaTitle: `Entrepreneurship modules at NTU for ${LANDING_SEMESTER_LABEL}`,
@@ -744,28 +591,16 @@ export const LANDING_PAGES: LandingPage[] = [
       "Entrepreneurship modules at NTU cover new venture creation, innovation and enterprise, entrepreneurial sales and marketing, and a simulation course that runs a venture from start to finish. Some apply entrepreneurship to social causes, biotechnology and sustainability.",
       "Most sit in the Nanyang Technopreneurship Centre, with business, accountancy and chemical engineering represented. Open a module page to check its prerequisites, restrictions and assessment before you register."
     ],
-    selector: { kind: "topic", topic: "entrepreneurship" },
     listHeading: "All entrepreneurship modules",
     countNoun: "modules about entrepreneurship",
-    subtitleTail:
-      "Check the prerequisites and restrictions before you register.",
     summary: "Entrepreneurship, start-ups and new venture creation.",
-    faqs: [],
     related: [
-      {
-        label: "Browse every NTU BDE",
-        href: "/bde"
-      },
-      {
-        label: "Search all NTU modules",
-        href: "/mods"
-      },
       {
         label: "NTU business modules explained",
         href: "/articles/ntu-business-modules"
       }
     ]
-  }
+  })
 ]
 
 export function getLandingPage(path: string): LandingPage | undefined {

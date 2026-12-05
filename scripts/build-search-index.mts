@@ -1,18 +1,13 @@
 /**
- * Builds the lazy search file: one entry per module code with its title and
- * description, for the semester `/mods` is currently showing.
- *
- * Kept separate from public/data/api/modules.json because the MCP server holds
- * that file in memory and does not need about 0.8 MB of descriptions; the
- * client fetches this one only on the first non-code search.
- *
- * Usage: pnpm exec tsx scripts/build-search-index.mts
+ * Builds the lazy search file: code -> [title, description] for the semester
+ * `/mods` is showing. Kept apart from modules.json because the MCP server holds
+ * that file in memory and does not need the descriptions, while the client
+ * fetches this one only on the first non-code search.
  */
 
 import fs from "node:fs/promises"
 import fsSync from "node:fs"
 import path from "node:path"
-import { pathToFileURL } from "node:url"
 
 import * as json from "../src/lib/server/db/json-source.ts"
 
@@ -20,13 +15,13 @@ const ROOT = path.join(import.meta.dirname, "..")
 const SRC_DATA = path.join(ROOT, "src/data/api")
 const PUBLIC_DATA = path.join(ROOT, "public/data/api")
 
-export interface SearchIndex {
+interface SearchIndex {
   semester: string
   modules: Record<string, [title: string, description: string]>
 }
 
 /** Title and description for every module in `sem`, description "" if absent. */
-export function buildSearchIndex(sem: string): SearchIndex {
+function buildSearchIndex(sem: string): SearchIndex {
   const metadataPath = path.join(SRC_DATA, "metadata", `${sem}.json`)
   const metadata = JSON.parse(
     fsSync.readFileSync(metadataPath, "utf-8")
@@ -59,13 +54,7 @@ async function main() {
   )
 }
 
-const isDirectRun =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-
-if (isDirectRun) {
-  main().catch((error) => {
-    console.error(error)
-    process.exit(1)
-  })
-}
+main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

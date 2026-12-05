@@ -3,7 +3,6 @@ import { filterModules } from "@/lib/filter-modules"
 import { VACANCY_INFO } from "@/lib/vacancy/format"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
 import { getModuleLabels, isBde } from "@/lib/module-labels"
-import { searchModules } from "@/lib/module-search"
 import { getTopic, matchesTopic } from "@/lib/module-topics"
 
 // Pure helpers shared by the browser WebMCP handlers and the worker's /mcp
@@ -89,18 +88,16 @@ export function searchModuleList(
   descriptions?: Record<string, [string, string]>
 ) {
   let results = filterModules(modules, {
-    searchTerm: "",
+    searchTerm: args.query.trim(),
     moduleType: args.category,
     moduleFaculty: args.school,
     moduleLevel: args.level,
     moduleLabels: labelFilter(args),
-    currentOnly: args.currentOnly
+    currentOnly: args.currentOnly,
+    descriptions
   })
   if (args.au !== undefined) {
     results = results.filter((m) => parseFloat(m.au) === args.au)
-  }
-  if (args.query.trim()) {
-    results = searchModules(results, args.query, descriptions).results
   }
   if (args.topic) {
     const topic = getTopic(args.topic)

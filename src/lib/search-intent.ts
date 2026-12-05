@@ -7,9 +7,10 @@
  * server and WebMCP share one interpretation.
  */
 
+import { MODULE_LABELS } from "@/lib/module-labels"
 import { getTopic } from "@/lib/module-topics"
 
-export type ModuleLabelId = "noExam" | "noPrerequisites" | "passFail"
+export type ModuleLabelId = (typeof MODULE_LABELS)[number]["id"]
 
 export interface SearchChip {
   id: string
@@ -55,24 +56,16 @@ const WEEKDAYS: Array<{ day: number; label: string; names: string[] }> = [
   { day: 7, label: "Sunday", names: ["sunday", "sun"] }
 ]
 
-const LABEL_TEXT: Record<ModuleLabelId, string> = {
-  noExam: "No exam in timetable",
-  noPrerequisites: "No prerequisites",
-  passFail: "Pass/Fail"
-}
-
-const LABEL_ORDER: ModuleLabelId[] = ["noExam", "noPrerequisites", "passFail"]
-
 const STOPWORDS = new Set(["with", "and", "on", "modules", "module", "mods"])
 
 const UNMEASURABLE = [
-  ["low", "effort"],
-  ["easy"],
-  ["chill"],
-  ["slack"],
-  ["light"],
-  ["fun"],
-  ["interesting"]
+  "low effort",
+  "easy",
+  "chill",
+  "slack",
+  "light",
+  "fun",
+  "interesting"
 ]
 
 interface Rule {
@@ -95,6 +88,14 @@ function sequence(words: string[], apply: (parsed: Parsed) => void): Rule {
   }
 }
 
+/** One rule per phrase, all sharing the same effect. */
+function sequences(
+  phrases: string[][],
+  apply: (parsed: Parsed) => void
+): Rule[] {
+  return phrases.map((words) => sequence(words, apply))
+}
+
 function normalizeToken(raw: string): string {
   return raw.toLowerCase().replace(/^[^\p{L}\p{N}/]+|[^\p{L}\p{N}/]+$/gu, "")
 }
@@ -115,59 +116,58 @@ const RULES: Rule[] = [
   // Days: "not on Friday", "no Friday", "Friday free", "free Friday", and
   // "on Friday" as in "no exam on Friday".
   ...WEEKDAYS.flatMap((weekday) =>
-    weekday.names.flatMap((name) => [
-      sequence(["not", "on", name], (parsed) => parsed.days.add(weekday.day)),
-      sequence(["no", name], (parsed) => parsed.days.add(weekday.day)),
-      sequence([name, "free"], (parsed) => parsed.days.add(weekday.day)),
-      sequence(["free", name], (parsed) => parsed.days.add(weekday.day)),
-      sequence(["on", name], (parsed) => parsed.days.add(weekday.day))
-    ])
+    weekday.names.flatMap((name) =>
+      [
+        ["not", "on", name],
+        ["no", name],
+        [name, "free"],
+        ["free", name],
+        ["on", name]
+      ].map((words) =>
+        sequence(words, (parsed) => parsed.days.add(weekday.day))
+      )
+    )
   ),
   // Labels and module type.
-  sequence(["bde"], (parsed) => {
+  ...sequences([["bde"], ["bdes"], ["broadening"]], (parsed) => {
     parsed.moduleType = "GLOAD"
   }),
-  sequence(["bdes"], (parsed) => {
-    parsed.moduleType = "GLOAD"
-  }),
-  sequence(["broadening"], (parsed) => {
-    parsed.moduleType = "GLOAD"
-  }),
-  sequence(["no", "exam"], (parsed) => parsed.labels.add("noExam")),
-  sequence(["no", "exams"], (parsed) => parsed.labels.add("noExam")),
-  sequence(["without", "exam"], (parsed) => parsed.labels.add("noExam")),
-  sequence(["without", "exams"], (parsed) => parsed.labels.add("noExam")),
-  sequence(["exam", "free"], (parsed) => parsed.labels.add("noExam")),
-  sequence(["exams", "free"], (parsed) => parsed.labels.add("noExam")),
-  sequence(["no", "final"], (parsed) => parsed.labels.add("noExam")),
-  sequence(["no", "finals"], (parsed) => parsed.labels.add("noExam")),
-  sequence(["no", "prereq"], (parsed) => parsed.labels.add("noPrerequisites")),
-  sequence(["no", "prereqs"], (parsed) => parsed.labels.add("noPrerequisites")),
-  sequence(["no", "prerequisite"], (parsed) =>
-    parsed.labels.add("noPrerequisites")
+  ...sequences(
+    [
+      ["no", "exam"],
+      ["no", "exams"],
+      ["without", "exam"],
+      ["without", "exams"],
+      ["exam", "free"],
+      ["exams", "free"],
+      ["no", "final"],
+      ["no", "finals"]
+    ],
+    (parsed) => parsed.labels.add("noExam")
   ),
-  sequence(["no", "prerequisites"], (parsed) =>
-    parsed.labels.add("noPrerequisites")
+  ...sequences(
+    [
+      ["no", "prereq"],
+      ["no", "prereqs"],
+      ["no", "prerequisite"],
+      ["no", "prerequisites"]
+    ],
+    (parsed) => parsed.labels.add("noPrerequisites")
   ),
-  sequence(["pass/fail"], (parsed) => parsed.labels.add("passFail")),
-  sequence(["pass", "fail"], (parsed) => parsed.labels.add("passFail")),
+  ...sequences([["pass/fail"], ["pass", "fail"]], (parsed) =>
+    parsed.labels.add("passFail")
+  ),
   // Topics that map to a landing page. Other topic words stay as keywords.
-  sequence(["language"], (parsed) => {
+  ...sequences([["language"], ["languages"]], (parsed) => {
     parsed.topic = "languages"
   }),
-  sequence(["languages"], (parsed) => {
-    parsed.topic = "languages"
-  }),
-  sequence(["sport"], (parsed) => {
-    parsed.topic = "sports"
-  }),
-  sequence(["sports"], (parsed) => {
+  ...sequences([["sport"], ["sports"]], (parsed) => {
     parsed.topic = "sports"
   }),
   // Words we cannot turn into a filter.
-  ...UNMEASURABLE.map((words) =>
-    sequence(words, (parsed) => {
-      parsed.unmeasurable.push(words.join(" "))
+  ...UNMEASURABLE.map((phrase) =>
+    sequence(phrase.split(" "), (parsed) => {
+      parsed.unmeasurable.push(phrase)
     })
   ),
   // AU, either "3 au" or "4au".
@@ -238,7 +238,9 @@ export function parseSearchIntent(query: string): SearchIntent {
     .join(" ")
     .trim()
 
-  const moduleLabels = LABEL_ORDER.filter((id) => parsed.labels.has(id))
+  const moduleLabels = MODULE_LABELS.map((label) => label.id).filter((id) =>
+    parsed.labels.has(id)
+  )
   const excludeDays = [...parsed.days].sort((a, b) => a - b)
   const unmeasurable = [...new Set(parsed.unmeasurable)]
 
@@ -246,8 +248,8 @@ export function parseSearchIntent(query: string): SearchIntent {
   if (parsed.moduleType === "GLOAD") {
     chips.push({ id: "bde", label: "BDE" })
   }
-  for (const id of moduleLabels) {
-    chips.push({ id, label: LABEL_TEXT[id] })
+  for (const { id, label } of MODULE_LABELS) {
+    if (parsed.labels.has(id)) chips.push({ id, label })
   }
   for (const day of excludeDays) {
     const label = chipLabelForDay(day)

@@ -119,8 +119,8 @@ let searchDescriptions: Promise<SearchDescriptions | undefined> | null = null
 
 /**
  * The lazy search file: code -> [title, description], about 0.75 MB raw. Loaded
- * on the first non-code query or topic filter, memoised for the page's life.
- * Without it, search still matches codes and titles.
+ * on the first non-code query or topic filter, then memoised. Without it,
+ * search still matches codes and titles.
  */
 function loadSearchDescriptions(): Promise<SearchDescriptions | undefined> {
   if (!searchDescriptions) {
@@ -135,8 +135,7 @@ function loadSearchDescriptions(): Promise<SearchDescriptions | undefined> {
       })
       .then((data) => data?.modules)
       .catch(() => {
-        // A missing search file only costs description matching, so the tool
-        // still answers from codes and titles. Retry on the next call.
+        // A missing file only costs description matching. Retry next call.
         searchDescriptions = null
         return undefined
       })

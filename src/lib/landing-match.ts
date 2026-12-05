@@ -37,10 +37,9 @@ const TOPIC_PAGES: Record<string, LandingMatch> = Object.fromEntries(
  * the AI page.
  */
 const TOPIC_ALIASES: Record<string, string> = Object.fromEntries(
-  MODULE_TOPICS.flatMap((topic) => [
-    [topic.slug, topic.slug],
-    ...topic.aliases.map((alias) => [alias, topic.slug])
-  ])
+  MODULE_TOPICS.flatMap((topic) =>
+    [topic.slug, ...topic.aliases].map((alias) => [alias, topic.slug])
+  )
 )
 
 /** Lower case, collapse whitespace, drop punctuation around the query. */

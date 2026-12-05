@@ -41,18 +41,6 @@ const SPORTS_CODE_RE = /^SS5\d{3}$/
 const AI_UPPER_RE = /\bAI\b|\bA\.I\./
 const AI_PHRASE_RE =
   /artificial intelligence|\bmachine learning|\bdeep learning|\bneural networks?|\bgenerative (?:ai|artificial|models?)\b|\blarge language models?/i
-const AI_GLOBAL_RES = [
-  new RegExp(AI_UPPER_RE.source, "g"),
-  new RegExp(AI_PHRASE_RE.source, "gi")
-]
-
-/** How often a text names AI, so a passing mention can be told apart. */
-function aiMentions(value: string): number {
-  return AI_GLOBAL_RES.reduce(
-    (total, re) => total + (value.match(re)?.length ?? 0),
-    0
-  )
-}
 
 /** How often a text matches a rule, so a passing mention can be told apart. */
 function mentions(value: string, re: RegExp): number {
@@ -121,9 +109,7 @@ const PHOTOGRAPHY_RE = /\bphotograph/i
 
 // "Statistical mechanics" is physics. The rest of the statistics family,
 // including applied analytics courses, counts.
-const DATA_SCIENCE_TITLE_RE =
-  /\bdata science\b|\bdata analytics\b|\bdata mining\b|\bstatistics?\b|\bstatistical\b|\banalytics\b/i
-const DATA_SCIENCE_DESC_RE =
+const DATA_SCIENCE_RE =
   /\bdata science\b|\bdata analytics\b|\bdata mining\b|\bstatistics?\b|\bstatistical\b|\banalytics\b/i
 const DATA_SCIENCE_NEGATIVE_RE = /\bstatistical mechanics\b/i
 
@@ -272,7 +258,9 @@ export const MODULE_TOPICS: ModuleTopic[] = [
     matches: (_code, title, description) =>
       AI_UPPER_RE.test(title) ||
       AI_PHRASE_RE.test(title) ||
-      aiMentions(description) >= 3
+      mentions(description, AI_UPPER_RE) +
+        mentions(description, AI_PHRASE_RE) >=
+        3
   },
   {
     slug: "sustainability",
@@ -515,8 +503,8 @@ export const MODULE_TOPICS: ModuleTopic[] = [
       const value = text(title, description)
       if (DATA_SCIENCE_NEGATIVE_RE.test(value)) return false
       return (
-        DATA_SCIENCE_TITLE_RE.test(title) ||
-        mentions(description, DATA_SCIENCE_DESC_RE) >= 3
+        DATA_SCIENCE_RE.test(title) ||
+        mentions(description, DATA_SCIENCE_RE) >= 3
       )
     }
   },

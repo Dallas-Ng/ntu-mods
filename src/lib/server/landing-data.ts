@@ -46,6 +46,8 @@ export interface LandingChild {
 
 const DATA_DIR = path.join(process.cwd(), "public/data/api")
 
+const ALL_TOPICS = MODULE_TOPICS.filter((topic) => topic.scope === "all")
+
 async function readJson<T>(file: string): Promise<T> {
   const full = path.join(DATA_DIR, file)
   try {
@@ -84,10 +86,8 @@ export function selectLandingModules(
 
     // The hub lists every module in a topic that spans all categories.
     if (selector.kind === "topics") {
-      return MODULE_TOPICS.some(
-        (topic) =>
-          topic.scope === "all" &&
-          matchesTopic(topic, m.code, title, description)
+      return ALL_TOPICS.some((topic) =>
+        matchesTopic(topic, m.code, title, description)
       )
     }
 

@@ -96,21 +96,19 @@ function queryTerms(query: string): QueryTerm[] {
   const terms: QueryTerm[] = []
   let i = 0
   while (i < tokens.length) {
-    let merged = false
-    for (const size of [3, 2]) {
-      if (i + size > tokens.length) continue
+    const size = [3, 2].find(
+      (n) =>
+        i + n <= tokens.length &&
+        SYNONYMS[tokens.slice(i, i + n).join(" ")] !== undefined
+    )
+    if (size) {
       const phrase = tokens.slice(i, i + size).join(" ")
-      const synonyms = SYNONYMS[phrase]
-      if (synonyms) {
-        terms.push({
-          alternatives: [phrase, ...synonyms].map(termRegExp)
-        })
-        i += size
-        merged = true
-        break
-      }
+      terms.push({
+        alternatives: [phrase, ...SYNONYMS[phrase]].map(termRegExp)
+      })
+      i += size
+      continue
     }
-    if (merged) continue
     const token = tokens[i]
     terms.push({
       alternatives: [token, ...(SYNONYMS[token] ?? [])].map(termRegExp)

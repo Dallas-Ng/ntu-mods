@@ -12,17 +12,12 @@ let cache: SearchIndex | null = null
 let pending: Promise<SearchIndex> | null = null
 
 /**
- * True when a term can only be answered with descriptions: it is not a module
- * code and is longer than the three characters below which `searchModules`
- * looks at titles only.
- *
- * The code-shaped test is `module-search`'s, not `filter-modules`'
- * `CODE_QUERY_RE`: the latter matches any two to four letters ("python"), so it
- * cannot tell a code query from a word.
+ * True when a term needs descriptions: not a code, and longer than the three
+ * characters below which `searchModules` reads titles only. Uses
+ * `module-search`'s code test, not `filter-modules`', which matches words too.
  */
 export function needsSearchIndex(term: string): boolean {
   const trimmed = term.trim()
-  if (!trimmed) return false
   if (CODE_QUERY_RE.test(trimmed)) return false
   return trimmed.replace(/\s+/g, "").length > 3
 }

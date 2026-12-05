@@ -35,7 +35,7 @@ interface Props {
   own: Record<string, Index[]>
   /** Only the current offering has vacancy numbers to show and sort by. */
   course: { at: number; indexes: Record<string, VacancyCounts> } | null
-  /** Whether the Places column and fill note belong on this page at all. */
+  /** Whether the Vacancies column and fill note belong on this page at all. */
   showVacancies: boolean
   /** Whether the vacancy feed has not settled yet. */
   vacanciesLoading: boolean
@@ -45,7 +45,7 @@ interface Props {
 const dayName = (day: number) =>
   TRUN_DAY_MAP[day as keyof typeof TRUN_DAY_MAP] ?? ""
 
-type SortKey = "index" | "places"
+type SortKey = "index" | "vacancies"
 
 interface Sort {
   key: SortKey
@@ -59,17 +59,17 @@ type Row = [string, Index[]]
 const byIndex = (a: Row, b: Row) =>
   a[0].localeCompare(b[0], "en", { numeric: true })
 
-/** Index ascending, or places left with indexes NTU does not list last. */
+/** Index ascending, or vacancies with indexes NTU does not list last. */
 function sortRows(rows: Row[], sort: Sort, course: Props["course"]) {
   const sorted = [...rows]
   if (sort.key === "index") {
     sorted.sort((a, b) => (sort.dir === "asc" ? byIndex(a, b) : byIndex(b, a)))
     return sorted
   }
-  const places = (row: Row) => course?.indexes[row[0]]?.[0]
+  const vacancies = (row: Row) => course?.indexes[row[0]]?.[0]
   sorted.sort((a, b) => {
-    const pa = places(a)
-    const pb = places(b)
+    const pa = vacancies(a)
+    const pb = vacancies(b)
     if (pa === undefined || pb === undefined) {
       if (pa === undefined && pb === undefined) return byIndex(a, b)
       return pa === undefined ? 1 : -1
@@ -108,7 +108,7 @@ function SortHeader({
 
 /**
  * The module's indexes as a table: each index's own classes, and, when NTU's
- * vacancy feed lists the module, the places left, the waitlist and how long it
+ * vacancy feed lists the module, the vacancies, the waitlist and how long it
  * took to fill. Sorting and collapsing live here; the filters live above so
  * they apply to the timetable too.
  */
@@ -139,7 +139,7 @@ const ModsIndexesTable = ({
     setSort((s) =>
       s.key === key
         ? { key, dir: s.dir === "asc" ? "desc" : "asc" }
-        : { key, dir: key === "places" ? "desc" : "asc" }
+        : { key, dir: key === "vacancies" ? "desc" : "asc" }
     )
 
   const toggleExpanded = () => {
@@ -174,13 +174,13 @@ const ModsIndexesTable = ({
                   </th>
                   <th>Classes</th>
                   {showVacancies && (
-                    <th aria-sort={course ? ariaSort("places") : "none"}>
+                    <th aria-sort={course ? ariaSort("vacancies") : "none"}>
                       <SortHeader
-                        label="Places"
-                        active={sort.key === "places"}
+                        label="Vacancies"
+                        active={sort.key === "vacancies"}
                         direction={sort.dir}
                         disabled={!course}
-                        onClick={() => toggleSort("places")}
+                        onClick={() => toggleSort("vacancies")}
                       />
                     </th>
                   )}
@@ -325,7 +325,7 @@ const ModsIndexesTable = ({
                 "text-muted-foreground text-xs",
                 !anyFill && "invisible"
               )}>
-              Fill times count from when NTUMods first saw a place free.
+              Fill times count from when NTUMods first saw a vacancy.
             </p>
           )}
         </div>

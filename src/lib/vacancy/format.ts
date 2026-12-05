@@ -22,16 +22,16 @@ export const VACANCY_INFO = `From NTU's public vacancy page. Refreshed every ${V
 export const vacancyLabel = ([vacancies]: VacancyCounts) =>
   vacancies > 0 ? `${vacancies} left` : "Full"
 
-/** Five or fewer places left counts as low. */
-export const LOW_PLACES = 5
+/** Five or fewer vacancies counts as low. */
+export const LOW_VACANCIES = 5
 
-/** The tooltip's places line: "4 left, almost full", "Full, 12 waiting". */
+/** The tooltip's vacancies line: "4 left, almost full", "Full, 12 waiting". */
 export function vacancyDescription([
   vacancies,
   waiting
 ]: VacancyCounts): string {
   if (vacancies === 0) return waiting > 0 ? `Full, ${waiting} waiting` : "Full"
-  return vacancies <= LOW_PLACES
+  return vacancies <= LOW_VACANCIES
     ? `${vacancies} left, almost full`
     : `${vacancies} left`
 }
@@ -41,7 +41,7 @@ export type VacancyTone = "full" | "low" | "ok"
 /** "full" for none left, "low" for five or fewer, "ok" for the rest. */
 export function vacancyTone([vacancies]: VacancyCounts): VacancyTone {
   if (vacancies === 0) return "full"
-  return vacancies <= LOW_PLACES ? "low" : "ok"
+  return vacancies <= LOW_VACANCIES ? "low" : "ok"
 }
 
 /** Text colour per tone. Call sites leave "ok" as their own default. */

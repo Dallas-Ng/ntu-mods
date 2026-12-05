@@ -39,9 +39,9 @@ interface Props {
 }
 
 /**
- * The module's indexes: a table of classes and places, or the timetable grid,
- * picked with a toggle. One filter row applies to both views. The choice is
- * remembered per browser. The inline script in ModsModulePage.astro reads it
+ * The module's indexes: a table of classes and vacancies, or the timetable
+ * grid, picked with a toggle. One filter row applies to both views. The choice
+ * is remembered per browser. The inline script in ModsModulePage.astro reads it
  * before the section paints and marks the root, so the saved view is there at
  * first paint instead of swapping in after mount. React takes over from the
  * same attribute once it mounts.

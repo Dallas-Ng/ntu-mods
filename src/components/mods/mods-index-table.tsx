@@ -7,7 +7,7 @@ import { TimetableTable } from "../timetable-table/table"
 interface Props {
   indexes: Record<string, Index[]>
   precomputedMatrix?: PrecomputedTimetableMatrix
-  /** "2026_2": show each index's places left when the feed is for that semester. */
+  /** "2026_2": show each index's vacancies when the feed is for that semester. */
   vacancySemester?: string
   /** The module code notes and vacancies are keyed by; the grid keys by index. */
   course?: string

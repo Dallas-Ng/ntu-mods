@@ -21,7 +21,7 @@ interface Props {
   timetable?: Timetable
   indexPickerEnabled?: boolean
   onOverflowChange?: (overflow: boolean) => void
-  /** "2026_2": show each index's places left when the feed is for that semester. */
+  /** "2026_2": show each index's vacancies when the feed is for that semester. */
   vacancySemester?: string
 }
 

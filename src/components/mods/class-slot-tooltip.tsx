@@ -21,7 +21,7 @@ interface Props {
    * hide more than one venue and remark.
    */
   sessions: Index[]
-  /** [places left, waitlist length], when NTU lists the index. */
+  /** [vacancies, waitlist length], when NTU lists the index. */
   counts?: VacancyCounts
 }
 
@@ -78,7 +78,7 @@ export const Row = ({
   </>
 )
 
-/** The places dot, on the grid cell and in its tooltip. */
+/** The vacancy dot, on the grid cell and in its tooltip. */
 export const VacancyDot = ({ counts }: { counts: VacancyCounts }) => (
   <span
     aria-hidden
@@ -89,7 +89,7 @@ export const VacancyDot = ({ counts }: { counts: VacancyCounts }) => (
   />
 )
 
-const Places = ({ counts }: { counts: VacancyCounts }) => (
+const Vacancies = ({ counts }: { counts: VacancyCounts }) => (
   <span className="flex items-center gap-1.5">
     <VacancyDot counts={counts} />
     {vacancyDescription(counts)}
@@ -98,9 +98,9 @@ const Places = ({ counts }: { counts: VacancyCounts }) => (
 
 /**
  * The details the timetable grid shows for a class, without the module code:
- * the index, then one labelled list of places left, type, group, day, time,
- * venue and weeks. Sessions that differ only in venue or weeks (NTU lists an
- * odd-week and an even-week room separately) list each venue with its weeks.
+ * the index, then one labelled list of vacancies, type, group, day, time, venue
+ * and weeks. Sessions that differ only in venue or weeks (NTU lists an odd-week
+ * and an even-week room separately) list each venue with its weeks.
  */
 export const ClassSlotTooltip = ({ indexKey, sessions, counts }: Props) => {
   const first = sessions[0]
@@ -124,8 +124,8 @@ export const ClassSlotTooltip = ({ indexKey, sessions, counts }: Props) => {
       <p className="font-semibold">Index {indexKey}</p>
       <dl className={TOOLTIP_LIST}>
         {counts && (
-          <Row label="Places">
-            <Places counts={counts} />
+          <Row label="Vacancies">
+            <Vacancies counts={counts} />
           </Row>
         )}
         {first.type && (
@@ -159,7 +159,7 @@ export const ClassSlotTooltip = ({ indexKey, sessions, counts }: Props) => {
 }
 
 /**
- * A whole index at a glance: its places left and how long it took to fill, then
+ * A whole index at a glance: its vacancies and how long it took to fill, then
  * each of its classes as one short line.
  */
 export const IndexDetailsTooltip = ({
@@ -177,10 +177,10 @@ export const IndexDetailsTooltip = ({
         <dl className={TOOLTIP_LIST}>
           {counts && (
             <>
-              <Row label="Places">
-                <Places counts={counts} />
+              <Row label="Vacancies">
+                <Vacancies counts={counts} />
               </Row>
-              {/* A full index's places line already names the waitlist. */}
+              {/* A full index's vacancies line already names the waitlist. */}
               {counts[0] > 0 && <Row label="Waiting">{counts[1]}</Row>}
             </>
           )}

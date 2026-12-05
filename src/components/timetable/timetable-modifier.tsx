@@ -66,7 +66,7 @@ const ModuleRow = ({
   )
   const remarkScope = getRemarkScope(moduleRemark, indexRemark)
   const hasRemark = remarkScope !== null
-  // Places left in the chosen index, at a glance; the picker has the rest.
+  // Vacancies in the chosen index, at a glance; the picker has the rest.
   const counts = useCourseVacancies(
     moduleKey,
     `${latestYear}_${latestSemester}`

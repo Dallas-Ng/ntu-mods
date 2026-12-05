@@ -1,7 +1,7 @@
 import { LinkArrow } from "@/components/ui/text-link"
 
 const BANNER_TEXT =
-  "New: see how many places each index has left, and its waitlist, before you register"
+  "New: see each index's vacancies and waitlist before you register"
 const BANNER_HREF = "/articles/ntu-index-vacancies"
 
 /**

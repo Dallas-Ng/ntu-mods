@@ -72,7 +72,7 @@ interface Props {
   pickerDimmed?: boolean
   /** Shown only because an index is hovered in the picker, not selected. */
   hoverState?: "preview" | "current"
-  /** "2026_2": show this index's places left when the feed is for that semester. */
+  /** "2026_2": show this index's vacancies when the feed is for that semester. */
   vacancySemester?: string
   /** The course for notes and vacancies, when `moduleKey` is an index. */
   course?: string

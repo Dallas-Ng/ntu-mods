@@ -12,7 +12,7 @@ const HOUR = 60 * MINUTE
 /**
  * How long each index took to fill this registration round, in milliseconds,
  * keyed by index: from its first open reading to the first later reading with
- * no places left. An index that never fills, or was already full the first time
+ * no vacancies. An index that never fills, or was already full the first time
  * it was seen (so its fill happened outside our window), is left out.
  */
 export function timeToFull(rows: HistoryRow[]): Record<string, number> {
@@ -28,7 +28,7 @@ export function timeToFull(rows: HistoryRow[]): Record<string, number> {
     const sorted = [...seen].sort((a, b) => a.at - b.at)
     const first = sorted[0]
     if (!first || first.vacancies === 0) continue
-    // The first later reading with no places left. An index that reopens and
+    // The first later reading with no vacancies. An index that reopens and
     // fills again keeps the first fill.
     const filled = sorted.find(
       (row) => row.at > first.at && row.vacancies === 0
@@ -52,7 +52,10 @@ export function durationLabel(ms: number): string {
   return `${days} ${days === 1 ? "day" : "days"}`
 }
 
-/** "Filled in under 10 min", "Filled after 3 hr": a module page tile's line. */
+/**
+ * "Filled in under 10 min", "Filled after 3 hr": a line in the module page's
+ * table.
+ */
 export const fillLabel = (ms: number): string =>
   ms < 10 * MINUTE
     ? "Filled in under 10 min"

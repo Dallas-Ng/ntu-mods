@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  LOW_PLACES,
+  LOW_VACANCIES,
   updatedLabel,
   VACANCY_TONE_DOT_CLASS,
   vacancyDescription,
@@ -35,8 +35,8 @@ describe("vacancyTone", () => {
   it("is full at 0, low up to the threshold, ok above it", () => {
     expect(vacancyTone([0, 0])).toBe("full")
     expect(vacancyTone([1, 0])).toBe("low")
-    expect(vacancyTone([LOW_PLACES, 0])).toBe("low")
-    expect(vacancyTone([LOW_PLACES + 1, 0])).toBe("ok")
+    expect(vacancyTone([LOW_VACANCIES, 0])).toBe("low")
+    expect(vacancyTone([LOW_VACANCIES + 1, 0])).toBe("ok")
   })
 })
 

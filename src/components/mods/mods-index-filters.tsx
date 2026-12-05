@@ -29,7 +29,7 @@ export const EMPTY_INDEX_FILTERS: IndexFilters = {
   hideFull: false
 }
 
-/** Whether any filter is on, counting Hide full only when NTU lists places. */
+/** Whether any filter is on, counting Hide full only when NTU lists vacancies. */
 export function hasIndexFilters(filters: IndexFilters, hasVacancies: boolean) {
   return (
     (hasVacancies && filters.hideFull) ||

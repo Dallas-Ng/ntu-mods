@@ -85,7 +85,7 @@ export const mcpToolNotes: Record<
     tip: "Defaults to the latest semester. Pass year and semester for an older one."
   },
   get_vacancies: {
-    ask: "Are there places left in SC1004?",
+    ask: "Are there vacancies in SC1004?",
     returns:
       "{ code, semester, updatedAt, refresh, indexes[] }. Each index has its vacancies and waitlist length. The numbers come from NTU's public vacancy page and can lag STARS.",
     tip: "STARS has the final say. A module with no reading for the current semester returns a tool error."

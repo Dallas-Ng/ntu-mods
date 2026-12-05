@@ -46,6 +46,7 @@ test("lists the public data tools through the deployed endpoint", async ({
     "get_exam",
     "get_module",
     "get_module_indexes",
+    "get_vacancies",
     "list_exams",
     "list_semesters",
     "search_modules"

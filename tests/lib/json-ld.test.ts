@@ -96,6 +96,22 @@ describe("builders", () => {
     expect(ld).not.toHaveProperty("mainEntity")
   })
 
+  it("reports the full count when only the first items are listed", () => {
+    const ld = collectionPageJsonLd({
+      name: "n",
+      description: "d",
+      path: "/bde",
+      items: [{ name: "AA1001 One", url: "https://ntumods.com/mods/AA1001" }],
+      totalItems: 833
+    })
+    const list = ld.mainEntity as {
+      numberOfItems: number
+      itemListElement: unknown[]
+    }
+    expect(list.numberOfItems).toBe(833)
+    expect(list.itemListElement).toHaveLength(1)
+  })
+
   it("maps FAQ items to Question/Answer", () => {
     const ld = faqPageJsonLd([{ question: "Q?", answer: "A." }])
     expect(ld.mainEntity).toEqual([

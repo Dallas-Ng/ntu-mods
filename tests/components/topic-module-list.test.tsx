@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { AllModule } from "@/types/mods"
+import { packModules } from "@/lib/packed-modules"
 import TopicModuleList from "@/components/topic-pages/topic-module-list"
 
 const mod = (overrides: Partial<AllModule>): AllModule => ({
@@ -43,7 +44,7 @@ describe("TopicModuleList filter counts", () => {
       root.render(
         createElement(TopicModuleList, {
           page: "/bde",
-          modules: MODULES,
+          packed: packModules(MODULES),
           year: "2026",
           semester: "2"
         })

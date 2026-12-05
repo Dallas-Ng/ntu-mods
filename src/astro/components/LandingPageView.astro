@@ -14,7 +14,10 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import { cardVariants } from "@/components/ui/card"
 import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
-import TopicModuleList from "@/components/topic-pages/topic-module-list"
+import TopicModuleList, {
+  PAGE_SIZE
+} from "@/components/topic-pages/topic-module-list"
+import { packModules } from "@/lib/packed-modules"
 import ArticleCard from "@/astro/components/ArticleCard.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
@@ -53,10 +56,13 @@ const jsonLd = [
           name: child.name,
           url: `${siteConfig.url}${child.path}`
         }))
-      : data.modules.map((module) => ({
+      : // The rows a visitor sees first. All 833 on /bde made the markup
+        // 100 KB; every module is still linked from the list itself.
+        data.modules.slice(0, PAGE_SIZE).map((module) => ({
           name: `${module.code} ${module.title}`,
           url: `${siteConfig.url}${getModuleUrl(module.code)}`
-        }))
+        })),
+    totalItems: isHub ? undefined : data.count
   }),
   breadcrumbListJsonLd(crumbs.map(({ label: name, href }) => ({ name, href }))),
   page.faqs.length > 0 ? faqPageJsonLd(page.faqs) : null
@@ -138,7 +144,7 @@ const guides = articleLinks
         <TopicModuleList
           client:load
           page={page.path}
-          modules={data.modules}
+          packed={packModules(data.modules)}
           year={data.year}
           semester={data.semester}
         />

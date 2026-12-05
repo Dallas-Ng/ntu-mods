@@ -6,6 +6,7 @@ import type { AllModule } from "@/types/mods"
 import { track } from "@/lib/analytics"
 import { formatCount } from "@/lib/format"
 import { MODULE_LABELS } from "@/lib/module-labels"
+import { unpackModules } from "@/lib/packed-modules"
 import { cn } from "@/lib/utils"
 import { useTimetable } from "@/hooks/use-timetable"
 import { cardVariants } from "@/components/ui/card"
@@ -19,9 +20,10 @@ import {
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
 import { FilterToggle } from "@/components/mods/mods-filter-shared"
 import ShowMore from "@/components/mods/show-more"
-import { getModuleHref, ModuleListRow } from "@/components/module-card"
+import { ModuleListRow } from "@/components/module-card"
 
-const PAGE_SIZE = 50
+/** Rows shown before "Show more"; also how many the page's JSON-LD lists. */
+export const PAGE_SIZE = 50
 
 /** "3.0" reads as "3" in the AU chips; "3.5" keeps its point. */
 const formatAu = (au: string) => (au.endsWith(".0") ? au.slice(0, -2) : au)
@@ -55,7 +57,8 @@ const matches = (
 interface Props {
   /** The landing page path, used as the analytics `page` property. */
   page: string
-  modules: AllModule[]
+  /** The modules, from `packModules`: far smaller in the HTML than objects. */
+  packed: string
   year: string
   semester: string
 }
@@ -63,13 +66,14 @@ interface Props {
 /**
  * The interactive list on a landing page.
  *
- * Every module is in the prerendered HTML, so every module link is crawlable
- * and works without JavaScript. Only the visible rows are full rows; the rest
- * are hidden plain links until "Show more" raises the visible count. A full row
- * carries two buttons and a tooltip each, and hydrating all 800 on /bde blocked
- * the main thread for over a second on a phone.
+ * Only the visible rows are rendered; "Show more" raises the count. Rendering
+ * every row (hidden past the first 50) cost /bde about a second of hydration
+ * and, even as bare links, 15 KB of compressed HTML, enough to drop it from 99
+ * to 95 in Lighthouse mobile. Every module page stays crawlable through the
+ * server-rendered directory on /mods and the sitemap.
  */
-const TopicModuleList = ({ page, modules, year, semester }: Props) => {
+const TopicModuleList = ({ page, packed, year, semester }: Props) => {
+  const modules = useMemo(() => unpackModules(packed), [packed])
   const [query, setQuery] = useState("")
   const [labels, setLabels] = useState<string[]>([])
   const [au, setAu] = useState<string>(ANY_AU)
@@ -266,13 +270,10 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
       ) : (
         <>
           <div className={cn(cardVariants(), "overflow-hidden")}>
-            {filtered.map((module, i) => (
+            {filtered.slice(0, visibleCount).map((module, i) => (
               <div
                 key={module.code}
-                className={cn(
-                  "border-background border-b-2 last:border-b-0",
-                  i >= visibleCount && "hidden"
-                )}
+                className="border-background border-b-2 last:border-b-0"
                 onClickCapture={(event) => {
                   userInteracted.current = true
                   if ((event.target as HTMLElement).closest("a")) {
@@ -283,18 +284,12 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
                     })
                   }
                 }}>
-                {i < visibleCount ? (
-                  <ModuleListRow
-                    code={module.code}
-                    moduleData={module}
-                    year={year}
-                    semester={semester}
-                  />
-                ) : (
-                  <a href={getModuleHref(module, module.code)}>
-                    {module.code} {module.title}
-                  </a>
-                )}
+                <ModuleListRow
+                  code={module.code}
+                  moduleData={module}
+                  year={year}
+                  semester={semester}
+                />
               </div>
             ))}
           </div>

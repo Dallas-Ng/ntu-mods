@@ -3,32 +3,12 @@ import { MODULE_CATEGORY } from "@/lib/module-constants"
 import { getModuleLabels, isBde } from "@/lib/module-labels"
 import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
 import { cn } from "@/lib/utils"
-import { cardVariants, chipBase } from "@/components/ui/card"
+import { cardVariants, chipBase, controlOnCard } from "@/components/ui/card"
+import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
+import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
 import { ModuleLabelChips } from "@/components/mods/module-label-chips"
 
 import { Skeleton } from "./ui/skeleton"
-
-interface ModuleCardProps {
-  module: { code: string; title: string }
-  cardClassName?: string
-}
-
-export const ModuleCard = ({ module, cardClassName }: ModuleCardProps) => (
-  <a key={module.code} href={`/mods/${module.code}`}>
-    <div
-      className={cn(
-        cardVariants({ interactive: true }),
-        "text-muted-foreground p-4 text-sm",
-        cardClassName
-      )}>
-      <p className="font-mono text-xs">{module.code}</p>
-
-      <p className="text-foreground mt-1 truncate font-medium">
-        {module.title}
-      </p>
-    </div>
-  </a>
-)
 
 function highlightText(text: string, query: string) {
   if (!query) return <>{text}</>
@@ -51,8 +31,9 @@ interface ModuleCardDetailProps {
   code: string
   moduleData: AllModule
   searchTerm?: string
-  timetableButton?: React.ReactNode
-  favouriteButton?: React.ReactNode
+  /** Both are needed for the action buttons; omit for a static card. */
+  year?: string
+  semester?: string
 }
 
 function getHref(moduleData: AllModule, code: string) {
@@ -73,18 +54,57 @@ const lastOffered = (m: AllModule) =>
     ? `Last offered AY${m.latestYear.slice(2)}/${String(parseInt(m.latestYear) + 1).slice(2)}`
     : "Not offered"
 
+/** A BDE badge only when NTU offers the module as one. */
+const cardCategories = (moduleData: AllModule) =>
+  (moduleData.categories ?? []).filter(
+    (category) => category !== "GLOAD" || isBde(moduleData)
+  )
+
+/** The quiet icon actions a card or list row carries. */
+const ModuleActions = ({
+  code,
+  year,
+  semester,
+  isCurrentSemester
+}: {
+  code: string
+  year: string
+  semester: string
+  isCurrentSemester: boolean
+}) => (
+  <>
+    {isCurrentSemester && (
+      <ModsAddToTimetableButton
+        moduleKey={code}
+        year={year}
+        semester={semester}
+        showText={false}
+        triggerClassName={cn(
+          controlOnCard,
+          "text-muted-foreground size-8 rounded-full p-0 motion-safe:enabled:active:scale-[0.96]"
+        )}
+        triggerVariant="ghost"
+      />
+    )}
+    <ModsFavouriteButton
+      moduleKey={code}
+      className={cn(
+        controlOnCard,
+        "size-8 rounded-full motion-safe:enabled:active:scale-[0.96]"
+      )}
+    />
+  </>
+)
+
 export const ModuleCardDetail = ({
   code,
   moduleData,
   searchTerm = "",
-  timetableButton,
-  favouriteButton
+  year,
+  semester
 }: ModuleCardDetailProps) => {
   const isCurrentSemester = moduleData.isCurrentSemester !== false
-  // The BDE badge follows isBde, so a module NTU excludes never reads as one.
-  const categories = (moduleData.categories ?? []).filter(
-    (category) => category !== "GLOAD" || isBde(moduleData)
-  )
+  const categories = cardCategories(moduleData)
   const faculty = moduleData.faculty ?? ""
 
   return (
@@ -137,10 +157,16 @@ export const ModuleCardDetail = ({
       </a>
 
       {/* Quiet icon actions above the full-card link; labelled via title/aria */}
-      <div className="absolute top-3 right-3 z-10 flex gap-1.5">
-        {timetableButton}
-        {favouriteButton}
-      </div>
+      {year && semester && (
+        <div className="absolute top-3 right-3 z-10 flex gap-1.5">
+          <ModuleActions
+            code={code}
+            year={year}
+            semester={semester}
+            isCurrentSemester={isCurrentSemester}
+          />
+        </div>
+      )}
     </div>
   )
 }
@@ -158,15 +184,25 @@ export const ModuleListRow = ({
   code,
   moduleData,
   searchTerm = "",
-  timetableButton,
-  favouriteButton
+  year,
+  semester
 }: ModuleCardDetailProps) => {
   const isCurrentSemester = moduleData.isCurrentSemester !== false
-  // Same rule as the card: the BDE badge follows isBde.
-  const categories = (moduleData.categories ?? []).filter(
-    (category) => category !== "GLOAD" || isBde(moduleData)
-  )
+  const categories = cardCategories(moduleData)
   const faculty = moduleData.faculty ?? ""
+  const categoryChips = categories.map((category, i) => (
+    <span key={i} className={cn(chipBase, "bg-background")}>
+      {MODULE_CATEGORY[category]}
+    </span>
+  ))
+  const labelChips = (
+    <ModuleLabelChips
+      labels={getModuleLabels(moduleData)}
+      module={moduleData}
+      className="relative z-10"
+      chipClassName="bg-background"
+    />
+  )
 
   return (
     <div className="hover:bg-accent isolate flex overflow-hidden transition-colors">
@@ -195,17 +231,8 @@ export const ModuleListRow = ({
         {/* Below sm the inline chip row is hidden, so the categories and the
             exam and prerequisite icons wrap under the title instead. */}
         <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1 text-xs sm:hidden">
-          {categories.map((category, i) => (
-            <span key={i} className={cn(chipBase, "bg-background")}>
-              {MODULE_CATEGORY[category]}
-            </span>
-          ))}
-          <ModuleLabelChips
-            labels={getModuleLabels(moduleData)}
-            module={moduleData}
-            className="relative z-10"
-            chipClassName="bg-background"
-          />
+          {categoryChips}
+          {labelChips}
         </div>
 
         <div className="text-muted-foreground hidden shrink-0 items-center gap-1 text-xs sm:flex">
@@ -214,17 +241,8 @@ export const ModuleListRow = ({
               {lastOffered(moduleData)}
             </span>
           )}
-          {categories.map((category, i) => (
-            <span key={i} className={cn(chipBase, "bg-background")}>
-              {MODULE_CATEGORY[category]}
-            </span>
-          ))}
-          <ModuleLabelChips
-            labels={getModuleLabels(moduleData)}
-            module={moduleData}
-            className="relative z-10"
-            chipClassName="bg-background"
-          />
+          {categoryChips}
+          {labelChips}
         </div>
 
         <span className="text-muted-foreground hidden shrink-0 text-xs sm:block">
@@ -237,10 +255,14 @@ export const ModuleListRow = ({
       </a>
 
       {/* Right: separate icon buttons */}
-      {(timetableButton || favouriteButton) && (
+      {year && semester && (
         <div className="flex shrink-0 items-center gap-1.5 pr-3">
-          {timetableButton}
-          {favouriteButton}
+          <ModuleActions
+            code={code}
+            year={year}
+            semester={semester}
+            isCurrentSemester={isCurrentSemester}
+          />
         </div>
       )}
     </div>
@@ -255,5 +277,3 @@ export const ModuleListRowLoading = () => (
     <Skeleton className="h-4 w-10 shrink-0" />
   </div>
 )
-
-export default ModuleCard

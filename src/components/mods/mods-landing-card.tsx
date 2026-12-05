@@ -13,7 +13,6 @@ import { cardVariants } from "@/components/ui/card"
  * icons match the ones the nav uses for the same pages, and topics share Tags.
  */
 const PAGE_ICONS: Record<string, React.ReactNode> = {
-  "/bde": <Shapes className="size-5" />,
   "/bde/no-exam": <CalendarOff className="size-5" />,
   "/bde/languages": <Languages className="size-5" />,
   "/bde/sports": <Dumbbell className="size-5" />,

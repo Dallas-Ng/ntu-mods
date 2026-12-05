@@ -17,49 +17,34 @@ const CHIP = cn(chipBase, "text-muted-foreground text-xs")
 const FOCUS_RING =
   "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]"
 
+/** Amber, so a fact never reads as another grey category chip. */
+const FACT_TONE = "bg-warning-subtle text-warning"
+
 /** A fact about the module itself, marked on cards as an icon chip. */
-interface ModuleFact {
-  Icon: typeof BookOpen
-  /** Fill and icon colour, so the fact never reads as another category chip. */
-  tone: string
-  label: string
-  description: string
-}
+const FACTS = [
+  {
+    Icon: BookOpen,
+    label: "Exam in timetable",
+    description:
+      "This module is in NTU's official exam timetable for this semester.",
+    when: (m: Pick<AllModule, "hasExam">) => m.hasExam === true
+  },
+  {
+    Icon: Workflow,
+    label: "Has prerequisites",
+    description: "Check the module page for what you need before you register.",
+    when: (m: Pick<AllModule, "noPrerequisites">) => m.noPrerequisites !== true
+  }
+]
 
 /**
- * The minority worth marking on a card: most BDEs have no exam and no
- * prerequisites, so those would say nothing. An icon chip with a tooltip keeps
- * the row on one line. A 12px icon with 4px padding above and below is the same
- * 20px tall as a text chip.
+ * The minority worth marking: most BDEs have no exam and no prerequisites, so
+ * those would say nothing. An icon chip with a tooltip keeps the row on one
+ * line.
  */
-function getModuleFacts(
+const getModuleFacts = (
   module: Pick<AllModule, "hasExam" | "noPrerequisites">
-): ModuleFact[] {
-  const facts: ModuleFact[] = []
-  if (module.hasExam) {
-    facts.push({
-      Icon: BookOpen,
-      tone: "bg-warning-subtle text-warning",
-      label: "Exam in timetable",
-      description:
-        "This module is in NTU's official exam timetable for this semester."
-    })
-  }
-  if (!module.noPrerequisites) {
-    facts.push({
-      Icon: Workflow,
-      tone: "bg-warning-subtle text-warning",
-      label: "Has prerequisites",
-      description:
-        "Check the module page for what you need before you register."
-    })
-  }
-  return facts
-}
-
-/** The labels a card still shows as text: the facts above cover the rest. */
-const textLabels = (labels: ModuleLabel[]) =>
-  labels.filter((l) => l.id !== "noExam" && l.id !== "noPrerequisites")
+) => FACTS.filter(({ when }) => when(module))
 
 /**
  * A module's objective labels as chips. Shared by the /mods cards and the
@@ -101,49 +86,54 @@ export function ModuleLabelChips({
   }
 
   const facts = module ? getModuleFacts(module) : []
-  const remaining = textLabels(labels)
-  if (facts.length === 0 && remaining.length === 0) return null
+  // The facts above cover the rest, so only other labels stay as text.
+  const remaining = labels.filter(
+    (label) => label.id !== "noExam" && label.id !== "noPrerequisites"
+  )
+
+  // A focusable span, not a button: the card around it is already a link, and
+  // the icon's tooltip repeats the label above the description.
+  const chips = [
+    ...facts.map((fact) => ({
+      key: fact.label,
+      tooltip: `${fact.label}: ${fact.description}`,
+      chip: (
+        <span
+          role="img"
+          tabIndex={0}
+          aria-label={fact.label}
+          className={cn(
+            CHIP,
+            "flex items-center py-1",
+            FOCUS_RING,
+            chipClassName,
+            FACT_TONE
+          )}>
+          <fact.Icon aria-hidden="true" className="size-3" />
+        </span>
+      )
+    })),
+    ...remaining.map((label) => ({
+      key: label.id,
+      tooltip: label.description,
+      chip: (
+        <span tabIndex={0} className={cn(CHIP, FOCUS_RING, chipClassName)}>
+          {label.label}
+        </span>
+      )
+    }))
+  ]
+
+  if (chips.length === 0) return null
 
   return (
     <TooltipProvider delayDuration={200}>
       <div className={cn("flex flex-wrap items-center gap-1", className)}>
-        {facts.map((fact) => (
-          <Tooltip key={fact.label}>
-            <TooltipTrigger asChild>
-              {/* A span, not a button: the card around it is already a link.
-                  Focusable so keyboard users get the tooltip too. */}
-              <span
-                role="img"
-                tabIndex={0}
-                aria-label={fact.label}
-                className={cn(
-                  CHIP,
-                  "flex items-center py-1",
-                  FOCUS_RING,
-                  chipClassName,
-                  fact.tone
-                )}>
-                <fact.Icon aria-hidden="true" className="size-3" />
-              </span>
-            </TooltipTrigger>
-            {/* The icon alone does not say what it means, so its tooltip
-                repeats the label above the description. */}
+        {chips.map(({ key, tooltip, chip }) => (
+          <Tooltip key={key}>
+            <TooltipTrigger asChild>{chip}</TooltipTrigger>
             <TooltipContent className="max-w-64 text-pretty">
-              {`${fact.label}: ${fact.description}`}
-            </TooltipContent>
-          </Tooltip>
-        ))}
-        {remaining.map((label) => (
-          <Tooltip key={label.id}>
-            <TooltipTrigger asChild>
-              <span
-                tabIndex={0}
-                className={cn(CHIP, FOCUS_RING, chipClassName)}>
-                {label.label}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-64 text-pretty">
-              {label.description}
+              {tooltip}
             </TooltipContent>
           </Tooltip>
         ))}
@@ -151,5 +141,3 @@ export function ModuleLabelChips({
     </TooltipProvider>
   )
 }
-
-export default ModuleLabelChips

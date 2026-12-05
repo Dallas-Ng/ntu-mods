@@ -8,7 +8,7 @@ import { formatCount } from "@/lib/format"
 import { MODULE_LABELS } from "@/lib/module-labels"
 import { cn } from "@/lib/utils"
 import { useTimetable } from "@/hooks/use-timetable"
-import { cardVariants, controlOnCard } from "@/components/ui/card"
+import { cardVariants } from "@/components/ui/card"
 import { SearchField } from "@/components/ui/search-field"
 import {
   Select,
@@ -16,9 +16,7 @@ import {
   SelectItem,
   SelectTrigger
 } from "@/components/ui/select"
-import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
-import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
 import { FilterToggle } from "@/components/mods/mods-filter-shared"
 import ShowMore from "@/components/mods/show-more"
 import { ModuleListRow } from "@/components/module-card"
@@ -42,20 +40,13 @@ interface Filters {
 /** Whether a module passes the current filters. */
 const matches = (module: AllModule, { query, labels, au }: Filters) => {
   const term = query.trim().toLowerCase()
-  if (term && !`${module.code} ${module.title}`.toLowerCase().includes(term))
-    return false
-
-  if (
-    labels.length > 0 &&
-    !labels.every((id) => {
-      const label = MODULE_LABELS.find((item) => item.id === id)
-      return label ? label.test(module) : false
-    })
+  return (
+    (!term || `${module.code} ${module.title}`.toLowerCase().includes(term)) &&
+    labels.every((id) =>
+      MODULE_LABELS.find((label) => label.id === id)?.test(module)
+    ) &&
+    (au === ANY_AU || module.au === au)
   )
-    return false
-
-  if (au !== ANY_AU && module.au !== au) return false
-  return true
 }
 
 interface Props {
@@ -84,11 +75,6 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
   const { timetables } = useTimetable()
   const addedBefore = useRef<Set<string> | null>(null)
   const userInteracted = useRef(false)
-
-  const moduleCodes = useMemo(
-    () => new Set(modules.map((module) => module.code)),
-    [modules]
-  )
 
   // The label chips exist only when at least one module carries the label, so
   // a page never offers a filter that empties it.
@@ -144,6 +130,7 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
   // after a click here, so a returning visitor's saved plan is not mistaken
   // for a fresh add.
   useEffect(() => {
+    const moduleCodes = new Set(modules.map((module) => module.code))
     const current = new Set<string>()
     for (const plan of timetables) {
       for (const code of Object.keys(plan)) current.add(code)
@@ -157,7 +144,7 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
       }
     }
     addedBefore.current = current
-  }, [timetables, moduleCodes, page])
+  }, [timetables, modules, page])
 
   const toggleLabel = (id: string) => {
     track("landing_page_filter_changed", { page, filter: "label", value: id })
@@ -293,28 +280,8 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
                 <ModuleListRow
                   code={module.code}
                   moduleData={module}
-                  timetableButton={
-                    <ModsAddToTimetableButton
-                      moduleKey={module.code}
-                      year={year}
-                      semester={semester}
-                      showText={false}
-                      triggerClassName={cn(
-                        controlOnCard,
-                        "text-muted-foreground size-8 rounded-full p-0 motion-safe:enabled:active:scale-[0.96]"
-                      )}
-                      triggerVariant="ghost"
-                    />
-                  }
-                  favouriteButton={
-                    <ModsFavouriteButton
-                      moduleKey={module.code}
-                      className={cn(
-                        controlOnCard,
-                        "size-8 rounded-full motion-safe:enabled:active:scale-[0.96]"
-                      )}
-                    />
-                  }
+                  year={year}
+                  semester={semester}
                 />
               </div>
             ))}

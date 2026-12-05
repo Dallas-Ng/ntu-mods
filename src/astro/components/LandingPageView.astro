@@ -36,12 +36,12 @@ const children = isHub
   : childPages
 
 // Every landing page is a view of the module list, so the trail starts there.
-const crumbs = [{ name: "Modules", href: "/mods" }]
+const crumbs = [{ label: "Modules", href: "/mods" }]
 if (page.parentPath) {
   const parent = getLandingPage(page.parentPath)
-  if (parent) crumbs.push({ name: parent.name, href: parent.path })
+  if (parent) crumbs.push({ label: parent.name, href: parent.path })
 }
-crumbs.push({ name: page.name, href: page.path })
+crumbs.push({ label: page.name, href: page.path })
 
 const jsonLd = [
   collectionPageJsonLd({
@@ -58,7 +58,7 @@ const jsonLd = [
           url: `${siteConfig.url}${getModuleUrl(module.code)}`
         }))
   }),
-  breadcrumbListJsonLd(crumbs),
+  breadcrumbListJsonLd(crumbs.map(({ label: name, href }) => ({ name, href }))),
   page.faqs.length > 0 ? faqPageJsonLd(page.faqs) : null
 ]
 
@@ -70,20 +70,16 @@ const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDIN
 // article links can become cards, and the breadcrumbs already lead to the
 // others, so the rest are dropped. Resolve article links against the same
 // collection the article page uses.
-const hasArticleLinks = page.related.some((link) =>
+const articleLinks = page.related.filter((link) =>
   link.href.startsWith("/articles/")
 )
-const allArticles = hasArticleLinks ? await getAllArticles() : []
-const guides = hasArticleLinks
-  ? page.related
-      .map((link) =>
-        allArticles.find((article) => link.href === `/articles/${article.slug}`)
-      )
-      .filter((article): article is NonNullable<typeof article> =>
-        Boolean(article)
-      )
-      .slice(0, 3)
-  : []
+const allArticles = articleLinks.length > 0 ? await getAllArticles() : []
+const guides = articleLinks
+  .map((link) =>
+    allArticles.find((article) => link.href === `/articles/${article.slug}`)
+  )
+  .filter((article): article is NonNullable<typeof article> => Boolean(article))
+  .slice(0, 3)
 ---
 
 <BaseLayout
@@ -95,9 +91,7 @@ const guides = hasArticleLinks
   <JsonLd data={jsonLd} />
 
   <div class="space-y-3">
-    <Breadcrumbs
-      breadcrumbs={crumbs.map(({ name, href }) => ({ label: name, href }))}
-    />
+    <Breadcrumbs breadcrumbs={crumbs} />
     <Header title={page.title} subtitle={subtitle} />
     <div class="space-y-2 text-sm leading-relaxed text-pretty">
       {page.intro.map((paragraph) => <p>{paragraph}</p>)}

@@ -60,6 +60,7 @@ const PAGE_SIZE = 100
 const GROUP_DEFAULT_VISIBLE = 10
 const LOADING_CARD_COUNT = 9
 const LOADING_LIST_COUNT = 12
+const CARD_GRID = "grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
 
 const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
   const searchParams = useSearchParams()
@@ -156,7 +157,6 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
   const clearAllFilters = () => {
     const params = new URLSearchParams(searchParams.toString())
     FILTER_KEYS.forEach((k) => params.delete(k))
-    params.delete("moduleLabels")
     pushSearchParams(pathname, params.toString())
     track("mods_filter_cleared", { filter_type: "all" })
   }
@@ -371,6 +371,10 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
     track("mod_search_intent_removed", { chip: chipId })
   }
 
+  const intentChips = (
+    <ModsSearchIntentChips intent={intent} onRemove={removeIntentChip} />
+  )
+
   const showAllSemesters = () => {
     const params = new URLSearchParams(searchParams.toString())
     params.set("currentOnly", "false")
@@ -439,24 +443,11 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
           <ModsFilterButton drawer={filterDrawer} {...filterProps} />
         </div>
 
-        <ModsFilterChips
-          {...filterProps}
-          leading={
-            <ModsSearchIntentChips
-              intent={intent}
-              onRemove={removeIntentChip}
-            />
-          }
-        />
+        <ModsFilterChips {...filterProps} leading={intentChips} />
         <ModsFilterPills
           drawer={filterDrawer}
           {...filterProps}
-          leading={
-            <ModsSearchIntentChips
-              intent={intent}
-              onRemove={removeIntentChip}
-            />
-          }
+          leading={intentChips}
         />
         <ModsFilterDrawer drawer={filterDrawer} {...filterProps} />
         <ModsSearchIntent intent={intent} />
@@ -606,7 +597,7 @@ function ModuleResults({
   function renderModules(modules: AllModule[], footer?: React.ReactNode) {
     return viewMode === "cards" ? (
       <div className="space-y-3">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className={CARD_GRID}>
           {modules.map((m, i) => (
             <div key={i} className="contents" onClick={resultClick(m.code)}>
               <ModuleResult
@@ -646,7 +637,7 @@ function ModuleResults({
 
   if (isLoading) {
     return viewMode === "cards" ? (
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className={CARD_GRID}>
         {Array.from({ length: LOADING_CARD_COUNT }).map((_, i) => (
           <ModuleCardDetailLoading key={i} />
         ))}
@@ -654,11 +645,7 @@ function ModuleResults({
     ) : (
       <div className={cn(cardVariants(), "overflow-hidden")}>
         {Array.from({ length: LOADING_LIST_COUNT }).map((_, i) => (
-          <div
-            key={i}
-            className={
-              i !== LOADING_LIST_COUNT - 1 ? "border-background border-b-2" : ""
-            }>
+          <div key={i} className="border-background border-b-2 last:border-b-0">
             <ModuleListRowLoading />
           </div>
         ))}

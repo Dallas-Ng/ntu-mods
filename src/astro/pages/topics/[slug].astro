@@ -1,16 +1,12 @@
 ---
-import { getPagesUnder, type LandingPage } from "@/config/landing-pages"
+import type { LandingPage } from "@/config/landing-pages"
 import { getLandingModules } from "@/lib/server/landing-data"
 import LandingPageView from "@/astro/components/LandingPageView.astro"
+import { getChildPagePaths } from "@/astro/lib/landing-route"
 
 export const prerender = true
 
-export function getStaticPaths() {
-  return getPagesUnder("/topics").map((page) => ({
-    params: { slug: page.path.slice("/topics/".length) },
-    props: { page }
-  }))
-}
+export const getStaticPaths = () => getChildPagePaths("/topics")
 
 const { page } = Astro.props as { page: LandingPage }
 const data = await getLandingModules(page)

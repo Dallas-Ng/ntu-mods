@@ -3,6 +3,7 @@
 import { X } from "lucide-react"
 
 import type { ModuleLabelId, SearchIntent } from "@/lib/search-intent"
+import { DAY_MAP } from "@/lib/module-constants"
 import { getTopic } from "@/lib/module-topics"
 import { TextLink } from "@/components/ui/text-link"
 
@@ -14,16 +15,7 @@ const LABEL_PHRASE: Record<ModuleLabelId, string> = {
   passFail: "Pass/Fail graded"
 }
 
-const DAY_NAME = [
-  "",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday"
-]
+const DAY_NAME = ["", ...Object.values(DAY_MAP)]
 
 const DAY_NAMES: Record<string, string[]> = {
   Monday: ["monday", "mon"],

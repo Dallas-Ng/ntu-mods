@@ -1,6 +1,5 @@
-import type { AllModule } from "@/types/mods"
 import { MODULE_CODE_RE } from "@/lib/module-constants"
-import { getModuleLabels } from "@/lib/module-labels"
+import { MODULE_LABELS } from "@/lib/module-labels"
 import type { DbExam, DbModule } from "@/lib/server/db/types"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
@@ -58,16 +57,12 @@ export const ROW_CLASS =
  * NTU has not released the timetable yet, and only the build knows which. That
  * label still shows on /mods, where the flag is precomputed.
  */
-function moduleLabelsFor(module: DbModule) {
-  const facts: AllModule = {
-    code: module.code,
-    title: module.title,
-    au: module.au,
-    gradeType: module.gradeType
-  }
-  if (module.prerequisite === undefined) facts.noPrerequisites = true
-  return getModuleLabels(facts)
-}
+const moduleLabelsFor = ({ prerequisite, gradeType }: DbModule) =>
+  MODULE_LABELS.filter(({ id }) =>
+    id === "noPrerequisites"
+      ? prerequisite === undefined
+      : id === "passFail" && gradeType === "Pass/Fail"
+  )
 
 const ModsInfoTable = ({ module, exam, knownCodes }: Props) => {
   const labels = moduleLabelsFor(module)

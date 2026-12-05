@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import {
   Check,
   ChevronDown,
@@ -278,19 +278,11 @@ export const ModsFilterDrawer = ({
         ? schools.join(", ")
         : `${schools.length} selected`
 
-  // Only the drawer's own contents show these, and a closed drawer is not
-  // mounted, so do not count them on every page render.
-  const typeChips = useMemo(
-    () =>
-      drawer.open
-        ? TYPE_OPTIONS.map((o) => ({
-            value: o.value,
-            label: o.label,
-            faded: countOption("moduleType", o.value) === 0
-          }))
-        : [],
-    [drawer.open, countOption]
-  )
+  const typeChips = TYPE_OPTIONS.map((o) => ({
+    value: o.value,
+    label: o.label,
+    faded: countOption("moduleType", o.value) === 0
+  }))
 
   return (
     <>

@@ -30,6 +30,7 @@ import {
 
 import { siteConfig } from "@/config/site"
 import { LINK_CATEGORIES, QUICK_LINKS } from "@/config/student-links"
+import { MODULE_TOPICS } from "@/lib/module-topics"
 
 /**
  * What each dropdown in the desktop navbar holds. Top-level items without an
@@ -47,6 +48,8 @@ export interface MenuLink {
   external?: boolean
   /** A MODULE_CATEGORY key: shows this semester's module count for it. */
   count?: string
+  /** A fixed number in the same pill, for counts that are not in status.json. */
+  total?: number
   /** A short fact under a card, like how long a tool takes. */
   meta?: string
   /** Replaces `meta` with where the semester is now ("Teaching week 5"). */
@@ -167,7 +170,10 @@ export const NAV_MENUS: Record<string, Menu> = {
         label: "Topics",
         href: "/topics",
         desc: "AI, finance, psychology and more",
-        icon: Tags
+        icon: Tags,
+        // One /topics card per topic that spans every category, which is the
+        // set the hub lists. BDE topics have their own pages under /bde.
+        total: MODULE_TOPICS.filter((topic) => topic.scope === "all").length
       },
       {
         label: "Minors",

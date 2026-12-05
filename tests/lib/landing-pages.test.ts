@@ -9,6 +9,7 @@ import {
   getLandingPage,
   getPagesUnder
 } from "@/config/landing-pages"
+import { NAV_MENUS } from "@/components/nav/menus"
 import { MODULE_LABELS } from "@/lib/module-labels"
 import { getTopic } from "@/lib/module-topics"
 
@@ -63,6 +64,13 @@ describe("landing page config", () => {
     expect(getLandingPage("/topics")?.hub).toBe(true)
     expect(getChildPages("/topics").length).toBeGreaterThanOrEqual(3)
     expect(getLandingPage("/bde")?.hub).toBeUndefined()
+  })
+
+  it("counts the Topics menu item against the hub's cards", () => {
+    const topics = NAV_MENUS["/mods"]?.items.find(
+      (item) => item.href === "/topics"
+    )
+    expect(topics?.total).toBe(getChildPages("/topics").length)
   })
 
   it("uses no em dash in visible copy", () => {

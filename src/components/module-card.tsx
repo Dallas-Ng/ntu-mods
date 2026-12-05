@@ -36,7 +36,7 @@ interface ModuleCardDetailProps {
   semester?: string
 }
 
-function getHref(moduleData: AllModule, code: string) {
+export function getModuleHref(moduleData: AllModule, code: string) {
   const isCurrentSemester = moduleData.isCurrentSemester !== false
   return isCurrentSemester ||
     !moduleData.latestYear ||
@@ -114,7 +114,7 @@ export const ModuleCardDetail = ({
         "group relative isolate flex min-h-32 flex-col p-4"
       )}>
       <a
-        href={getHref(moduleData, code)}
+        href={getModuleHref(moduleData, code)}
         className="flex min-w-0 flex-1 flex-col pr-20 after:absolute after:inset-0 after:rounded-2xl">
         <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
           <span className="shrink-0 font-mono">
@@ -208,7 +208,7 @@ export const ModuleListRow = ({
     <div className="hover:bg-accent isolate flex overflow-hidden transition-colors">
       {/* Left: navigable link area */}
       <a
-        href={getHref(moduleData, code)}
+        href={getModuleHref(moduleData, code)}
         className="flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
         <span className="text-muted-foreground shrink-0 font-mono text-xs sm:w-20 sm:text-sm">
           {highlightText(code, searchTerm)}

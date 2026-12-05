@@ -19,7 +19,7 @@ import {
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
 import { FilterToggle } from "@/components/mods/mods-filter-shared"
 import ShowMore from "@/components/mods/show-more"
-import { ModuleListRow } from "@/components/module-card"
+import { getModuleHref, ModuleListRow } from "@/components/module-card"
 
 const PAGE_SIZE = 50
 
@@ -63,11 +63,11 @@ interface Props {
 /**
  * The interactive list on a landing page.
  *
- * Every module row is rendered into the prerendered HTML, including the ones
- * below the fold: rows past the first 50 get the `hidden` class until "Show
- * more" raises the visible count. That keeps every module link crawlable and
- * usable without JavaScript, at the cost of mounting the rows up front. It is a
- * fixed, curated list, so the trade is deliberate.
+ * Every module is in the prerendered HTML, so every module link is crawlable
+ * and works without JavaScript. Only the visible rows are full rows; the rest
+ * are hidden plain links until "Show more" raises the visible count. A full row
+ * carries two buttons and a tooltip each, and hydrating all 800 on /bde blocked
+ * the main thread for over a second on a phone.
  */
 const TopicModuleList = ({ page, modules, year, semester }: Props) => {
   const [query, setQuery] = useState("")
@@ -283,12 +283,18 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
                     })
                   }
                 }}>
-                <ModuleListRow
-                  code={module.code}
-                  moduleData={module}
-                  year={year}
-                  semester={semester}
-                />
+                {i < visibleCount ? (
+                  <ModuleListRow
+                    code={module.code}
+                    moduleData={module}
+                    year={year}
+                    semester={semester}
+                  />
+                ) : (
+                  <a href={getModuleHref(module, module.code)}>
+                    {module.code} {module.title}
+                  </a>
+                )}
               </div>
             ))}
           </div>

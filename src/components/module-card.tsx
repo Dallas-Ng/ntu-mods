@@ -3,7 +3,7 @@ import { MODULE_CATEGORY } from "@/lib/module-constants"
 import { getModuleLabels, isBde } from "@/lib/module-labels"
 import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
 import { cn } from "@/lib/utils"
-import { cardVariants } from "@/components/ui/card"
+import { cardVariants, chipBase } from "@/components/ui/card"
 import { ModuleLabelChips } from "@/components/mods/module-label-chips"
 
 import { Skeleton } from "./ui/skeleton"
@@ -110,7 +110,7 @@ export const ModuleCardDetail = ({
         </p>
         <div className="mt-auto flex flex-wrap gap-1 pt-3 text-xs">
           {!isCurrentSemester && (
-            <span className="bg-muted text-foreground rounded-full px-2 py-0.5">
+            <span className={cn(chipBase, "bg-muted text-foreground")}>
               {lastOffered(moduleData)}
             </span>
           )}
@@ -118,7 +118,8 @@ export const ModuleCardDetail = ({
             <span
               key={i}
               className={cn(
-                "text-muted-foreground rounded-full px-2 py-0.5",
+                chipBase,
+                "text-muted-foreground",
                 isCurrentSemester ? "bg-background" : "bg-muted"
               )}>
               {MODULE_CATEGORY[category]}
@@ -182,7 +183,11 @@ export const ModuleListRow = ({
         </span>
 
         {!isCurrentSemester && (
-          <span className="bg-muted text-foreground w-fit shrink-0 rounded-full px-2 py-0.5 text-xs sm:hidden">
+          <span
+            className={cn(
+              chipBase,
+              "bg-muted text-foreground w-fit shrink-0 text-xs sm:hidden"
+            )}>
             {lastOffered(moduleData)}
           </span>
         )}
@@ -191,7 +196,7 @@ export const ModuleListRow = ({
             exam and prerequisite icons wrap under the title instead. */}
         <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1 text-xs sm:hidden">
           {categories.map((category, i) => (
-            <span key={i} className="bg-background rounded-full px-2 py-0.5">
+            <span key={i} className={cn(chipBase, "bg-background")}>
               {MODULE_CATEGORY[category]}
             </span>
           ))}
@@ -205,12 +210,12 @@ export const ModuleListRow = ({
 
         <div className="text-muted-foreground hidden shrink-0 items-center gap-1 text-xs sm:flex">
           {!isCurrentSemester && (
-            <span className="bg-muted text-foreground rounded-full px-2 py-0.5">
+            <span className={cn(chipBase, "bg-muted text-foreground")}>
               {lastOffered(moduleData)}
             </span>
           )}
           {categories.map((category, i) => (
-            <span key={i} className="bg-background rounded-full px-2 py-0.5">
+            <span key={i} className={cn(chipBase, "bg-background")}>
               {MODULE_CATEGORY[category]}
             </span>
           ))}

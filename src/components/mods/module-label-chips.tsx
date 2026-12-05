@@ -3,6 +3,7 @@ import { BookOpen, Workflow } from "lucide-react"
 import type { AllModule } from "@/types/mods"
 import type { ModuleLabel } from "@/lib/module-labels"
 import { cn } from "@/lib/utils"
+import { chipBase } from "@/components/ui/card"
 import {
   Tooltip,
   TooltipContent,
@@ -11,7 +12,7 @@ import {
 } from "@/components/ui/tooltip"
 
 /** The muted chip the category badges use, at 12px. */
-const CHIP = "text-muted-foreground rounded-full px-2 py-0.5 text-xs"
+const CHIP = cn(chipBase, "text-muted-foreground text-xs")
 
 const FOCUS_RING =
   "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]"

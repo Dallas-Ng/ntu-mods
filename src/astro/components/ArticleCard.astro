@@ -1,0 +1,41 @@
+---
+import type { Article } from "@/astro/lib/articles"
+import { ArticleThumb } from "@/components/articles/article-thumb"
+import { cardVariants } from "@/components/ui/card"
+
+/**
+ * The one article card: used for "More articles" on an article page and for the
+ * related guides on a module page. Callers own the grid it sits in.
+ */
+interface Props {
+  article: Article
+}
+
+const { article } = Astro.props
+---
+
+<a
+  href={`/articles/${article.slug}`}
+  class:list={[
+    cardVariants({ interactive: true }),
+    "group flex flex-col overflow-hidden"
+  ]}>
+  <ArticleThumb text={article.thumbnailText || article.title} />
+  <div class="flex-1 p-3">
+    <div
+      class="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+      <span class="bg-primary-subtle text-primary rounded px-1.5 py-0.5">
+        {article.category}
+      </span>
+      <span>{article.readingTime}</span>
+    </div>
+    <p
+      class="mt-2 line-clamp-2 text-sm font-medium break-words transition-colors">
+      {article.title}
+    </p>
+    <p
+      class="text-foreground mt-1.5 line-clamp-2 text-xs leading-5 break-words">
+      {article.description}
+    </p>
+  </div>
+</a>

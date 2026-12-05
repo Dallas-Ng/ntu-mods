@@ -70,6 +70,76 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "BDE and topic pages, labels and topic search",
+    date: "4 Dec 2026",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            New <ChangelogLink href="/bde">BDE pages</ChangelogLink> list every
+            BDE running this semester, with filters and Add to timetable, plus
+            sub-pages for{" "}
+            <ChangelogLink href="/bde/languages">languages</ChangelogLink>,{" "}
+            <ChangelogLink href="/bde/sports">sports</ChangelogLink> and{" "}
+            <ChangelogLink href="/bde/no-exam">
+              no exam in the timetable
+            </ChangelogLink>
+            . <ChangelogLink href="/topics">New topic pages</ChangelogLink>{" "}
+            cover <ChangelogLink href="/topics/ai">AI</ChangelogLink>,{" "}
+            <ChangelogLink href="/topics/sustainability">
+              sustainability
+            </ChangelogLink>{" "}
+            and <ChangelogLink href="/topics/film">film</ChangelogLink>. The BDE
+            guides link to them, starting with{" "}
+            <ChangelogLink href="/articles/easy-bde-at-ntu">
+              Easy BDEs at NTU
+            </ChangelogLink>
+            .
+          </>
+        )
+      },
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Module cards and module pages now carry objective labels: No exam in
+            timetable, No prerequisites and Pass/Fail. Each label names the NTU
+            data it comes from. Filter by them on the{" "}
+            <ChangelogLink href="/mods">module browser</ChangelogLink>.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Search on the{" "}
+            <ChangelogLink href="/mods">module browser</ChangelogLink> now
+            matches descriptions and topics as well as codes and titles. It
+            understands phrases such as &quot;BDE with no exam not on
+            Friday&quot; and shows what it understood as removable chips. When a
+            module is offered only in the other semester, the empty state says
+            so.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            The MCP and WebMCP{" "}
+            <ChangelogLink href="/developers/mcp/tools">
+              search_modules tool
+            </ChangelogLink>{" "}
+            gained noExam, noPrerequisites, passFail and topic inputs, so
+            assistants can answer &quot;BDEs with no exam&quot; directly.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Semester 2 data refresh and exam schedule default",
     date: "3 Dec 2026",
     items: [

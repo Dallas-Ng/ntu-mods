@@ -1,0 +1,193 @@
+---
+import type { LandingChild, LandingModules } from "@/lib/server/landing-data"
+import type { LandingPage } from "@/config/landing-pages"
+import { LANDING_SEMESTER_LABEL, getLandingPage } from "@/config/landing-pages"
+import { siteConfig } from "@/config/site"
+import { formatCount } from "@/lib/format"
+import {
+  breadcrumbListJsonLd,
+  collectionPageJsonLd,
+  faqPageJsonLd
+} from "@/lib/json-ld"
+import { getModuleUrl } from "@/lib/module-url"
+import { CardCta, TextLink } from "@/components/ui/text-link"
+import { cardVariants } from "@/components/ui/card"
+import Breadcrumbs from "@/components/breadcrumbs"
+import Header, { SectionHeading } from "@/components/header"
+import TopicModuleList from "@/components/topic-pages/topic-module-list"
+import ArticleCard from "@/astro/components/ArticleCard.astro"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+import { getAllArticles } from "@/astro/lib/articles"
+
+interface Props {
+  page: LandingPage
+  data: LandingModules
+  childPages?: LandingChild[]
+}
+
+const { page, data, childPages = [] } = Astro.props
+
+// A hub lists its child pages instead of modules. Cards run from the busiest
+// topic down, so the largest one leads.
+const isHub = page.hub === true
+const children = isHub
+  ? [...childPages].sort((a, b) => b.count - a.count)
+  : childPages
+
+// Every landing page is a view of the module list, so the trail starts there.
+const crumbs = [{ name: "Modules", href: "/mods" }]
+if (page.parentPath) {
+  const parent = getLandingPage(page.parentPath)
+  if (parent) crumbs.push({ name: parent.name, href: parent.path })
+}
+crumbs.push({ name: page.name, href: page.path })
+
+const jsonLd = [
+  collectionPageJsonLd({
+    name: page.title,
+    description: page.metaDescription,
+    path: page.path,
+    items: isHub
+      ? children.map(({ page: child }) => ({
+          name: child.name,
+          url: `${siteConfig.url}${child.path}`
+        }))
+      : data.modules.map((module) => ({
+          name: `${module.code} ${module.title}`,
+          url: `${siteConfig.url}${getModuleUrl(module.code)}`
+        }))
+  }),
+  breadcrumbListJsonLd(crumbs),
+  page.faqs.length > 0 ? faqPageJsonLd(page.faqs) : null
+]
+
+const subtitleCount = isHub ? children.length : data.count
+const subtitle = `${formatCount(subtitleCount)} ${page.countNoun} in ${LANDING_SEMESTER_LABEL}. ${page.subtitleTail}`
+const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDING_SEMESTER_LABEL}. Counts change when the site is rebuilt.`
+
+// Related links point at pages (/bde, /mods) as well as articles. Only the
+// article links can become cards, and the breadcrumbs already lead to the
+// others, so the rest are dropped. Resolve article links against the same
+// collection the article page uses.
+const hasArticleLinks = page.related.some((link) =>
+  link.href.startsWith("/articles/")
+)
+const allArticles = hasArticleLinks ? await getAllArticles() : []
+const guides = hasArticleLinks
+  ? page.related
+      .map((link) =>
+        allArticles.find((article) => link.href === `/articles/${article.slug}`)
+      )
+      .filter((article): article is NonNullable<typeof article> =>
+        Boolean(article)
+      )
+      .slice(0, 3)
+  : []
+---
+
+<BaseLayout
+  title={page.metaTitle}
+  description={page.metaDescription}
+  canonical={page.path}
+  size="md"
+  containerClassName="space-y-8">
+  <JsonLd data={jsonLd} />
+
+  <div class="space-y-3">
+    <Breadcrumbs
+      breadcrumbs={crumbs.map(({ name, href }) => ({ label: name, href }))}
+    />
+    <Header title={page.title} subtitle={subtitle} />
+    <div class="space-y-2 text-sm leading-relaxed text-pretty">
+      {page.intro.map((paragraph) => <p>{paragraph}</p>)}
+    </div>
+  </div>
+
+  {
+    children.length > 0 && (
+      <section
+        class="space-y-3"
+        aria-labelledby={isHub ? "topics" : "starting-points"}>
+        <SectionHeading id={isHub ? "topics" : "starting-points"}>
+          {isHub ? page.listHeading : "Popular starting points"}
+        </SectionHeading>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {children.map(({ page: child, count }) => (
+            <a
+              href={child.path}
+              class:list={[
+                cardVariants({ interactive: true }),
+                "group flex flex-col p-4"
+              ]}>
+              <span class="text-base font-semibold">{child.name}</span>
+              <span class="text-muted-foreground mt-1 text-sm text-pretty">
+                {child.summary}
+              </span>
+              <span class="text-muted-foreground mt-3 text-xs tabular-nums">
+                {formatCount(count)} modules
+              </span>
+              <span class="mt-auto pt-3">
+                <CardCta>{child.cardCta ?? "Browse the list"}</CardCta>
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    !isHub && (
+      <section class="space-y-3" aria-labelledby="module-list">
+        <SectionHeading id="module-list">{page.listHeading}</SectionHeading>
+        <TopicModuleList
+          client:load
+          page={page.path}
+          modules={data.modules}
+          year={data.year}
+          semester={data.semester}
+        />
+      </section>
+    )
+  }
+
+  {
+    page.faqs.length > 0 && (
+      <section class="space-y-3" aria-labelledby="questions">
+        <SectionHeading id="questions">Questions</SectionHeading>
+        <div class="space-y-4">
+          {page.faqs.map((faq) => (
+            <div class="space-y-1">
+              <SectionHeading as="h3">{faq.question}</SectionHeading>
+              <p class="text-sm leading-relaxed text-pretty">{faq.answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    guides.length > 0 && (
+      <section class="space-y-3" aria-labelledby="related">
+        <div class="flex items-baseline justify-between gap-4">
+          <SectionHeading id="related">Keep reading</SectionHeading>
+          <TextLink
+            href="/articles"
+            variant="action"
+            className="text-sm whitespace-nowrap">
+            View all articles
+          </TextLink>
+        </div>
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {guides.map((article) => (
+            <ArticleCard article={article} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <p class="text-muted-foreground text-xs">{dataNote}</p>
+</BaseLayout>

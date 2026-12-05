@@ -45,6 +45,13 @@ const SectionLabel = ({ children }: { children: React.ReactNode }) => (
   </p>
 )
 
+/** A row's count in its pill; the live category count and a fixed one share it. */
+const CountPill = ({ value }: { value: number }) => (
+  <span className="bg-muted text-muted-foreground group-hover:bg-background rounded-full px-2 py-0.5 text-xs font-medium tabular-nums transition-colors">
+    {formatCount(value)}
+  </span>
+)
+
 /** This semester's module count for a row, a skeleton while it loads. */
 const Count = ({
   category,
@@ -59,11 +66,7 @@ const Count = ({
   if (!status) return <Skeleton className="h-5 w-9 rounded-full" />
   const value = status.categories[category]
   if (!value) return null
-  return (
-    <span className="bg-muted text-muted-foreground group-hover:bg-background rounded-full px-2 py-0.5 text-xs font-medium tabular-nums transition-colors">
-      {formatCount(value)}
-    </span>
-  )
+  return <CountPill value={value} />
 }
 
 // Columns size to their content between a floor, so a short menu does not
@@ -91,7 +94,9 @@ const ListPanel = ({ menu, name }: { menu: ListMenu; name: string }) => (
                 </span>
                 <RowDesc link={link} />
               </span>
-              {link.count && <RowCount category={link.count} />}
+              {(link.count || link.total !== undefined) && (
+                <RowCount link={link} />
+              )}
             </a>
           </NavigationMenu.Link>
         </li>
@@ -110,10 +115,17 @@ const RowDesc = ({ link }: { link: MenuLink }) => {
   )
 }
 
-// Its own component so only menus with counts fetch status.json.
-const RowCount = ({ category }: { category: string }) => {
+// Its own component so only menus with a category count fetch status.json.
+const CategoryCount = ({ category }: { category: string }) => {
   const { status, failed } = useDataStatus()
   return <Count category={category} status={status} failed={failed} />
+}
+
+/** A row's count: a fixed number when the menu sets one, else the live count. */
+const RowCount = ({ link }: { link: MenuLink }) => {
+  if (link.total !== undefined) return <CountPill value={link.total} />
+  if (!link.count) return null
+  return <CategoryCount category={link.count} />
 }
 
 /** Live text that depends on today's date; rendered only in the browser. */

@@ -1,8 +1,10 @@
 import type { AllModule } from "@/types/mods"
 import { MODULE_CATEGORY } from "@/lib/module-constants"
+import { getModuleLabels, isBde } from "@/lib/module-labels"
 import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
 import { cn } from "@/lib/utils"
-import { cardVariants } from "@/components/ui/card"
+import { cardVariants, chipBase } from "@/components/ui/card"
+import { ModuleLabelChips } from "@/components/mods/module-label-chips"
 
 import { Skeleton } from "./ui/skeleton"
 
@@ -79,14 +81,17 @@ export const ModuleCardDetail = ({
   favouriteButton
 }: ModuleCardDetailProps) => {
   const isCurrentSemester = moduleData.isCurrentSemester !== false
-  const categories = moduleData.categories ?? []
+  // The BDE badge follows isBde, so a module NTU excludes never reads as one.
+  const categories = (moduleData.categories ?? []).filter(
+    (category) => category !== "GLOAD" || isBde(moduleData)
+  )
   const faculty = moduleData.faculty ?? ""
 
   return (
     <div
       className={cn(
         cardVariants({ interactive: true }),
-        "group relative flex min-h-32 flex-col p-4"
+        "group relative isolate flex min-h-32 flex-col p-4"
       )}>
       <a
         href={getHref(moduleData, code)}
@@ -105,7 +110,7 @@ export const ModuleCardDetail = ({
         </p>
         <div className="mt-auto flex flex-wrap gap-1 pt-3 text-xs">
           {!isCurrentSemester && (
-            <span className="bg-muted text-foreground rounded-full px-2 py-0.5">
+            <span className={cn(chipBase, "bg-muted text-foreground")}>
               {lastOffered(moduleData)}
             </span>
           )}
@@ -113,12 +118,21 @@ export const ModuleCardDetail = ({
             <span
               key={i}
               className={cn(
-                "text-muted-foreground rounded-full px-2 py-0.5",
+                chipBase,
+                "text-muted-foreground",
                 isCurrentSemester ? "bg-background" : "bg-muted"
               )}>
               {MODULE_CATEGORY[category]}
             </span>
           ))}
+          {/* z-10 lifts the chips above the card link's after overlay, so
+              their tooltips open on hover as well as on focus. */}
+          <ModuleLabelChips
+            labels={getModuleLabels(moduleData)}
+            module={moduleData}
+            className="relative z-10"
+            chipClassName={isCurrentSemester ? "bg-background" : "bg-muted"}
+          />
         </div>
       </a>
 
@@ -148,15 +162,18 @@ export const ModuleListRow = ({
   favouriteButton
 }: ModuleCardDetailProps) => {
   const isCurrentSemester = moduleData.isCurrentSemester !== false
-  const categories = moduleData.categories ?? []
+  // Same rule as the card: the BDE badge follows isBde.
+  const categories = (moduleData.categories ?? []).filter(
+    (category) => category !== "GLOAD" || isBde(moduleData)
+  )
   const faculty = moduleData.faculty ?? ""
 
   return (
-    <div className={cn("flex overflow-hidden transition-colors")}>
+    <div className="hover:bg-accent isolate flex overflow-hidden transition-colors">
       {/* Left: navigable link area */}
       <a
         href={getHref(moduleData, code)}
-        className="hover:bg-accent flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 transition-colors sm:flex-row sm:items-center sm:gap-3">
+        className="flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
         <span className="text-muted-foreground shrink-0 font-mono text-xs sm:w-20 sm:text-sm">
           {highlightText(code, searchTerm)}
         </span>
@@ -166,22 +183,48 @@ export const ModuleListRow = ({
         </span>
 
         {!isCurrentSemester && (
-          <span className="bg-muted text-foreground w-fit shrink-0 rounded-full px-2 py-0.5 text-xs sm:hidden">
+          <span
+            className={cn(
+              chipBase,
+              "bg-muted text-foreground w-fit shrink-0 text-xs sm:hidden"
+            )}>
             {lastOffered(moduleData)}
           </span>
         )}
 
+        {/* Below sm the inline chip row is hidden, so the categories and the
+            exam and prerequisite icons wrap under the title instead. */}
+        <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1 text-xs sm:hidden">
+          {categories.map((category, i) => (
+            <span key={i} className={cn(chipBase, "bg-background")}>
+              {MODULE_CATEGORY[category]}
+            </span>
+          ))}
+          <ModuleLabelChips
+            labels={getModuleLabels(moduleData)}
+            module={moduleData}
+            className="relative z-10"
+            chipClassName="bg-background"
+          />
+        </div>
+
         <div className="text-muted-foreground hidden shrink-0 items-center gap-1 text-xs sm:flex">
           {!isCurrentSemester && (
-            <span className="bg-muted text-foreground rounded-full px-2 py-0.5">
+            <span className={cn(chipBase, "bg-muted text-foreground")}>
               {lastOffered(moduleData)}
             </span>
           )}
           {categories.map((category, i) => (
-            <span key={i} className="bg-background rounded-full px-2 py-0.5">
+            <span key={i} className={cn(chipBase, "bg-background")}>
               {MODULE_CATEGORY[category]}
             </span>
           ))}
+          <ModuleLabelChips
+            labels={getModuleLabels(moduleData)}
+            module={moduleData}
+            className="relative z-10"
+            chipClassName="bg-background"
+          />
         </div>
 
         <span className="text-muted-foreground hidden shrink-0 text-xs sm:block">

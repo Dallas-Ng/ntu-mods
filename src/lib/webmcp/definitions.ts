@@ -3,6 +3,8 @@
 // ai-catalog.json: crawlers read it without running the site, and it cannot
 // drift from what the page registers (handlers.ts is keyed by these names).
 
+import { MODULE_TOPICS } from "@/lib/module-topics"
+
 import type { ToolDefinition } from "./core"
 
 const CODE = {
@@ -55,6 +57,14 @@ const object = (
   required,
   additionalProperties: false
 })
+
+const BDE_TOPICS = MODULE_TOPICS.filter((t) => t.scope === "bde").map(
+  (t) => t.slug
+)
+const BDE_TOPIC_NOTE =
+  BDE_TOPICS.length > 0
+    ? ` BDE-only topics (${BDE_TOPICS.join(", ")}) also require the module to be a BDE.`
+    : ""
 
 const SLOT_WINDOW = object({ day: DAY, startTime: HHMM, endTime: HHMM }, [
   "day",
@@ -188,12 +198,12 @@ export const WEBMCP_TOOLS = [
     name: "search_modules",
     title: "Search modules",
     description:
-      "Search NTU modules by code or title. Filters combine. Returns code, title, AU, school and categories. Use get_module for the full record and get_module_indexes for class times.",
+      "Search NTU modules by code, title, description or topic. Filters combine. Returns code, title, AU, school, categories, objective labels and whether the module is a BDE (tagged GLOAD and not marked as not offered as a BDE). Use get_module for the full record and get_module_indexes for class times.",
     inputSchema: object({
       query: {
         type: "string",
         description:
-          "Text to find in the code or title, e.g. 'SC10' or 'data structures'."
+          "Text to find in the code, title or description, e.g. 'SC10', 'data structures' or 'film'."
       },
       school: {
         type: "string",
@@ -203,7 +213,7 @@ export const WEBMCP_TOOLS = [
         type: "string",
         enum: ["CORE", "GLOAD", "MLOAD", "GERP", "CNY", "USP"],
         description:
-          "CORE = programme core, GLOAD = BDE, MLOAD = minor, GERP = general education."
+          "CORE = programme core, GLOAD = BDE (a module NTU tags GLOAD and does not mark as not offered as a BDE), MLOAD = minor, GERP = general education."
       },
       level: {
         type: "string",
@@ -212,6 +222,26 @@ export const WEBMCP_TOOLS = [
           "Level, taken from the first digit of the numeric part of the code."
       },
       au: { type: "number", description: "Exact AU value, e.g. 3." },
+      noExam: {
+        type: "boolean",
+        description:
+          "Only modules not in NTU's official exam timetable for their latest semester. They may still have tests or coursework."
+      },
+      noPrerequisites: {
+        type: "boolean",
+        description:
+          "Only modules where NTU lists no prerequisite. Other requirements may still apply."
+      },
+      passFail: {
+        type: "boolean",
+        description:
+          "Only modules graded Pass or Fail instead of a letter grade."
+      },
+      topic: {
+        type: "string",
+        enum: MODULE_TOPICS.map((t) => t.slug),
+        description: `Only modules in a curated topic.${BDE_TOPIC_NOTE}`
+      },
       currentSemesterOnly: {
         type: "boolean",
         description:

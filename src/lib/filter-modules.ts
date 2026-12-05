@@ -1,5 +1,7 @@
 import type { AllModule, ModsGroupBy } from "@/types/mods"
+import { MODULE_LABELS, isBde } from "@/lib/module-labels"
 import { MODULE_CATEGORY, MODULE_FACULTY } from "@/lib/module-constants"
+import { searchModules, type SearchMatch } from "@/lib/module-search"
 import type { SeasonIndexes } from "@/hooks/use-season-indexes"
 
 export const CODE_QUERY_RE = /^[a-z]{2,4}\d*/i
@@ -77,22 +79,35 @@ export function parseFilterList(value: string | undefined): string[] {
   return value.split(",").filter(Boolean)
 }
 
-export function filterModules(
+export interface FilterModulesOptions {
+  searchTerm: string
+  moduleType: string
+  moduleFaculty: string
+  moduleLevel: string
+  /** Comma list of MODULE_LABELS ids; every one listed must match. */
+  moduleLabels?: string
+  currentOnly: boolean
+  favouritesOnly?: boolean
+  favouriteModules?: string[]
+  allowedDays?: number[]
+  timeStart?: number
+  timeEnd?: number
+  indexes?: SeasonIndexes
+  /**
+   * Code to [title, description] for the newest semester, from the lazy search
+   * file. Without it, search covers codes and titles only.
+   */
+  descriptions?: Record<string, [string, string]>
+}
+
+/**
+ * Filters modules and reports how each search result matched, so analytics can
+ * say whether a query was answered by a title or a description.
+ */
+export function filterModulesWithMatches(
   modules: AllModule[],
-  opts: {
-    searchTerm: string
-    moduleType: string
-    moduleFaculty: string
-    moduleLevel: string
-    currentOnly: boolean
-    favouritesOnly?: boolean
-    favouriteModules?: string[]
-    allowedDays?: number[]
-    timeStart?: number
-    timeEnd?: number
-    indexes?: SeasonIndexes
-  }
-): AllModule[] {
+  opts: FilterModulesOptions
+): { modules: AllModule[]; matchedBy: Record<string, SearchMatch> } {
   let filtered = modules
 
   if (opts.currentOnly) {
@@ -106,8 +121,21 @@ export function filterModules(
   const types = parseFilterList(opts.moduleType)
   if (types.length > 0) {
     filtered = filtered.filter((m) =>
-      (m.categories ?? []).some((c) => types.includes(c))
+      types.some((t) =>
+        // GLOAD means BDE, which is isBde's call, not a raw category check.
+        t === "GLOAD"
+          ? isBde(m)
+          : (m.categories ?? []).includes(t as ModuleType)
+      )
     )
+  }
+
+  const labelIds = parseFilterList(opts.moduleLabels)
+  if (labelIds.length > 0) {
+    const tests = MODULE_LABELS.filter((l) => labelIds.includes(l.id)).map(
+      (l) => l.test
+    )
+    filtered = filtered.filter((m) => tests.every((test) => test(m)))
   }
 
   const faculties = parseFilterList(opts.moduleFaculty)
@@ -151,24 +179,21 @@ export function filterModules(
     })
   }
 
+  let matchedBy: Record<string, SearchMatch> = {}
   if (opts.searchTerm) {
-    const q = opts.searchTerm.toLowerCase()
-    if (CODE_QUERY_RE.test(q)) {
-      const codeMatches = filtered.filter((m) =>
-        m.code.toLowerCase().includes(q)
-      )
-      const titleMatches = filtered.filter(
-        (m) =>
-          !m.code.toLowerCase().includes(q) && m.title.toLowerCase().includes(q)
-      )
-      filtered = [...codeMatches, ...titleMatches]
-    } else {
-      filtered = filtered.filter(
-        (m) =>
-          m.title.toLowerCase().includes(q) || m.code.toLowerCase().includes(q)
-      )
-    }
+    // One ranking for /mods, the MCP and the landing pages: word-start matches
+    // over titles, then descriptions when the search file has loaded.
+    const search = searchModules(filtered, opts.searchTerm, opts.descriptions)
+    filtered = search.results
+    matchedBy = search.matchedBy
   }
 
-  return filtered
+  return { modules: filtered, matchedBy }
+}
+
+export function filterModules(
+  modules: AllModule[],
+  opts: FilterModulesOptions
+): AllModule[] {
+  return filterModulesWithMatches(modules, opts).modules
 }

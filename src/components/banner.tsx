@@ -1,8 +1,8 @@
 import { LinkArrow } from "@/components/ui/text-link"
 
 const BANNER_TEXT =
-  "New: the NTU academic calendar, with this week's teaching week and a feed for your calendar app"
-const BANNER_HREF = "/calendar"
+  "New: BDE pages for languages, sports and no exam in the timetable"
+const BANNER_HREF = "/bde"
 
 /**
  * Derived from the text, so editing the banner re-shows it to people who closed

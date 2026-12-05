@@ -31,6 +31,9 @@ Never copy a shared piece's classes into a page. If it cannot do what you need, 
 | Section nav on phones             | `SideNavDrawer`                                                       | `<details>` or a floating button         |
 | Side nav link styles              | `sideNavLabel`, `sideNavItem` from `ui/side-nav.ts`                   | Your own active state                    |
 | Loading placeholder               | `Skeleton` with no colour class                                       | `bg-foreground/10 dark:bg-background`    |
+| Objective module label            | `ModuleLabelChips` (`src/components/mods/module-label-chips.tsx`), with `MODULE_LABELS` as the only source of label text | Your own label text or chip              |
+
+`ModuleLabelChips` marks the minority on cards: an open-book icon for a module in the exam timetable and a flow icon for a module with prerequisites, both on `warning-subtle` with `warning` colour so they stand out from the grey category chips (blue blended into the dark theme), each with a `<label>: <description>` tooltip, so a card's chip row stays on one line, and keeps the rest as text chips ("Pass/Fail"). The /mods Labels filter (`MODULE_LABELS`) and the module page keep the "No exam in timetable" and "No prerequisites" text labels; the module page renders statically, so it turns the tooltips off.
 
 All of these live in `src/components/ui/` except `Header` and `SectionHeading` (`components/header.tsx`), `NewBadge` (`components/new-dot.tsx`) and `ArticleToc` (`components/articles/article-toc.tsx`). React components render fine in `.astro` files without a `client:` directive; pass `className`, not `class`, and never pass JSX as a prop from Astro (it arrives as an object and breaks the render).
 
@@ -144,7 +147,7 @@ Focus and cursor:
 ## Navbar
 
 - Top-level items come from `siteConfig.navLinks`. A dropdown's contents live in `components/nav/menus.ts`: `list` menus (icon rows with one line each, for places to go) or `cards` menus (a 2-column grid for things you use: a name, what it does, a fact such as time or "NTU login", and a "Guide" link when a how-to article exists). Either can have a grey side list (`aside`). Every item needs context: no tile with a name alone.
-- Numbers in menus (module counts per type) and the semester popover come from `public/data/api/status.json` (built by `scripts/build-static-data.mts`), fetched the first time a menu that shows them opens. Date-dependent text ("Teaching week 5", from `lib/semester-weeks.ts`; "Updated 3 days ago") is set after mount, never during render. The "updated" date (`lib/server/data-updates.ts`, also used by `/developers/freshness`) is the newer of the data files' git date and the newest changelog release with a "Data" item; CI clones are shallow, so there only the changelog counts. A data refresh needs a "Data" changelog item for the date to move.
+- Numbers in menus (module counts per type) and the semester popover come from `public/data/api/status.json` (built by `scripts/build-static-data.mts`), fetched the first time a menu that shows them opens. The Topics row's pill is the number of topic pages, a literal in `menus.ts` (a test checks it against the hub), so the nav neither fetches nor bundles the topic list. Date-dependent text ("Teaching week 5", from `lib/semester-weeks.ts`; "Updated 3 days ago") is set after mount, never during render. The "updated" date (`lib/server/data-updates.ts`, also used by `/developers/freshness`) is the newer of the data files' git date and the newest changelog release with a "Data" item; CI clones are shallow, so there only the changelog counts. A data refresh needs a "Data" changelog item for the date to move.
 - Panels size to their content. Each column has a floor and a ceiling in `mega-menu.tsx` (list columns 15 to 18rem, cards 15rem, side lists 12 to 14rem), so a short menu does not look cramped and a long description truncates. The navbar measures the open panel and places it under its trigger, 16px inside the window. When switching menus, the panel position and size transition together as the contents crossfade.
 - Breakpoints: below `sm` the bar shows the logo and wordmark only, with every item in the menu drawer. From `sm` the items that fit show beside the logo; from `md` the rest move under "More" and the drawer button goes. Order `navLinks` by importance, since the last items are the first to go.
 - Desktop links are visible on first paint and use the site's preloaded Inter font. The row clips overflow until the first measurement. Overflow items retain measurable widths outside the row, so the fit updates as fonts load and when the window is resized.
@@ -170,6 +173,7 @@ The strip is the only element above dialogs that touches the top edge (toasts ar
 - No em dashes. Use a colon, a comma or two sentences.
 - Toasts: `toast.success` for a done action in "Thing done" form ("Link copied", "Duplicated to Plan 2"); `toast.error` with "Could not … ." or "Something went wrong. Try again later."; `toast.info` for hints ("Add modules to your timetable first"). One sentence has no full stop; two sentences do.
 - Links to official NTU pages are checked live before they are added; do not write a URL from memory.
+- Never call a module "easy" or "fun". Labels state facts and name their source.
 
 ## Before you finish a UI change
 

@@ -48,6 +48,8 @@ interface Props {
   onOverflowChange?: (overflow: boolean) => void
   /** "2026_2": show each index's places left when the feed is for that semester. */
   vacancySemester?: string
+  /** Look every cell up under this course, for a grid keyed by index. */
+  vacancyCourse?: string
   precomputedMatrix?: PrecomputedTimetableMatrix
   indexPicker?: {
     enabled: boolean
@@ -76,6 +78,7 @@ export const TimetableTable = (props: Props) => {
     commonLectures,
     onOverflowChange,
     vacancySemester,
+    vacancyCourse,
     precomputedMatrix,
     indexPicker
   } = props
@@ -331,6 +334,7 @@ export const TimetableTable = (props: Props) => {
                                   hideIndex={hideIndex}
                                   fullCell={fullCell}
                                   vacancySemester={vacancySemester}
+                                  vacancyCourse={vacancyCourse}
                                   rowHeightPx={rowPx}
                                   clamp={standardisedScale}
                                   common={common}

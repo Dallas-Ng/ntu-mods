@@ -1,44 +1,52 @@
-import { StickyNote } from "lucide-react"
+import { Flag } from "lucide-react"
 
 import { REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
+import {
+  Row,
+  TOOLTIP_LIST,
+  TOOLTIP_WIDTH
+} from "@/components/mods/class-slot-tooltip"
 
 interface Props {
   moduleRemark?: string
   indexRemark?: string
 }
 
+const Note = ({
+  scope,
+  text
+}: {
+  scope: keyof typeof REMARK_SCOPE_ICON_CLASS
+  text: string
+}) => (
+  <span className="flex items-start gap-1.5">
+    <Flag
+      aria-hidden
+      className={cn("mt-px size-3 shrink-0", REMARK_SCOPE_ICON_CLASS[scope])}
+    />
+    {text}
+  </span>
+)
+
 /**
- * Shared body for the tooltip shown on the timetable block and the sidebar row
- * — keeps the two in sync when either changes.
+ * The notes section of the tooltip on the timetable block and the sidebar row,
+ * laid out like the class details above it: a heading, then labelled rows.
  */
 export const RemarkTooltipContent = ({ moduleRemark, indexRemark }: Props) => (
-  <>
-    {moduleRemark && (
-      <p>
-        <StickyNote
-          aria-hidden
-          className={cn(
-            "mr-1 inline-block size-3 align-text-bottom",
-            REMARK_SCOPE_ICON_CLASS.module
-          )}
-        />
-        <span className="font-semibold">Module: </span>
-        {moduleRemark}
-      </p>
-    )}
-    {indexRemark && (
-      <p>
-        <StickyNote
-          aria-hidden
-          className={cn(
-            "mr-1 inline-block size-3 align-text-bottom",
-            REMARK_SCOPE_ICON_CLASS.index
-          )}
-        />
-        <span className="font-semibold">Index: </span>
-        {indexRemark}
-      </p>
-    )}
-  </>
+  <div className={cn(TOOLTIP_WIDTH, "space-y-1 text-xs")}>
+    <p className="font-semibold">Notes</p>
+    <dl className={TOOLTIP_LIST}>
+      {moduleRemark && (
+        <Row label="Module">
+          <Note scope="module" text={moduleRemark} />
+        </Row>
+      )}
+      {indexRemark && (
+        <Row label="Index">
+          <Note scope="index" text={indexRemark} />
+        </Row>
+      )}
+    </dl>
+  </div>
 )

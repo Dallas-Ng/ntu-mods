@@ -204,7 +204,7 @@ const ModsIndexesTable = ({
                           </TooltipTrigger>
                           <TooltipContent
                             side="top"
-                            className="max-w-56 space-y-1 text-left">
+                            className="max-w-none text-left">
                             <IndexDetailsTooltip
                               indexKey={index}
                               sessions={indexes[index] ?? []}
@@ -248,7 +248,7 @@ const ModsIndexesTable = ({
                                 </TooltipTrigger>
                                 <TooltipContent
                                   side="top"
-                                  className="max-w-56 space-y-1 text-left">
+                                  className="max-w-none text-left">
                                   <ClassSlotTooltip
                                     indexKey={index}
                                     sessions={sessions}

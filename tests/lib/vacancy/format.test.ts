@@ -41,18 +41,11 @@ describe("vacancyTone", () => {
 })
 
 describe("vacancyDescription", () => {
-  it("explains plenty, almost full, one place and full", () => {
-    expect(vacancyDescription([28, 0])).toBe("28 places left: plenty of places")
-    expect(vacancyDescription([4, 0])).toBe(
-      "4 places left: almost full (5 or fewer)"
-    )
-    expect(vacancyDescription([1, 0])).toBe(
-      "1 place left: almost full (5 or fewer)"
-    )
-    expect(vacancyDescription([0, 12])).toBe(
-      "Full: no places left (12 waiting)"
-    )
-    expect(vacancyDescription([0, 0])).toBe("Full: no places left")
+  it("marks almost full and the waitlist", () => {
+    expect(vacancyDescription([28, 0])).toBe("28 left")
+    expect(vacancyDescription([4, 0])).toBe("4 left, almost full")
+    expect(vacancyDescription([0, 12])).toBe("Full, 12 waiting")
+    expect(vacancyDescription([0, 0])).toBe("Full")
   })
 })
 

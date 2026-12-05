@@ -2,7 +2,7 @@
 
 import { useState, type MouseEvent } from "react"
 import { useBoundState } from "@/state/bound.state"
-import { Eye, EyeOff, StickyNote, Trash2 } from "lucide-react"
+import { Eye, EyeOff, Flag, Trash2 } from "lucide-react"
 
 import { track } from "@/lib/analytics"
 import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
@@ -101,7 +101,7 @@ const ModuleRow = ({
             </span>
           )}
           {remarkScope && (
-            <StickyNote
+            <Flag
               role="img"
               aria-label={
                 remarkScope === "module"
@@ -168,7 +168,7 @@ const ModuleRow = ({
       <TooltipTrigger asChild>
         <div>{indexModifier}</div>
       </TooltipTrigger>
-      <TooltipContent side="right" className="max-w-56 space-y-1 text-left">
+      <TooltipContent side="right" className="max-w-none text-left">
         <RemarkTooltipContent
           moduleRemark={moduleRemark}
           indexRemark={indexRemark}

@@ -164,6 +164,7 @@ const ModsIndexes = ({
             <ModsIndexTable
               indexes={filtered}
               vacancySemester={showVacancies ? semester : undefined}
+              vacancyCourse={moduleKey}
             />
           ) : (
             <NoMatchingIndexes hasVacancies={Boolean(course)} />

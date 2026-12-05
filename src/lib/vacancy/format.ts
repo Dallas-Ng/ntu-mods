@@ -25,19 +25,15 @@ export const vacancyLabel = ([vacancies]: VacancyCounts) =>
 /** Five or fewer places left counts as low. */
 export const LOW_PLACES = 5
 
-/** The long form for a tooltip: "4 places left: almost full (5 or fewer)". */
+/** The tooltip's places line: "4 left, almost full", "Full, 12 waiting". */
 export function vacancyDescription([
   vacancies,
   waiting
 ]: VacancyCounts): string {
-  if (vacancies === 0)
-    return waiting > 0
-      ? `Full: no places left (${waiting} waiting)`
-      : "Full: no places left"
-  const places = `${vacancies} ${vacancies === 1 ? "place" : "places"} left`
+  if (vacancies === 0) return waiting > 0 ? `Full, ${waiting} waiting` : "Full"
   return vacancies <= LOW_PLACES
-    ? `${places}: almost full (${LOW_PLACES} or fewer)`
-    : `${places}: plenty of places`
+    ? `${vacancies} left, almost full`
+    : `${vacancies} left`
 }
 
 export type VacancyTone = "full" | "low" | "ok"

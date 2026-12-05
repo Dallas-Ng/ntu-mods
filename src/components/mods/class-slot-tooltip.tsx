@@ -1,10 +1,14 @@
-import type { ReactNode } from "react"
+import { Fragment, type ReactNode } from "react"
 
 import { formatRemarks } from "@/lib/format"
-import { COURSE_TYPE, DAY_MAP } from "@/lib/module-constants"
+import { COURSE_TYPE, DAY_MAP, TRUN_DAY_MAP } from "@/lib/module-constants"
 import { hhmmToMinutes } from "@/lib/parse-time"
 import { cn } from "@/lib/utils"
-import { vacancyLabel } from "@/lib/vacancy/format"
+import {
+  VACANCY_TONE_DOT_CLASS,
+  vacancyDescription,
+  vacancyTone
+} from "@/lib/vacancy/format"
 import { fillLabel } from "@/lib/vacancy/history"
 import type { VacancyCounts } from "@/lib/vacancy/parse"
 
@@ -17,6 +21,8 @@ interface Props {
    * hide more than one venue and remark.
    */
   sessions: Index[]
+  /** [places left, waitlist length], when NTU lists the index. */
+  counts?: VacancyCounts
 }
 
 interface DetailsProps {
@@ -70,26 +76,51 @@ const weeksText = (remarks: string) => {
   return formatted
 }
 
+/** Every tooltip here is the same width, so they read as one set. */
+export const TOOLTIP_WIDTH = "w-64"
+
+/** A fixed label column, so values line up across tooltips too. */
+export const TOOLTIP_LIST = "grid grid-cols-[3.5rem_1fr] gap-x-2 gap-y-0.5"
+
 /**
  * One label/value pair in a `<dl>`. The tooltip is an inverted surface, so the
  * label is plain text at the secondary opacity the site's other tooltips use,
  * not `text-muted-foreground`.
  */
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+export const Row = ({
+  label,
+  children
+}: {
+  label: string
+  children: ReactNode
+}) => (
   <>
     <dt className="opacity-80">{label}</dt>
     <dd>{children}</dd>
   </>
 )
 
+/** The vacancy dot, the same one the grid cell shows, beside its text. */
+const Places = ({ counts }: { counts: VacancyCounts }) => (
+  <span className="flex items-center gap-1.5">
+    <span
+      aria-hidden
+      className={cn(
+        "size-1.5 shrink-0 rounded-full",
+        VACANCY_TONE_DOT_CLASS[vacancyTone(counts)]
+      )}
+    />
+    {vacancyDescription(counts)}
+  </span>
+)
+
 /**
  * The details the timetable grid shows for a class, without the module code:
- * index and type, then a labelled list of the type's full name, group, day,
- * time, duration, venue and weeks. Sessions that differ only in venue or weeks
- * (NTU lists an odd-week and an even-week room separately) each get their own
- * block, since the shared fields are shown once.
+ * the index, then one labelled list of places left, type, group, day, time,
+ * venue and weeks. Sessions that differ only in venue or weeks (NTU lists an
+ * odd-week and an even-week room separately) list each venue with its weeks.
  */
-export const ClassSlotTooltip = ({ indexKey, sessions }: Props) => {
+export const ClassSlotTooltip = ({ indexKey, sessions, counts }: Props) => {
   const first = sessions[0]
   if (!first) return null
 
@@ -98,49 +129,52 @@ export const ClassSlotTooltip = ({ indexKey, sessions }: Props) => {
   const variants = sessions
     .map((session) => ({
       venue: session.venue,
-      remarks: session.remarks
+      weeks: weeksText(session.remarks)
     }))
     .filter(
       (variant, i, all) =>
         all.findIndex(
           (other) =>
-            other.venue === variant.venue && other.remarks === variant.remarks
+            other.venue === variant.venue && other.weeks === variant.weeks
         ) === i
     )
   const shared = variants.length === 1 ? variants[0] : undefined
 
   return (
-    <div className="max-w-72 space-y-1.5 text-xs">
-      <p className="font-semibold">
-        {indexKey} {first.type}
-      </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+    <div className={cn(TOOLTIP_WIDTH, "space-y-1 text-xs")}>
+      <p className="font-semibold">Index {indexKey}</p>
+      <dl className={TOOLTIP_LIST}>
+        {counts && (
+          <Row label="Places">
+            <Places counts={counts} />
+          </Row>
+        )}
         {first.type && (
           <Row label="Type">{COURSE_TYPE[first.type] ?? first.type}</Row>
         )}
         {first.group && <Row label="Group">{first.group}</Row>}
         {day && <Row label="Day">{day}</Row>}
-        {first.time && <Row label="Time">{first.time}</Row>}
-        {duration && <Row label="Duration">{duration}</Row>}
-        {shared?.venue && <Row label="Venue">{shared.venue}</Row>}
-        {shared && weeksText(shared.remarks) && (
-          <Row label="Weeks">{weeksText(shared.remarks)}</Row>
+        {first.time && (
+          <Row label="Time">
+            {first.time}
+            {duration && ` (${duration})`}
+          </Row>
+        )}
+        {shared ? (
+          <>
+            {shared.venue && <Row label="Venue">{shared.venue}</Row>}
+            {shared.weeks && <Row label="Weeks">{shared.weeks}</Row>}
+          </>
+        ) : (
+          <Row label="Venue">
+            {variants.map((variant, i) => (
+              <span key={i} className="block">
+                {[variant.venue, variant.weeks].filter(Boolean).join(", ")}
+              </span>
+            ))}
+          </Row>
         )}
       </dl>
-      {!shared &&
-        variants.map((variant, i) => (
-          <dl
-            key={i}
-            className={cn(
-              "grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5",
-              i > 0 && "pt-1.5"
-            )}>
-            {variant.venue && <Row label="Venue">{variant.venue}</Row>}
-            {weeksText(variant.remarks) && (
-              <Row label="Weeks">{weeksText(variant.remarks)}</Row>
-            )}
-          </dl>
-        ))}
     </div>
   )
 }
@@ -158,45 +192,44 @@ export const IndexDetailsTooltip = ({
   const hasNumbers = Boolean(counts) || fillMs !== undefined
 
   return (
-    <div className="max-w-72 space-y-1.5 text-xs">
-      <p className="font-semibold">{indexKey}</p>
+    <div className={cn(TOOLTIP_WIDTH, "space-y-1.5 text-xs")}>
+      <p className="font-semibold">Index {indexKey}</p>
       {hasNumbers && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+        <dl className={TOOLTIP_LIST}>
           {counts && (
             <>
-              <dt className="opacity-80">Places left</dt>
-              <dd>{vacancyLabel(counts)}</dd>
-              <dt className="opacity-80">Waiting</dt>
-              <dd>{counts[1]}</dd>
+              <Row label="Places">
+                <Places counts={counts} />
+              </Row>
+              <Row label="Waiting">{counts[1]}</Row>
             </>
           )}
           {fillMs !== undefined && (
-            <>
-              <dt className="opacity-80">Filled</dt>
-              <dd>{fillLabel(fillMs)}</dd>
-            </>
+            <Row label="Filled">{fillLabel(fillMs)}</Row>
           )}
         </dl>
       )}
       {sessions.length > 0 && (
-        <ul className="space-y-1">
+        // Type, then day and time, then venue with its weeks below, in
+        // fixed columns so every class lines up.
+        <div className="grid grid-cols-[2rem_5.75rem_1fr] gap-x-2 gap-y-1">
           {sessions.map((session, i) => {
-            const day = DAY_MAP[session.day as keyof typeof DAY_MAP]
+            const day = TRUN_DAY_MAP[session.day as keyof typeof TRUN_DAY_MAP]
             const weeks = weeksText(session.remarks)
             return (
-              <li key={i} className="flex flex-wrap items-baseline gap-x-1.5">
-                <span className="w-8 shrink-0 font-medium">{session.type}</span>
+              <Fragment key={i}>
+                <span className="font-medium">{session.type}</span>
                 <span className="whitespace-nowrap">
                   {day} {session.time}
                 </span>
-                {session.venue && (
-                  <span className="opacity-80">{session.venue}</span>
-                )}
-                {weeks && <span className="opacity-80">{weeks}</span>}
-              </li>
+                <span>
+                  {session.venue}
+                  {weeks && <span className="block opacity-80">{weeks}</span>}
+                </span>
+              </Fragment>
             )
           })}
-        </ul>
+        </div>
       )}
     </div>
   )

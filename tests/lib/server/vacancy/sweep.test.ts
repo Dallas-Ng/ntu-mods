@@ -362,6 +362,34 @@ describe("runVacancySweep", () => {
     expect(result.status).toBe("done")
   })
 
+  it("does not ask NTU while its page is closed for the night", async () => {
+    const calls: string[] = []
+    const result = await runVacancySweep(
+      deps(() => new Response(page({})), calls),
+      Date.parse("2026-12-04T23:00:00+08:00")
+    )
+    expect(result.status).toBe("closed")
+    expect(calls).toHaveLength(0)
+  })
+
+  it("stops at NTU's closed notice without counting a failure", async () => {
+    const closed = readFileSync(
+      path.join(__dirname, "../../vacancy/fixtures/closed.html"),
+      "latin1"
+    )
+    for (let run = 0; run < 3; run++) {
+      const result = await runVacancySweep(
+        deps(() => new Response(closed)),
+        NOW + run * 60_000
+      )
+      expect(result.status).toBe("closed")
+    }
+    const breaker = sqlite
+      .prepare("SELECT value FROM vacancy_state WHERE key = 'breaker'")
+      .get() as { value: string } | undefined
+    expect(breaker).toBeUndefined()
+  })
+
   it("does nothing outside the registration and term windows", async () => {
     const calls: string[] = []
     const result = await runVacancySweep(

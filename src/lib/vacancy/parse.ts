@@ -10,11 +10,14 @@ export type VacancyPage =
     }
   /** NTU's "Invalid Course or Course not offered" reply. */
   | { kind: "not-offered" }
+  /** NTU's "only available from 9.00 am to 10.00pm daily" reply. */
+  | { kind: "closed" }
   /** Anything else: a changed layout, an error page, a login wall. */
   | { kind: "unknown" }
 
 const HEADER = /Check Vacancies,\s*(\d{4})\s+([12ST])\b/
 const NOT_OFFERED = /Invalid Course or Course not offered/
+const CLOSED = /Check Vacancies is only available from/
 const CELL = /<td[^>]*>([\s\S]*?)<\/td>/gi
 
 // A cell's text with its tags and &nbsp; dropped. It is only ever matched
@@ -32,6 +35,7 @@ const text = (html: string) =>
  */
 export function parseVacancyPage(html: string): VacancyPage {
   if (NOT_OFFERED.test(html)) return { kind: "not-offered" }
+  if (CLOSED.test(html)) return { kind: "closed" }
   const header = html.match(HEADER)
   if (!header) return { kind: "unknown" }
 

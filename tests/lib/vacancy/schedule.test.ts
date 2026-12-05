@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { hashCode, inSlice, vacancyModeFor } from "@/lib/vacancy/schedule"
+import {
+  hashCode,
+  inSlice,
+  ntuVacancyPageOpen,
+  vacancyModeFor
+} from "@/lib/vacancy/schedule"
 
 // AY2026 Semester 2: week 1 starts 2027-01-11, exams from 2027-04-19.
 const S2 = {
@@ -8,6 +13,18 @@ const S2 = {
   revisionAndExams: { start: "2027-04-19", end: "2027-05-07" }
 }
 const at = (iso: string) => Date.parse(`${iso}+08:00`)
+
+describe("ntuVacancyPageOpen", () => {
+  it.each([
+    ["2026-12-04T08:59:00", false],
+    ["2026-12-04T09:00:00", true],
+    ["2026-12-04T21:59:00", true],
+    ["2026-12-04T22:00:00", false],
+    ["2026-12-05T00:15:00", false]
+  ])("%s is %s", (time, open) => {
+    expect(ntuVacancyPageOpen(at(time))).toBe(open)
+  })
+})
 
 describe("vacancyModeFor", () => {
   it.each([

@@ -31,6 +31,12 @@ describe("parseVacancyPage", () => {
     })
   })
 
+  it("recognises NTU's overnight closed notice", () => {
+    expect(parseVacancyPage(fixture("closed.html"))).toEqual({
+      kind: "closed"
+    })
+  })
+
   it("treats anything else as unknown", () => {
     expect(parseVacancyPage("<html>Service unavailable</html>")).toEqual({
       kind: "unknown"

@@ -41,6 +41,17 @@ export function vacancyModeFor(
   return "off"
 }
 
+/**
+ * NTU's vacancy page only answers from 9am to 10pm Singapore time. Outside that
+ * it replies with a notice saying so, which is not a fault.
+ */
+export const NTU_VACANCY_HOURS = { open: 9, close: 22 }
+
+export function ntuVacancyPageOpen(now: number): boolean {
+  const hour = new Date(now + 8 * 3_600_000).getUTCHours()
+  return hour >= NTU_VACANCY_HOURS.open && hour < NTU_VACANCY_HOURS.close
+}
+
 /** "2026_2" -> the cadence for that semester right now. */
 export const vacancyMode = (now: number, sem: string): VacancyMode =>
   vacancyModeFor(now, getSemesterCalendar(sem.replace("_", ";")))

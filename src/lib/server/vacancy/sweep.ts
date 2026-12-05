@@ -2,6 +2,7 @@ import { LATEST_SEMESTER_SQL } from "@/lib/server/db/queries"
 import { parseVacancyPage, type VacancyCounts } from "@/lib/vacancy/parse"
 import {
   inSlice,
+  ntuVacancyPageOpen,
   VACANCY_INTERVAL_MINUTES,
   vacancyMode
 } from "@/lib/vacancy/schedule"
@@ -116,6 +117,7 @@ export interface SweepResult {
     | "paused"
     | "busy"
     | "off"
+    | "closed"
     | "no-semester"
     | "semester-mismatch"
     | "done"
@@ -196,6 +198,9 @@ export async function runVacancySweep(
 
   const interval = VACANCY_INTERVAL_MINUTES[vacancyMode(now, sem)]
   if (!interval) return { status: "off", sem }
+  // NTU's page is closed overnight. Asking would only get its notice back, and
+  // counting that as a failure would trip the breaker every night.
+  if (!ntuVacancyPageOpen(now)) return { status: "closed", sem }
 
   // The expiry doubles as this run's token, so a run that overran its lease
   // cannot release the next run's.
@@ -292,6 +297,11 @@ async function sweepSlice(
     const ms = clock() - t
 
     const page = parseVacancyPage(html)
+    // A run that straddles 10pm: stop without counting it as a failure.
+    if (page.kind === "closed") {
+      stop = { status: "closed", reason: "ntu page closed for the night" }
+      break
+    }
     if (page.kind === "unknown") {
       stop = { status: "stopped", reason: `unexpected page for ${code}` }
       break

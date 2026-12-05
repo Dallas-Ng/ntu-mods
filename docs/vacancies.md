@@ -23,6 +23,7 @@ flowchart LR
 
 - **Visitors never reach NTU.** `/api/vacancies` only reads D1, and the whole semester is one cached response, so each Cloudflare location reads D1 at most once a minute.
 - **The load on NTU is fixed by the schedule**, not by traffic. Each course is hashed to one minute of the cycle (`inSlice` in `src/lib/vacancy/schedule.ts`), so a full pass is spread evenly across it. Within a run, requests go one at a time in a shuffled order. Request `i` starts at a random point in its own window of `40s / slice size`, measured from the start of the run, so reply times are absorbed by the gaps rather than added to them. No request starts after 45s, so even one that hits the 10s timeout ends before the next run; any courses left over are read on the next pass and the run logs `deadline` in its `reason`. A lease in `vacancy_state` (taken in one statement, expiring after 70s, and released only by the run that holds it) stops two runs overlapping.
+- **Opening hours.** NTU's vacancy page only answers from 9am to 10pm Singapore time, and otherwise replies with a notice saying so. Outside those hours the cron returns `closed` without asking (`ntuVacancyPageOpen` in `src/lib/vacancy/schedule.ts`), and a run that meets the notice at 10pm stops without counting a failure. Overnight readings therefore keep their 10pm age.
 - **Cadence** (`vacancyModeFor`): every 10 minutes from six weeks before teaching week 1 to the end of week 2 (registration and add/drop), hourly from week 3 until exams start, and off otherwise. NTU publishes no registration dates, so the window is derived from `src/data/api/calendar.json`. A semester with no published calendar reads hourly.
 - **Needs Workers Paid.** A registration run makes about 120 subrequests (NTU plus D1), over the free plan's 50 per invocation.
 - At about 1,150 courses, that is roughly 2 requests a second during registration and 1 every 3 seconds during term.
@@ -67,7 +68,7 @@ Schema: `db/migrations/0005_vacancies.sql`, plus an index on `vacancy_latest (at
 
 ## Logs
 
-Each run logs one line, `{"vacancySweep": {status, sem, slice, fetched, changed, reason, alert}}`. `status` is `done`, `stopped` (with a `reason`), `paused`, `busy` (another run holds the lease), `off`, `semester-mismatch` or `no-semester`. Find them in Workers Logs for `ntu-mods`; a line with `alert` is logged at error level.
+Each run logs one line, `{"vacancySweep": {status, sem, slice, fetched, changed, reason, alert}}`. `status` is `done`, `stopped` (with a `reason`), `paused`, `busy` (another run holds the lease), `off`, `closed` (NTU's page is shut for the night), `semester-mismatch` or `no-semester`. Find them in Workers Logs for `ntu-mods`; a line with `alert` is logged at error level.
 
 ## Local testing
 

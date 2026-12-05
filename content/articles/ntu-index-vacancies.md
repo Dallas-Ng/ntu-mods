@@ -46,6 +46,8 @@ The module page and the index picker say when the course was last read, for exam
 | The rest of the semester, until exams | Every hour |
 | Exams and the break between semesters | Paused |
 
+NTU's vacancy page is only open from 9am to 10pm, so overnight the numbers stay as they were at 10pm.
+
 During the busiest registration rounds, vacancies can go within minutes. Treat the numbers as a guide for planning, and confirm in [STARS](/articles/ntu-stars-guide) when you register. STARS has the final say.
 
 ## Does this register me?

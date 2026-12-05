@@ -70,87 +70,17 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
-    title: "BDE and topic pages, labels and topic search",
-    date: "4 Dec 2026",
+    title: "Index vacancies, BDE pages and a faster site",
+    date: "5 Dec 2026",
     items: [
       {
         category: "New Feature",
         content: (
           <>
-            New <ChangelogLink href="/bde">BDE pages</ChangelogLink> list every
-            BDE running this semester, with filters and Add to timetable, plus
-            sub-pages for{" "}
-            <ChangelogLink href="/bde/languages">languages</ChangelogLink>,{" "}
-            <ChangelogLink href="/bde/sports">sports</ChangelogLink> and{" "}
-            <ChangelogLink href="/bde/no-exam">
-              no exam in the timetable
-            </ChangelogLink>
-            . <ChangelogLink href="/topics">New topic pages</ChangelogLink>{" "}
-            cover <ChangelogLink href="/topics/ai">AI</ChangelogLink>,{" "}
-            <ChangelogLink href="/topics/sustainability">
-              sustainability
-            </ChangelogLink>{" "}
-            and <ChangelogLink href="/topics/film">film</ChangelogLink>. The BDE
-            guides link to them, starting with{" "}
-            <ChangelogLink href="/articles/easy-bde-at-ntu">
-              Easy BDEs at NTU
-            </ChangelogLink>
-            .
-          </>
-        )
-      },
-      {
-        category: "New Feature",
-        content: (
-          <>
-            Module cards and module pages now carry objective labels: No exam in
-            timetable, No prerequisites and Pass/Fail. Each label names the NTU
-            data it comes from. Filter by them on the{" "}
-            <ChangelogLink href="/mods">module browser</ChangelogLink>.
-          </>
-        )
-      },
-      {
-        category: "Improvement",
-        content: (
-          <>
-            Search on the{" "}
-            <ChangelogLink href="/mods">module browser</ChangelogLink> now
-            matches descriptions and topics as well as codes and titles. It
-            understands phrases such as &quot;BDE with no exam not on
-            Friday&quot; and shows what it understood as removable chips. When a
-            module is offered only in the other semester, the empty state says
-            so.
-          </>
-        )
-      },
-      {
-        category: "Improvement",
-        content: (
-          <>
-            The MCP and WebMCP{" "}
-            <ChangelogLink href="/developers/mcp/tools">
-              search_modules tool
-            </ChangelogLink>{" "}
-            gained noExam, noPrerequisites, passFail and topic inputs, so
-            assistants can answer &quot;BDEs with no exam&quot; directly.
-          </>
-        )
-      }
-    ]
-  },
-  {
-    title: "Index vacancies and waitlists",
-    date: "4 Dec 2026",
-    items: [
-      {
-        category: "New Feature",
-        content: (
-          <>
-            Module pages and the timetable&apos;s index picker now show each
-            index&apos;s vacancies and how many students are waiting, from
-            NTU&apos;s public vacancy page. They refresh every 10 minutes during
-            registration and add/drop, and hourly during the semester. See the{" "}
+            Module pages and the timetable&apos;s index picker show each
+            index&apos;s vacancies, how many students are waiting and how long
+            it took to fill, refreshed every 10 minutes during registration and
+            add/drop. Generate timetable can now skip full indexes. See the{" "}
             <ChangelogLink href="/articles/ntu-index-vacancies">
               vacancies guide
             </ChangelogLink>
@@ -160,24 +90,42 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
       },
       {
         category: "New Feature",
-        content:
-          "Generate timetable has a Skip full indexes setting, so generated timetables leave out indexes NTU shows as full."
-      },
-      {
-        category: "New Feature",
-        content:
-          "Module pages show how long each index took to go full this registration round, once NTUMods has seen it fill."
-      },
-      {
-        category: "New Feature",
         content: (
           <>
-            AI assistants can read vacancies through the new get_vacancies tool
-            in the{" "}
-            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink> and
-            WebMCP.
+            New <ChangelogLink href="/bde">BDE pages</ChangelogLink> for{" "}
+            <ChangelogLink href="/bde/languages">languages</ChangelogLink>,{" "}
+            <ChangelogLink href="/bde/sports">sports</ChangelogLink> and{" "}
+            <ChangelogLink href="/bde/no-exam">no exam</ChangelogLink>, and{" "}
+            <ChangelogLink href="/topics">topic pages</ChangelogLink> such as{" "}
+            <ChangelogLink href="/topics/ai">AI</ChangelogLink> and{" "}
+            <ChangelogLink href="/topics/sustainability">
+              sustainability
+            </ChangelogLink>
+            . Start with{" "}
+            <ChangelogLink href="/articles/easy-bde-at-ntu">
+              Easy BDEs at NTU
+            </ChangelogLink>
+            .
           </>
         )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            The <ChangelogLink href="/mods">module browser</ChangelogLink>{" "}
+            searches descriptions and topics, understands phrases such as
+            &quot;BDE with no exam not on Friday&quot;, and labels modules with
+            no exam, no prerequisites or Pass/Fail. AI assistants get the same
+            search and vacancies through the{" "}
+            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink>.
+          </>
+        )
+      },
+      {
+        category: "Performance",
+        content:
+          "The timetable, module browser, module pages and exam schedule load less JavaScript up front and stay responsive while you type, filter or pick indexes. On phones, the top bar now links straight to Timetable, Mods and Maps."
       }
     ]
   },

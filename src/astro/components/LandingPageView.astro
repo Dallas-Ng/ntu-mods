@@ -15,8 +15,10 @@ import { cardVariants } from "@/components/ui/card"
 import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
 import TopicModuleList from "@/components/topic-pages/topic-module-list"
+import ArticleCard from "@/astro/components/ArticleCard.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+import { getAllArticles } from "@/astro/lib/articles"
 
 interface Props {
   page: LandingPage
@@ -63,6 +65,25 @@ const jsonLd = [
 const subtitleCount = isHub ? children.length : data.count
 const subtitle = `${formatCount(subtitleCount)} ${page.countNoun} in ${LANDING_SEMESTER_LABEL}. ${page.subtitleTail}`
 const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDING_SEMESTER_LABEL}. Counts change when the site is rebuilt.`
+
+// Related links point at pages (/bde, /mods) as well as articles. Only the
+// article links can become cards, and the breadcrumbs already lead to the
+// others, so the rest are dropped. Resolve article links against the same
+// collection the article page uses.
+const hasArticleLinks = page.related.some((link) =>
+  link.href.startsWith("/articles/")
+)
+const allArticles = hasArticleLinks ? await getAllArticles() : []
+const guides = hasArticleLinks
+  ? page.related
+      .map((link) =>
+        allArticles.find((article) => link.href === `/articles/${article.slug}`)
+      )
+      .filter((article): article is NonNullable<typeof article> =>
+        Boolean(article)
+      )
+      .slice(0, 3)
+  : []
 ---
 
 <BaseLayout
@@ -147,20 +168,26 @@ const dataNote = `Data from NTU's class schedule and exam timetable for ${LANDIN
     )
   }
 
-  <section class="space-y-3" aria-labelledby="related">
-    <SectionHeading id="related">Keep reading</SectionHeading>
-    <ul class="space-y-2 text-sm">
-      {
-        page.related.map((link) => (
-          <li>
-            <TextLink href={link.href} variant="action" arrow>
-              {link.label}
-            </TextLink>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
+  {
+    guides.length > 0 && (
+      <section class="space-y-3" aria-labelledby="related">
+        <div class="flex items-baseline justify-between gap-4">
+          <SectionHeading id="related">Keep reading</SectionHeading>
+          <TextLink
+            href="/articles"
+            variant="action"
+            className="text-sm whitespace-nowrap">
+            View all articles
+          </TextLink>
+        </div>
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {guides.map((article) => (
+            <ArticleCard article={article} />
+          ))}
+        </div>
+      </section>
+    )
+  }
 
   <p class="text-muted-foreground text-xs">{dataNote}</p>
 </BaseLayout>

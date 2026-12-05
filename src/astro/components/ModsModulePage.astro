@@ -8,7 +8,6 @@ import type {
   DbPrerequisiteNode
 } from "@/lib/server/db/types"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { cardVariants } from "@/components/ui/card"
 import { TextLink } from "@/components/ui/text-link"
 import { SectionHeading } from "@/components/header"
 import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
@@ -22,6 +21,7 @@ import ModsPrerequisiteGraph from "@/components/mods/mods-prerequisite-graph"
 import ModsViewTracker from "@/components/mods/mods-view-tracker"
 import ModsWorkloadTable from "@/components/mods/mods-workload-table"
 import RelatedModules from "@/components/related-modules"
+import ArticleCard from "@/astro/components/ArticleCard.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import { getAllArticles } from "@/astro/lib/articles"
 
@@ -278,34 +278,7 @@ const jsonLd = [
         </div>
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {guides.map((g) => (
-            <a
-              href={g.url}
-              class:list={[
-                cardVariants({ interactive: true }),
-                "group overflow-hidden"
-              ]}>
-              {g.thumbnail && (
-                <img
-                  src={g.thumbnail}
-                  alt={g.thumbnailAlt}
-                  width="640"
-                  height="360"
-                  loading="lazy"
-                  class="aspect-video w-full object-cover"
-                />
-              )}
-              <div class="p-4">
-                <p class="text-muted-foreground text-xs">
-                  {g.category} · {g.readingTime}
-                </p>
-                <h3 class="mt-2 line-clamp-2 font-semibold transition-colors">
-                  {g.title}
-                </h3>
-                <p class="text-foreground mt-2 line-clamp-2 text-sm text-pretty">
-                  {g.description}
-                </p>
-              </div>
-            </a>
+            <ArticleCard article={g} />
           ))}
         </div>
       </section>

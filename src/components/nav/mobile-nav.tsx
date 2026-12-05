@@ -47,18 +47,28 @@ const linkProps = (
     track("nav_menu_clicked", { menu, href: link.href, source: "mobile" })
 })
 
+/** A row's count in its pill; the live category count and a fixed one share it. */
+const CountPill = ({ value }: { value: number }) => (
+  <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
+    {formatCount(value)}
+  </span>
+)
+
 /** This semester's module count, fetched once a menu with counts opens. */
-const Count = ({ category }: { category: string }) => {
+const CategoryCount = ({ category }: { category: string }) => {
   const { status, failed } = useDataStatus()
   if (failed) return null
   if (!status) return <Skeleton className="h-5 w-9 rounded-full" />
   const value = status.categories[category]
   if (!value) return null
-  return (
-    <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
-      {formatCount(value)}
-    </span>
-  )
+  return <CountPill value={value} />
+}
+
+/** A row's count: a fixed number when the menu sets one, else the live count. */
+const RowCount = ({ link }: { link: MenuLink }) => {
+  if (link.total !== undefined) return <CountPill value={link.total} />
+  if (!link.count) return null
+  return <CategoryCount category={link.count} />
 }
 
 const Meta = ({ link }: { link: MenuLink }) => {
@@ -95,7 +105,7 @@ const Row = ({ link, menu }: { link: MenuLink; menu: string }) => {
             )}
             <Meta link={link} />
           </span>
-          {link.count && <Count category={link.count} />}
+          {(link.count || link.total !== undefined) && <RowCount link={link} />}
         </a>
       </DrawerClose>
       {link.guide && (

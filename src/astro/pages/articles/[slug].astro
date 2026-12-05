@@ -9,7 +9,6 @@ import {
   collectionPageJsonLd,
   type JsonLd as JsonLdData
 } from "@/lib/json-ld"
-import { cardVariants } from "@/components/ui/card"
 import { TextLink } from "@/components/ui/text-link"
 import { ArticleThumb } from "@/components/articles/article-thumb"
 import ArticleToc, {
@@ -19,6 +18,7 @@ import ArticleViewTracker from "@/components/articles/article-view-tracker"
 import ArticlesList from "@/components/articles/articles-list"
 import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
+import ArticleCard from "@/astro/components/ArticleCard.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 import {
@@ -297,28 +297,7 @@ const pageDescription =
               </div>
               <div class="mt-4 grid gap-3 sm:grid-cols-3">
                 {moreArticles.map((item) => (
-                  <a
-                    href={`/articles/${item.slug}`}
-                    class:list={[
-                      cardVariants({ interactive: true }),
-                      "group flex flex-col overflow-hidden"
-                    ]}>
-                    <ArticleThumb text={item.thumbnailText || item.title} />
-                    <div class="flex-1 p-3">
-                      <div class="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-                        <span class="bg-primary-subtle text-primary rounded px-1.5 py-0.5">
-                          {item.category}
-                        </span>
-                        <span>{item.readingTime}</span>
-                      </div>
-                      <p class="mt-2 line-clamp-2 text-sm font-medium break-words transition-colors">
-                        {item.title}
-                      </p>
-                      <p class="text-foreground mt-1.5 line-clamp-2 text-xs leading-5 break-words">
-                        {item.description}
-                      </p>
-                    </div>
-                  </a>
+                  <ArticleCard article={item} />
                 ))}
               </div>
             </section>

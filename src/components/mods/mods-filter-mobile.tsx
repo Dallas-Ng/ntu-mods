@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import {
   Check,
   ChevronDown,
@@ -265,6 +265,7 @@ export const ModsFilterDrawer = ({
   ...props
 }: ModsFilterProps & { drawer: FilterDrawer }) => {
   const f = useFilters(props)
+  const { countOption } = props
 
   const schools = parseFilterList(props.moduleFaculty)
   const types = parseFilterList(props.moduleType)
@@ -277,11 +278,19 @@ export const ModsFilterDrawer = ({
         ? schools.join(", ")
         : `${schools.length} selected`
 
-  const typeChips = TYPE_OPTIONS.map((o) => ({
-    value: o.value,
-    label: o.label,
-    faded: props.countOption("moduleType", o.value) === 0
-  }))
+  // Only the drawer's own contents show these, and a closed drawer is not
+  // mounted, so do not count them on every page render.
+  const typeChips = useMemo(
+    () =>
+      drawer.open
+        ? TYPE_OPTIONS.map((o) => ({
+            value: o.value,
+            label: o.label,
+            faded: countOption("moduleType", o.value) === 0
+          }))
+        : [],
+    [drawer.open, countOption]
+  )
 
   return (
     <>
@@ -348,10 +357,7 @@ export const ModsFilterDrawer = ({
                       value: o.value,
                       label: o.value,
                       faded:
-                        props.countOption(
-                          "moduleLevel" as FacetKey,
-                          o.value
-                        ) === 0
+                        countOption("moduleLevel" as FacetKey, o.value) === 0
                     }))}
                     onValueChange={(next) =>
                       f.setParam("moduleLevel", next.join(","))
@@ -375,7 +381,7 @@ export const ModsFilterDrawer = ({
                     options={LABEL_OPTIONS.map((o) => ({
                       value: o.value,
                       label: o.label,
-                      faded: props.countOption("moduleLabels", o.value) === 0
+                      faded: countOption("moduleLabels", o.value) === 0
                     }))}
                     onValueChange={(next) =>
                       f.setParam("moduleLabels", next.join(","))

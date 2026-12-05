@@ -29,25 +29,28 @@ const formatAu = (au: string) => (au.endsWith(".0") ? au.slice(0, -2) : au)
 /** "Any AU" is the only value that is not a specific AU. */
 const ANY_AU = "all"
 
-interface Filters {
-  query: string
-  /** Selected label ids; a module must match every one. */
-  labels: string[]
-  /** A single AU, or `ANY_AU`. */
-  au: string
-}
+/** The label tests by id, looked up once rather than per module. */
+const LABEL_TESTS = new Map<string, (module: AllModule) => boolean>(
+  MODULE_LABELS.map((label) => [label.id, label.test])
+)
 
-/** Whether a module passes the current filters. */
-const matches = (module: AllModule, { query, labels, au }: Filters) => {
-  const term = query.trim().toLowerCase()
-  return (
-    (!term || `${module.code} ${module.title}`.toLowerCase().includes(term)) &&
-    labels.every((id) =>
-      MODULE_LABELS.find((label) => label.id === id)?.test(module)
-    ) &&
-    (au === ANY_AU || module.au === au)
-  )
-}
+/** The tests for the selected ids. An unknown id matches nothing. */
+const testsFor = (labels: string[]) =>
+  labels.map((id) => LABEL_TESTS.get(id) ?? (() => false))
+
+/**
+ * Whether a module passes the filters. `term` is the query already trimmed and
+ * lower-cased, so a list of many modules does that work once.
+ */
+const matches = (
+  module: AllModule,
+  term: string,
+  labelTests: ((module: AllModule) => boolean)[],
+  au: string
+) =>
+  (!term || `${module.code} ${module.title}`.toLowerCase().includes(term)) &&
+  labelTests.every((test) => test(module)) &&
+  (au === ANY_AU || module.au === au)
 
 interface Props {
   /** The landing page path, used as the analytics `page` property. */
@@ -91,10 +94,11 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
     [modules]
   )
 
-  const filtered = useMemo(
-    () => modules.filter((module) => matches(module, { query, labels, au })),
-    [modules, query, labels, au]
-  )
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    const labelTests = testsFor(labels)
+    return modules.filter((module) => matches(module, term, labelTests, au))
+  }, [modules, query, labels, au])
 
   // Each button shows what the list would hold if it were the only change to
   // the current filters, so the numbers stay honest once other filters narrow
@@ -102,19 +106,21 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
   const facetCounts = useMemo(() => {
     const labelCounts: Record<string, number> = {}
     const auCounts: Record<string, number> = {}
+    const term = query.trim().toLowerCase()
+    const selectedTests = testsFor(labels)
 
     for (const label of availableLabels) {
       const nextLabels = labels.includes(label.id)
         ? labels
         : [...labels, label.id]
       labelCounts[label.id] = modules.filter((module) =>
-        matches(module, { query, labels: nextLabels, au })
+        matches(module, term, testsFor(nextLabels), au)
       ).length
     }
 
     for (const option of auOptions) {
       auCounts[option] = modules.filter((module) =>
-        matches(module, { query, labels, au: option })
+        matches(module, term, selectedTests, option)
       ).length
     }
 

@@ -17,13 +17,12 @@ const HEADER = /Check Vacancies,\s*(\d{4})\s+([12ST])\b/
 const NOT_OFFERED = /Invalid Course or Course not offered/
 const CELL = /<td[^>]*>([\s\S]*?)<\/td>/gi
 
-// Only ever matched against digit patterns, never rendered; dropping any stray
-// angle bracket left by a nested tag keeps the output plain text regardless.
+// A cell's text with its tags and &nbsp; dropped. It is only ever matched
+// against digit patterns and never rendered, so it is not an HTML sanitiser.
 const text = (html: string) =>
   html
-    .replace(/<[^>]*>/g, "")
-    .replace(/[<>]/g, "")
-    .replace(/&nbsp;/g, " ")
+    .split(/<[^>]*>|&nbsp;/)
+    .join("")
     .trim()
 
 /**

@@ -5,7 +5,7 @@ import { runVacancySweep } from "@/lib/server/vacancy/sweep"
 /**
  * The Worker entry (`main` in wrangler.jsonc). Astro's adapter handles every
  * request; this file only adds the cron trigger, which runs one slice of the
- * vacancy sweep a minute (docs/vacancies.md).
+ * vacancy sweep a minute while NTU's vacancy page is open (docs/vacancies.md).
  */
 
 interface ScheduledController {

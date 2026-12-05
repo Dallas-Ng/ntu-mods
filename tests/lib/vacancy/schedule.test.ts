@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs"
+
 import { describe, expect, it } from "vitest"
 
 import {
   hashCode,
   inSlice,
+  NTU_VACANCY_HOURS,
   ntuVacancyPageOpen,
   vacancyModeFor
 } from "@/lib/vacancy/schedule"
@@ -61,5 +64,18 @@ describe("inSlice", () => {
     for (let i = 0; i < 1150; i++) counts[hashCode(`SC${1000 + i}`) % 10]++
     expect(Math.max(...counts)).toBeLessThan(150)
     expect(Math.min(...counts)).toBeGreaterThan(80)
+  })
+})
+
+describe("the cron trigger", () => {
+  it("fires only while NTU's vacancy page is open", () => {
+    const config = readFileSync(
+      new URL("../../../wrangler.jsonc", import.meta.url),
+      "utf8"
+    )
+    const [, from, to] = /"crons": \["\* (\d+)-(\d+) \* \* \*"\]/.exec(config)!
+    // The cron is in UTC; Singapore is UTC+8.
+    expect(Number(from) + 8).toBe(NTU_VACANCY_HOURS.open)
+    expect(Number(to) + 8 + 1).toBe(NTU_VACANCY_HOURS.close)
   })
 })

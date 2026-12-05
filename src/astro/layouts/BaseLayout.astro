@@ -165,7 +165,12 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
       id="changelog-ids"
       set:html={JSON.stringify(CHANGELOG_IDS)}
     />
-    {/* Per-page head tags, such as data preloads for an island. */}
+    {
+      /* Per-page head tags. Do not preload an island's data files here: on a
+        slow phone connection they compete with the HTML and CSS for first
+        paint. Preloading modules.json took /mods from 98 to 87 in Lighthouse
+        mobile, and /timetable from 99 to 94. */
+    }
     <slot name="head" />
 
     <Font cssVariable="--font-inter" />

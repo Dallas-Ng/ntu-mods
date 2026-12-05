@@ -29,9 +29,6 @@ export const prerender = true
 const { year, semester } = await getLatestSemester()
 const counts = await getSemesterCounts(year, semester)
 
-// The head preloads below start the island's two data downloads with the JS
-// instead of after hydration. Their URLs must match the ones
-// use-season-indexes and use-all-modules build.
 const STEPS = [
   {
     title: "Add your modules",
@@ -120,20 +117,6 @@ const GUIDES = [
   canonical="/timetable"
   ogImage={`${siteConfig.url}/og/timetable.png`}
   ogImageAlt="NTUMods timetable planner showing a weekly NTU class schedule with lectures, tutorials and labs">
-  <Fragment slot="head">
-    <link
-      rel="preload"
-      href={`/data/api/indexes/${year}_${semester}.json`}
-      as="fetch"
-      crossorigin="anonymous"
-    />
-    <link
-      rel="preload"
-      href="/data/api/modules.json"
-      as="fetch"
-      crossorigin="anonymous"
-    />
-  </Fragment>
   <JsonLd
     data={webApplicationJsonLd({
       path: "/timetable",

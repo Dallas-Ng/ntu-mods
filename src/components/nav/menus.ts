@@ -30,7 +30,6 @@ import {
 
 import { siteConfig } from "@/config/site"
 import { LINK_CATEGORIES, QUICK_LINKS } from "@/config/student-links"
-import { MODULE_TOPICS } from "@/lib/module-topics"
 
 /**
  * What each dropdown in the desktop navbar holds. Top-level items without an
@@ -171,9 +170,9 @@ export const NAV_MENUS: Record<string, Menu> = {
         href: "/topics",
         desc: "AI, finance, psychology and more",
         icon: Tags,
-        // One /topics card per topic that spans every category, which is the
-        // set the hub lists. BDE topics have their own pages under /bde.
-        total: MODULE_TOPICS.filter((topic) => topic.scope === "all").length
+        // The number of /topics pages. A literal so the nav, on every page,
+        // does not bundle the topic list; a test keeps it in step.
+        total: 15
       },
       {
         label: "Minors",

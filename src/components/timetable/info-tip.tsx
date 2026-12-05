@@ -21,6 +21,7 @@ const InfoTip = ({
     <Tooltip>
       <TooltipTrigger asChild>
         <span
+          role="img"
           aria-label={title ? `About ${title}` : "More information"}
           className="text-muted-foreground hover:text-foreground pointer-events-auto ml-1.5 inline-flex cursor-help transition-colors">
           <Info className="size-3" />

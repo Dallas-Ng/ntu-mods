@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react"
 import { CalendarDays, Table2 } from "lucide-react"
 
 import { useVacancyHistory } from "@/hooks/use-vacancy-history"
@@ -103,6 +103,11 @@ const ModsIndexes = ({
     [indexes, own, filters, course]
   )
 
+  // The panels sit outside <Tabs> (the filters go between them), so the
+  // triggers point at them by these ids rather than Radix's own, which would
+  // name panels that are never rendered.
+  const panelId = useId()
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -112,11 +117,13 @@ const ModsIndexes = ({
           onValueChange={changeView}
           className="w-full sm:w-64">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="table">
+            <TabsTrigger value="table" aria-controls={`${panelId}-table`}>
               <Table2 className="size-4" aria-hidden />
               Table
             </TabsTrigger>
-            <TabsTrigger value="timetable">
+            <TabsTrigger
+              value="timetable"
+              aria-controls={`${panelId}-timetable`}>
               <CalendarDays className="size-4" aria-hidden />
               Timetable
             </TabsTrigger>
@@ -135,7 +142,11 @@ const ModsIndexes = ({
         />
       )}
 
-      <div data-index-panel="table">
+      <div
+        id={`${panelId}-table`}
+        role="tabpanel"
+        aria-label="Table"
+        data-index-panel="table">
         {hasIndexes ? (
           <ModsIndexesTable
             indexes={filtered}
@@ -154,7 +165,11 @@ const ModsIndexes = ({
         )}
       </div>
 
-      <div data-index-panel="timetable">
+      <div
+        id={`${panelId}-timetable`}
+        role="tabpanel"
+        aria-label="Timetable"
+        data-index-panel="timetable">
         {/* Astro's children are static HTML. Keep them for the server render
             and the first client render, then swap in the live grid: its scroll
             fades, hover highlighting and tooltips need client-side measurement

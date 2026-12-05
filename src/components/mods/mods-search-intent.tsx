@@ -4,11 +4,9 @@ import { X } from "lucide-react"
 
 import type { ModuleLabelId, SearchIntent } from "@/lib/search-intent"
 import { getTopic } from "@/lib/module-topics"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
 import { TextLink } from "@/components/ui/text-link"
 
-import { ACTIVE } from "./mods-filter-shared"
+import { FilterToggle } from "./mods-filter-shared"
 
 const LABEL_PHRASE: Record<ModuleLabelId, string> = {
   noExam: "no exam in the timetable",
@@ -157,16 +155,15 @@ export const ModsSearchIntentChips = ({
   return (
     <>
       {intent.chips.map((chip) => (
-        <Button
+        <FilterToggle
           key={chip.id}
-          variant="outline"
-          size="sm"
-          className={cn("max-w-full rounded-full", ACTIVE)}
+          pressed
+          className="max-w-full shrink"
           aria-label={`Remove ${chip.label} from search`}
           onClick={() => onRemove(chip.id)}>
-          <span className="truncate">{chip.label}</span>
+          <span className="min-w-0 truncate">{chip.label}</span>
           <X className="size-4" />
-        </Button>
+        </FilterToggle>
       ))}
     </>
   )

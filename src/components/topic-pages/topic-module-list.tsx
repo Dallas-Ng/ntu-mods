@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Search } from "lucide-react"
 
 import type { AllModule } from "@/types/mods"
 import { track } from "@/lib/analytics"
@@ -9,9 +8,8 @@ import { formatCount } from "@/lib/format"
 import { MODULE_LABELS } from "@/lib/module-labels"
 import { cn } from "@/lib/utils"
 import { useTimetable } from "@/hooks/use-timetable"
-import { Button } from "@/components/ui/button"
 import { cardVariants, controlOnCard } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { SearchField } from "@/components/ui/search-field"
 import {
   Select,
   SelectContent,
@@ -19,8 +17,10 @@ import {
   SelectTrigger
 } from "@/components/ui/select"
 import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
+import ModsEmptyCard from "@/components/mods/mods-empty-card"
 import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
 import { FilterToggle } from "@/components/mods/mods-filter-shared"
+import ShowMore from "@/components/mods/show-more"
 import { ModuleListRow } from "@/components/module-card"
 
 const PAGE_SIZE = 50
@@ -199,18 +199,13 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
   return (
     <div className="space-y-3">
       <div className="space-y-2">
-        <div className="relative">
-          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input
-            className="pl-9"
-            type="search"
-            autoComplete="off"
-            aria-label="Search these modules"
-            placeholder="Search by module name or code…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
+        <SearchField
+          autoComplete="off"
+          aria-label="Search these modules"
+          placeholder="Search by module name or code…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           {availableLabels.length > 0 && (
@@ -274,12 +269,7 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
       </p>
 
       {filtered.length === 0 ? (
-        <div className="bg-muted space-y-3 rounded-2xl p-4">
-          <p className="text-sm">No modules match those filters.</p>
-          <Button variant="outline" size="sm" onClick={clearFilters}>
-            Clear filters
-          </Button>
-        </div>
+        <ModsEmptyCard compact onReset={clearFilters} />
       ) : (
         <>
           <div className={cn(cardVariants(), "overflow-hidden")}>
@@ -331,17 +321,12 @@ const TopicModuleList = ({ page, modules, year, semester }: Props) => {
           </div>
 
           {visibleCount < filtered.length && (
-            <div className="flex flex-col items-center gap-2 pt-1">
-              <p className="text-muted-foreground text-xs tabular-nums">
-                Showing {formatCount(visibleCount)} of{" "}
-                {formatCount(filtered.length)}
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>
-                Show more
-              </Button>
-            </div>
+            <ShowMore
+              className="pt-1"
+              shown={visibleCount}
+              total={filtered.length}
+              onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+            />
           )}
         </>
       )}

@@ -133,7 +133,7 @@ export const ClassSlotTooltip = ({ indexKey, sessions }: Props) => {
             key={i}
             className={cn(
               "grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5",
-              i > 0 && "border-border border-t pt-1.5"
+              i > 0 && "pt-1.5"
             )}>
             {variant.venue && <Row label="Venue">{variant.venue}</Row>}
             {weeksText(variant.remarks) && (
@@ -179,14 +179,12 @@ export const IndexDetailsTooltip = ({
         </dl>
       )}
       {sessions.length > 0 && (
-        <ul className="border-border divide-border divide-y border-t">
+        <ul className="space-y-1">
           {sessions.map((session, i) => {
             const day = DAY_MAP[session.day as keyof typeof DAY_MAP]
             const weeks = weeksText(session.remarks)
             return (
-              <li
-                key={i}
-                className="flex flex-wrap items-baseline gap-x-1.5 py-1">
+              <li key={i} className="flex flex-wrap items-baseline gap-x-1.5">
                 <span className="w-8 shrink-0 font-medium">{session.type}</span>
                 <span className="whitespace-nowrap">
                   {day} {session.time}

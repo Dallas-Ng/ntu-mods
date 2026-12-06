@@ -1,6 +1,6 @@
 ---
 title: "NTU Index Vacancies and Waitlists on NTUMods"
-description: "See the vacancies in each NTU index, and how long its waitlist is, on module pages and in the timetable planner. How often the numbers refresh and where they come from."
+description: "See the vacancies in each NTU index, and how long its waitlist is, on module pages and in the timetable planner. How fresh the numbers are, where they come from, and how to read them."
 date: "2026-12-04"
 author: "NTUMods"
 category: "STARS"
@@ -12,33 +12,13 @@ tags: ["NTU index vacancy", "ntu vacancy check", "STARS vacancy", "NTU waitlist"
 
 When you plan around an index that is already full, you find out at registration time. NTUMods now shows the vacancies in each index, and how many students are waiting for it, next to the timetable you are building.
 
-## Where do I see vacancies?
+> **A quick note on where these come from:** NTU does not send these numbers to NTUMods. NTUMods collects them itself from NTU's public [Check Vacancies](https://wish.wis.ntu.edu.sg/webexe/owa/aus_vacancy.check_vacancy) page, the same one you can open yourself. They are usually close, but they can lag behind or occasionally be wrong, so treat them as a helpful guide while you plan rather than the final word. When it is time to register, [STARS](/articles/ntu-stars-guide) is the one to trust.
 
-In three parts of NTUMods, for the semester NTU is currently registering:
+## How fresh are the numbers?
 
-- **Module pages.** Open any module, for example [MH1403](/mods/MH1403). Under **Available indexes**, the table's **Vacancies** column shows each index's vacancies and its waitlist. Long lists show the first 10 indexes; select **Show all** for the rest.
-- **The timetable's registered modules.** In the [timetable planner](/timetable), each module under **Registered modules** shows "1 left" or "Full" beside the index you picked.
-- **The timetable's index picker.** In the [timetable planner](/timetable), select a registered module to open its index list. Each index shows "22 left" or "Full", and the number waiting if there is a waitlist.
+The module page and the timetable's index picker say when the module was last read, for example "Updated 4 min ago". Hover over the (i) next to it, or tap it, to see how often the numbers refresh.
 
-An index with no vacancies reads **Full** in red, and one with five or fewer shows in yellow. A full index can still be worth choosing if its waitlist is short, since vacancies open up as other students drop it.
-
-## How fast do indexes fill?
-
-Once NTUMods has seen an index go from open to full in the current registration round, its **Vacancies** cell on the module page adds a line such as "Filled after 3 hr". It counts from the first time NTUMods saw a vacancy. Indexes that never filled, or were already full when NTUMods first read them, have no such line.
-
-## Can the timetable generator avoid full indexes?
-
-Yes. In the [timetable planner](/timetable), open **Generate timetable**, then **Generation settings**, and turn on **Skip full indexes**. Generated timetables then leave out indexes NTU shows as full. Locked modules keep their index, indexes NTU does not list are kept, and a module whose indexes are all full is still scheduled.
-
-## Where do the numbers come from?
-
-From NTU's public [Check Vacancies](https://wish.wis.ntu.edu.sg/webexe/owa/aus_vacancy.check_vacancy) page, the same numbers you would see by entering a course code there. NTUMods reads that page on a schedule and stores the result, so loading a module page never sends a request to NTU.
-
-A few special index groups do not appear on NTU's vacancy page. The module page counts them under the table instead of showing them as full.
-
-## How fresh are they?
-
-The module page and the index picker say when the course was last read, for example "Updated 4 min ago". The (i) next to it explains the schedule:
+![The Updated 4 min ago label above the MH1403 index table with its tooltip open, explaining that the numbers come from NTU's public vacancy page, refresh every 10 minutes during registration and add/drop, hourly during the semester, pause outside term, and stay at the 10pm numbers overnight](/articles/ntu-index-vacancies/updated-info.webp "Check the Updated label first. The (i) beside it says how often the numbers refresh.")
 
 | When | How often |
 | --- | --- |
@@ -48,8 +28,58 @@ The module page and the index picker say when the course was last read, for exam
 
 NTU's vacancy page is only open from 9am to 10pm, so overnight the numbers stay as they were at 10pm.
 
-During the busiest registration rounds, vacancies can go within minutes. Treat the numbers as a guide for planning, and confirm in [STARS](/articles/ntu-stars-guide) when you register. STARS has the final say.
+During the busiest registration rounds, an index can fill in less time than it takes NTUMods to read it again. Look at the Updated label before you rely on a number, and check STARS when you register.
 
-## Does this register me?
+## What do the numbers mean?
 
-No. NTUMods is a planning tool. You still add, drop and swap indexes in STARS. For the steps, see the [STARS guide](/articles/ntu-stars-guide).
+On a module page, open **Available indexes**. The **Vacancies** column shows, for each index:
+
+- **"18 left"**: the number of vacancies.
+- **Yellow**: five or fewer vacancies left.
+- **Full** in red: no vacancies. If students are waiting, the number waiting follows, for example "12 waiting".
+- **"Filled after 3 hr"**: how long the index took to fill this registration round, counted from when NTUMods first saw a vacancy. Indexes that never filled, or were already full when NTUMods first read them, have no such line.
+- **Not listed**: the index does not appear on NTU's vacancy page, which happens for a few special index groups. It does not mean the index is full.
+
+![The Available indexes table on the NTUMods page for MH1403, with a Vacancies column showing Full in red with the number waiting and the fill time, 3 left and 5 left in yellow, and other indexes with more vacancies, above a Show all 24 indexes link](/articles/ntu-index-vacancies/module-table.webp "The Vacancies column on a module page, beside each index's classes.")
+
+## Where do I see vacancies?
+
+In two parts of NTUMods, for the semester NTU is currently registering.
+
+### On module pages
+
+Open any module, for example [MH1403](/mods/MH1403), and scroll to **Available indexes**. Select the **Vacancies** heading to sort by vacancies, or **Hide full** to leave out full indexes. Long lists show the first 10 indexes; select **Show all** for the rest.
+
+Hover over an index number, or tap it, to see all of its classes with its vacancies and fill time at the top.
+
+![The details for MH1403 index 70543 on its module page, opened from the index number, reading Vacancies Full, 4 waiting and Filled in under 10 min above the index's lectures, tutorials and lab](/articles/ntu-index-vacancies/index-details.webp "The index details repeat the vacancies and fill time above every class in the index.")
+
+On a phone, the number waiting and the fill time move onto their own lines under the count.
+
+![The MH1403 index table on a phone, with Full, 12 waiting and Filled after 3 hr stacked in the Vacancies column](/articles/ntu-index-vacancies/module-table-phone.webp "The same table on a phone. Each detail sits on its own line.")
+
+### In the timetable planner
+
+In the [timetable planner](/timetable), each module under **Registered modules** shows the vacancies in the index you picked, such as "1 left" or "Full". A dot in the corner of each class on the grid gives the same signal: red when the index is full, yellow when five or fewer vacancies are left, and green when there is room.
+
+![The NTUMods timetable planner with MH1403, SC1004 and SC2002 registered, showing 1 left in yellow, Full in red and 31 left beside each module, and a matching red, yellow or green dot in the corner of each class on the grid](/articles/ntu-index-vacancies/timetable.webp "Registered modules show the vacancies in the index you picked, and each class on the grid carries a matching dot.")
+
+Hover over the dot, or tap it on a phone, to see the index's vacancies with the class details.
+
+![The tooltip for an SC1004 lecture in the NTUMods timetable, opened from the red dot, reading Index 10052, Vacancies Full, 9 waiting, followed by the type, group, day, time and venue](/articles/ntu-index-vacancies/slot-tooltip.webp "The dot opens the class details, with the index's vacancies at the top.")
+
+To compare indexes, select a registered module. The index picker lists every index with its vacancies and the number waiting, so you can switch to one that still has room.
+
+![The NTUMods index picker for MH1403, showing Updated 4 min ago above the index list, with index 70541 marked Full and 12 waiting and index 70542 marked 3 left](/articles/ntu-index-vacancies/index-picker.webp "The index picker shows the vacancies in every index of the module before you switch.")
+
+## Can the timetable generator avoid full indexes?
+
+Yes. In the [timetable planner](/timetable), open **Generate timetable**, then **Generation settings**, and turn on **Skip full indexes**. Generated timetables then leave out indexes NTU shows as full. Locked modules keep their index, indexes NTU does not list are kept, and a module whose indexes are all full is still scheduled.
+
+## How should I use the numbers?
+
+- **Keep a backup.** If your first choice is yellow, or filled within minutes in this round, plan a second index that fits your timetable too.
+- **Do not rule out every full index.** A full index with a short waitlist can still be worth choosing, since vacancies open up as other students drop it.
+- **Check again before your slot.** Numbers change quickly during registration, so look at the Updated label shortly before your STARS slot opens.
+
+NTUMods does not register you. You still add, drop and swap indexes in STARS. For the steps, see the [STARS guide](/articles/ntu-stars-guide).

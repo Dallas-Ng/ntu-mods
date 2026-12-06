@@ -27,7 +27,7 @@ These settings live in the dashboard (Workers & Pages, then `ntu-mods`, Settings
 | Deploy command  | `pnpm run deploy` | n/a                                                       |
 | Preview command | n/a                                                      | `npx wrangler preview --config dist/server/wrangler.json` |
 
-Build variables on both: `CLOUDFLARE_ACCOUNT_ID` and `PUBLIC_POSTHOG_TOKEN`. Production also sets `SKIP_DEPENDENCY_INSTALL=1`, `POSTHOG_CLI_API_KEY` (a personal API key with the error tracking write and organization read scopes) and `POSTHOG_CLI_PROJECT_ID`, so error stack traces in PostHog point at real source lines ([`scripts/upload-sourcemaps.mjs`](../scripts/upload-sourcemaps.mjs)).
+Build variables on both: `CLOUDFLARE_ACCOUNT_ID` and `PUBLIC_POSTHOG_TOKEN`. Production also sets `SKIP_DEPENDENCY_INSTALL=1`, `POSTHOG_CLI_API_KEY` (a personal API key with the error tracking write and organization read scopes) and `POSTHOG_CLI_PROJECT_ID`, so error stack traces in PostHog point at real source lines ([`scripts/upload-sourcemaps.mjs`](../scripts/upload-sourcemaps.mjs)). The script skips the upload on preview builds (`WORKERS_CI_BRANCH` other than `main`) even if those variables are set, and only deletes the maps.
 
 Before the production-only install change, measured on Workers Builds (October 2026): about 1m 40s to 3m 10s per build. The install phase takes 1 to 1m 40s depending on whether the dependency cache restores, the build itself 17 to 40s, and the deploy 9 to 47s.
 

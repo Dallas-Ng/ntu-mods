@@ -7,7 +7,7 @@ import { fileURLToPath } from "url"
 // maps (astro.config.mjs); this uploads them to PostHog so error tracking
 // shows real file names and lines instead of vendor.*.js, then deletes them
 // so they are never deployed. Without credentials (local builds, forks,
-// previews without the variables) it only deletes them.
+// previews) it only deletes them.
 //
 // Credentials are Workers Builds variables:
 //   POSTHOG_CLI_API_KEY     personal API key, scopes: error tracking write,
@@ -35,7 +35,18 @@ function releaseVersion() {
   }
 }
 
-if (process.env.POSTHOG_CLI_API_KEY && process.env.POSTHOG_CLI_PROJECT_ID) {
+// Workers Builds sets WORKERS_CI_BRANCH. Preview builds (any branch but main)
+// skip the upload: nobody debugs preview errors in PostHog, and each upload
+// adds a symbol set and build time for nothing.
+const branch = process.env.WORKERS_CI_BRANCH
+const isPreview = branch !== undefined && branch !== "main"
+
+if (isPreview) {
+  console.log(`[sourcemaps] Skipping upload: preview build (${branch})`)
+} else if (
+  process.env.POSTHOG_CLI_API_KEY &&
+  process.env.POSTHOG_CLI_PROJECT_ID
+) {
   const version = releaseVersion()
   // symbol-set mode keeps release IDs out of the bundles: injecting them
   // would change a content-hashed file's bytes from one deploy to the next

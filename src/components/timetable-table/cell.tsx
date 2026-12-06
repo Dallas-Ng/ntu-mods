@@ -255,12 +255,10 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       onClick={handleClick}>
       {vacancyCounts && (
         <>
-          {/* Vacancy as a left border inside the block's own padding, short
-            of the corners so it never bends with them. */}
           <span
             aria-hidden
             className={cn(
-              "absolute inset-y-[max(10%,0.5rem)] left-0 w-[3px] rounded-full",
+              "absolute top-1 right-1 size-1.5 rounded-full",
               VACANCY_TONE_DOT_CLASS[vacancyTone(vacancyCounts)]
             )}
           />
@@ -272,6 +270,8 @@ export const TimetableTableCell = memo(function TimetableTableCell(
         className="block w-full"
         data-cell-fit
         data-duration={index.duration}>
+        {/* Room for the top-right dot, so only the text beside it moves. */}
+        {vacancyCounts && <span aria-hidden className="float-right size-2" />}
         <TimetableTableCellContent
           index={{
             ...index,

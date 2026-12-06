@@ -19,7 +19,7 @@ const Note = ({
   scope: keyof typeof REMARK_SCOPE_ICON_CLASS
   text: string
 }) => (
-  <span className="flex items-start gap-1.5">
+  <span className="flex min-w-0 items-start gap-1.5">
     <NoteFlag
       aria-hidden
       className={cn(
@@ -28,7 +28,7 @@ const Note = ({
         scope === "module" ? "opacity-80" : REMARK_SCOPE_ICON_CLASS.index
       )}
     />
-    {text}
+    <span className="min-w-0">{text}</span>
   </span>
 )
 

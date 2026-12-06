@@ -62,7 +62,8 @@ const weeksText = (remarks: string) => {
 export const TOOLTIP_WIDTH = "w-64"
 
 /** A fixed label column, so values line up across tooltips too. */
-export const TOOLTIP_LIST = "grid grid-cols-[4.25rem_1fr] gap-x-2 gap-y-0.5"
+export const TOOLTIP_LIST =
+  "grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-2 gap-y-0.5"
 
 /** A label/value pair; labels use the secondary opacity of `info-tip`. */
 export const Row = ({
@@ -74,7 +75,8 @@ export const Row = ({
 }) => (
   <>
     <dt className="opacity-80">{label}</dt>
-    <dd>{children}</dd>
+    {/* Long notes and venues wrap rather than widen the tooltip. */}
+    <dd className="min-w-0 [overflow-wrap:anywhere]">{children}</dd>
   </>
 )
 

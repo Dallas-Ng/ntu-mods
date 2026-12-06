@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import { ChevronDown } from "lucide-react"
 
 import { siteConfig } from "@/config/site"
 import { getModulePrefix } from "@/lib/format"
@@ -288,33 +288,37 @@ const SitemapContent = async () => {
         </div>
 
         {/*
-          Skip initial layout of a prefix's links until it scrolls near the
-          viewport, one section at a time: a single wrapper around the whole
-          directory laid out all of it on first paint. Each section reserves an
-          estimated block size (heading plus one row per module, halved and
-          thirded as the grid gains columns) so the scrollbar stays stable, and
-          a browser reveals a skipped section when an anchor jump, Ctrl+F or
-          fragment navigation lands in it.
+          Each prefix is a native <details>, collapsed by default. A closed
+          disclosure lays out no links, so the directory no longer costs one
+          long Style & Layout task on first paint. All links stay in the server
+          HTML (closed details content is in the DOM, so crawlers and Ctrl+F
+          still see it), and the page script opens the group a hash lands in.
         */}
         <div className="space-y-8">
           {moduleGroups.map((group) => (
-            <section
+            <details
               id={`modules-${group.prefix.toLowerCase()}`}
               key={group.prefix}
-              className="scroll-mt-20 border-t pt-6 [--module-row:2rem] [contain-intrinsic-block-size:auto_calc(var(--group-count)*var(--module-row)_+_3.75rem)] [content-visibility:auto] sm:[--module-row:1rem] lg:[--module-row:0.67rem]"
-              style={
-                { "--group-count": group.modules.length } as CSSProperties
-              }>
-              <SectionHeading as="h3">{group.prefix}</SectionHeading>
+              className="group scroll-mt-20 border-t pt-4">
+              <summary className="flex list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+                <SectionHeading as="h3">{group.prefix}</SectionHeading>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {group.modules.length} modules
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className="text-muted-foreground size-4 transition-transform group-open:rotate-180"
+                />
+              </summary>
 
-              <div className="text-muted-foreground [&>a:hover]:text-foreground [&>a>span]:text-foreground mt-3 grid gap-x-4 gap-y-2 text-sm leading-6 sm:grid-cols-2 lg:grid-cols-3 [&>a]:transition-colors [&>a>span]:font-medium">
+              <div className="text-muted-foreground [&>a:hover]:text-foreground mt-3 grid gap-x-4 gap-y-2 text-sm leading-6 sm:grid-cols-2 lg:grid-cols-3 [&>a]:transition-colors">
                 {group.modules.map((moduleItem) => (
                   <a key={moduleItem.code} href={`/mods/${moduleItem.code}`}>
-                    <span>{moduleItem.code}</span> {moduleItem.title}
+                    {moduleItem.code} {moduleItem.title}
                   </a>
                 ))}
               </div>
-            </section>
+            </details>
           ))}
         </div>
       </section>

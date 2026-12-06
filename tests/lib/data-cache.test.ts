@@ -1,0 +1,170 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { fetchCachedJson } from "@/lib/data-cache"
+
+class MemoryCache {
+  readonly store = new Map<string, Response>()
+
+  async match(request: string) {
+    const response = this.store.get(String(request))
+    return response ? response.clone() : undefined
+  }
+
+  async put(request: string, response: Response) {
+    this.store.set(String(request), response.clone())
+  }
+}
+
+function jsonResponse(body: unknown, headers: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json", ...headers }
+  })
+}
+
+function stubCaches(cache: MemoryCache) {
+  vi.stubGlobal("caches", {
+    open: vi.fn(async () => cache)
+  })
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe("fetchCachedJson", () => {
+  it("fetches on a miss and stores the response", async () => {
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ modules: [1] }, { etag: '"v1"' })
+    )
+    vi.stubGlobal("fetch", fetchMock)
+
+    const data = await fetchCachedJson<{ modules: number[] }>(
+      "/data/api/modules.json"
+    )
+
+    expect(data).toEqual({ modules: [1] })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const stored = cache.store.get("/data/api/modules.json")
+    expect(stored).toBeDefined()
+    expect(await stored!.clone().json()).toEqual({ modules: [1] })
+  })
+
+  it("returns a cache hit immediately and leaves it alone on a 304", async () => {
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    await cache.put(
+      "/data/api/indexes/2026_1.json",
+      jsonResponse({ CZ2001: {} }, { etag: '"v1"' })
+    )
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(null, { status: 304 })
+    )
+    vi.stubGlobal("fetch", fetchMock)
+    const onUpdate = vi.fn()
+
+    const data = await fetchCachedJson<Record<string, unknown>>(
+      "/data/api/indexes/2026_1.json",
+      { onUpdate }
+    )
+
+    expect(data).toEqual({ CZ2001: {} })
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(fetchMock.mock.calls[0][1]?.headers).toEqual({
+      "If-None-Match": '"v1"'
+    })
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
+
+  it("revalidates in the background and reports newer data", async () => {
+    const url = "/data/api/indexes/2026_1.json"
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    await cache.put(url, jsonResponse({ CZ2001: {} }, { etag: '"v1"' }))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ CZ2001: {}, CZ2002: {} }, { etag: '"v2"' })
+      )
+    )
+    const onUpdate = vi.fn()
+
+    const data = await fetchCachedJson<Record<string, unknown>>(url, {
+      onUpdate
+    })
+
+    // Stale data answers the call...
+    expect(data).toEqual({ CZ2001: {} })
+    // ...and the fresh copy arrives after, replacing the stored entry.
+    await vi.waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
+    expect(onUpdate).toHaveBeenCalledWith({ CZ2001: {}, CZ2002: {} })
+    const stored = await cache.match(url)
+    expect(await stored!.json()).toEqual({ CZ2001: {}, CZ2002: {} })
+  })
+
+  it("updates when only the payload differs, since static files have no validators", async () => {
+    const url = "/data/api/modules.json"
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    await cache.put(url, jsonResponse({ modules: [1] }))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ modules: [1, 2] }))
+    )
+    const onUpdate = vi.fn()
+
+    await fetchCachedJson(url, { onUpdate })
+
+    await vi.waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
+    expect(onUpdate).toHaveBeenCalledWith({ modules: [1, 2] })
+  })
+
+  it("resolves a 404 as null only when allowed", async () => {
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 404 }))
+    )
+
+    await expect(
+      fetchCachedJson("/data/api/indexes/2099_1.json", { allow404: true })
+    ).resolves.toBeNull()
+    expect(cache.store.size).toBe(0)
+
+    await expect(
+      fetchCachedJson("/data/api/indexes/2099_1.json")
+    ).rejects.toThrow("/data/api/indexes/2099_1.json 404")
+  })
+
+  it("falls back to a plain fetch when caches is unavailable", async () => {
+    vi.stubGlobal("caches", undefined)
+    const fetchMock = vi.fn(async () => jsonResponse({ modules: [1] }))
+    vi.stubGlobal("fetch", fetchMock)
+
+    const data = await fetchCachedJson("/data/api/modules.json")
+
+    expect(data).toEqual({ modules: [1] })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]).toHaveLength(1)
+  })
+
+  it("falls back when opening the cache throws", async () => {
+    vi.stubGlobal("caches", {
+      open: vi.fn(async () => {
+        throw new Error("SecurityError")
+      })
+    })
+    const fetchMock = vi.fn(async () => jsonResponse({ modules: [1] }))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await expect(fetchCachedJson("/data/api/modules.json")).resolves.toEqual({
+      modules: [1]
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

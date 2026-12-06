@@ -28,8 +28,8 @@
       "files": {
         "core": {
           "file": "inter-core.woff2",
-          "bytes": 19780,
-          "sha256": "6cb18e120c2152a4eade0c0cbe072edcb621bb9013b2253fe7efb283d476b6b2",
+          "bytes": 19852,
+          "sha256": "8da74332a5e8909135e530b44965e57ad34ed7742074e66a80c3ae0bc101797a",
           "glyphs": 208,
           "characters": 107,
           "unicodeRange": [
@@ -48,8 +48,8 @@
         },
         "ext": {
           "file": "inter-ext.woff2",
-          "bytes": 12568,
-          "sha256": "78516d358e338c6b19c310462a448f043ee2e607437d604d226852c7562b01c7",
+          "bytes": 12756,
+          "sha256": "e19f4ef4302e020fa73a48c011cc5f059b639550c36a29a4fde595ec468b7bfd",
           "glyphs": 155,
           "characters": 117,
           "unicodeRange": [

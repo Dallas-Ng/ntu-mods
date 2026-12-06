@@ -214,7 +214,10 @@ def build(fam: Family, cps: set[int], force_rename: bool = False) -> bytes:
     opts.name_legacy = False
     opts.name_languages = [0x409]
     opts.notdef_outline = False
-    opts.drop_tables += ["STAT"]
+    # WebKit (Safari, every iOS browser) ignores the wght axis of a variable
+    # font with no STAT table: every weight renders as the default 400.
+    if not fam.axes:
+        opts.drop_tables += ["STAT"]
     opts.recalc_timestamp = False  # byte-identical output on every run
     sub = subset.Subsetter(opts)
     sub.populate(unicodes=cps)
@@ -365,9 +368,11 @@ def check_structure(fam: Family, produced: dict[str, tuple[set[int], bytes]]) ->
         if seen & cmap:
             problems.append(f"{label}: overlaps the other file at {sorted(seen & cmap)[:8]}")
         seen |= cmap
-        for tag in ("fpgm", "prep", "cvt ", "hdmx", "STAT"):
+        for tag in ("fpgm", "prep", "cvt ", "hdmx") + (() if fam.axes else ("STAT",)):
             if tag in font:
                 problems.append(f"{label}: still has {tag!r}")
+        if fam.axes and "STAT" not in font:
+            problems.append(f"{label}: no 'STAT' table, so WebKit renders every weight as the default")
         for tag in ("GSUB", "GPOS"):
             if tag in font:
                 tags = {r.FeatureTag for r in font[tag].table.FeatureList.FeatureRecord}

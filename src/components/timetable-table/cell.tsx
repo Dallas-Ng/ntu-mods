@@ -143,7 +143,15 @@ export const TimetableTableCell = memo(function TimetableTableCell(
     vacancySemester ?? "",
     Boolean(vacancySemester)
   )?.indexes[index.key]
-  const markerCount = (remarkScope ? 1 : 0) + (vacancyCounts ? 1 : 0)
+  // Room for the top-right markers: a float, so only the text beside them
+  // moves aside. Phone columns are too narrow to share a line with them, so
+  // there the markers get a line of their own.
+  const markerSpace =
+    remarkScope && vacancyCounts
+      ? "h-3 w-full md:w-6"
+      : remarkScope
+        ? "h-3 w-full md:w-3.5"
+        : vacancyCounts && "h-2.5 w-full md:w-2.5"
 
   // Styling and Modifications
   const isCustom = isCustomCourseKey(moduleKey)
@@ -256,7 +264,7 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       {(remarkScope || vacancyCounts) && (
         <span
           aria-hidden
-          className="absolute top-1 right-1 flex flex-col items-center gap-0.5 md:flex-row md:gap-1">
+          className="absolute top-1 right-1 flex items-center gap-1">
           {remarkScope && (
             <Flag
               className={cn(
@@ -273,16 +281,12 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       )}
 
       <span
-        className={cn(
-          "block w-full",
-          // The markers sit over the first line; keep its text clear of them.
-          markerCount === 2
-            ? "[&>span:first-child]:pr-4 md:[&>span:first-child]:pr-8"
-            : markerCount === 1 && "[&>span:first-child]:pr-4"
-        )}
+        className="block w-full"
         data-cell-fit
         data-duration={index.duration}>
-        {/*  */}
+        {markerSpace && (
+          <span aria-hidden className={cn("float-right", markerSpace)} />
+        )}
         <TimetableTableCellContent
           index={{
             ...index,

@@ -1,15 +1,16 @@
 ---
-title: "NTU CEE Modules: Courses Offered by the School of Civil & Environmental Engineering (AY2026/2027 Semester 2)"
-description: "A complete list of NTU CEE (Civil & Environmental Engineering) modules for AY2026/2027 Semester 2: structures, geotechnics, transportation, and sustainability, with AU and how to browse them on NTUMods."
+title: "NTU CEE Modules for AY2026/27 Semester 2: Full Course List"
+description: "Every NTU Civil & Environmental Engineering module offered in AY2026/27 Semester 2: structures, geotechnics, transport and sustainability, with AU."
 date: "2026-08-06"
 updated: "2026-10-15"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "CEE modules"
 tags: ["ntu cee modules", "ntu cee course content", "civil and environmental engineering ntu", "ntu cv modules", "cee ntu courses", "ntu civil engineering modules"]
+related: ["ntu-mae-modules", "ntu-eee-modules", "bde-for-engineering-students-ntu"]
 ---
 
-# NTU CEE Modules: Courses Offered by the School of Civil & Environmental Engineering (AY2026/2027 Semester 2)
+# NTU CEE Modules for AY2026/27 Semester 2: Full Course List
 
 The School of Civil & Environmental Engineering (CEE) uses the module code prefix **CV**, with cross-listed environmental and urban-systems modules under **EN** and **SU**. This page lists CEE modules available in AY2026/2027 Semester 2 and how to browse them on NTUMods.
 

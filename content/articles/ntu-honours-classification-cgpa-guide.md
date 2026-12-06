@@ -1,11 +1,13 @@
 ---
-title: "NTU Honours Classification and CGPA: Grade Scale, Bands and How to Plan"
-description: "How NTU calculates CGPA on the 5.0 scale, the CGPA needed for Merit, Distinction and Highest Distinction, and how to work out the grades you need in your remaining modules."
+title: "NTU Grading System: Grade Scale, CGPA and Honours Classes"
+description: "The NTU grading system explained: the 5.0 grade scale, how CGPA is calculated, and the CGPA needed for Highest Distinction, Distinction and Merit."
 date: "2026-10-08"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "Honours and CGPA"
-tags: ["ntu cgpa", "ntu gpa calculator", "ntu honours classification", "ntu grade scale", "ntu highest distinction", "ntu distinction cgpa", "ntu merit cgpa", "ntu cgpa planner"]
+tags: ["ntu cgpa", "ntu gpa calculator", "ntu honours classification", "ntu grade scale", "ntu highest distinction", "ntu distinction cgpa", "ntu merit cgpa", "ntu cgpa planner", "ntu grading system", "ntu grade system", "ntu grading", "ntu grades", "ntu degree classification"]
+related: ["ntu-cgpa-planner-guide", "ntu-fgo-su-option-guide", "ntu-results-release-date-check-gpa"]
 ---
 
 # NTU Honours Classification and CGPA: Grade Scale, Bands and How to Plan

@@ -1,12 +1,13 @@
 ---
-title: "NTU Exam Seating Arrangement: Check Your Venue, Seat and Past Papers"
-description: "Find your NTU exam venue and seat through the official student timetable, check when seating is released, and find past year papers in the NTU Library."
+title: "NTU Exam Seating Arrangement, Venue and Past Year Papers"
+description: "Check your NTU exam seating arrangement and venue in the official student timetable, see when seating is released and find past year papers in the Library."
 date: "2026-09-02"
-updated: "2026-11-26"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Exam papers"
-tags: ["ntu exam timetable", "ntu exam seating", "ntu past year papers", "ntu exam papers", "ntu exam hall", "ntu exam venue", "ntu exam dates", "ntu exam schedule", "ntu exam calculator registration"]
+tags: ["ntu exam timetable", "ntu exam seating", "ntu past year papers", "ntu exam papers", "ntu exam hall", "ntu exam venue", "ntu exam dates", "ntu exam schedule", "ntu exam calculator registration", "ntu exam seating arrangement", "ntu library past year papers", "ntu past papers"]
+related: ["ntu-exam-schedule-ay2026", "ntu-results-release-date-check-gpa", "ntu-campus-map-guide"]
 ---
 
 # NTU Exam Seating Arrangement: Check Your Venue, Seat and Past Papers
@@ -14,6 +15,8 @@ tags: ["ntu exam timetable", "ntu exam seating", "ntu past year papers", "ntu ex
 Exam information at Nanyang Technological University (NTU Singapore) is spread across several systems. This guide lists when each item is released and where to find it, using NTU's own Schedule of Key Academic Activities and library pages.
 
 > **Quick summary:** NTU releases the exam timetable in **mid May** (Semester 1) and **mid November** (Semester 2). Seating arrangements come out **2 weeks before exams start**. Past year papers are on the **NTU Library exam question papers site**, which needs your NTU email login.
+
+For **AY2026/27 Semester 2**, the exam timetable is already out: 401 papers from 26 April to 6 May 2027, searchable on the [NTUMods exam schedule](/exams). Expect your seating arrangement around mid April 2027, two weeks before the first paper.
 
 ## Check your exam venue and seat
 
@@ -57,13 +60,11 @@ Exam venues are spread across campus, and NTU lists more than 50 examination ven
 
 ## Frequently asked questions
 
-### Check your exam venue and seat
+### How do I check my NTU exam venue and seat?
 
-1. Open the [official NTU undergraduate exam timetable](https://wis.ntu.edu.sg/webexe/owa/exam_timetable_und.main) and choose **Student Access**, or open **Assessment, Examination and Results** in the [Student Intranet](https://student-intranet.ntu.edu.sg/).
-2. Open your seating arrangement and check the venue and seat number for each paper. NTU normally releases the seating arrangement about two weeks before exams start.
-3. Use the [NTUMods campus map](/maps) to look up the venue before exam day.
+Open the official NTU undergraduate exam timetable and choose **Student Access**, or open **Assessment, Examination and Results** in the Student Intranet. Your seating arrangement lists the venue and seat number for each paper.
 
-## When is the NTU exam timetable released?
+### When is the NTU exam timetable released?
 
 Mid May for Semester 1, mid November for Semester 2, and mid March for Special Term. Early dates are also available in the NTUMods exam schedule.
 

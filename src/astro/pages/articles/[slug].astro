@@ -140,11 +140,20 @@ if (kind === "category") {
   article = articles.find((item) => item.slug === slug)
 
   if (article) {
-    // Rank by shared category/tags first so "More articles" surfaces genuinely
+    // Hand-picked `related` slugs come first, in order. Any places left are
+    // ranked by shared category/tags so "More articles" surfaces genuinely
     // related guides instead of whatever happens to be newest.
-    const candidates = articles.filter((item) => item.slug !== slug)
+    const picked = article.related
+      .map((relatedSlug) => articles.find((item) => item.slug === relatedSlug))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .filter((item) => item.slug !== slug)
+      .slice(0, 3)
+    const pickedSlugs = new Set(picked.map((item) => item.slug))
+    const candidates = articles.filter(
+      (item) => item.slug !== slug && !pickedSlugs.has(item.slug)
+    )
     const articleTags = new Set(article.tags ?? [])
-    moreArticles = candidates
+    const ranked = candidates
       .map((item) => {
         const sharedTags = (item.tags ?? []).filter((tag) =>
           articleTags.has(tag)
@@ -157,8 +166,9 @@ if (kind === "category") {
           b.score - a.score ||
           new Date(b.item.date).getTime() - new Date(a.item.date).getTime()
       )
-      .slice(0, 3)
+      .slice(0, 3 - picked.length)
       .map(({ item }) => item)
+    moreArticles = [...picked, ...ranked]
 
     const rendered = await render(article.entry)
     ArticleContent = rendered.Content

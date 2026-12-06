@@ -1,12 +1,13 @@
 ---
-title: "NTU STARS Login and Registration: Timeslots, Indexes and Add/Drop"
-description: "Open the official NTU STARS login, find your assigned registration timeslot, prepare backup indexes and check what to do during add/drop."
+title: "NTU STARS Login, Planner and Registration Guide (NTUSTARS)"
+description: "Open the official NTU STARS (NTUSTARS) login, find your registration timeslot, plan backup indexes with a STARS planner and know what to do in add/drop."
 date: "2026-06-08"
-updated: "2026-11-26"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "STARS"
 thumbnailText: "STARS"
-tags: ["NTU STARS", "STARS NTU", "ntu stars planner", "stars planner ntu", "ntu module registration", "ntu stars system", "stars bidding ntu", "ntu stars guide", "ntu stars dates", "ntu stars registration", "ntustars", "ntu stars login", "stars ntu login", "ntu stars full form", "ntu stars waitlist", "ntu stars swap index", "ntu stars freshmen", "ntu stars add drop"]
+tags: ["NTU STARS", "STARS NTU", "ntu stars planner", "stars planner ntu", "ntu module registration", "ntu stars system", "stars bidding ntu", "ntu stars guide", "ntu stars dates", "ntu stars registration", "ntustars", "ntu stars login", "stars ntu login", "ntu stars full form", "ntu stars waitlist", "ntu stars swap index", "ntu stars freshmen", "ntu stars add drop", "ntu star", "star ntu"]
+related: ["ntu-index-vacancies", "how-to-bid-for-bde-at-ntu", "ntu-add-drop-period-guide"]
 ---
 
 # NTU STARS Login and Registration
@@ -27,43 +28,37 @@ Some modules are pre-allocated by your school and will appear in your timetable 
 
 ## How to log in to STARS
 
-STARS is at [wish.wis.ntu.edu.sg](https://wish.wis.ntu.edu.sg/pls/webexe/ldap_login.login?w_url=https://wish.wis.ntu.edu.sg/pls/webexe/aus_stars_planner.main). Sign in with your regular NTU network username and password — there is no separate STARS account. The login only accepts submissions once your round is open; outside your bidding window, module data may still be viewable but registration is locked.
+STARS is at [wish.wis.ntu.edu.sg](https://wish.wis.ntu.edu.sg/pls/webexe/ldap_login.login?w_url=https://wish.wis.ntu.edu.sg/pls/webexe/aus_stars_planner.main). Sign in with your regular NTU network username and password: there is no separate STARS account. Submissions are only accepted during your registration slot and add/drop; outside those windows you can still view your courses, but registration is locked.
 
-## How STARS rounds work
+## How STARS registration works
 
-STARS registration happens in multiple rounds each semester. The exact dates change each academic year — check the official NTU academic calendar for your semester's specific schedule.
+Registration happens in stages each semester. The exact dates change every year, so check your personalised schedule in STARS and the [academic calendar](/articles/ntu-academic-calendar-ay2026).
 
-### Round 1
+### Your registration slot
 
-The first open bidding window. All eligible students can add modules across available indexes. For popular modules — especially BDEs like Japanese, Korean, and some analytics modules — seats can fill during Round 1.
+Every student gets a personalised registration date and time, set by your registration study year and school. During your slot you add, drop and swap indexes. For core modules and other courses registered directly, a place is confirmed only if the index still has vacancies when you submit, so have your backup indexes ready.
 
-This is the round that matters most for high-demand modules. If you want something competitive, bid in Round 1 and be prepared when the window opens.
+### Waitlist and elective allocation
 
-### Round 2
-
-A second bidding window that runs shortly after Round 1. Students who missed Round 1 or whose first choices filled up can try again here. Some students also drop modules they registered in Round 1 — those seats become available for Round 2.
-
-Less popular modules typically still have seats in Round 2. If your shortlist includes something that is not heavily oversubscribed, Round 2 is a realistic option.
+GERPE, UE and BDE courses work differently. When you add one during your slot, it goes on a waitlist rather than being confirmed. NTU allocates the remaining places after the registration period closes, and the results come out in early August for Semester 1 and early January for Semester 2. A waitlisted course does not count as registered until a place is allocated to you. See [BDE Allocation Results](/articles/ntu-bde-allocation-results-release-date) and [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu).
 
 ### Add/drop period
 
-Add/drop takes place around the start of semester and can open before classes begin. Check your school's notice and look for available indexes or waitlist options in STARS.
+Add/drop runs in Teaching Weeks 1 and 2 for full-time undergraduates and can open before classes begin. Check your school's notice and look for available indexes or waitlist options in STARS.
 
-Add/drop is underused by students who assume it is too late. In practice, module availability during the first week of add/drop can be significant — many students drop modules they can no longer manage once real workload sets in.
-
-If you did not get a module in Rounds 1 or 2, checking STARS daily during the first week of add/drop is worth doing.
+Add/drop is underused by students who assume it is too late. In practice, availability during the first week can be significant: many students drop modules once real workload sets in. [NTUMods shows each index's vacancies and waitlist](/articles/ntu-index-vacancies), refreshed every 10 minutes during registration and add/drop, so you can see which indexes have room before you open STARS.
 
 ## What STARS does and does not decide
 
 Understanding what STARS actually controls helps avoid common mistakes.
 
-**STARS decides:** Whether you can register for a module index in the open bidding pool.
+**STARS decides:** Whether a module index has room for you when you submit, and which waitlisted electives you are allocated.
 
 **STARS does not decide:**
-- Whether the module counts toward your graduation requirements — that is set by your curriculum structure and degree audit
-- Whether you meet prerequisites — a failed prerequisite check will reject your registration even if seats are available
-- Whether programme restrictions block you — some modules are open to all students in STARS but only count for specific programmes
-- How many total AUs you are allowed to take — NTU has per-semester AU limits that STARS enforces separately
+- Whether the module counts toward your graduation requirements: that is set by your curriculum structure and degree audit
+- Whether you meet prerequisites: a failed prerequisite check will reject your registration even if seats are available
+- Whether programme restrictions block you: some modules are open to all students in STARS but only count for specific programmes
+- How many total AUs you are allowed to take: NTU has per-semester AU limits that STARS enforces separately
 
 Check all of these before you bid. Being able to see a module in STARS does not confirm you can take it, count it, or will be allowed to complete registration.
 
@@ -78,15 +73,15 @@ Freshmen usually have their first-semester core modules pre-registered by their 
 
 ## Use a STARS planner before you bid
 
-Before your STARS window opens, build your shortlist on a proper planner instead of guessing from memory. The [NTUMods Timetable Planner](/timetable) lets you search every module and index, preview class times and venues, and instantly flag clashes — so when Round 1 opens, you already know exactly which index numbers to enter instead of improvising under time pressure.
+Before your STARS window opens, build your shortlist on a proper planner instead of guessing from memory. The [NTUMods Timetable Planner](/timetable) lets you search every module and index, preview class times and venues, and instantly flag clashes, so when your slot opens, you already know exactly which index numbers to enter instead of improvising under time pressure.
 
-![STARS planner for NTU students: NTUMods timetable with module indexes selected and class clashes checked before bidding](/articles/ntumods-timetable-planner-week-view.webp "Check your index choices in the NTUMods planner before your STARS round opens.")
+![The NTUMods NTU timetable planner with SC1007, SC2002, SC2005, SC2008 and HP1000 registered: lectures, tutorials and labs colour-coded by type on a Monday to Friday grid with Friday left free, and the registered modules, custom blocks, generator and walking map in the side panel](/articles/ntumods-timetable-planner-week-view.webp "Check your index choices in the NTUMods planner before your STARS registration slot.")
 
-Pair it with the [NTUMods exam schedule](/exams) to catch exam clashes before you bid, and the [module browser](/mods) to compare indexes and seats. This matters most for labs and other index-scarce slots: check clashes across your full shortlist first, lock in the combination that works, then bid in that order the moment the window opens.
+Pair it with the [NTUMods exam schedule](/exams) to catch exam clashes before you bid, and the [module browser](/mods) to compare indexes and live vacancies. This matters most for labs and other index-scarce slots: check clashes across your full shortlist first, lock in the combination that works, then register in that order when your slot opens.
 
 ## Before you open STARS
 
-Preparation before STARS opens matters more than strategy during bidding. Most registration problems come from skipping the groundwork.
+Preparation before STARS opens matters more than anything you do during your slot. Most registration problems come from skipping the groundwork.
 
 **Map your semester requirements.** Know which core modules are pre-allocated, what BDE and CC space remains, and which prerequisite chains you need to protect. See [How to Plan NTU Modules Before STARS Opens](/articles/how-to-plan-for-modules) for the full workflow.
 
@@ -96,31 +91,31 @@ Preparation before STARS opens matters more than strategy during bidding. Most r
 
 **Lock in lab indexes first.** Labs have the fewest index options of any module type. Find your lab indexes before everything else, then build your timetable around them. Choosing a BDE index before your lab index is one of the most common planning errors.
 
-**Shortlist backup modules for every important slot.** Popular modules fill. If your BDE shortlist has only one option, you are making a decision under pressure during Round 1 with no prepared fallback. Always prepare at least two genuine backup BDEs before the window opens. See [Most Popular BDEs at NTU](/articles/most-popular-bdes-at-ntu) for options by category.
+**Shortlist backup modules for every important slot.** Popular modules fill. If your BDE shortlist has only one option, you are making a decision under pressure with no prepared fallback. Always prepare at least two genuine backup BDEs before the window opens. See [Most Popular BDEs at NTU](/articles/most-popular-bdes-at-ntu) for options by category.
 
-**Know which indexes work for you.** Most modules have multiple indexes at different times. Go into STARS with a list of which specific indexes fit your timetable — not just which modules you want.
+**Know which indexes work for you.** Most modules have multiple indexes at different times. Go into STARS with a list of which specific indexes fit your timetable, not just which modules you want.
 
-## During bidding
+## During your registration slot
 
-When the STARS window opens:
+When your STARS slot opens:
 
-1. Have your shortlist ready — module codes and specific index numbers, not just module names
-2. Register immovable slots first — lab indexes and core modules with few index options
+1. Have your shortlist ready: module codes and specific index numbers, not just module names
+2. Register immovable slots first: lab indexes and core modules with few index options
 3. Add your first-choice BDE or elective index next
-4. If a module is full, check all other indexes of the same module before giving up — different times often have different availability
+4. If a module is full, check all other indexes of the same module before giving up: different times often have different availability
 5. If all indexes are full, move to your backup list immediately
 
-Do not use the bidding window to research modules you have not already prepared. Use it to execute decisions you already made.
+Do not use your slot to research modules you have not already prepared. Use it to execute decisions you already made.
 
 ## What to do when your first choice fills up
 
 **Check every index, not just your first preference.** A module that is full at one time slot may have seats at another. Availability varies by index.
 
-**Check again in Round 2.** Students drop modules between rounds. A module that was full at the end of Round 1 may have reopened when Round 2 starts.
+**Check the allocation results.** A waitlisted BDE or elective is only registered once a place is allocated. Open your registered courses after the results are released.
 
-**Check add/drop.** When the semester begins and students drop modules they registered, those seats appear immediately. The first week of add/drop often has the most movement. See [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for detailed add/drop strategy.
+**Check add/drop.** When the semester begins and students drop modules they registered, those seats appear immediately. The first week of add/drop often has the most movement. See the [add/drop guide](/articles/ntu-add-drop-period-guide) for how to use it.
 
-**Use your backup list.** This is why you prepared it. If your first choice is unavailable across all rounds and add/drop, use the alternative you already verified.
+**Use your backup list.** This is why you prepared it. If your first choice is unavailable after allocation and add/drop, use the alternative you already verified.
 
 **Consider deferring.** Some BDEs run every semester. If you have the flexibility to defer your BDE requirement without affecting graduation, waiting for the next offering is a real option.
 
@@ -128,7 +123,7 @@ Do not use the bidding window to research modules you have not already prepared.
 
 **Only shortlisting one module per slot.** When it fills up, you are making decisions without preparation.
 
-**Not checking prerequisites before bidding.** A failed prerequisite check during Round 1 means you lose time and may miss the window.
+**Not checking prerequisites before bidding.** A failed prerequisite check during your slot costs time you do not have.
 
 **Choosing BDE indexes before lab indexes.** Labs have the fewest options. Lock labs first.
 
@@ -142,11 +137,11 @@ Do not use the bidding window to research modules you have not already prepared.
 
 ### What time does STARS open?
 
-The exact opening time for each round is announced by NTU. Check the official NTU academic calendar and your student email for notifications. Round opening times can vary by semester.
+Each student has a personalised registration date and time. Open **View Personalised Course Registration Information** in STARS to see yours. For AY2026/27 Semester 2, registration takes place in December 2026.
 
 ### Can I register for a module if seats show as 0?
 
-No — a module with 0 available seats in your eligible index cannot be registered. Check other indexes of the same module, or try again in Round 2 and add/drop.
+No: a module with 0 available seats in your eligible index cannot be registered. Check other indexes of the same module, join the waitlist where the module allows it, or try again during add/drop. The Vacancies column on each NTUMods module page shows which indexes still have room.
 
 ### What happens if I try to register for too many AUs?
 
@@ -168,10 +163,10 @@ STARS lets you drop and add indexes yourself while seats are available. Some stu
 
 Usually not for first-semester core modules, which schools pre-register. Check your school's registration instructions for any modules you still need to add yourself.
 
-### What is the difference between Round 1 and Round 2?
+### Is BDE registration in STARS first come, first served?
 
-Round 1 is the first bidding window, where demand is highest. Round 2 is a follow-up window where remaining seats and seats dropped after Round 1 become available. For popular BDEs, Round 1 is the main chance — Round 2 often has limited availability for the most competitive modules.
+No. GERPE, UE and BDE courses go on a waitlist during your registration slot, and NTU allocates places after the registration period closes. Core modules and other directly registered courses are confirmed only if the index has vacancies when you submit.
 
 ### Is there a STARS planner tool?
 
-Yes — the [NTUMods Timetable Planner](/timetable) works as a free STARS planner: search modules and indexes, preview class times and venues, and check clashes across your shortlist before the bidding window opens, so you can enter your choices immediately once STARS goes live.
+Yes: the [NTUMods Timetable Planner](/timetable) works as a free STARS planner: search modules and indexes, preview class times and venues, and check clashes and vacancies across your shortlist before your registration slot, so you can enter your choices immediately once it opens.

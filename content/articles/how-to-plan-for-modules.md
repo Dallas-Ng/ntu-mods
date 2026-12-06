@@ -1,12 +1,13 @@
 ---
 title: "How to Plan NTU Modules Before STARS Opens: Step-by-Step"
-description: "Step-by-step guide to planning NTU modules using NTUMods — map degree requirements, build your timetable, check prerequisites, balance workload, and lock in your plan before STARS bidding starts."
+description: "Plan your NTU modules before STARS: map degree requirements, check prerequisites and exam dates, build a clash-free timetable and prepare backup indexes."
 date: "2026-04-29"
-updated: "2026-12-03"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Plan modules"
 tags: ["NTU modules", "NTU timetable", "STARS", "NTUMods", "module planning", "ntu module selection", "ntu course planner", "module planning ntu", "ntu planner", "ntu timetable planner", "ntu module planner"]
+related: ["ntu-timetable-planner-guide", "ntu-module-selection-guide", "ntu-degree-audit-guide"]
 ---
 
 # How to Plan NTU Modules Before STARS Opens
@@ -77,7 +78,7 @@ Also watch coursework clustering. Project modules may not have final exams, but 
 
 ## Keep backup modules ready
 
-Module registration is not only about preference. Slots, indexes, waitlists, and clashes can change your plan quickly. For a full walkthrough of how STARS bidding works and what to do if your first choice fills up, see [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu).
+Module registration is not only about preference. Slots, indexes, waitlists, and clashes can change your plan quickly. For a full walkthrough of how STARS bidding works and what to do if your first choice fills up, see [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu).
 
 Keep a short backup list before registration starts:
 
@@ -103,9 +104,9 @@ Then build the timetable in that order. After that, check prerequisites, restric
 
 ## Using NTUMods as your NTU module planner
 
-[NTUMods](/timetable) has a built-in timetable planner that lets you add modules, pick indexes, and see clashes before STARS opens. You do not need to commit to anything — it is a planning tool, not a registration system.
+[NTUMods](/timetable) has a built-in timetable planner that lets you add modules, pick indexes, and see clashes before STARS opens. You do not need to commit to anything: it is a planning tool, not a registration system.
 
-![NTU module planner timetable built on NTUMods, with registered modules listed in the sidebar and each class placed on the week view](/articles/ntumods-timetable-planner-week-view.webp "A semester plan in the NTUMods module planner: registered modules on the right, the full week on the left.")
+![The NTUMods NTU timetable planner with SC1007, SC2002, SC2005, SC2008 and HP1000 registered: lectures, tutorials and labs colour-coded by type on a Monday to Friday grid with Friday left free, and the registered modules, custom blocks, generator and walking map in the side panel](/articles/ntumods-timetable-planner-week-view.webp "A semester plan in the NTUMods module planner: the full week on the left, registered modules and planning tools on the right.")
 
 A few things it helps with:
 
@@ -126,7 +127,7 @@ Module planning is easier when you treat it as a system instead of a one-time sc
 
 ### When should I start planning my NTU modules?
 
-As soon as your school publishes the next semester's module offerings — well before STARS Round 1 opens. Planning early gives you time to check prerequisites, compare indexes, and build a backup, instead of deciding under time pressure during bidding.
+As soon as your school publishes the next semester's module offerings, well before your STARS registration slot. Planning early gives you time to check prerequisites, compare indexes, and build a backup, instead of deciding under time pressure during bidding.
 
 ### How many backup modules should I have?
 
@@ -134,8 +135,8 @@ At minimum, one backup core/elective, one backup BDE, and a backup index for eac
 
 ### Does NTUMods register my modules for me?
 
-No. [NTUMods](/timetable) is a planning tool — it helps you build and compare timetables before you bid, but registration itself happens in STARS.
+No. [NTUMods](/timetable) is a planning tool: it helps you build and compare timetables before you bid, but registration itself happens in STARS.
 
-### What's the difference between planning and STARS bidding?
+### What is the difference between planning and STARS bidding?
 
-Planning is exploratory and non-binding — you can try any combination of modules and indexes. STARS bidding is the actual registration event, where your choices become real (and often irreversible without going through your school). Do your exploring in the planner, then execute a decided shortlist in STARS.
+Planning is exploratory and non-binding: you can try any combination of modules and indexes. STARS bidding is the actual registration event, where your choices become real (and often irreversible without going through your school). Do your exploring in the planner, then execute a decided shortlist in STARS.

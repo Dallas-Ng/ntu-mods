@@ -2,10 +2,12 @@
 title: "How to Use the NTUMods FGO Optimiser: Pick Which Modules to Flexible-Grade"
 description: "A step-by-step guide to the NTUMods FGO Optimiser. Upload your NTU transcript, set your quota, and find the modules to Flexible-Grade for the highest CGPA."
 date: "2026-10-08"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "FGO optimiser"
 tags: ["ntu fgo optimiser", "which modules to fgo ntu", "ntu fgo calculator", "ntu flexible grading option calculator", "ntu s/u calculator", "ntu su which mods", "ntumods fgo optimiser", "ntu fgo strategy"]
+related: ["ntu-fgo-su-option-guide", "ntu-cgpa-planner-guide", "ntu-honours-classification-cgpa-guide"]
 ---
 
 # How to Use the NTUMods FGO Optimiser
@@ -20,11 +22,11 @@ If you are new to FGO itself, read [NTU FGO: What It Is and How It Works](/artic
 
 ## Step 1: Upload your transcript
 
-![NTUMods FGO optimiser upload page for an NTU transcript PDF, with Choose PDF and Try with sample data buttons above three numbered steps](/articles/ntu-fgo-optimiser-guide/upload.webp "Upload your official NTU transcript PDF. It is read in your browser and never uploaded.")
+![NTUMods FGO optimiser upload box for an NTU transcript or Degree Audit PDF, with Choose PDF and Try with sample data buttons, an optional data sharing checkbox and three numbered steps](/articles/ntu-fgo-optimiser-guide/upload.webp "Upload your official NTU transcript PDF. It is read in your browser and never uploaded.")
 
-Download your official transcript PDF from the Self-Help Transcript System. The [NTU student portals guide](/articles/ntu-student-portal-links) links to it. NIE students can use the Academic Progress Report instead.
+Download your official transcript PDF from the Self-Help Transcript System, or save your [Degree Audit](/articles/ntu-degree-audit-guide) as a PDF. The [NTU student portals guide](/articles/ntu-student-portal-links) links to both. NIE students can use the Academic Progress Report instead.
 
-Drop the PDF onto the page or choose **Choose PDF**. The optimiser reads it with pdf.js inside your browser. No part of your transcript is sent to a server, and the analytics events the tool records contain counts only, never module codes, names or grades.
+Drop the PDF onto the page or choose **Choose PDF**. The optimiser reads it with pdf.js inside your browser. The PDF itself is never sent to a server. Below the buttons is an optional checkbox, unticked by default, that shares module codes, terms, academic units and grades to help improve NTUMods. It only works if you have also accepted analytics, and it never includes your name or matriculation number.
 
 To explore first, choose **Try with sample data**. The screenshots below use that sample.
 

@@ -1,8 +1,8 @@
 ---
 title: "NTU AY2026/2027 Semester 2 Modules: What Is New and What Changed"
-description: "NTU Semester 2 AY2026/2027 modules are live on NTUMods: 1,145 modules, 4,456 indexes, 99 new modules and what changed since Semester 1."
+description: "NTU Semester 2 AY2026/2027 modules are live on NTUMods: 1,150 modules, 4,468 indexes, 100 new modules and what changed since Semester 1."
 date: "2026-10-15"
-updated: "2026-12-03"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "What's new"
@@ -19,6 +19,7 @@ tags:
     "ntu module changes",
     "ntu class schedule semester 2"
   ]
+related: ["ntu-course-catalogue", "complete-ntu-bde-list", "ntu-exam-schedule-ay2026"]
 ---
 
 # NTU AY2026/2027 Semester 2 Modules: What Is New and What Changed
@@ -27,42 +28,42 @@ AY2026/2027 Semester 2 module and class index data is now live on NTUMods. Semes
 
 > **Start planning for Semester 2**
 >
-> Browse 1,145 modules, compare class indexes and build a clash-free timetable. NTUMods now defaults to AY2026/2027 Semester 2.
+> Browse 1,150 modules, compare class indexes and build a clash-free timetable. NTUMods now defaults to AY2026/2027 Semester 2.
 >
 > [Browse Semester 2 modules](/mods "cta")
 
-> **Quick summary:** 1,145 modules and 4,456 class indexes are offered. That is about the same number of modules as Semester 1 (1,139 modules and 4,604 indexes). 99 modules are new to the data. Art, Design & Media grew the most, while Communication Studies and NIE shrank the most. The Semester 2 exam timetable is now out: 401 modules sit exams from 26 April to 6 May 2027.
+> **Quick summary:** 1,150 modules and 4,468 class indexes are offered. That is about the same number of modules as Semester 1 (1,139 modules and 4,604 indexes). 99 modules are new to the data. Art, Design & Media grew the most, while Communication Studies and NIE shrank the most. The Semester 2 exam timetable is now out: 401 modules sit exams from 26 April to 6 May 2027.
 
 ## Semester 2 at a glance
 
 |                                         | AY2026/27 Sem 2 | AY2026/27 Sem 1 | AY2025/26 Sem 2 |
 | --------------------------------------- | --------------- | --------------- | --------------- |
-| Modules offered                         | 1,145           | 1,139           | 1,085           |
-| Class indexes                           | 4,456           | 4,604           | 4,230           |
-| Class slots (lectures, tutorials, labs) | 7,533           | 7,840           | n/a             |
+| Modules offered                         | 1,150           | 1,139           | 1,085           |
+| Class indexes                           | 4,468           | 4,604           | 4,230           |
+| Class slots (lectures, tutorials, labs) | 7,547           | 7,840           | n/a             |
 
-Compared with the same semester last year, Semester 2 has 60 more modules and 226 more indexes. Compared with Semester 1, it has 6 more modules and 148 fewer indexes. Class slots count each type, day and time once per index, so a lecture split across several venues or teaching weeks is one slot.
+Compared with the same semester last year, Semester 2 has 65 more modules and 238 more indexes. Compared with Semester 1, it has 11 more modules and 136 fewer indexes. Class slots count each type, day and time once per index, so a lecture split across several venues or teaching weeks is one slot.
 
 How much of the list carries over:
 
 |                                                                    | Modules |
 | ------------------------------------------------------------------ | ------- |
-| Also offered in AY2026/27 Semester 1                               | 409     |
-| Offered in Semester 2 only (not in Semester 1)                     | 736     |
-| Also offered in AY2025/26 Semester 2                               | 893     |
-| New to NTUMods (never offered in any earlier semester in the data) | 99      |
+| Also offered in AY2026/27 Semester 1                               | 408     |
+| Offered in Semester 2 only (not in Semester 1)                     | 742     |
+| Also offered in AY2025/26 Semester 2                               | 896     |
+| New to NTUMods (never offered in any earlier semester in the data) | 100     |
 
-Most modules run in only one semester each year, which is why only about 410 modules appear in both. If a module you wanted is missing, open its module page and check which semesters it has been offered in. Modules that ran in Semester 2 last year are the best guide: 893 of this semester's modules did.
+Most modules run in only one semester each year, which is why only about 410 modules appear in both. If a module you wanted is missing, open its module page and check which semesters it has been offered in. Modules that ran in Semester 2 last year are the best guide: 896 of this semester's modules did.
 
 ## Modules by level
 
 | Level                                                       | Sem 2 | Sem 1 |
 | ----------------------------------------------------------- | ----- | ----- |
-| Level 0 (common core and career modules, such as CC and ML) | 57    | 48    |
-| Level 1000                                                  | 119   | 109   |
-| Level 2000                                                  | 272   | 259   |
-| Level 3000                                                  | 237   | 239   |
-| Level 4000                                                  | 224   | 243   |
+| Level 0 (common core and career modules, such as CC and ML) | 58    | 48    |
+| Level 1000                                                  | 121   | 109   |
+| Level 2000                                                  | 274   | 259   |
+| Level 3000                                                  | 238   | 239   |
+| Level 4000                                                  | 223   | 243   |
 | Level 5000                                                  | 171   | 157   |
 
 Year 1 and Year 2 modules are more plentiful than in Semester 1, the count of 3000-level modules is about the same, and Year 4 modules are fewer. There are also more 5000-level modules.
@@ -72,9 +73,9 @@ Year 1 and Year 2 modules are more plentiful than in Semester 1, the count of 30
 | AU             | Sem 2 | Sem 1 |
 | -------------- | ----- | ----- |
 | 0 AU           | 16    | 1     |
-| 1 AU           | 24    | 32    |
+| 1 AU           | 25    | 32    |
 | 2 AU           | 49    | 49    |
-| 3 AU           | 859   | 838   |
+| 3 AU           | 863   | 838   |
 | 4 AU           | 192   | 212   |
 | 5 AU and above | 5     | 7     |
 
@@ -90,7 +91,7 @@ These are the biggest changes in module count from Semester 1 to Semester 2, usi
 | ----------------------------------------- | ----- | ----- | ------ |
 | Art, Design & Media (ADM)                 | 83    | 61    | +22    |
 | Electrical & Electronic Engineering (EEE) | 69    | 56    | +13    |
-| Humanities (SOH)                          | 80    | 70    | +10    |
+| Humanities (SOH)                          | 79    | 70    | +9     |
 | Business (BUS)                            | 115   | 106   | +9     |
 | Psychology (PSY)                          | 31    | 27    | +4     |
 | Physics and Applied Physics (PHY)         | 29    | 25    | +4     |
@@ -100,8 +101,8 @@ These are the biggest changes in module count from Semester 1 to Semester 2, usi
 
 | School                                  | Sem 2 | Sem 1 | Change |
 | --------------------------------------- | ----- | ----- | ------ |
-| Communication Studies (CS)              | 45    | 69    | -24    |
-| National Institute of Education (NIE)   | 58    | 72    | -14    |
+| Communication Studies (CS)              | 42    | 69    | -27    |
+| National Institute of Education (NIE)   | 63    | 72    | -9     |
 | Computer Science (CSC)                  | 56    | 62    | -6     |
 | English (ELH)                           | 29    | 33    | -4     |
 | Public Policy And Global Affairs (PPGA) | 18    | 22    | -4     |
@@ -113,9 +114,9 @@ Business is still the largest school with 115 modules, followed by Art, Design &
 
 ## What is new this semester
 
-99 modules appear in the data for the first time. The biggest groups are 15 EEE laboratory modules, 12 first-year Art, Design & Media studios, 9 CT-prefix computing modules and 6 language modules. The EEE laboratory modules carry 0 AU in the data, so check your programme requirements for how they count. Language modules are also worth a look if you want a BDE: see [Language BDEs at NTU](/articles/language-bde-at-ntu).
+100 modules appear in the data for the first time. The biggest groups are 15 EEE laboratory modules, 12 first-year Art, Design & Media studios, 9 CT-prefix computing modules and 5 language modules. The EEE laboratory modules carry 0 AU in the data, so check your programme requirements for how they count. Language modules are also worth a look if you want a BDE: see [Language BDEs at NTU](/articles/language-bde-at-ntu).
 
-All 99 new modules:
+All 100 new modules:
 
 | Module | Title | AU | School |
 | --- | --- | --- | --- |
@@ -203,7 +204,6 @@ All 99 new modules:
 | [LF5902](/mods/LF5902) | "French Touch" - French Culture & Arts | 3 | Humanities |
 | [LG5006](/mods/LG5006) | German Language Level 6 | 3 | Humanities |
 | [LJ5008](/mods/LJ5008) | Japanese Language Level 8 | 3 | Humanities |
-| LK5008 | Korean Language Level 8 | 3 | Humanities |
 | [LP5001](/mods/LP5001) | Portuguese Language Level 1 | 3 | Humanities |
 | [MA2602](/mods/MA2602) | Introduction to Embodied AI: Machine Learning Foundations | 3 | Mechanical & Aerospace Engineering |
 | [MA2603](/mods/MA2603) | Mechanics & Modelling of Robot Manipulators | 3 | Mechanical & Aerospace Engineering |
@@ -216,8 +216,10 @@ All 99 new modules:
 | [SC1002](/mods/SC1002) | AI Foundation | 2 | Computer Science |
 | [SC2003](/mods/SC2003) | Object Oriented Design & Programming | 2 | Computer Science |
 | [SC3099](/mods/SC3099) | Capstone Project | 4 | Computer Science |
+| [SC4018](/mods/SC4018) | Security Operations & Detection Engineering | 3 | Computer Science |
 | [SP0057](/mods/SP0057) | Dress to Express? Style-Fashion-Dress in Global Contexts | 3 | Sport Science and Management |
 | [SP0059](/mods/SP0059) | Our-More-Than-Human World | 3 | Sport Science and Management |
+| [SP0060](/mods/SP0060) | AI & the Making of Tomorrow's Society: Global Lessons | 3 | Sport Science and Management |
 
 ## How the weekly timetable looks
 
@@ -225,15 +227,15 @@ This is how class slots fall across the week compared with Semester 1, which mat
 
 | Day       | Class slots, Sem 2 | Class slots, Sem 1 |
 | --------- | ------------------ | ------------------ |
-| Monday    | 1,519              | 1,689              |
-| Tuesday   | 1,656              | 1,634              |
-| Wednesday | 1,649              | 1,589              |
-| Thursday  | 1,560              | 1,646              |
-| Friday    | 1,109              | 1,230              |
+| Monday    | 1,522              | 1,689              |
+| Tuesday   | 1,661              | 1,634              |
+| Wednesday | 1,650              | 1,589              |
+| Thursday  | 1,565              | 1,646              |
+| Friday    | 1,110              | 1,230              |
 
-Monday to Thursday carry a similar load in both semesters, and Friday is the lightest day in both. Slots that start at 6pm or later are about the same, at 351 in Semester 2 and 329 in Semester 1. Use the day and time filters in the [Module Browser](/mods) to narrow your search.
+Monday to Thursday carry a similar load in both semesters, and Friday is the lightest day in both. Slots that start at 6pm or later are about the same, at 350 in Semester 2 and 329 in Semester 1. Use the day and time filters in the [Module Browser](/mods) to narrow your search.
 
-By type, the 7,533 slots are made up of 3,130 tutorials, 2,594 lectures, 891 seminars, 885 labs and a small number of project and design sessions. Eight slots have no fixed day or time, which usually means online or flexible delivery. The [timetable planner guide](/articles/ntu-timetable-planner-guide) shows how those appear in your plan.
+By type, the 7,547 slots are made up of 3,138 tutorials, 2,596 lectures, 893 seminars, 885 labs and a small number of project and design sessions. Eight slots have no fixed day or time, which usually means online or flexible delivery. The [timetable planner guide](/articles/ntu-timetable-planner-guide) shows how those appear in your plan.
 
 ### Modules with the most indexes
 
@@ -272,7 +274,7 @@ NTU has released the Semester 2 exam timetable. 401 modules have a centrally sch
 2. **Shortlist modules.** Use the [Module Browser](/mods) and filter by school, level, day and time. Each module page shows prerequisites, exclusions and class indexes.
 3. **Compare indexes.** Add modules to a plan in the [timetable planner](/timetable) and check for clashes. You can add your own commitments with [custom blocks](/articles/custom-courses-timetable-ntu).
 4. **Follow the pre-registration workflow.** [How to Plan NTU Modules Before STARS Opens](/articles/how-to-plan-for-modules) and the [STARS guide](/articles/ntu-stars-guide) cover what to do when your first choice fills up.
-5. **Plan BDE bids.** See [how to bid for BDEs](/articles/how-to-bid-for-bde-at-ntu) and when [allocation results are released](/articles/ntu-bde-allocation-results-release-date).
+5. **Plan your BDEs.** See [how BDE registration and allocation work](/articles/how-to-bid-for-bde-at-ntu) and when [allocation results are released](/articles/ntu-bde-allocation-results-release-date).
 6. **Export your plan.** Calendar export now uses the Semester 2 start date and recess week.
 
 ## Frequently asked questions
@@ -283,7 +285,7 @@ Teaching Week 1 begins on Monday 11 January 2027. Recess Week is 1 to 5 March 20
 
 ### How many modules does NTU offer in Semester 2 AY2026/2027?
 
-NTUMods lists 1,145 modules and 4,456 class indexes for AY2026/2027 Semester 2.
+NTUMods lists 1,150 modules and 4,468 class indexes for AY2026/2027 Semester 2.
 
 ### Why is a Semester 1 module missing from Semester 2?
 
@@ -291,7 +293,7 @@ Many modules are offered in only one semester each year. Open the module page on
 
 ### What are the new modules in Semester 2?
 
-99 modules appear for the first time, led by the EEE laboratory modules and the Art, Design & Media first-year studios. The list above has the highlights.
+100 modules appear for the first time, led by the EEE laboratory modules and the Art, Design & Media first-year studios. The list above has the highlights.
 
 ### Are the Semester 2 exam dates available?
 

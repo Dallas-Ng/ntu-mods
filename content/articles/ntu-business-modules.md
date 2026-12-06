@@ -1,15 +1,16 @@
 ---
-title: "NTU Business Modules: Courses Offered by Nanyang Business School (AY2026/2027 Semester 2)"
-description: "A complete list of NTU business modules offered by Nanyang Business School (NBS) for AY2026/2027 Semester 2. Covers accountancy & business (AB), banking & finance (BF), and how to browse all business modules on NTUMods."
+title: "NTU Business Modules for AY2026/27 Semester 2 (NBS Course List)"
+description: "Every Nanyang Business School module offered in AY2026/27 Semester 2: accountancy and business (AB) and banking and finance (BF), with AU and BDE options."
 date: "2026-06-20"
 updated: "2026-11-18"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Business mods"
 tags: ["ntu business modules", "ntu nanyang business school modules", "ntu nbs modules", "ntu business courses", "ntu finance modules", "ntu accounting modules", "ntu business school courses", "ntumods business", "ntu ab modules", "ntu bf modules", "ntu business ay2026"]
+related: ["bde-for-business-students-ntu", "ntu-course-catalogue", "ntu-ay2026-semester-2-whats-new"]
 ---
 
-# NTU Business Modules: Courses Offered by Nanyang Business School (AY2026/2027 Semester 2)
+# NTU Business Modules for AY2026/27 Semester 2 (NBS Course List)
 
 Nanyang Business School (NBS) is NTU's business faculty. It offers modules across accountancy, business management, and banking and finance. This page lists the NBS modules available in AY2026/2027 Semester 2 and explains how to browse them on NTUMods.
 

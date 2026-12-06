@@ -1,12 +1,13 @@
 ---
 title: "What Is a BDE at NTU? (AUs, Requirements & How to Choose)"
-description: "BDE = Broadening and Deepening Elective. NTU students need 9–21 BDE AUs to graduate depending on programme. Here's what counts, what doesn't, and how to pick a BDE that fits your degree and timetable."
+description: "BDE means Broadening and Deepening Elective. Most NTU programmes need 9 to 21 BDE AUs to graduate. What counts, what does not, and how to pick a BDE that fits."
 date: "2026-04-29"
 updated: "2026-12-04"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "What is a BDE"
 tags: ["NTU BDE", "Broadening and Deepening Elective", "NTU electives", "NTUMods", "NTU module planning", "BDE NTU guide", "NTU elective planning", "what is bde", "what bde means", "bde degree ntu", "bde ntu"]
+related: ["complete-ntu-bde-list", "does-bde-count-towards-degree-ntu", "how-to-bid-for-bde-at-ntu"]
 ---
 
 # What Is a BDE at NTU? (AUs, Requirements & How to Choose)
@@ -17,7 +18,7 @@ BDE stands for Broadening and Deepening Elective. These are elective modules in 
 
 In simple terms, BDEs are the part of your degree where you get the most freedom to choose what you want to study.
 
-> **At a glance:** BDE = Broadening and Deepening Elective. Most programmes require 9–21 BDE AUs to graduate (exact number depends on your programme and cohort). You choose BDEs from across the university — languages, business, computing, humanities, and more. [Browse the full BDE list →](/articles/complete-ntu-bde-list)
+> **At a glance:** BDE = Broadening and Deepening Elective. Most programmes require 9–21 BDE AUs to graduate (exact number depends on your programme and cohort). You choose BDEs from across the university: languages, business, computing, humanities, and more. [Browse the full BDE list →](/articles/complete-ntu-bde-list)
 
 To see what is running this semester, go to [BDEs at NTU](/bde).
 
@@ -65,7 +66,7 @@ There is no universal BDE number across NTU.
 | Minor or second major          | Some BDE space may be used to satisfy those requirements      |
 | Exemptions or credit transfers | Your remaining AU count may change                            |
 
-Always check your official curriculum structure and degree audit. NTUMods helps you browse and plan, but your school and official NTU systems decide what counts. For answers to common BDE degree questions — including whether BDE affects your GPA and what happens if you take more than required — see [Does BDE Count Towards Your NTU Degree?](/articles/does-bde-count-towards-degree-ntu).
+Always check your official curriculum structure and degree audit. NTUMods helps you browse and plan, but your school and official NTU systems decide what counts. For answers to common BDE degree questions, including whether BDE affects your GPA and what happens if you take more than required, see [Does BDE Count Towards Your NTU Degree?](/articles/does-bde-count-towards-degree-ntu).
 
 If you are considering using some of your BDE space for a minor, the AU math changes significantly. See [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu) for the full trade-off analysis.
 
@@ -90,7 +91,7 @@ BDEs can come from many schools and disciplines. Common areas students explore i
 
 Availability changes by semester, and not every module is open to every student.
 
-For a deeper look at language BDEs specifically — including how the level system works and what weekly commitment looks like — see [Language BDEs at NTU](/articles/language-bde-at-ntu).
+For a deeper look at language BDEs specifically, including how the level system works and what weekly commitment looks like, see [Language BDEs at NTU](/articles/language-bde-at-ntu).
 
 ## How to choose a good BDE
 
@@ -107,7 +108,7 @@ Use this checklist:
 
 If two BDEs look equally interesting, choose the one that balances the rest of your semester better.
 
-One useful lens is assessment type — some BDEs are exam-free, others are project-based or attendance-driven. See [Easy BDEs at NTU](/articles/easy-bde-at-ntu) for a breakdown by assessment structure.
+One useful lens is assessment type: some BDEs are exam-free, others are project-based or attendance-driven. See [Easy BDEs at NTU](/articles/easy-bde-at-ntu) for a breakdown by assessment structure.
 
 Engineering students should also see [BDE Guide for NTU Engineering Students](/articles/bde-for-engineering-students-ntu) for programme-specific advice on fitting BDEs around lab-heavy semesters.
 
@@ -115,7 +116,7 @@ Engineering students should also see [BDE Guide for NTU Engineering Students](/a
 
 BDEs are one of the few flexible parts of an NTU degree. Use them deliberately. You can make your semester lighter, broader, deeper, or more career-focused depending on what you choose.
 
-Start by checking what you need to clear, then browse options on [NTUMods](https://ntumods.com/mods), and keep a backup list for registration. Once you know which BDE you want, see [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for step-by-step STARS registration guidance.
+Start by checking what you need to clear, then browse options on [NTUMods](https://ntumods.com/mods), and keep a backup list for registration. Once you know which BDE you want, see [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for step-by-step STARS registration guidance.
 
 ## Which NTU courses count as BDEs?
 
@@ -131,7 +132,7 @@ Not every NTU course is a BDE. What counts depends on your programme, your cohor
 
 - Core modules or prescribed electives in your major
 - Modules your programme explicitly excludes
-- Free online courses or MOOCs (with limited exceptions — see [Using a MOOC as a BDE at NTU](/articles/mooc-as-bde-replacement-ntu))
+- Free online courses or MOOCs (with limited exceptions, see [Using a MOOC as a BDE at NTU](/articles/mooc-as-bde-replacement-ntu))
 - Modules you have already taken under a different category
 
 The safest check is your official degree audit and curriculum structure. The NTUMods [module listing](/mods) shows BDE eligibility and prerequisites, but your school's records are the final authority on what counts for your graduation requirements.
@@ -148,7 +149,7 @@ Yes. BDE modules count as part of your official graduation requirements. The num
 
 ### How many BDE AUs do NTU students need?
 
-There is no single answer — it varies by programme, school, and matriculation year. Most programmes require between 9 and 21 AUs of BDE. The safest way to verify is to check your official curriculum structure for your cohort.
+There is no single answer: it varies by programme, school, and matriculation year. Most programmes require between 9 and 21 AUs of BDE. The safest way to verify is to check your official curriculum structure for your cohort.
 
 ### What is the difference between a BDE and a UE?
 

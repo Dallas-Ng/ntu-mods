@@ -1,15 +1,16 @@
 ---
-title: "NTU EEE Modules: Courses Offered by the School of Electrical & Electronic Engineering (AY2026/2027 Semester 2)"
-description: "A complete list of NTU EEE modules for AY2026/2027 Semester 2: circuits, signals, power systems, and the IE-prefix data science & AI electives EEE offers, with prerequisites and how to browse them on NTUMods."
+title: "NTU EEE Modules for AY2026/27 Semester 2: Full Course List"
+description: "Every NTU EEE module offered in AY2026/27 Semester 2: circuits, signals, power, the IE data science and AI electives, and lab modules, with AU and prerequisites."
 date: "2026-08-06"
 updated: "2026-11-18"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "EEE modules"
 tags: ["ntu eee modules", "ntu eee curriculum", "ntu electrical and electronic engineering modules", "ntu ee modules", "ntu ie modules", "eee ntu courses", "ntu eee electives"]
+related: ["ntu-mae-modules", "ntu-cee-modules", "bde-for-engineering-students-ntu"]
 ---
 
-# NTU EEE Modules: Courses Offered by the School of Electrical & Electronic Engineering (AY2026/2027 Semester 2)
+# NTU EEE Modules for AY2026/27 Semester 2: Full Course List
 
 The School of Electrical & Electronic Engineering (EEE) is one of NTU's largest engineering schools. It offers two main module tracks, the core **EE**-prefix electrical engineering curriculum, and the **IE**-prefix track covering data science, AI, and information engineering. This page lists EEE modules available in AY2026/2027 Semester 2 and how to browse them on NTUMods.
 
@@ -102,7 +103,7 @@ EEE students also take [HW0288](/mods/HW0288) Engineering Communication as a req
 2. Or search by prefix, `EE` for core electrical engineering, `IE` for information engineering and AI electives
 3. Each module page shows prerequisites, exclusions, index timeslots, venues, and exam dates for the current semester
 
-Add modules directly to your [timetable](/timetable) to check for clashes before your STARS window opens, see [NTU STARS: How the Module Registration System Works](/articles/ntu-stars-guide) for how registration rounds work.
+Add modules directly to your [timetable](/timetable) to check for clashes before your STARS registration slot. See [NTU STARS Login and Registration](/articles/ntu-stars-guide) for how registration rounds work.
 
 ## Frequently asked questions
 

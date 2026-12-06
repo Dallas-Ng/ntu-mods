@@ -19,6 +19,8 @@ export interface Article {
   author: string
   category: string
   tags: string[]
+  /** Slugs picked by hand for "More articles", most relevant first. */
+  related: string[]
   thumbnail: string
   thumbnailAlt: string
   thumbnailText: string
@@ -40,6 +42,7 @@ const toArticle = (entry: CollectionEntry<"articles">): Article => {
     author: data.author,
     category: data.category,
     tags: data.tags,
+    related: data.related,
     thumbnail: data.thumbnail,
     thumbnailAlt: data.thumbnailAlt || data.title,
     thumbnailText: data.thumbnailText,

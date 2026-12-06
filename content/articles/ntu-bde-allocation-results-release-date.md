@@ -7,6 +7,7 @@ author: "NTUMods"
 category: "BDE"
 thumbnailText: "BDE results"
 tags: ["ntu bde release date", "ntu bde results release", "ntu bde allocation", "ntu bde appeal", "bde allocation results ntu", "ntu bde waitlist", "ntu bde results", "ntu gerpe ue bde allocation", "ntu bde reddit"]
+related: ["how-to-bid-for-bde-at-ntu", "ntu-add-drop-period-guide", "ntu-index-vacancies"]
 ---
 
 # NTU BDE Allocation Results: Release Date, How to Check and How to Appeal
@@ -35,7 +36,7 @@ NTU does not publish a single calendar date for the allocation release in advanc
 
 GERPE, UE and BDE modules are allocated after the registration period closes, rather than first come, first served. This is why a BDE you registered for or waitlisted is not confirmed until the results are out. Core modules for your programme are usually pre-registered by your school and are not part of this release.
 
-If you want to understand how BDE requirements and categories work before you bid, see [What Is a BDE at NTU](/articles/what-is-a-bde-at-ntu) and [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu).
+If you want to understand how BDE requirements and categories work before you bid, see [What Is a BDE at NTU](/articles/what-is-a-bde-at-ntu) and [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu).
 
 ## How to check your BDE allocation results
 
@@ -82,7 +83,7 @@ No. A waitlisted BDE only becomes registered if a seat is allocated to you. Chec
 
 ## Related
 
-- [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu)
+- [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu)
 - [NTU Add/Drop Period](/articles/ntu-add-drop-period-guide)
 - [NTU STARS Guide](/articles/ntu-stars-guide)
 - [NTU Academic Calendar AY2026/2027](/articles/ntu-academic-calendar-ay2026)

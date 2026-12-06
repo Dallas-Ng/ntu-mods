@@ -1,20 +1,22 @@
 ---
-title: "NTU Campus Map: Find Any Lecture Theatre, Room and Walking Route"
-description: "A free NTU campus map with indoor floor plans on every level. Search any lecture theatre or room, get walking times between classes, and share the exact view."
+title: "NTU Campus Map (NTU Maps): Lecture Theatres and Rooms"
+description: "A free NTU campus map (NTU Maps) with indoor floor plans for every level. Search any lecture theatre or room, get walking times and share the exact view."
 date: "2026-10-19"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "Campus map"
-tags: ["ntu campus map", "ntu lecture theatre map", "ntu map", "ntu classroom location", "find ntu lecture theatre", "ntu indoor map", "ntu venue finder", "ntu walking time between classes", "ntu north spine map", "ntu south spine map", "ntu halls map", "ntu car park map", "ntu toilet map", "ntu room code"]
+tags: ["ntu campus map", "ntu lecture theatre map", "ntu map", "ntu classroom location", "find ntu lecture theatre", "ntu indoor map", "ntu venue finder", "ntu walking time between classes", "ntu north spine map", "ntu south spine map", "ntu halls map", "ntu car park map", "ntu toilet map", "ntu room code", "ntu maps", "ntumaps"]
 thumbnail: "/og/maps.png"
 thumbnailAlt: "NTUMods campus map: find any room on campus, with levels and walking times"
+related: ["ntu-timetable-planner-redesign", "ntu-exam-timetable-seating-past-papers", "ntu-timetable-planner-guide"]
 ---
 
 # NTU Campus Map: Find Any Lecture Theatre, Room and Walking Route
 
 The first week of a semester has a familiar problem. Your timetable says LT19A, TR+12 or S2-B5C-02, and you have no idea where that is. The NTU campus is large, many of its buildings have several levels, and a room code on STARS tells you almost nothing about how to get there.
 
-The [NTUMods campus map](/maps) is built to answer that question quickly. It covers the main NTU campus in Nanyang, with 582 class venues from the last two semesters, indoor floor plans on every level of the teaching buildings, and walking routes with times. It is free, needs no login, and works on a phone.
+The [NTUMods campus map](/maps) is built to answer that question quickly. It covers the main NTU campus in Nanyang, with 615 class venues from the last two semesters, indoor floor plans on every level of the teaching buildings, and walking routes with times. It is free, needs no login, and works on a phone.
 
 > **Quick summary:** Open the [campus map](/maps) and type the venue from your timetable, for example LT19A or TR+3. The map jumps to the building and the right level. Use Directions for the walking time and the stairs or lifts to take. Use the chips to find halls, food, bus stops, car parks and toilets. Copy the link to share exactly what you see.
 
@@ -59,14 +61,14 @@ The map has indoor floor plans for the 38 buildings that hold classes and the pl
 
 The chips above the map open lists of the places students ask about most. The map currently knows about:
 
-- 45 lecture theatres
+- 46 lecture theatres
 - 22 halls of residence
 - 52 food outlets and canteens
-- 69 study spaces, including libraries and lounges
+- 70 study spaces, including libraries and lounges
 - 46 bus stops and MRT exits
 - 55 car parks, useful for anyone who drives
 - 66 sports facilities, including gyms and the swimming pool
-- 12 exam halls
+- 14 exam halls
 - 588 toilets across the buildings
 - 17 shops and ATMs
 
@@ -98,7 +100,7 @@ The person who opens it sees the same place, the same level and the same map typ
 
 ## Plan the semester around the walk
 
-The map works best alongside your timetable. When you are choosing indexes, check where each class is held and whether the walk between them fits. The [module selection guide](/articles/ntu-module-selection-guide) explains how to weigh workload and timing, and the [timetable planner](/timetable) shows every class in one weekly view. For exams, the [exam schedule](/exams) lists dates and times, and the [exam timetable and seating guide](/articles/ntu-exam-timetable-seating-past-papers) explains where venue details are published. The map marks the 12 exam halls so you can find them in advance.
+The map works best alongside your timetable. When you are choosing indexes, check where each class is held and whether the walk between them fits. The [module selection guide](/articles/ntu-module-selection-guide) explains how to weigh workload and timing, and the [timetable planner](/timetable) shows every class in one weekly view. For exams, the [exam schedule](/exams) lists dates and times, and the [exam timetable and seating guide](/articles/ntu-exam-timetable-seating-past-papers) explains where venue details are published. The map marks the 14 exam halls so you can find them in advance.
 
 ## Where the map data comes from
 
@@ -110,7 +112,7 @@ Venue names on STARS are not always the same as the names on the official map, s
 
 ### Is there an NTU campus map that shows lecture theatres?
 
-Yes. The NTUMods campus map lists the lecture theatres of the main NTU campus, with their building, level and room code. Search for the name, such as LKC-LT or LT19A, or open the Lecture theatres chip to see all 45.
+Yes. The NTUMods campus map lists the lecture theatres of the main NTU campus, with their building, level and room code. Search for the name, such as LKC-LT or LT19A, or open the Lecture theatres chip to see all 46.
 
 ### How do I find my lecture theatre at NTU?
 
@@ -138,4 +140,4 @@ Yes. The map is free and needs no account. It runs in your browser and works on 
 
 ### Are all NTU rooms on the map?
 
-The map covers the 582 venues used by classes in the last two semesters, plus 1,063 other places such as food, halls, bus stops and toilets. Online classes and a few special venues have no location. If you cannot find a room, send feedback from the site so it can be checked.
+The map covers the 615 venues used by classes in the last two semesters, plus 1,066 other places such as food, halls, bus stops and toilets. Online classes and a few special venues have no location. If you cannot find a room, send feedback from the site so it can be checked.

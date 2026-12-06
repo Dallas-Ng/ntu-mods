@@ -1,12 +1,13 @@
 ---
-title: "NTU Academic Calendar 2026/27: Semester Dates, Recess Week and Exams"
-description: "Check NTU Singapore's AY2026/27 term dates, recess weeks and scheduled exam periods for both semesters. Find your STARS registration and exam timetable links."
+title: "NTU Academic Calendar 2026/27: Recess Week and Exam Dates"
+description: "The NTU academic calendar 2026/27 (AY26/27): semester start dates, recess weeks, exam periods and school holidays for Nanyang Technological University."
 date: "2026-06-20"
-updated: "2026-12-03"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Academic calendar"
-tags: ["ntu academic calendar", "ntu academic calendar 2026", "ntu calendar 26/27", "ntu calendar 2026/2027", "ntu term dates", "ntu semester calendar", "ntu semester dates", "ntu exam period 2026", "ntu stars dates", "ntu recess week", "ntu semester 1 2026", "ntu ay2026 dates", "ntu timetable dates", "ntu academic year 2026", "ntu academic calendar 2027", "ntu 2027 academic calendar", "ntu academic calendar pdf", "ntu school holidays 2026", "ntu school holidays 2027", "ntu calendar 25/26", "ntu academic calendar 2027/28", "ntu public holidays 2026", "ntu recess week 2026"]
+tags: ["ntu academic calendar", "ntu academic calendar 2026", "ntu calendar 26/27", "ntu calendar 2026/2027", "ntu term dates", "ntu semester calendar", "ntu semester dates", "ntu exam period 2026", "ntu stars dates", "ntu recess week", "ntu semester 1 2026", "ntu ay2026 dates", "ntu timetable dates", "ntu academic year 2026", "ntu academic calendar 2027", "ntu 2027 academic calendar", "ntu academic calendar pdf", "ntu school holidays 2026", "ntu school holidays 2027", "ntu calendar 25/26", "ntu academic calendar 2027/28", "ntu public holidays 2026", "ntu recess week 2026", "ntu calendar", "ntu academic calendar 2026 27", "ntu ay 26/27 calendar", "ntu term break 2026"]
+related: ["ntu-exam-schedule-ay2026", "ntu-results-release-date-check-gpa", "ntu-academic-calendar-ay2027"]
 ---
 
 # NTU Academic Calendar 2026/27: Semester Dates, Recess Week and Exams
@@ -104,13 +105,13 @@ Not all modules have a final exam. Project-based modules and some BDEs use conti
 
 ## STARS registration and the academic calendar
 
-STARS (NTU's module registration system) runs in rounds before each semester starts:
+STARS (NTU's module registration system) runs in stages around each semester:
 
-- **Round 1:** the main bidding window. The most competitive modules (especially popular BDEs like Japanese, Korean, and analytics modules) can fill during Round 1. Prepare your shortlist before the window opens.
-- **Round 2:** a second window after Round 1. Seats dropped after Round 1 become available. Less oversubscribed modules are often still accessible.
-- **Add/drop:** continues into the first two weeks of the semester. Students who decide to drop modules free up seats that others can take.
+- **Registration slot:** each student registers at a personalised date and time, in mid to end June for Semester 1 and December for Semester 2. Prepare your shortlist before your slot opens.
+- **Elective allocation:** GERPE, UE and BDE courses are waitlisted during registration and allocated afterwards. Results come out in early August and early January.
+- **Add/drop:** Teaching Weeks 1 and 2. Students who drop modules free up places that others can take. [NTUMods shows live index vacancies and waitlists](/articles/ntu-index-vacancies) during this window.
 
-For a detailed walkthrough of how STARS works, see [NTU STARS: How the Module Registration System Works](/articles/ntu-stars-guide).
+For a detailed walkthrough of how STARS works, see [NTU STARS Login and Registration](/articles/ntu-stars-guide).
 
 For step-by-step module planning before STARS opens, see [How to Plan NTU Modules Before STARS Opens](/articles/how-to-plan-for-modules).
 

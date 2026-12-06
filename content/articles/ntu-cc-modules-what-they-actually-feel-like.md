@@ -1,19 +1,20 @@
 ---
 title: "NTU CC Modules Guide: What Each Category Is Actually Like"
-description: "A guide to all NTU CC modules — AY, LA, BM, PE, and more. What each category is actually like, which ones are manageable, and how to plan your CC requirements without wrecking your semester."
+description: "What NTU Common Core (CC) modules are actually like: workload, assessment and group work across CC0001 to CC0007, and how to plan them around a heavy semester."
 date: "2026-04-29"
-updated: "2026-07-23"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Common Core"
 thumbnailText: "CC modules"
-tags: ["NTU", "NTUMods", "Common Core", "CC Modules", "ntu cc mods", "cc mods ntu", "best cc modules ntu", "ntu common core", "easy cc modules ntu", "CC0001", "CC0002", "CC0003", "CC0004", "CC0005", "CC0006", "CC0007", "NTU CC modules", "NTU common core requirements"]
+tags: ["NTU", "NTUMods", "Common Core", "CC Modules", "ntu cc mods", "cc mods ntu", "best cc modules ntu", "ntu common core", "easy cc modules ntu", "CC0001", "CC0002", "CC0003", "CC0005", "CC0006", "CC0007", "NTU CC modules", "NTU common core requirements"]
+related: ["best-cc-modules-ntu", "ntu-module-selection-guide", "what-is-a-bde-at-ntu"]
 ---
 
-# NTU CC Modules: What to Expect, What's Worth It, and How to Plan
+# NTU CC Modules: What to Expect, What is Worth It, and How to Plan
 
 Ask any NTU student about CC mods and you will usually get one of two answers:
 
-If you are looking for which CC mods are actually worth taking, see [Best CC Modules at NTU](/articles/best-cc-modules-ntu). This article covers what CC modules feel like — the experience, expectations, and honest reality.
+If you are looking for which CC mods are actually worth taking, see [Best CC Modules at NTU](/articles/best-cc-modules-ntu). This article covers what CC modules feel like: the experience, expectations, and honest reality.
 
 1. “Free GPA.”
 2. “Why am I doing this.”
@@ -231,13 +232,13 @@ The honest answer: the ones with a professor who cares, an assessment design tha
 
 That said, students consistently find that certain types of CC modules are easier to manage:
 
-**Wellness and reflection modules** — Low intellectual demand, steady small submissions. Easy to score if you stay consistent. Best for semesters where you are already stretched by core modules.
+**Wellness and reflection modules**: Low intellectual demand, steady small submissions. Easy to score if you stay consistent. Best for semesters where you are already stretched by core modules.
 
-**Communication and writing modules** — Higher upfront skill requirement if you are not a writer, but maps directly to workplace usefulness. Good choice if building communication skills is something you actually care about.
+**Communication and writing modules**: Higher upfront skill requirement if you are not a writer, but maps directly to workplace usefulness. Good choice if building communication skills is something you actually care about.
 
-**Interdisciplinary project modules** — Outcome depends heavily on your group. In a good group, these can be genuinely interesting. In a bad group, they are the most commonly cited reason students hate CC.
+**Interdisciplinary project modules**: Outcome depends heavily on your group. In a good group, these can be genuinely interesting. In a bad group, they are the most commonly cited reason students hate CC.
 
-**Ethics and society modules** — Content is often thoughtful in principle and variable in execution. Can be very good or very frustrating depending on how structured the module is and who teaches it.
+**Ethics and society modules**: Content is often thoughtful in principle and variable in execution. Can be very good or very frustrating depending on how structured the module is and who teaches it.
 
 The most consistent advice: pick modules where you have heard something specific and positive about the professor, not just the module name. For CC, the professor matters more than it does for most other modules.
 
@@ -264,7 +265,7 @@ Not free enough to ignore.
 
 ### Are NTU CC modules hard?
 
-Most CC modules are not intellectually difficult. What usually makes them feel hard is the coursework format — frequent small submissions, group projects, and subjective grading — not the underlying content. See [Best CC Modules at NTU](/articles/best-cc-modules-ntu) for which categories are easiest to manage.
+Most CC modules are not intellectually difficult. What usually makes them feel hard is the coursework format (frequent small submissions, group projects, and subjective grading), not the underlying content. See [Best CC Modules at NTU](/articles/best-cc-modules-ntu) for which categories are easiest to manage.
 
 ### How many CC modules do NTU students need to take?
 
@@ -276,4 +277,4 @@ Some CC categories offer multiple module options; others are fixed by your intak
 
 ### Do CC modules affect my GPA?
 
-Yes. CC modules are graded and count toward your GPA the same way major modules do, unless you specifically apply an S/U (satisfactory/unsatisfactory) declaration through the FGO portal. If a CC module drags your CGPA down, the [NTUMods FGO Optimiser](/tools/fgo-optimiser) shows whether it is worth using your FGO quota on it, and the [NTU FGO guide](/articles/ntu-fgo-su-option-guide) explains the rules.
+Yes. CC modules are graded and count toward your GPA the same way major modules do, unless you specifically declare the Flexible Grading Option (FGO, formerly S/U) through the FGO portal. If a CC module drags your CGPA down, the [NTUMods FGO Optimiser](/tools/fgo-optimiser) shows whether it is worth using your FGO quota on it, and the [NTU FGO guide](/articles/ntu-fgo-su-option-guide) explains the rules.

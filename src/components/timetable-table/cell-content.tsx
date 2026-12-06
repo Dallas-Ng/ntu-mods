@@ -7,12 +7,15 @@ import { getIndexType } from "@/lib/get-index-type"
 import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 import { TRUN_DAY_MAP } from "@/lib/module-constants"
 import { cn } from "@/lib/utils"
+import type { ReactNode } from "react"
 
 interface Props {
   index: Index
   moduleKey: string
   /** A lecture every index of the module shares. */
   common?: boolean
+  /** Shown at the end of the first line, e.g. the note flag. */
+  marker?: ReactNode
   tableCell?: {
     key: boolean
     type: boolean
@@ -30,6 +33,7 @@ export const TimetableTableCellContent = (props: Props) => {
     moduleKey,
     index,
     common = false,
+    marker,
     tableCell = {
       key: true,
       type: true,
@@ -55,6 +59,7 @@ export const TimetableTableCellContent = (props: Props) => {
           {sessionLabel && (
             <span className={cn(style.textAlt)}> {sessionLabel}</span>
           )}
+          {marker && <> {marker}</>}
         </span>
         {tableCell.time && (
           <span className={cn("block", style.textAlt)}>{index.time}</span>
@@ -83,6 +88,7 @@ export const TimetableTableCellContent = (props: Props) => {
         ) : (
           tableCell.group && <> ({index.group})</>
         )}
+        {marker && <> {marker}</>}
       </span>
 
       <span className="block">

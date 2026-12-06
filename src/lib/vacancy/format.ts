@@ -51,6 +51,13 @@ export const VACANCY_TONE_CLASS: Record<VacancyTone, string | undefined> = {
   ok: undefined
 }
 
+/** The grid cell's left edge per tone, in the same colours as the dot. */
+export const VACANCY_TONE_EDGE_CLASS: Record<VacancyTone, string> = {
+  full: "border-l-destructive",
+  low: "border-l-warning",
+  ok: "border-l-success"
+}
+
 /** Dot fill per tone: red when full, yellow when low, green when there is room. */
 export const VACANCY_TONE_DOT_CLASS: Record<VacancyTone, string> = {
   full: "bg-destructive",

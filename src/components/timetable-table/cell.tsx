@@ -20,7 +20,11 @@ import {
 } from "@/lib/index-type-colors"
 import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
-import { vacancyLabel } from "@/lib/vacancy/format"
+import {
+  VACANCY_TONE_EDGE_CLASS,
+  vacancyLabel,
+  vacancyTone
+} from "@/lib/vacancy/format"
 import { useCourseVacancies } from "@/hooks/use-vacancies"
 import { useSettings } from "@/hooks/use-settings"
 import {
@@ -28,10 +32,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from "@/components/ui/tooltip"
-import {
-  ClassSlotTooltip,
-  VacancyDot
-} from "@/components/mods/class-slot-tooltip"
+import { ClassSlotTooltip } from "@/components/mods/class-slot-tooltip"
 import { RemarkTooltipContent } from "@/components/timetable/remark-tooltip-content"
 import { TextLink } from "@/components/ui/text-link"
 
@@ -143,15 +144,6 @@ export const TimetableTableCell = memo(function TimetableTableCell(
     vacancySemester ?? "",
     Boolean(vacancySemester)
   )?.indexes[index.key]
-  // Room for the top-right markers: a float, so only the text beside them
-  // moves aside. Phone columns are too narrow to share a line with them, so
-  // there the markers get a line of their own.
-  const markerSpace =
-    remarkScope && vacancyCounts
-      ? "h-3 w-full md:w-6"
-      : remarkScope
-        ? "h-3 w-full md:w-3.5"
-        : vacancyCounts && "h-2.5 w-full md:w-2.5"
 
   // Styling and Modifications
   const isCustom = isCustomCourseKey(moduleKey)
@@ -242,6 +234,9 @@ export const TimetableTableCell = memo(function TimetableTableCell(
         // --cell-state-opacity. Values live in CSS so the dark variants stay.
         "opacity-[calc(var(--cell-block-opacity,1)*var(--cell-state-opacity,1))]",
         backgroundClass,
+        // Vacancy as the left edge, so nothing sits over the text.
+        vacancyCounts &&
+          cn("border-l-4", VACANCY_TONE_EDGE_CLASS[vacancyTone(vacancyCounts)]),
         previewCandidate &&
           "ring-primary/80 hover:ring-primary shadow-md ring-1",
         previewActive && "ring-primary shadow-lg ring-1",
@@ -261,21 +256,6 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       // (and every other column sharing it) taller.
       style={cellStyle}
       onClick={handleClick}>
-      {(remarkScope || vacancyCounts) && (
-        <span
-          aria-hidden
-          className="absolute top-1 right-1 flex items-center gap-1">
-          {remarkScope && (
-            <Flag
-              className={cn(
-                "size-3 shrink-0",
-                REMARK_SCOPE_ICON_CLASS[remarkScope]
-              )}
-            />
-          )}
-          {vacancyCounts && <VacancyDot counts={vacancyCounts} />}
-        </span>
-      )}
       {vacancyCounts && (
         <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
       )}
@@ -284,9 +264,6 @@ export const TimetableTableCell = memo(function TimetableTableCell(
         className="block w-full"
         data-cell-fit
         data-duration={index.duration}>
-        {markerSpace && (
-          <span aria-hidden className={cn("float-right", markerSpace)} />
-        )}
         <TimetableTableCellContent
           index={{
             ...index,
@@ -296,6 +273,17 @@ export const TimetableTableCell = memo(function TimetableTableCell(
           }}
           moduleKey={moduleKeyText ? moduleKeyText : moduleKey}
           common={common}
+          marker={
+            remarkScope && (
+              <Flag
+                aria-hidden
+                className={cn(
+                  "inline size-3 align-[-1px]",
+                  REMARK_SCOPE_ICON_CLASS[remarkScope]
+                )}
+              />
+            )
+          }
           tableCell={
             fullCell
               ? {
@@ -327,15 +315,15 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       className={cn("relative p-1", clamp && "overflow-hidden")}>
       {cellContent}
       {(remarkScope || vacancyCounts) && !pickerDimmed && (
-        // Only the markers open the details, so the rest of the block stays
-        // free to hover and click. A transparent button over them, beside the
-        // block rather than inside it (it may be a button itself), so it can
-        // take focus; 28px square, larger than the dot.
+        // Only the left edge opens the details, so the rest of the block stays
+        // free to hover and click. A transparent strip over the edge bar,
+        // beside the block rather than inside it (it may be a button itself),
+        // so it can take focus.
         <Tooltip>
           <TooltipTrigger
             type="button"
             aria-label={`Index ${index.key} details`}
-            className="focus-visible:outline-foreground absolute top-1 right-1 size-7 rounded-md focus-visible:outline-2"
+            className="focus-visible:outline-foreground absolute inset-y-1 left-0 w-4 cursor-help rounded-md focus-visible:outline-2"
           />
           <TooltipContent
             side="top"

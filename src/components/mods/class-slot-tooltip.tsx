@@ -79,7 +79,7 @@ export const Row = ({
 )
 
 /** The vacancy dot, on the grid cell and in its tooltip. */
-export const VacancyDot = ({ counts }: { counts: VacancyCounts }) => (
+const VacancyDot = ({ counts }: { counts: VacancyCounts }) => (
   <span
     aria-hidden
     className={cn(

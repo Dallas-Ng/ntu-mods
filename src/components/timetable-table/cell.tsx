@@ -1,6 +1,6 @@
 "use client"
 
-import type { CSSProperties } from "react"
+import { memo, type CSSProperties } from "react"
 import { useBoundState } from "@/state/bound.state"
 
 import { withAppearanceDefaults } from "@/config/appearance-settings"
@@ -37,6 +37,8 @@ interface Props {
   moduleKeyText?: string
   /** A lecture every index of the module shares: labelled "Common". */
   common?: boolean
+  /** A lecture, so the table's hover-highlight rules treat it as one. */
+  isLecture?: boolean
   hideIndex?: boolean
   /**
    * Per-30-min-unit height baseline. Always applied as a minimum so a block's
@@ -51,18 +53,38 @@ interface Props {
    * same height regardless of text length.
    */
   clamp?: boolean
-  //
-  onMouseOver?: () => void
-  onMouseOut?: () => void
-  onClick?: () => void
+  /** The index picker is on, so the cell is a button that can pick an index. */
+  indexPickerEnabled?: boolean
+  /**
+   * While the picker is on another module the grid is faded out: hovering this
+   * cell must not dim anything.
+   */
+  hoverSuppressed?: boolean
   previewCandidate?: boolean
   previewActive?: boolean
   pickerDimmed?: boolean
   /** Shown only because an index is hovered in the picker, not selected. */
   hoverState?: "preview" | "current"
+  // Stable handlers: the table creates these once, so every cell can stay
+  // memoised while still acting on its own data.
+  onIndexClick?: (
+    moduleKey: string,
+    indexKey: string,
+    previewCandidate: boolean
+  ) => void
+  onIndexHover?: (
+    moduleKey: string,
+    indexKey: string,
+    isLecture: boolean,
+    common: boolean,
+    suppressed: boolean
+  ) => void
+  onIndexLeave?: () => void
 }
 
-export const TimetableTableCell = (props: Props) => {
+export const TimetableTableCell = memo(function TimetableTableCell(
+  props: Props
+) {
   const {
     moduleKey,
     index,
@@ -72,17 +94,20 @@ export const TimetableTableCell = (props: Props) => {
     dimmed = false,
     moduleKeyText = undefined,
     common = false,
+    isLecture = false,
     hideIndex = false,
     rowHeightPx,
     clamp = false,
-    //
-    onMouseOver,
-    onMouseOut,
-    onClick,
+    indexPickerEnabled = false,
+    hoverSuppressed = false,
     previewCandidate = false,
     previewActive = false,
     pickerDimmed = false,
-    hoverState
+    hoverState,
+    //
+    onIndexClick,
+    onIndexHover,
+    onIndexLeave
   } = props
 
   // Settings for cells
@@ -149,7 +174,16 @@ export const TimetableTableCell = (props: Props) => {
     ...(clamp ? { height: cellHeightPx } : {})
   } as CSSProperties
 
-  const CellBlock = onClick ? "button" : "div"
+  const handleClick =
+    indexPickerEnabled && onIndexClick
+      ? () => onIndexClick(moduleKey, index.key, previewCandidate)
+      : undefined
+  const handleMouseOver = onIndexHover
+    ? () =>
+        onIndexHover(moduleKey, index.key, isLecture, common, hoverSuppressed)
+    : undefined
+
+  const CellBlock = handleClick ? "button" : "div"
   const hiddenSchedule = [
     (isCustom || (!fullCell && !tableCell.day)) &&
       TRUN_DAY_MAP[index.day as keyof typeof TRUN_DAY_MAP],
@@ -159,15 +193,15 @@ export const TimetableTableCell = (props: Props) => {
     .join(" ")
   const cellContent = (
     <CellBlock
-      type={onClick ? "button" : undefined}
-      disabled={onClick && pickerDimmed ? true : undefined}
+      type={handleClick ? "button" : undefined}
+      disabled={handleClick && pickerDimmed ? true : undefined}
       className={cn(
         // Mobile always renders compact (0.25rem, matching the "Compact"
         // density preset) regardless of the user's chosen density — cells
         // are too small on a phone screen to afford Comfortable/Spacious
         // padding. The density setting only takes effect from md: up.
         "relative flex w-full items-center rounded-lg p-[0.25rem] text-left break-words md:p-[var(--cell-padding)]",
-        onClick &&
+        handleClick &&
           "focus-visible:outline-foreground cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2",
         clamp ? "overflow-hidden" : "h-full",
         // The block's own opacity, composed with any dimmed state through
@@ -192,7 +226,7 @@ export const TimetableTableCell = (props: Props) => {
       // instead of the overflowing text quietly dragging the whole row
       // (and every other column sharing it) taller.
       style={cellStyle}
-      onClick={onClick}>
+      onClick={handleClick}>
       {remarkScope && (
         <span
           className={cn(
@@ -231,7 +265,7 @@ export const TimetableTableCell = (props: Props) => {
               : tableCell
           }
         />
-        {onClick && hiddenSchedule && (
+        {handleClick && hiddenSchedule && (
           <span className="sr-only"> {hiddenSchedule}</span>
         )}
       </span>
@@ -241,8 +275,8 @@ export const TimetableTableCell = (props: Props) => {
   return (
     <td
       rowSpan={index.duration}
-      onMouseOver={onMouseOver}
-      onMouseOut={onMouseOut}
+      onMouseOver={handleMouseOver}
+      onMouseOut={onIndexLeave}
       style={{ height: cellHeightPx }}
       className={cn("p-1", clamp && "overflow-hidden")}>
       {hasRemark ? (
@@ -260,4 +294,4 @@ export const TimetableTableCell = (props: Props) => {
       )}
     </td>
   )
-}
+})

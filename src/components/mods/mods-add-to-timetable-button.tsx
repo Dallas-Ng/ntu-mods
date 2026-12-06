@@ -1,15 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { memo, useState } from "react"
 import { CalendarCheck, CalendarPlus, Check } from "lucide-react"
+import { useShallow } from "zustand/react/shallow"
 
 import { track } from "@/lib/analytics"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
 import { cn } from "@/lib/utils"
+import { useBoundState } from "@/state/bound.state"
 import { usePlanNames } from "@/hooks/use-plan-names"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
-import { useSettings } from "@/hooks/use-settings"
-import { useTimetable } from "@/hooks/use-timetable"
 import { Button } from "@/components/ui/button"
 import {
   Drawer,
@@ -93,8 +93,17 @@ const ModsAddToTimetableButton = ({
   triggerVariant,
   moduleIndexes: moduleIndexesProp
 }: Props) => {
-  const { timetables, updateTimetable } = useTimetable()
-  const { isMobile } = useSettings()
+  // useTimetable() also subscribes to the timetable encoded in the URL, so on
+  // /mods every button re-rendered on each search keystroke. These two fields
+  // are all this button reads; select them shallowly instead.
+  const { timetables, updateTimetable } = useBoundState(
+    useShallow((s) => ({
+      timetables: s.timetables,
+      updateTimetable: s.updateTimetable
+    }))
+  )
+  // Narrow to the primitive: settings is a new object on any settings write.
+  const isMobile = useBoundState((s) => s.settings.isMobile)
   const [open, setOpen] = useState(false)
   // The season-wide index file is over 1 MB. List pages render dozens of these
   // buttons, so fetch it only once the plan picker opens (or if another part of
@@ -214,4 +223,6 @@ const ModsAddToTimetableButton = ({
   )
 }
 
-export default ModsAddToTimetableButton
+// Memoised: list pages render one per row, and a parent re-render (a keystroke
+// changing searchTerm) otherwise re-ran every button's hooks for no change.
+export default memo(ModsAddToTimetableButton)

@@ -17,12 +17,10 @@ import { pushSearchParams, useSearchParams } from "@/hooks/use-search-params"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
 import { Button } from "@/components/ui/button"
-import { cardVariants, controlOnCard } from "@/components/ui/card"
+import { cardVariants } from "@/components/ui/card"
 import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 import Header, { SectionHeading } from "@/components/header"
-import ModsAddToTimetableButton from "@/components/mods/mods-add-to-timetable-button"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
-import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
 import { ModsFilterChips } from "@/components/mods/mods-filter-chips"
 import {
   ModsFilterButton,
@@ -36,10 +34,9 @@ import {
 } from "@/components/mods/mods-filter-shared"
 import { ModsGroupBySelect } from "@/components/mods/mods-group-by-select"
 import ModsSearchInput from "@/components/mods/mods-search-input"
+import ModuleResult from "@/components/mods/mods-module-result"
 import {
-  ModuleCardDetail,
   ModuleCardDetailLoading,
-  ModuleListRow,
   ModuleListRowLoading
 } from "@/components/module-card"
 
@@ -155,8 +152,29 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
     [allModules, filterOpts]
   )
 
-  const countOption = (key: FacetKey, value: string) =>
-    filterModules(allModules, { ...filterOpts, [key]: value }).length
+  // Facet counts are expensive (a full filter pass each), and the facet lists
+  // ask for the same counts on every render. Cache them per (filterOpts,
+  // option) so each is computed at most once and then read. A change to the
+  // modules or the filters starts a fresh cache.
+  const facetCache = useMemo(() => {
+    const counts = new Map<string, number>()
+    return { allModules, filterOpts, counts }
+  }, [allModules, filterOpts])
+
+  const countOption = useCallback(
+    (key: FacetKey, value: string) => {
+      const cacheKey = `${key}\u0000${value}`
+      const cached = facetCache.counts.get(cacheKey)
+      if (cached !== undefined) return cached
+      const count = filterModules(facetCache.allModules, {
+        ...facetCache.filterOpts,
+        [key]: value
+      }).length
+      facetCache.counts.set(cacheKey, count)
+      return count
+    },
+    [facetCache]
+  )
 
   const filterDrawer = useFilterDrawer()
   const filterProps = {
@@ -382,47 +400,18 @@ function ModuleResults({
   year,
   semester
 }: ModuleResultsProps) {
-  function timetableBtn(m: AllModule) {
-    if (m.isCurrentSemester === false) return undefined
-    return (
-      <ModsAddToTimetableButton
-        moduleKey={m.code}
-        year={year}
-        semester={semester}
-        showText={false}
-        triggerClassName={cn(
-          controlOnCard,
-          "text-muted-foreground size-8 rounded-full p-0 motion-safe:enabled:active:scale-[0.96]"
-        )}
-        triggerVariant="ghost"
-      />
-    )
-  }
-
-  function favouriteBtn(m: AllModule) {
-    return (
-      <ModsFavouriteButton
-        moduleKey={m.code}
-        className={cn(
-          controlOnCard,
-          "size-8 rounded-full motion-safe:enabled:active:scale-[0.96]"
-        )}
-      />
-    )
-  }
-
   function renderModules(modules: AllModule[], footer?: React.ReactNode) {
     return viewMode === "cards" ? (
       <div className="space-y-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {modules.map((m, i) => (
-            <ModuleCardDetail
+            <ModuleResult
               key={i}
-              code={m.code}
-              moduleData={m}
+              module={m}
+              viewMode={viewMode}
               searchTerm={searchTerm}
-              timetableButton={timetableBtn(m)}
-              favouriteButton={favouriteBtn(m)}
+              year={year}
+              semester={semester}
             />
           ))}
         </div>
@@ -432,12 +421,12 @@ function ModuleResults({
       <div className={cn(cardVariants(), "overflow-hidden")}>
         {modules.map((m, i) => (
           <div key={i} className="border-background border-b-2 last:border-b-0">
-            <ModuleListRow
-              code={m.code}
-              moduleData={m}
+            <ModuleResult
+              module={m}
+              viewMode={viewMode}
               searchTerm={searchTerm}
-              timetableButton={timetableBtn(m)}
-              favouriteButton={favouriteBtn(m)}
+              year={year}
+              semester={semester}
             />
           </div>
         ))}

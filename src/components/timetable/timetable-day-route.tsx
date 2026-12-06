@@ -6,12 +6,14 @@ import { Maximize2 } from "lucide-react"
 import { track } from "@/lib/analytics"
 import { ResponsiveModal } from "@/components/ui/responsive-modal"
 import { Skeleton } from "@/components/ui/skeleton"
-import CampusMap from "@/components/map/campus-map"
 import InfoTip from "@/components/timetable/info-tip"
 import { useWalkDay } from "@/components/timetable/use-walk-day"
 
 // The dialog's contents load only once it is opened.
 const Panel = lazy(() => import("@/components/timetable/timetable-day-panel"))
+// The map is a large chunk, so it loads with this preview (and the dialog)
+// rather than with the timetable page. The skeleton holds the box meanwhile.
+const CampusMap = lazy(() => import("@/components/map/campus-map"))
 
 const DAY_NAMES = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const NO_CATS = new Set<never>()
@@ -49,20 +51,23 @@ const Preview = () => {
       <div className="bg-muted panel-border group-hover:border-foreground/30 relative h-36 overflow-hidden rounded-lg transition-colors">
         {data ? (
           <div className="pointer-events-none absolute inset-0 [&_button]:hidden">
-            <CampusMap
-              data={data}
-              level={null}
-              onLevel={() => {}}
-              pins={pins}
-              routes={routes}
-              onPin={() => {}}
-              cats={NO_CATS}
-              buildingLabels={false}
-              roomLabels={false}
-              focus={focus}
-              noIntro
-              className="absolute inset-0"
-            />
+            <Suspense
+              fallback={<Skeleton className="size-full rounded-none" />}>
+              <CampusMap
+                data={data}
+                level={null}
+                onLevel={() => {}}
+                pins={pins}
+                routes={routes}
+                onPin={() => {}}
+                cats={NO_CATS}
+                buildingLabels={false}
+                roomLabels={false}
+                focus={focus}
+                noIntro
+                className="absolute inset-0"
+              />
+            </Suspense>
           </div>
         ) : (
           <Skeleton className="size-full rounded-none" />

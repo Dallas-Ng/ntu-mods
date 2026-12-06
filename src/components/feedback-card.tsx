@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 import { siteConfig } from "@/config/site"
 import { reportError, track, whenAnalyticsReady } from "@/lib/analytics"

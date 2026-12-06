@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react"
 import { useBoundState } from "@/state/bound.state"
 import { Check } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 import { reportError, track } from "@/lib/analytics"
 import { customCoursesToIndexMap } from "@/lib/custom-course-to-index"

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { useBoundState } from "@/state/bound.state"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 import { track } from "@/lib/analytics"
 import { planHasData } from "@/lib/plan-name"

@@ -234,8 +234,6 @@ export const TimetableTableCell = memo(function TimetableTableCell(
         // --cell-state-opacity. Values live in CSS so the dark variants stay.
         "opacity-[calc(var(--cell-block-opacity,1)*var(--cell-state-opacity,1))]",
         backgroundClass,
-        // Room for the vacancy bar on the left edge.
-        vacancyCounts && "pl-2 md:pl-[calc(var(--cell-padding)+0.25rem)]",
         previewCandidate &&
           "ring-primary/80 hover:ring-primary shadow-md ring-1",
         previewActive && "ring-primary shadow-lg ring-1",
@@ -257,12 +255,12 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       onClick={handleClick}>
       {vacancyCounts && (
         <>
-          {/* Vacancy as a left border that stops short of the corners, so
-            it never bends with them. */}
+          {/* Vacancy as a left border inside the block's own padding, short
+            of the corners so it never bends with them. */}
           <span
             aria-hidden
             className={cn(
-              "absolute inset-y-[max(10%,0.5rem)] left-0 w-1 rounded-r-full",
+              "absolute inset-y-[max(10%,0.5rem)] left-0 w-[3px] rounded-full",
               VACANCY_TONE_DOT_CLASS[vacancyTone(vacancyCounts)]
             )}
           />
@@ -323,18 +321,11 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       onMouseOut={onIndexLeave}
       style={{ height: cellHeightPx }}
       className={cn("relative p-1", clamp && "overflow-hidden")}>
-      {cellContent}
-      {(remarkScope || vacancyCounts) && !pickerDimmed && (
-        // Only the left edge opens the details, so the rest of the block stays
-        // free to hover and click. A transparent strip over the edge bar,
-        // beside the block rather than inside it (it may be a button itself),
-        // so it can take focus.
+      {(remarkScope || vacancyCounts) && !pickerDimmed ? (
+        // The whole block opens the details; in the picker it is a button, so
+        // focusing it opens them too.
         <Tooltip>
-          <TooltipTrigger
-            type="button"
-            aria-label={`Index ${index.key} details`}
-            className="focus-visible:outline-foreground absolute inset-y-1 left-0 w-4 cursor-help rounded-md focus-visible:outline-2"
-          />
+          <TooltipTrigger asChild>{cellContent}</TooltipTrigger>
           <TooltipContent
             side="top"
             className="max-w-none space-y-1.5 text-left">
@@ -364,6 +355,8 @@ export const TimetableTableCell = memo(function TimetableTableCell(
             )}
           </TooltipContent>
         </Tooltip>
+      ) : (
+        cellContent
       )}
     </td>
   )

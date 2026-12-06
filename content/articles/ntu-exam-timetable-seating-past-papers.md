@@ -1,12 +1,12 @@
 ---
-title: "NTU Exam Seating Arrangement: Check Your Venue, Seat and Past Papers"
-description: "Find your NTU exam venue and seat through the official student timetable, check when seating is released, and find past year papers in the NTU Library."
+title: "NTU Exam Seating Arrangement, Venue and Past Year Papers"
+description: "Check your NTU exam seating arrangement and venue in the official student timetable, see when seating is released and find past year papers in the Library."
 date: "2026-09-02"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Exam papers"
-tags: ["ntu exam timetable", "ntu exam seating", "ntu past year papers", "ntu exam papers", "ntu exam hall", "ntu exam venue", "ntu exam dates", "ntu exam schedule", "ntu exam calculator registration"]
+tags: ["ntu exam timetable", "ntu exam seating", "ntu past year papers", "ntu exam papers", "ntu exam hall", "ntu exam venue", "ntu exam dates", "ntu exam schedule", "ntu exam calculator registration", "ntu exam seating arrangement", "ntu library past year papers", "ntu past papers"]
 related: ["ntu-exam-schedule-ay2026", "ntu-results-release-date-check-gpa", "ntu-campus-map-guide"]
 ---
 

@@ -1,12 +1,12 @@
 ---
-title: "NTU Academic Calendar 2026/27: Semester Dates, Recess Week and Exams"
-description: "Check NTU Singapore's AY2026/27 term dates, recess weeks and scheduled exam periods for both semesters. Find your STARS registration and exam timetable links."
+title: "NTU Academic Calendar 2026/27: Recess Week and Exam Dates"
+description: "The NTU academic calendar 2026/27 (AY26/27): semester start dates, recess weeks, exam periods and school holidays for Nanyang Technological University."
 date: "2026-06-20"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Academic calendar"
-tags: ["ntu academic calendar", "ntu academic calendar 2026", "ntu calendar 26/27", "ntu calendar 2026/2027", "ntu term dates", "ntu semester calendar", "ntu semester dates", "ntu exam period 2026", "ntu stars dates", "ntu recess week", "ntu semester 1 2026", "ntu ay2026 dates", "ntu timetable dates", "ntu academic year 2026", "ntu academic calendar 2027", "ntu 2027 academic calendar", "ntu academic calendar pdf", "ntu school holidays 2026", "ntu school holidays 2027", "ntu calendar 25/26", "ntu academic calendar 2027/28", "ntu public holidays 2026", "ntu recess week 2026"]
+tags: ["ntu academic calendar", "ntu academic calendar 2026", "ntu calendar 26/27", "ntu calendar 2026/2027", "ntu term dates", "ntu semester calendar", "ntu semester dates", "ntu exam period 2026", "ntu stars dates", "ntu recess week", "ntu semester 1 2026", "ntu ay2026 dates", "ntu timetable dates", "ntu academic year 2026", "ntu academic calendar 2027", "ntu 2027 academic calendar", "ntu academic calendar pdf", "ntu school holidays 2026", "ntu school holidays 2027", "ntu calendar 25/26", "ntu academic calendar 2027/28", "ntu public holidays 2026", "ntu recess week 2026", "ntu calendar", "ntu academic calendar 2026 27", "ntu ay 26/27 calendar", "ntu term break 2026"]
 related: ["ntu-exam-schedule-ay2026", "ntu-results-release-date-check-gpa", "ntu-academic-calendar-ay2027"]
 ---
 

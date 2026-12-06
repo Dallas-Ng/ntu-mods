@@ -1,12 +1,12 @@
 ---
-title: "NTU Exam Schedule AY2026/27: Semester 2 Dates (Apr to May 2027)"
-description: "NTU Semester 2 exams run from 26 April to 6 May 2027. Search all 401 papers by module code, look up Semester 1 dates, and find your venue and seat."
+title: "NTU Exam Schedule and Timetable AY2026/27 (Semester 2)"
+description: "NTU Semester 2 exams run from 26 April to 6 May 2027. Search the exam timetable for all 401 papers by module code, see Semester 1 dates and find your seat."
 date: "2026-07-27"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Exam schedule"
-tags: ["ntu exam schedule", "ntu exams ay2026", "ntu exam timetable", "ntu exam dates 2026", "ntumods exams", "ntu final exam schedule", "ntu exam ay2026 s1", "ntu exam ay2026 s2", "ntu semester 2 exam timetable", "ntu exam period 2026", "ntu exam period 2027"]
+tags: ["ntu exam schedule", "ntu exams ay2026", "ntu exam timetable", "ntu exam dates 2026", "ntumods exams", "ntu final exam schedule", "ntu exam ay2026 s1", "ntu exam ay2026 s2", "ntu semester 2 exam timetable", "ntu exam period 2026", "ntu exam period 2027", "ntu finals schedule", "exam timetable ntu"]
 related: ["ntu-exam-timetable-seating-past-papers", "ntu-academic-calendar-ay2026", "ntu-results-release-date-check-gpa"]
 ---
 

@@ -369,6 +369,18 @@ export default function ExamsList({
     () => exams ?? (packedExams ? unpackExams(packedExams) : []),
     [exams, packedExams]
   )
+  // Lower-cased search fields, built once per exam list instead of on every
+  // keystroke. Filtering ~800 exams would otherwise allocate a throwaway
+  // string for every key and every name each time a character is typed.
+  const searchIndex = useMemo(
+    () =>
+      examList.map((exam) => ({
+        exam,
+        keyLower: exam.key.toLowerCase(),
+        nameLower: exam.name.toLowerCase()
+      })),
+    [examList]
+  )
   const [search, setSearch] = useState("")
   // Filtering and sorting ~400 exams is the expensive part of a keystroke, so
   // the input reads `search` directly while the list follows `deferredSearch`.
@@ -445,28 +457,33 @@ export default function ExamsList({
   const filtered = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase()
     const active = q && !semesterChosen ? { ...filters, semester: [] } : filters
-    const base = Object.values(active).some((v) => v.length > 0)
-      ? examList.filter((e) => matchesFilters(e, active))
-      : examList
-    if (!q) return base
+    const hasActive = Object.values(active).some((v) => v.length > 0)
+    if (!q && !hasActive) return examList
+    const base = hasActive
+      ? searchIndex.filter((entry) => matchesFilters(entry.exam, active))
+      : searchIndex
+    if (!q) return base.map((entry) => entry.exam)
 
     // Code-shaped queries (e.g. "SC") show every module whose code contains
     // it before title-only matches, mirroring /mods search — otherwise
     // searching "SC" buries SC-coded modules under unrelated titles that
     // happen to contain "sc" somewhere in their name.
     if (CODE_QUERY_RE.test(q)) {
-      const codeMatches = base.filter((e) => e.key.toLowerCase().includes(q))
-      const nameMatches = base.filter(
-        (e) =>
-          !e.key.toLowerCase().includes(q) && e.name.toLowerCase().includes(q)
-      )
+      const codeMatches: ListedExam[] = []
+      const nameMatches: ListedExam[] = []
+      for (const entry of base) {
+        if (entry.keyLower.includes(q)) codeMatches.push(entry.exam)
+        else if (entry.nameLower.includes(q)) nameMatches.push(entry.exam)
+      }
       return [...codeMatches, ...nameMatches]
     }
 
-    return base.filter(
-      (e) => e.key.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)
-    )
-  }, [examList, deferredSearch, filters, semesterChosen])
+    return base
+      .filter(
+        (entry) => entry.keyLower.includes(q) || entry.nameLower.includes(q)
+      )
+      .map((entry) => entry.exam)
+  }, [examList, searchIndex, deferredSearch, filters, semesterChosen])
 
   const groups = useMemo(() => groupByDate(filtered), [filtered])
 

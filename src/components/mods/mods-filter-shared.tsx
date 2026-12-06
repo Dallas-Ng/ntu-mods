@@ -131,19 +131,8 @@ export function useFilters(props: ModsFilterProps) {
   const days = parseFilterList(props.moduleDay).map(Number)
   const timeFrom = props.moduleTimeStart !== "all" ? props.moduleTimeStart : ""
   const timeTo = props.moduleTimeEnd !== "all" ? props.moduleTimeEnd : ""
-  const timeLabel = (v: string) =>
-    TIME_OPTIONS.find((t) => String(t.value) === v)?.label ?? v
-  const timeSummary =
-    timeFrom && timeTo
-      ? `${timeLabel(timeFrom)}–${timeLabel(timeTo)}`
-      : timeFrom
-        ? `after ${timeLabel(timeFrom)}`
-        : timeTo
-          ? `before ${timeLabel(timeTo)}`
-          : ""
-  const daySummary = days
-    .map((d) => TRUN_DAY_MAP[d as keyof typeof TRUN_DAY_MAP])
-    .join(", ")
+  const timeSummary = summariseTime(timeFrom, timeTo)
+  const daySummary = summariseDays(days)
   const semesterOnly = props.currentOnly === "true"
 
   const activeCount = [
@@ -182,6 +171,23 @@ export function summarise(
       return options.find((o) => o.value === v)?.label ?? v
     })
     .join(", ")
+}
+
+/** "Mon, Wed", or "" when no days are chosen. */
+export function summariseDays(days: number[]) {
+  return days
+    .map((d) => TRUN_DAY_MAP[d as keyof typeof TRUN_DAY_MAP])
+    .join(", ")
+}
+
+/** "10:00–14:00", "after 10:00", "before 14:00", or "" with neither bound. */
+export function summariseTime(from: string, to: string) {
+  const timeLabel = (v: string) =>
+    TIME_OPTIONS.find((t) => String(t.value) === v)?.label ?? v
+  if (from && to) return `${timeLabel(from)}–${timeLabel(to)}`
+  if (from) return `after ${timeLabel(from)}`
+  if (to) return `before ${timeLabel(to)}`
+  return ""
 }
 
 export function ClearLink({ onClick }: { onClick: () => void }) {
@@ -258,6 +264,7 @@ export function ChipGroup({
   onValueChange,
   options,
   layout = "wrap",
+  dense = false,
   className
 }: {
   value: string[]
@@ -265,6 +272,11 @@ export function ChipGroup({
   options: ChipOption[]
   /** `grid` is seven equal columns for levels and days. */
   layout?: "wrap" | "grid"
+  /**
+   * Chips the size of the filter row, for the popovers; the drawer keeps its
+   * larger targets.
+   */
+  dense?: boolean
   className?: string
 }) {
   return (
@@ -289,7 +301,9 @@ export function ChipGroup({
             "cursor-pointer shadow-none",
             "data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground/90 data-[state=on]:hover:text-background data-[state=on]:border-transparent data-[state=on]:font-semibold",
             layout === "grid"
-              ? "h-10 rounded-lg px-0"
+              ? dense
+                ? "h-7 rounded-md px-0 text-xs"
+                : "h-10 rounded-lg px-0"
               : "h-9 min-w-12 rounded-full px-3.5",
             o.faded && !value.includes(o.value) && "opacity-40"
           )}>
@@ -330,27 +344,30 @@ function PickerHeader({
 
 export function DaysPicker({
   days,
-  onChange
+  onChange,
+  hint = "Only modules with classes on these days"
 }: {
   days: number[]
   onChange: (next: number[]) => void
+  /** The line under the title; the module page says "indexes" instead. */
+  hint?: string
 }) {
   return (
     <div className="flex flex-col gap-3 p-1">
       <PickerHeader
         title="Class days"
-        hint="Only modules with classes on these days"
+        hint={hint}
         onClear={days.length > 0 ? () => onChange([]) : undefined}
       />
       <ChipGroup
         layout="grid"
+        dense
         value={days.map(String)}
         onValueChange={(next) => onChange(next.map(Number).sort())}
         options={DAYS.map((d) => ({
           value: String(d),
           label: TRUN_DAY_MAP[d as keyof typeof TRUN_DAY_MAP]
         }))}
-        className="[&_[data-slot=toggle-group-item]]:h-9 [&_[data-slot=toggle-group-item]]:text-sm"
       />
     </div>
   )
@@ -423,20 +440,19 @@ export function TimePicker({
   from,
   to,
   onChange,
-  onClear
+  onClear,
+  hint = "Only modules with classes inside this window"
 }: {
   from: string
   to: string
   onChange: (key: string, value: string) => void
   onClear?: () => void
+  /** The line under the title; the module page says "indexes" instead. */
+  hint?: string
 }) {
   return (
     <div className="flex flex-col gap-3 p-1">
-      <PickerHeader
-        title="Class times"
-        hint="Only modules with classes inside this window"
-        onClear={onClear}
-      />
+      <PickerHeader title="Class times" hint={hint} onClear={onClear} />
       <div className="grid grid-cols-2 gap-3">
         <TimeField
           label="From"

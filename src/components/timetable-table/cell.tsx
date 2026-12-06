@@ -10,21 +10,31 @@ import {
 } from "@/lib/custom-course-colors"
 import { getIndexColorKey } from "@/lib/get-index-type"
 import { getIndexTypeStyle } from "@/lib/get-index-type-style"
+import { getModuleUrl } from "@/lib/module-url"
 import { TRUN_DAY_MAP } from "@/lib/module-constants"
 import {
   clampOpacity,
   getActiveOverride,
   getModuleCellVars
 } from "@/lib/index-type-colors"
-import { getRemarkScope, REMARK_SCOPE_DOT_CLASS } from "@/lib/remark-scope"
+import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
+import {
+  VACANCY_TONE_DOT_CLASS,
+  vacancyLabel,
+  vacancyTone
+} from "@/lib/vacancy/format"
+import { useCourseVacancies } from "@/hooks/use-vacancies"
 import { useSettings } from "@/hooks/use-settings"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
 } from "@/components/ui/tooltip"
+import { ClassSlotTooltip } from "@/components/mods/class-slot-tooltip"
+import { NoteDiamond } from "@/components/timetable/note-diamond"
 import { RemarkTooltipContent } from "@/components/timetable/remark-tooltip-content"
+import { TextLink } from "@/components/ui/text-link"
 
 import { TimetableTableCellContent } from "./cell-content"
 
@@ -65,6 +75,10 @@ interface Props {
   pickerDimmed?: boolean
   /** Shown only because an index is hovered in the picker, not selected. */
   hoverState?: "preview" | "current"
+  /** "2026_2": show this index's vacancies when the feed is for that semester. */
+  vacancySemester?: string
+  /** The course for notes and vacancies, when `moduleKey` is an index. */
+  course?: string
   // Stable handlers: the table creates these once, so every cell can stay
   // memoised while still acting on its own data.
   onIndexClick?: (
@@ -104,6 +118,8 @@ export const TimetableTableCell = memo(function TimetableTableCell(
     previewActive = false,
     pickerDimmed = false,
     hoverState,
+    vacancySemester,
+    course,
     //
     onIndexClick,
     onIndexHover,
@@ -114,12 +130,20 @@ export const TimetableTableCell = memo(function TimetableTableCell(
   const { settings } = useSettings()
   const { tableCell } = settings
 
-  const moduleRemark = useBoundState((s) => s.moduleRemarks[moduleKey])
+  // The module page's grid keys by index; notes and vacancies are by course.
+  const courseKey = course ?? moduleKey
+  const moduleRemark = useBoundState((s) => s.moduleRemarks[courseKey])
   const indexRemark = useBoundState(
-    (s) => s.indexRemarks[`${moduleKey}:${index.key}`]
+    (s) => s.indexRemarks[`${courseKey}:${index.key}`]
   )
   const remarkScope = getRemarkScope(moduleRemark, indexRemark)
   const hasRemark = remarkScope !== null
+
+  const vacancyCounts = useCourseVacancies(
+    courseKey,
+    vacancySemester ?? "",
+    Boolean(vacancySemester)
+  )?.indexes[index.key]
 
   // Styling and Modifications
   const isCustom = isCustomCourseKey(moduleKey)
@@ -191,6 +215,8 @@ export const TimetableTableCell = memo(function TimetableTableCell(
   ]
     .filter(Boolean)
     .join(" ")
+  const rawSessions = variations.length > 0 ? variations : [index]
+
   const cellContent = (
     <CellBlock
       type={handleClick ? "button" : undefined}
@@ -227,20 +253,43 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       // (and every other column sharing it) taller.
       style={cellStyle}
       onClick={handleClick}>
-      {remarkScope && (
+      {(remarkScope || vacancyCounts) && (
+        // Top right: a diamond for a note (its corners tell it from the dot
+        // at this size), then the vacancy dot.
         <span
-          className={cn(
-            "absolute top-1 right-1 size-1.5 rounded-full",
-            REMARK_SCOPE_DOT_CLASS[remarkScope]
+          aria-hidden
+          className="absolute top-1 right-1 flex items-center gap-1">
+          {remarkScope && (
+            <NoteDiamond className={REMARK_SCOPE_ICON_CLASS[remarkScope]} />
           )}
-        />
+          {vacancyCounts && (
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                VACANCY_TONE_DOT_CLASS[vacancyTone(vacancyCounts)]
+              )}
+            />
+          )}
+        </span>
+      )}
+      {vacancyCounts && (
+        <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
       )}
 
       <span
         className="block w-full"
         data-cell-fit
         data-duration={index.duration}>
-        {/*  */}
+        {/* Room for the top-right markers, so only the text beside them moves. */}
+        {(remarkScope || vacancyCounts) && (
+          <span
+            aria-hidden
+            className={cn(
+              "float-right h-2",
+              remarkScope && vacancyCounts ? "w-[1.125rem]" : "w-2"
+            )}
+          />
+        )}
         <TimetableTableCellContent
           index={{
             ...index,
@@ -278,15 +327,39 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       onMouseOver={handleMouseOver}
       onMouseOut={onIndexLeave}
       style={{ height: cellHeightPx }}
-      className={cn("p-1", clamp && "overflow-hidden")}>
-      {hasRemark ? (
+      className={cn("relative p-1", clamp && "overflow-hidden")}>
+      {(remarkScope || vacancyCounts) && !pickerDimmed ? (
+        // The whole block opens the details; in the picker it is a button, so
+        // focusing it opens them too.
         <Tooltip>
           <TooltipTrigger asChild>{cellContent}</TooltipTrigger>
-          <TooltipContent side="top" className="max-w-56 space-y-1 text-left">
-            <RemarkTooltipContent
-              moduleRemark={moduleRemark}
-              indexRemark={indexRemark}
+          <TooltipContent
+            side="top"
+            className="max-w-none space-y-1.5 text-left">
+            <ClassSlotTooltip
+              indexKey={index.key}
+              sessions={rawSessions}
+              counts={vacancyCounts}
             />
+            {hasRemark && (
+              <RemarkTooltipContent
+                moduleRemark={moduleRemark}
+                indexRemark={indexRemark}
+              />
+            )}
+            {/* Every index's vacancies, from the planner; not on the module
+              page's own grid, which already sits above them. */}
+            {vacancyCounts && !course && (
+              <TextLink
+                href={`${getModuleUrl(courseKey)}#indexes`}
+                target="_blank"
+                rel="noopener"
+                variant="muted"
+                arrow
+                className="hover:text-background text-xs [&_svg]:size-3">
+                All {courseKey} vacancies
+              </TextLink>
+            )}
           </TooltipContent>
         </Tooltip>
       ) : (

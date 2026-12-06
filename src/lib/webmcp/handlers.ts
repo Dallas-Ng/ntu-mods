@@ -23,7 +23,8 @@ import {
   DAYS,
   describeSlot,
   filterExams,
-  searchModuleList
+  searchModuleList,
+  vacancyResult
 } from "@/lib/mcp/shared"
 import { moduleCode, type Args } from "@/lib/mcp/validate"
 import { hhmmToMinutes } from "@/lib/parse-time"
@@ -38,6 +39,7 @@ import {
   decodeTextBundle,
   encodeTextBundle
 } from "@/lib/timetable-share"
+import type { VacancyFeed } from "@/lib/vacancy/feed"
 import { fetchAllModules } from "@/hooks/use-all-modules"
 import { fetchSeasonExams } from "@/hooks/use-season-exams"
 import { fetchSeasonIndexes } from "@/hooks/use-season-indexes"
@@ -471,7 +473,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
       currentSemester: LATEST_SEMESTER_LABEL,
       modulesThisSemester: modules.filter((m) => m.isCurrentSemester).length,
       limits: [
-        "No live index vacancies and no registration: students still register on STARS.",
+        "Index vacancies (get_vacancies) refresh every 10 minutes during registration and can lag STARS. No registration: students still register on STARS.",
         "Exam data has dates and times but no venues.",
         "Prerequisites are as scraped from NTU and may be free text."
       ],
@@ -551,6 +553,23 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
         slots: slots.map(describeSlot)
       }))
     }
+  },
+
+  get_vacancies: async (args) => {
+    const code = moduleCode(args)
+    const res = await fetch("/api/vacancies")
+    if (!res.ok) {
+      throw new ToolError(
+        "The vacancy service is unavailable. Try again shortly."
+      )
+    }
+    const result = vacancyResult((await res.json()) as VacancyFeed, code)
+    if (!result) {
+      throw new ToolError(
+        `${code} has no vacancy data for the current semester.`
+      )
+    }
+    return result
   },
 
   find_compatible_indexes: async (args) => {

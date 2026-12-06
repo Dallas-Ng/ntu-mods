@@ -15,6 +15,11 @@
   // relative to dist/server/). Deploy using THAT file, not this one:
   //   Production build command: pnpm install --prod --frozen-lockfile && pnpm build
   //   Deploy command: npx wrangler deploy --config dist/server/wrangler.json
+  //
+  // "main" below is a source file, not build output, so it exists before the
+  // build and the check above passes. It wraps the adapter's entry to add the
+  // cron handler (src/worker.ts); the adapter reads it as config.main.
+  "main": "./src/worker.ts",
   "name": "ntu-mods",
   // Keep the production workers.dev route off — deploy re-generates
   // dist/server/wrangler.json from this file each time, so leaving this
@@ -30,6 +35,12 @@
   // touching the workers_dev route above.
   "preview_urls": true,
   "compatibility_date": "2025-11-01",
+  // Every minute from 9:00am to 9:59pm Singapore time (01:00 to 13:59 UTC),
+  // the hours NTU's vacancy page is open: one slice of the vacancy sweep
+  // (docs/vacancies.md). The handler itself decides whether this minute has
+  // work (cadence, opening hours, breaker, VACANCY_SWEEP_DISABLED). Keep the
+  // hours in step with NTU_VACANCY_HOURS in src/lib/vacancy/schedule.ts.
+  "triggers": { "crons": ["* 1-13 * * *"] },
   // Workers Cache is config-as-code only (no dashboard-only toggle) —
   // unset here means off, so the Cache-Control headers this app already
   // sets (404.astro, [semester].astro, public/_headers) do nothing without
@@ -107,6 +118,14 @@
       "name": "MCP_LIMITER",
       "namespace_id": "1005",
       "simple": { "limit": 3000, "period": 60 }
+    },
+    // /api/vacancy-history only spends this on a cache miss, and many students
+    // can share one campus IP, so it gets far more headroom than the module
+    // route's shared cap.
+    {
+      "name": "VACANCY_HISTORY_LIMITER",
+      "namespace_id": "1006",
+      "simple": { "limit": 300, "period": 60 }
     }
   ],
   // The MODULE_DATA KV namespace (98c8dfc5fcfb4dd180c30d37b4d000aa) held

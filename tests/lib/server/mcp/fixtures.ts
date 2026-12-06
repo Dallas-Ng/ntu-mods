@@ -3,6 +3,7 @@ import { vi } from "vitest"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import type { ModuleFullSnapshot } from "@/lib/server/edge/get-module-snapshot"
 import { createMcpHandlers, type McpDeps } from "@/lib/server/mcp/handlers"
+import type { VacancyFeed } from "@/lib/vacancy/feed"
 
 export const LATEST = `${latestYear}_${latestSemester}`
 
@@ -38,6 +39,16 @@ export const exam = (key: string, date: string): Exam => ({
   name: `EXAM ${key}`,
   duration: 5
 })
+
+/** The same shape `/api/vacancies` serves. */
+export const vacancyFeed: VacancyFeed = {
+  semester: LATEST,
+  mode: "registration",
+  intervalMinutes: 10,
+  courses: {
+    AB1000: { at: 1_790_000_000_000, indexes: { "10001": [22, 0] } }
+  }
+}
 
 const assets: Record<string, unknown> = {
   "/data/api/modules.json": { modules },
@@ -75,6 +86,7 @@ export function setup(over: Partial<McpDeps> = {}) {
     ),
     getLatestModuleSnapshot: vi.fn(async (code: string) => snapshot(code)),
     getModuleIndexes: vi.fn(async () => ({ "20001": [slot()] })),
+    getVacancyFeed: vi.fn(async () => vacancyFeed),
     cache: {
       get: vi.fn(async (key: string) => store.get(key)),
       put: vi.fn(async (key: string, value: unknown) => {

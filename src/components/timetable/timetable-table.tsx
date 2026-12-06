@@ -21,12 +21,15 @@ interface Props {
   timetable?: Timetable
   indexPickerEnabled?: boolean
   onOverflowChange?: (overflow: boolean) => void
+  /** "2026_2": show each index's vacancies when the feed is for that semester. */
+  vacancySemester?: string
 }
 
 const TimetablePageTable = ({
   timetable: timetableProp,
   indexPickerEnabled = false,
-  onOverflowChange
+  onOverflowChange,
+  vacancySemester
 }: Props) => {
   const { timetable, updateItemIndex } = useTimetable(timetableProp)
   const year = latestYear
@@ -133,6 +136,7 @@ const TimetablePageTable = ({
       <TimetableTable
         moduleIndexMap={previewModuleIndexMap}
         commonLectures={commonLectures}
+        vacancySemester={vacancySemester}
         onOverflowChange={onOverflowChange}
         indexPicker={{
           enabled: indexPickerEnabled,

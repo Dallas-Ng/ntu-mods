@@ -38,7 +38,8 @@ flowchart TB
 ## Key decisions
 
 - **Data is the source of truth in git.** `src/data/api` is committed, so every deploy is reproducible and reviewable. D1 is a second copy for the one route that cannot be prerendered.
-- **Prerender everything it can.** Workers has no filesystem, so the build runs in plain Node and reads the JSON there. Only `/mods/:code/:year/:semester` (about 28k combinations), `/api/feedback`, `/api/walk`, `/mcp` and `/ingest/*` run on demand.
+- **Prerender everything it can.** Workers has no filesystem, so the build runs in plain Node and reads the JSON there. Only `/mods/:code/:year/:semester` (about 28k combinations), `/api/feedback`, `/api/walk`, `/api/vacancies`, `/mcp` and `/ingest/*` run on demand.
+- **Live-ish data is pulled on a schedule, never per visitor.** Index vacancies come from a cron trigger that reads NTU's public vacancy page in small, evenly spaced slices into D1; `/api/vacancies` only reads D1. NTU's load is set by the schedule, not by traffic. See [vacancies.md](vacancies.md).
 - **Two read paths, kept apart.** Build-time code uses `lib/server/db/json-source.ts`; on-demand code uses `lib/server/edge/*` and the `DB` binding. On-demand code must never import the build-time path. See [src/README.md](../src/README.md#rendering-model).
 - **The client is mostly local.** The timetable builder fetches the bulk JSON once and works in the browser, with Zustand holding state. Sharing encodes the timetable in the URL.
 - **A public MCP server, kept cheap.** `/mcp` has no sign-in, so it cannot tell users apart. Instead every tool reads static files or one cached D1 lookup per module. Design, limits and tests: [mcp.md](mcp.md).
@@ -52,4 +53,5 @@ flowchart TB
 | Data flow, D1, `db:*` scripts            | [db/README.md](../db/README.md)           |
 | Scraper pipeline, publishing, invariants | [scraper/README.md](../scraper/README.md) |
 | Build, previews, secrets                 | [deployment.md](deployment.md)            |
+| Index vacancies: sweep, cadence, limits  | [vacancies.md](vacancies.md)              |
 | Per-semester tasks                       | [maintenance.md](maintenance.md)          |

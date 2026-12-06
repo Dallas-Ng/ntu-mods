@@ -6,6 +6,7 @@ type LimiterName =
   | "VIEWS_LIMITER"
   | "WALK_LIMITER"
   | "MCP_LIMITER"
+  | "VACANCY_HISTORY_LIMITER"
 
 /**
  * 429 when this IP is over the named Workers Rate Limiting binding, else null.

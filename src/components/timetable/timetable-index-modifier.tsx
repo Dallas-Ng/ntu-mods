@@ -10,10 +10,17 @@ import { getIndexType } from "@/lib/get-index-type"
 import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 import { DAY_MAP } from "@/lib/module-constants"
 import { latestSemester, latestYear } from "@/lib/semesters"
+import { REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
+import {
+  VACANCY_TONE_CLASS,
+  vacancyLabel,
+  vacancyTone
+} from "@/lib/vacancy/format"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
 import { useTimetable } from "@/hooks/use-timetable"
+import { useCourseVacancies } from "@/hooks/use-vacancies"
 
 import {
   Command,
@@ -32,7 +39,10 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Textarea } from "../ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group"
+import VacancyUpdated from "../vacancy-updated"
+import { VacancyDot } from "../mods/class-slot-tooltip"
 import InfoTip from "./info-tip"
+import { NoteDiamond } from "./note-diamond"
 
 type Indexes = Record<string, Index[]>
 
@@ -134,6 +144,11 @@ const TimetableIndexNote = ({
       onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center">
+          {/* The same diamond the grid cell shows for a note. */}
+          <NoteDiamond
+            aria-hidden
+            className={cn("mr-1.5", REMARK_SCOPE_ICON_CLASS[scope])}
+          />
           <label className="text-muted-foreground text-xs">Note</label>
           <InfoTip>
             Add a reminder for this class, like &quot;bring laptop&quot;. Only
@@ -197,6 +212,10 @@ const TimetableIndexModifier = (props: Props) => {
   const { timetable, updateItemIndex } = useTimetable()
   const containerRef = useRef<HTMLDivElement>(null)
   const setHovered = useIndexHover((s) => s.setHovered)
+  const vacancies = useCourseVacancies(
+    moduleKey,
+    `${latestYear}_${latestSemester}`
+  )
 
   // Drop the preview when the picker closes or this row unmounts.
   useEffect(() => {
@@ -225,6 +244,24 @@ const TimetableIndexModifier = (props: Props) => {
           randomLecture.some((x) => x.day === item.day && x.time === item.time)
         )
       : false
+
+  // NTU lists a lecture once per venue (LT1A most weeks, ONLINE in week 10);
+  // one row per class, with its venues together, is enough here.
+  const commonLecture = [
+    ...randomLecture
+      .reduce((byClass, lecture) => {
+        const key = `${lecture.day}|${lecture.time}|${lecture.type}|${lecture.group}`
+        const seen = byClass.get(key)
+        byClass.set(
+          key,
+          seen && !seen.venue.split(", ").includes(lecture.venue)
+            ? { ...seen, venue: `${seen.venue}, ${lecture.venue}` }
+            : (seen ?? lecture)
+        )
+        return byClass
+      }, new Map<string, Index>())
+      .values()
+  ]
 
   const handleSearch = (val: string) => {
     const searchTerm = val.toLowerCase()
@@ -289,18 +326,33 @@ const TimetableIndexModifier = (props: Props) => {
         </div>
 
         {hasCommonLecture && (
-          <div className="w-full shrink-0 space-y-1 border-b px-3 py-2 text-sm">
-            <p className="text-muted-foreground flex items-center justify-center text-xs">
-              Common Lecture for Indexes
-              <InfoTip>
-                A lecture every index of this module shares. It stays the same
-                whichever index you pick.
-              </InfoTip>
-            </p>
+          <div className="w-full shrink-0 space-y-1 border-b px-3 py-1.5 text-sm">
+            {/* The vacancy age shares this line rather than a row of its own. */}
+            <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+              <p className="flex items-center whitespace-nowrap">
+                Common lecture
+                <InfoTip>
+                  A lecture every index of this module shares. It stays the same
+                  whichever index you pick.
+                </InfoTip>
+              </p>
+              {vacancies && (
+                <VacancyUpdated
+                  at={vacancies.at}
+                  className="whitespace-nowrap"
+                />
+              )}
+            </div>
 
-            {randomLecture.map((index, idx) => (
+            {commonLecture.map((index, idx) => (
               <IndexCommandItem key={idx} index={index} />
             ))}
+          </div>
+        )}
+
+        {vacancies && !hasCommonLecture && (
+          <div className="flex w-full shrink-0 justify-end border-b px-3 py-1">
+            <VacancyUpdated at={vacancies.at} />
           </div>
         )}
 
@@ -308,7 +360,13 @@ const TimetableIndexModifier = (props: Props) => {
           <div className="bg-background sticky top-0 z-20 flex w-full items-center gap-2 border-b p-1 text-xs">
             <div className="flex gap-1">
               <span className="w-4" />
-              <span className="w-[43px] text-center">Code</span>
+              <span
+                className={cn(
+                  "text-center",
+                  vacancies ? "w-16 text-left" : "w-[43px]"
+                )}>
+                Code
+              </span>
             </div>
 
             <span className="w-full">Day / Time</span>
@@ -324,6 +382,7 @@ const TimetableIndexModifier = (props: Props) => {
         <CommandList className="max-h-none min-h-0 flex-1 overflow-y-auto">
           {Object.entries(filteredIndexes).map(([indexKey, slots]) => {
             const active = timetable[moduleKey] === indexKey
+            const counts = vacancies?.indexes[indexKey]
 
             return (
               <Fragment key={indexKey}>
@@ -341,15 +400,41 @@ const TimetableIndexModifier = (props: Props) => {
                   onMouseLeave={() => setHovered(null)}
                   className="hover:bg-accent cursor-pointer transition-colors">
                   <div className="flex w-full justify-between gap-2 text-sm">
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-start gap-1">
                       <Check
                         className={cn(
-                          "inline size-4",
+                          "mt-0.5 inline size-4 shrink-0",
                           active ? "opacity-100" : "opacity-0"
                         )}
                       />
 
-                      {indexKey}
+                      {/* Fixed width while vacancies show, so "5 waiting"
+                          does not push one row's times out of line. */}
+                      <span
+                        className={cn(
+                          "flex flex-col",
+                          vacancies && "w-16 shrink-0"
+                        )}>
+                        <span className="font-semibold tabular-nums">
+                          {indexKey}
+                        </span>
+                        {/* The grid's dot, so the colour reads at a glance. */}
+                        {counts && (
+                          <span
+                            className={cn(
+                              "flex items-center gap-1 text-xs font-medium whitespace-nowrap tabular-nums",
+                              VACANCY_TONE_CLASS[vacancyTone(counts)]
+                            )}>
+                            <VacancyDot counts={counts} />
+                            {vacancyLabel(counts)}
+                          </span>
+                        )}
+                        {counts && counts[1] > 0 && (
+                          <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
+                            {counts[1]} waiting
+                          </span>
+                        )}
+                      </span>
                     </span>
 
                     {/* Dont remove this flex-col, there can be multiple timeslots for 1 index (e.g. lab, tutorial, lecture) */}

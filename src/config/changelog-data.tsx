@@ -70,6 +70,48 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Index vacancies and waitlists",
+    date: "4 Dec 2026",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Module pages and the timetable&apos;s index picker now show each
+            index&apos;s vacancies and how many students are waiting, from
+            NTU&apos;s public vacancy page. They refresh every 10 minutes during
+            registration and add/drop, and hourly during the semester. See the{" "}
+            <ChangelogLink href="/articles/ntu-index-vacancies">
+              vacancies guide
+            </ChangelogLink>
+            .
+          </>
+        )
+      },
+      {
+        category: "New Feature",
+        content:
+          "Generate timetable has a Skip full indexes setting, so generated timetables leave out indexes NTU shows as full."
+      },
+      {
+        category: "New Feature",
+        content:
+          "Module pages show how long each index took to go full this registration round, once NTUMods has seen it fill."
+      },
+      {
+        category: "New Feature",
+        content: (
+          <>
+            AI assistants can read vacancies through the new get_vacancies tool
+            in the{" "}
+            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink> and
+            WebMCP.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Semester 2 data refresh and exam schedule default",
     date: "3 Dec 2026",
     items: [

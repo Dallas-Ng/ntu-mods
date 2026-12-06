@@ -84,6 +84,12 @@ export const mcpToolNotes: Record<
       "{ code, semester, indexCount, indexes[] }. Each index lists its slots with type, group, day name, time, venue and remarks.",
     tip: "Defaults to the latest semester. Pass year and semester for an older one."
   },
+  get_vacancies: {
+    ask: "Are there vacancies in SC1004?",
+    returns:
+      "{ code, semester, updatedAt, refresh, indexes[] }. Each index has its vacancies and waitlist length. The numbers come from NTU's public vacancy page and can lag STARS.",
+    tip: "STARS has the final say. A module with no reading for the current semester returns a tool error."
+  },
   get_exam: {
     ask: "When is the SC1004 exam?",
     returns:

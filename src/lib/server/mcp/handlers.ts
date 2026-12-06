@@ -5,7 +5,12 @@
 import SEMESTERS from "@/data/api/semesters.json"
 
 import type { AllModule } from "@/types/mods"
-import { describeSlot, filterExams, searchModuleList } from "@/lib/mcp/shared"
+import {
+  describeSlot,
+  filterExams,
+  searchModuleList,
+  vacancyResult
+} from "@/lib/mcp/shared"
 import {
   limitOf,
   moduleCode,
@@ -17,6 +22,7 @@ import {
 import { toModuleJson } from "@/lib/module-json"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import type { ModuleFullSnapshot } from "@/lib/server/edge/get-module-snapshot"
+import type { VacancyFeed } from "@/lib/vacancy/feed"
 import { ToolError } from "@/lib/webmcp/core"
 
 type SeasonIndexes = Record<string, Record<string, Index[]>>
@@ -31,6 +37,8 @@ export interface McpDeps {
     year: string,
     semester: string
   ): Promise<Record<string, Index[]> | null>
+  /** The newest vacancy reading for every course, from D1. */
+  getVacancyFeed(): Promise<VacancyFeed>
   /** Shared edge cache for D1 results. Values are JSON. */
   cache: {
     get(key: string): Promise<unknown | undefined>
@@ -154,6 +162,17 @@ export function createMcpHandlers(deps: McpDeps) {
           slots: slots.map(describeSlot)
         }))
       }
+    },
+
+    get_vacancies: async (args: Args) => {
+      const code = moduleCode(args)
+      const result = vacancyResult(await deps.getVacancyFeed(), code)
+      if (!result) {
+        throw new ToolError(
+          `${code} has no vacancy data for the current semester.`
+        )
+      }
+      return result
     },
 
     get_exam: async (args: Args) => {

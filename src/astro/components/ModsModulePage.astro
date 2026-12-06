@@ -17,6 +17,7 @@ import ModsExpandableFields from "@/components/mods/mods-expandable-fields"
 import ModsFavouriteButton from "@/components/mods/mods-favourite-button"
 import ModsHeader from "@/components/mods/mods-header"
 import ModsIndexTable from "@/components/mods/mods-index-table"
+import ModsIndexes from "@/components/mods/mods-indexes"
 import ModsInfoTable from "@/components/mods/mods-info-table"
 import ModsPrerequisiteGraph from "@/components/mods/mods-prerequisite-graph"
 import ModsViewTracker from "@/components/mods/mods-view-tracker"
@@ -207,12 +208,42 @@ const jsonLd = [
     )
   }
 
-  <section class="space-y-4">
-    <SectionHeading>Available indexes</SectionHeading>
-    <ModsIndexTable
+  <script is:inline>
+    try {
+      if (localStorage.getItem("mods-index-view") === "timetable") {
+        document.documentElement.dataset.indexView = "timetable"
+      }
+    } catch {
+      // Storage can be blocked; the table view still works.
+    }
+  </script>
+
+  <style is:global>
+    /* The saved view has to be there before the section paints. The inline
+       script above sets the root attribute during parse; changeView keeps it in
+       sync, so the panels themselves need no hidden attribute (which Tailwind
+       hides with !important) and SSR and the first client render still match. */
+    html:not([data-index-view="timetable"]) [data-index-panel="timetable"] {
+      display: none;
+    }
+
+    html[data-index-view="timetable"] [data-index-panel="table"] {
+      display: none;
+    }
+  </style>
+
+  <section id="indexes" class="scroll-mt-28 space-y-4">
+    <ModsIndexes
+      client:idle
+      moduleKey={moduleKey}
+      semester={`${year}_${semester}`}
       indexes={indexes}
-      precomputedMatrix={{ TABLE_MATRIX, TABLE_MAX_DAY_COLUMNS }}
-    />
+      showVacancies={isCurrentOffering}>
+      <ModsIndexTable
+        indexes={indexes}
+        precomputedMatrix={{ TABLE_MATRIX, TABLE_MAX_DAY_COLUMNS }}
+      />
+    </ModsIndexes>
   </section>
 
   {

@@ -539,13 +539,16 @@ table td {
 }
 
 /* Article images: centred, click-to-zoom (src/astro/lib/article-lightbox.ts),
-   with an always-present caption underneath (src/lib/hast-figure.mjs). */
+   with an always-present caption underneath (src/lib/hast-figure.mjs). Tall
+   screenshots (phone views, popovers) are capped in height and keep their
+   ratio, so one image never fills the screen; the lightbox shows them in full.
+   Wide screenshots never reach the cap. */
 .prose figure {
   @apply my-6 text-center;
 }
 
 .prose figure img {
-  @apply mx-auto my-0 block h-auto max-w-full cursor-zoom-in rounded-2xl border;
+  @apply mx-auto my-0 block h-auto max-h-[32rem] w-auto max-w-full cursor-zoom-in rounded-2xl border;
 }
 
 .prose figcaption {

@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics"
 import { getModuleUrl } from "@/lib/module-url"
 import type { DbPrerequisiteNode } from "@/lib/server/db/types"
 import { cn } from "@/lib/utils"
-import { cardVariants } from "@/components/ui/card"
+import { controlOnCard } from "@/components/ui/card"
 import { SectionHeading } from "@/components/header"
 
 interface Props {
@@ -26,7 +26,10 @@ const PillCard = ({ code, title, anchorRef }: CardProps) => (
     ref={anchorRef}
     href={getModuleUrl(code)}
     onClick={() => track("prerequisite_clicked")}
-    className="bg-muted hover:bg-accent flex w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors">
+    className={cn(
+      controlOnCard,
+      "flex w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
+    )}>
     <span className="font-semibold">{code}</span>
     {title && (
       <span className="text-muted-foreground min-w-0 flex-1 truncate">
@@ -170,7 +173,11 @@ export default function ModsPrerequisiteGraph({
                 key={i}
                 d={p.d}
                 fill="none"
-                stroke={p.color === "amber" ? "#f59e0b" : "#22c55e"}
+                stroke={
+                  p.color === "amber"
+                    ? "hsl(var(--warning))"
+                    : "hsl(var(--success))"
+                }
                 strokeWidth={1.5}
                 strokeOpacity={0.7}
               />
@@ -207,10 +214,7 @@ export default function ModsPrerequisiteGraph({
           <div className="flex shrink-0 flex-col items-center">
             <div
               ref={centerRef}
-              className={cn(
-                cardVariants(),
-                "rounded-xl px-5 py-3 text-center"
-              )}>
+              className="bg-background rounded-xl px-5 py-3 text-center">
               <span className="text-base font-bold">{moduleCode}</span>
               {graph[moduleCode]?.title && (
                 <p className="text-muted-foreground mt-0.5 max-w-36 text-xs leading-snug">
@@ -222,7 +226,7 @@ export default function ModsPrerequisiteGraph({
 
           {/* Bottom (mobile) / Right (desktop): unlocked modules */}
           <div className="flex w-full flex-col gap-2 sm:flex-1 sm:items-start">
-            <p className="bg-background text-muted-foreground relative z-10 w-full text-center text-xs font-medium sm:text-left">
+            <p className="text-muted-foreground w-full text-center text-xs font-medium sm:text-left">
               Unlocks
             </p>
             {hasRequiredBy ? (

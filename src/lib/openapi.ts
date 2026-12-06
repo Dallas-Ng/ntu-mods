@@ -100,6 +100,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
     servers: [{ url: siteConfig.url }],
     tags: [
       { name: "Modules", description: "One module as JSON." },
+      { name: "Vacancies", description: "Index vacancies and waitlists." },
       { name: "Open data", description: "Whole-dataset JSON files." },
       { name: "Discovery", description: "Files for tools and AI assistants." }
     ],
@@ -152,6 +153,33 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               content: json(ref("Error"), { error: "Temporarily unavailable" })
             }
           }
+        }
+      },
+      "/api/vacancies": {
+        get: {
+          tags: ["Vacancies"],
+          operationId: "getVacancies",
+          "x-last-updated": UPDATED,
+          summary: "Vacancies and waitlists",
+          description:
+            "Vacancies and waitlist length for every class index, by module code, as last read from NTU's public vacancy page. Only the semester the sweep last read is included. The page is read on a schedule, so the numbers can lag STARS, which has the final say.",
+          responses: ok("Vacancies by module code.", {
+            "application/json": {
+              schema: ref("VacancyFeed"),
+              "x-example-text": `{
+  "semester": "2026_2",
+  "mode": "registration",
+  "intervalMinutes": 10,
+  "courses": {
+    "SC1003": {
+      "at": 1790000000000,
+      "indexes": { "10001": [22, 0] }
+    },
+    ...
+  }
+}`
+            }
+          })
         }
       },
       "/data/api/modules.json": {
@@ -608,6 +636,50 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
           type: "object",
           description: "Module code to exam.",
           additionalProperties: ref("Exam")
+        },
+        VacancyFeed: {
+          type: "object",
+          properties: {
+            semester: nullable(
+              "string",
+              "Semester the readings are for, as `year_semester`, or null before the first read."
+            ),
+            mode: {
+              type: "string",
+              enum: ["registration", "term", "off"],
+              description: "How often the page is read right now."
+            },
+            intervalMinutes: {
+              type: "integer",
+              description:
+                "Minutes between reads in the current mode, and 0 when paused."
+            },
+            courses: {
+              type: "object",
+              description: "Module code to its newest reading.",
+              additionalProperties: {
+                type: "object",
+                properties: {
+                  at: {
+                    type: "integer",
+                    description: "When NTU was asked, in epoch milliseconds."
+                  },
+                  indexes: {
+                    type: "object",
+                    description:
+                      "Class index to `[vacancies, waitlist]`. A waitlist length of 0 means no queue.",
+                    additionalProperties: {
+                      type: "array",
+                      items: { type: "integer" },
+                      minItems: 2,
+                      maxItems: 2
+                    },
+                    example: { "10204": [22, 0] }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

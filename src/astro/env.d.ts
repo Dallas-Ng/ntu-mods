@@ -22,10 +22,12 @@ interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement
   first<T>(): Promise<T | null>
   all<T>(): Promise<D1Result<T>>
+  run(): Promise<{ meta: { changes: number } }>
 }
 
 interface D1Database {
   prepare(query: string): D1PreparedStatement
+  batch(statements: D1PreparedStatement[]): Promise<D1Result<unknown>[]>
 }
 
 interface RateLimiter {
@@ -46,8 +48,12 @@ interface WorkerEnv {
   VIEWS_LIMITER?: RateLimiter
   WALK_LIMITER?: RateLimiter
   MCP_LIMITER?: RateLimiter
+  VACANCY_HISTORY_LIMITER?: RateLimiter
   // Any value turns /mcp off (503). A secret, so deploys keep it.
   MCP_DISABLED?: string
+  // Any value stops the vacancy sweep (docs/vacancies.md). A secret, like
+  // MCP_DISABLED, so deploys keep it.
+  VACANCY_SWEEP_DISABLED?: string
   PUBLIC_POSTHOG_TOKEN?: string
 }
 

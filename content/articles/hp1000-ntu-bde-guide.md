@@ -102,11 +102,11 @@ For a full list of psychology BDEs and other popular options, see [Most Popular 
 
 ### Does HP1000 have exams?
 
-Yes. HP1000 is typically assessed with a midterm and a final examination, plus some in-class components depending on the semester. It is not an exam-free BDE. See [Easy BDEs at NTU](/articles/easy-bde-at-ntu) if that's what you're looking for.
+Yes. HP1000 is typically assessed with a midterm and a final examination, plus some in-class components depending on the semester. It is not an exam-free BDE. See [Easy BDEs at NTU](/articles/easy-bde-at-ntu) if that is what you are looking for.
 
 ### Is HP1000 a good BDE for engineering or computing students?
 
-Yes, for most students. It's a common pick for STEM students who want a humanities-flavoured BDE without heavy essay writing: the assessment is mostly exam-based rather than coursework-based.
+Yes, for most students. It is a common pick for STEM students who want a humanities-flavoured BDE without heavy essay writing: the assessment is mostly exam-based rather than coursework-based.
 
 ### Do I need a prerequisite to take HP1000?
 

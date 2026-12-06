@@ -1,5 +1,5 @@
 ---
-title: "NTU Module Selection Guide: How to Choose Modules You Won't Regret"
+title: "NTU Module Selection Guide: How to Choose Modules You Will Not Regret"
 description: "A practical NTU module selection guide: choose between core, BDE, CC and electives, balance your workload, and avoid common planning mistakes."
 date: "2026-05-21"
 updated: "2026-05-21"
@@ -10,7 +10,7 @@ tags: ["ntu module selection", "ntu course planner", "ntu module planning", "NTU
 related: ["how-to-plan-for-modules", "ntu-timetable-planner-guide", "what-is-a-bde-at-ntu"]
 ---
 
-# NTU Module Selection Guide: How to Choose Modules You Won't Regret
+# NTU Module Selection Guide: How to Choose Modules You Will Not Regret
 
 Module selection at NTU is not just about picking what sounds interesting. It is about building a semester that actually works: one where your workload is manageable, your graduation requirements are being met, and you are not creating problems for future semesters.
 
@@ -121,13 +121,13 @@ When two modules look equally suitable:
 
 ## Frequently asked questions
 
-### What's the biggest mistake in NTU module selection?
+### What is the biggest mistake in NTU module selection?
 
 Treating your BDE choice as an afterthought. Students who finalise core and CC modules first and add the BDE last often find the popular options already gone: plan your BDE with the same priority as the rest of your semester.
 
 ### Should I choose modules by reputation or by fit?
 
-Fit. A module with a great reputation is still the wrong choice if its assessment type doesn't suit how you actually work: for example, an "easy" essay-based module is not easy for someone who finds writing difficult.
+Fit. A module with a great reputation is still the wrong choice if its assessment type does not suit how you actually work: for example, an "easy" essay-based module is not easy for someone who finds writing difficult.
 
 ### How do I avoid a semester that looks fine on paper but feels brutal?
 

@@ -10,7 +10,7 @@ tags: ["NTU", "NTUMods", "Common Core", "CC Modules", "ntu cc mods", "cc mods nt
 related: ["best-cc-modules-ntu", "ntu-module-selection-guide", "what-is-a-bde-at-ntu"]
 ---
 
-# NTU CC Modules: What to Expect, What's Worth It, and How to Plan
+# NTU CC Modules: What to Expect, What is Worth It, and How to Plan
 
 Ask any NTU student about CC mods and you will usually get one of two answers:
 

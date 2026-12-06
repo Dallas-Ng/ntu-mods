@@ -28,7 +28,7 @@ Some modules are pre-allocated by your school and will appear in your timetable 
 
 ## How to log in to STARS
 
-STARS is at [wish.wis.ntu.edu.sg](https://wish.wis.ntu.edu.sg/pls/webexe/ldap_login.login?w_url=https://wish.wis.ntu.edu.sg/pls/webexe/aus_stars_planner.main). Sign in with your regular NTU network username and password: there is no separate STARS account. The login only accepts submissions once your round is open; outside your bidding window, module data may still be viewable but registration is locked.
+STARS is at [wish.wis.ntu.edu.sg](https://wish.wis.ntu.edu.sg/pls/webexe/ldap_login.login?w_url=https://wish.wis.ntu.edu.sg/pls/webexe/aus_stars_planner.main). Sign in with your regular NTU network username and password: there is no separate STARS account. Submissions are only accepted during your registration slot and add/drop; outside those windows you can still view your courses, but registration is locked.
 
 ## How STARS registration works
 

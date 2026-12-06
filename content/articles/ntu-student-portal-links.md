@@ -191,7 +191,7 @@ NTU uses NTULearn, accessible at [ntulearn.ntu.edu.sg](https://ntulearn.ntu.edu.
 No. NTUMods is an independent, student-built tool and is not affiliated with or endorsed by Nanyang Technological University. Module and timetable data is sourced from NTU's publicly accessible systems.
 
 **What is "the NTU portal"?**
-There isn't one single "NTU portal". The term usually refers to whichever system you need at the time: STARS for registration, NTULearn for course materials, or Degree Audit for grades. See the table above for the direct link to each one.
+There is not one single "NTU portal". The term usually refers to whichever system you need at the time: STARS for registration, NTULearn for course materials, or Degree Audit for grades. See the table above for the direct link to each one.
 
 ## Keep all links in one place
 

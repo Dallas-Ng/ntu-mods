@@ -11,9 +11,9 @@ related: ["ntu-fgo-optimiser-guide", "ntu-results-release-date-check-gpa", "ntu-
 
 # NTU FGO (S/U Option): What It Is and How It Works
 
-The NTU Flexible Grading Option (FGO) is Nanyang Technological University's system that lets undergraduates convert eligible course grades into a Pass (P) or No Record (NR) grade so they do not affect the cumulative GPA (CGPA). It replaced the older "S/U Option" policy from AY2024/25, then got a further quota and eligibility expansion effective June 2026. Many students and even some school pages still call it "S/U" out of habit, it's the same declaration, under a new name and expanded rules.
+The NTU Flexible Grading Option (FGO) is Nanyang Technological University's system that lets undergraduates convert eligible course grades into a Pass (P) or No Record (NR) grade so they do not affect the cumulative GPA (CGPA). It replaced the older "S/U Option" policy from AY2024/25, then got a further quota and eligibility expansion effective June 2026. Many students and even some school pages still call it "S/U" out of habit, it is the same declaration, under a new name and expanded rules.
 
-> **Quick summary:** FGO lets you have a course graded Pass or No Record instead of a letter grade, so it's excluded from CGPA. With effect from June 2026, most programmes get an AU quota of 21 or 24 AU across the whole degree (up from 9 or 12 AU previously), with a combined 12 AU sub-limit for Major Core, ICC, and MPE courses. FYPs, internships/attachments, and modules with academic sanctions are excluded. You declare it in a short window right after exam results are released, and once submitted, it's final.
+> **Quick summary:** FGO lets you have a course graded Pass or No Record instead of a letter grade, so it is excluded from CGPA. With effect from June 2026, most programmes get an AU quota of 21 or 24 AU across the whole degree (up from 9 or 12 AU previously), with a combined 12 AU sub-limit for Major Core, ICC, and MPE courses. FYPs, internships/attachments, and modules with academic sanctions are excluded. You declare it in a short window right after exam results are released, and once submitted, it is final.
 
 > **Ready to choose which modules to use FGO on?** Use the [NTUMods FGO Optimiser](/tools/fgo-optimiser), and follow the [step-by-step guide to the FGO Optimiser](/articles/ntu-fgo-optimiser-guide) if you would like it explained with screenshots.
 
@@ -35,18 +35,18 @@ Declaring FGO on a course changes how the final grade is recorded:
 - A pass becomes **Pass (P)**, it counts toward your AU total, appears on your transcript and Degree Audit, but is excluded from your CGPA calculation
 - A fail becomes **No Record (NR)**, this shows on your internal Degree Audit but does not appear on your external transcript
 
-FGO does not change the grade you actually earned, it changes whether that grade is shown as a letter grade or as Pass/No Record. It's a display and CGPA-impact decision, not a chance to redo the module.
+FGO does not change the grade you actually earned, it changes whether that grade is shown as a letter grade or as Pass/No Record. It is a display and CGPA-impact decision, not a chance to redo the module.
 
 ## How much FGO you get
 
 With effect from June 2026, most 4-year undergraduate programmes get an AU quota of **21 or 24 AU** of FGO across the whole degree, up from the previous 9 or 12 AU. The exact figure depends on your programme, so check the Student Intranet or your school's FGO page for your cohort's specific quota.
 
-Within that overall quota, there's a combined sub-limit: you can now declare FGO for **Major Core, Interdisciplinary Collaborative Core (ICC), and Major Prescribed Elective (MPE)** courses, previously only BDEs were eligible, but only up to a **combined 12 AU** across those three categories. The rest of your quota applies to BDEs, UEs, and other course types more freely.
+Within that overall quota, there is a combined sub-limit: you can now declare FGO for **Major Core, Interdisciplinary Collaborative Core (ICC), and Major Prescribed Elective (MPE)** courses, previously only BDEs were eligible, but only up to a **combined 12 AU** across those three categories. The rest of your quota applies to BDEs, UEs, and other course types more freely.
 
 Two catches worth knowing before you plan around your quota:
 
-- **Quota is deducted per course attempt, not per course.** If you declare FGO on a module, retake it, and declare FGO again on the retake, that's two separate deductions from your quota, not one.
-- **Major Core and MPE have a minimum letter-graded AU floor.** NTU requires a minimum number of AU in these categories to remain letter-graded, so you can't FGO your way out of every Major Core or MPE course even within your 12 AU sub-limit. Check the Student Intranet for your programme's specific minimum.
+- **Quota is deducted per course attempt, not per course.** If you declare FGO on a module, retake it, and declare FGO again on the retake, that is two separate deductions from your quota, not one.
+- **Major Core and MPE have a minimum letter-graded AU floor.** NTU requires a minimum number of AU in these categories to remain letter-graded, so you cannot FGO your way out of every Major Core or MPE course even within your 12 AU sub-limit. Check the Student Intranet for your programme's specific minimum.
 
 **Excluded from FGO entirely:**
 
@@ -68,19 +68,19 @@ Declare it through the FGO Portal, listed in [NTU Student Portals: Complete List
 
 ## Is FGO reversible?
 
-No. **FGO declarations are irrevocable once submitted.** There's no undo, and no appeal process for a change of mind after the window closes. Decide before you declare, not after seeing how the rest of your semester's grades land, since the declaration window is short and comes right after results, not before.
+No. **FGO declarations are irrevocable once submitted.** There is no undo, and no appeal process for a change of mind after the window closes. Decide before you declare, not after seeing how the rest of your semester's grades land, since the declaration window is short and comes right after results, not before.
 
 ## Should you use FGO on a module?
 
 A few situations where it commonly makes sense:
 
-- **A module you needed for AU but that doesn't affect your major GPA calculation much either way**, where you want to protect your CGPA from a weaker result
-- **A BDE or elective you took purely for interest**, where the letter grade doesn't matter to you but a lower grade would drag your CGPA
+- **A module you needed for AU but that does not affect your major GPA calculation much either way**, where you want to protect your CGPA from a weaker result
+- **A BDE or elective you took purely for interest**, where the letter grade does not matter to you but a lower grade would drag your CGPA
 - **A semester where one module clearly underperformed relative to the rest**, and FGO limits the damage to your overall average
 
 To compare the options with real numbers, upload your transcript to the [FGO Optimiser](/tools/fgo-optimiser). It applies your quota, the 12 AU cap for Major Core, ICC and MPE, and any FGO you have already used.
 
-Where it usually doesn't make sense: modules that are prerequisites for something you plan to take later, since some downstream modules or programmes may still require a minimum letter grade rather than just a pass, check before you declare, not after.
+Where it usually does not make sense: modules that are prerequisites for something you plan to take later, since some downstream modules or programmes may still require a minimum letter grade rather than just a pass, check before you declare, not after.
 
 ## Frequently asked questions
 
@@ -102,7 +102,7 @@ Pass (P) keeps the Academic Units (AUs) toward your degree requirements but remo
 
 ### What does FGO stand for at NTU?
 
-Flexible Grading Option. It's NTU's current name for what used to be called the S/U (Satisfactory/Unsatisfactory) option, first introduced in AY2024/25 and further expanded with effect from June 2026.
+Flexible Grading Option. It is NTU's current name for what used to be called the S/U (Satisfactory/Unsatisfactory) option, first introduced in AY2024/25 and further expanded with effect from June 2026.
 
 ### Is FGO the same as S/U?
 

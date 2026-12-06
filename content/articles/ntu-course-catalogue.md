@@ -78,7 +78,7 @@ Every module page shows prerequisites, exclusions, mutually exclusive modules, i
 ## Related planning guides
 
 - [How to Plan NTU Modules Before STARS Opens](/articles/how-to-plan-for-modules)
-- [NTU STARS: How the Module Registration System Works](/articles/ntu-stars-guide)
+- [NTU STARS Login and Registration](/articles/ntu-stars-guide)
 - [NTU Degree Audit: How to Check Your Graduation Requirements](/articles/ntu-degree-audit-guide)
 - [Complete NTU BDE List](/articles/complete-ntu-bde-list)
 

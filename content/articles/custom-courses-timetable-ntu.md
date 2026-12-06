@@ -55,7 +55,7 @@ A block can hold more than one **option**: alternative sets of days and times fo
 
 Options behave exactly like module indexes. When you run **Generate**, the generator tries each option and keeps whichever fits your constraints and scores best, so you do not have to guess which gym slot leaves the most free days. You can also switch options by hand from the sidebar, or by clicking the block on the grid in **Pick indexes** mode.
 
-If a block should stay put during generation, lock it under **Generation Settings → Locked modules**.
+If a block should stay put during generation, lock it under **Generate timetable → Generation settings → Locked modules**.
 
 ## Editing and removing custom courses
 
@@ -75,7 +75,7 @@ Each of your five timetable plans has its own independent set of custom courses.
 
 ## Sharing custom blocks
 
-Custom blocks can travel with a shared timetable. Open the actions menu, choose **Share**, and leave **Include custom blocks** ticked: the blocks are packed into the link, and whoever opens it sees them on the grid. Untick it to share only your registered modules.
+Custom blocks can travel with a shared timetable. Select **Share** in the timetable toolbar (the link icon; on a phone it is in the **Tools** drawer), and leave **Include custom blocks** ticked: the blocks are packed into the link, and whoever opens it sees them on the grid. Untick it to share only your registered modules.
 
 Links have a practical length limit, so for many blocks use **Copy as text** instead. That gives you a code starting with `NTUMODS1-` that you can paste anywhere. The receiver pastes it into **Import from text** in the same menu and picks which of their five plans to import into. Import also accepts a pasted share link, so either form works.
 
@@ -85,7 +85,7 @@ Both carriers keep every option of every block, along with which one is currentl
 
 Custom courses are stored locally in your browser alongside your timetable. They are not synced to a server or an account.
 
-Calendar (.ics) export covers registered modules only: custom blocks are not included. Screenshots taken via the screenshot button do include custom courses as they appear on screen.
+Calendar (.ics) export covers registered modules only: custom blocks are not included. Images saved with **Export image** in the toolbar do include custom blocks, as they appear on screen.
 
 ## Example: planning around a gym schedule
 

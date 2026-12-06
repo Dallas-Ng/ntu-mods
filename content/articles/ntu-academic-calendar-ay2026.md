@@ -111,7 +111,7 @@ STARS (NTU's module registration system) runs in stages around each semester:
 - **Elective allocation:** GERPE, UE and BDE courses are waitlisted during registration and allocated afterwards. Results come out in early August and early January.
 - **Add/drop:** Teaching Weeks 1 and 2. Students who drop modules free up places that others can take. [NTUMods shows live index vacancies and waitlists](/articles/ntu-index-vacancies) during this window.
 
-For a detailed walkthrough of how STARS works, see [NTU STARS: How the Module Registration System Works](/articles/ntu-stars-guide).
+For a detailed walkthrough of how STARS works, see [NTU STARS Login and Registration](/articles/ntu-stars-guide).
 
 For step-by-step module planning before STARS opens, see [How to Plan NTU Modules Before STARS Opens](/articles/how-to-plan-for-modules).
 

@@ -1,6 +1,6 @@
 ---
 title: "Using a MOOC as a BDE at NTU: What You Need to Know"
-description: "NTU allows students to take approved MOOCs and count them as BDE credits. Here's how the process works, which platforms are accepted, and whether it's worth it."
+description: "NTU allows students to take approved MOOCs and count them as BDE credits. Here is how the process works, which platforms are accepted, and whether it is worth it."
 date: "2026-06-08"
 updated: "2026-12-06"
 author: "NTUMods"

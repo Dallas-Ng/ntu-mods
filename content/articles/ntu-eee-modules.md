@@ -103,7 +103,7 @@ EEE students also take [HW0288](/mods/HW0288) Engineering Communication as a req
 2. Or search by prefix, `EE` for core electrical engineering, `IE` for information engineering and AI electives
 3. Each module page shows prerequisites, exclusions, index timeslots, venues, and exam dates for the current semester
 
-Add modules directly to your [timetable](/timetable) to check for clashes before your STARS window opens, see [NTU STARS: How the Module Registration System Works](/articles/ntu-stars-guide) for how registration rounds work.
+Add modules directly to your [timetable](/timetable) to check for clashes before your STARS registration slot. See [NTU STARS Login and Registration](/articles/ntu-stars-guide) for how registration rounds work.
 
 ## Frequently asked questions
 

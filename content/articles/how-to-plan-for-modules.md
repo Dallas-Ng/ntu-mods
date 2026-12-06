@@ -137,6 +137,6 @@ At minimum, one backup core/elective, one backup BDE, and a backup index for eac
 
 No. [NTUMods](/timetable) is a planning tool: it helps you build and compare timetables before you bid, but registration itself happens in STARS.
 
-### What's the difference between planning and STARS bidding?
+### What is the difference between planning and STARS bidding?
 
 Planning is exploratory and non-binding: you can try any combination of modules and indexes. STARS bidding is the actual registration event, where your choices become real (and often irreversible without going through your school). Do your exploring in the planner, then execute a decided shortlist in STARS.

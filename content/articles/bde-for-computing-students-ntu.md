@@ -113,7 +113,7 @@ Check prerequisites before bidding. Some computing BDEs have no prerequisites an
 
 **Not having a backup for popular BDEs.** HP1000, Japanese, and Korean are oversubscribed most semesters, and BDE places are allocated from the waitlist after registration closes. If these are on your list, shortlist a checked backup too.
 
-**Not verifying BDE count against programme requirements.** Some computing programmes require fewer BDE AUs than others. Some allow certain electives to double-count. Some don't. Verify your specific requirements before you start filling your BDE slots.
+**Not verifying BDE count against programme requirements.** Some computing programmes require fewer BDE AUs than others. Some allow certain electives to double-count. Some do not. Verify your specific requirements before you start filling your BDE slots.
 
 ## Next steps
 
@@ -129,7 +129,7 @@ For STARS bidding strategy once you know what to bid for, see [How to Get a BDE 
 
 It depends entirely on your specific programme. The same SC-prefix module may be a prescribed elective for a CS student but a genuine BDE for a Mechanical Engineering student. Always verify in your degree audit before registering it as a BDE.
 
-### What's the best BDE category for a heavy computing semester?
+### What is the best BDE category for a heavy computing semester?
 
 Psychology, humanities, or wellness-style BDEs tend to fit best: the workload is steady rather than spiky, and missing a lecture is recoverable in a way that missing a programming lab is not.
 

@@ -51,7 +51,7 @@ STARS will let you register for a module if seats are available and prerequisite
 - A module might be pre-approved for one cohort's curriculum but excluded for a later cohort
 - Programme restrictions on BDE/UE eligibility can differ even within the same school
 
-The degree audit is the only place that reflects your actual requirement status. STARS availability and degree audit fulfilment are two separate checks: always confirm both. See [NTU STARS: How the Module Registration System Works](/articles/ntu-stars-guide) for how STARS registration works alongside this.
+The degree audit is the only place that reflects your actual requirement status. STARS availability and degree audit fulfilment are two separate checks: always confirm both. See [NTU STARS Login and Registration](/articles/ntu-stars-guide) for how STARS registration works alongside this.
 
 ## How to read your degree audit before STARS opens
 
@@ -97,7 +97,7 @@ No. STARS is the registration system for bidding on and adding modules. The degr
 
 Before every STARS registration window, and again after grades are released each semester. Requirements and your fulfilment status can shift, especially around BDE and UE categories where module eligibility changes between cohorts.
 
-### What if a module I took doesn't show as fulfilling a requirement?
+### What if a module I took does not show as fulfilling a requirement?
 
 This usually means the module was not approved for that category under your specific programme's curriculum, even if it appeared available in STARS at the time. Contact your school's academic office to clarify: this needs to be resolved through your school, not through STARS.
 

@@ -1,12 +1,12 @@
 ---
-title: "NTU Campus Map: Find Any Lecture Theatre, Room and Walking Route"
-description: "A free NTU campus map with indoor floor plans on every level. Search any lecture theatre or room, get walking times between classes, and share the exact view."
+title: "NTU Campus Map (NTU Maps): Lecture Theatres and Rooms"
+description: "A free NTU campus map (NTU Maps) with indoor floor plans for every level. Search any lecture theatre or room, get walking times and share the exact view."
 date: "2026-10-19"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "Campus map"
-tags: ["ntu campus map", "ntu lecture theatre map", "ntu map", "ntu classroom location", "find ntu lecture theatre", "ntu indoor map", "ntu venue finder", "ntu walking time between classes", "ntu north spine map", "ntu south spine map", "ntu halls map", "ntu car park map", "ntu toilet map", "ntu room code"]
+tags: ["ntu campus map", "ntu lecture theatre map", "ntu map", "ntu classroom location", "find ntu lecture theatre", "ntu indoor map", "ntu venue finder", "ntu walking time between classes", "ntu north spine map", "ntu south spine map", "ntu halls map", "ntu car park map", "ntu toilet map", "ntu room code", "ntu maps", "ntumaps"]
 thumbnail: "/og/maps.png"
 thumbnailAlt: "NTUMods campus map: find any room on campus, with levels and walking times"
 related: ["ntu-timetable-planner-redesign", "ntu-exam-timetable-seating-past-papers", "ntu-timetable-planner-guide"]

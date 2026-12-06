@@ -201,10 +201,6 @@ function getModuleGroups() {
 const SitemapContent = async () => {
   const articles = await getAllArticles()
   const moduleGroups = getModuleGroups()
-  const moduleCount = moduleGroups.reduce(
-    (count, group) => count + group.modules.length,
-    0
-  )
 
   return (
     <Container size="md" className="space-y-8">
@@ -291,15 +287,24 @@ const SitemapContent = async () => {
           ))}
         </div>
 
-        {/* Skip initial layout of the directory while keeping its links searchable. */}
-        <div
-          className="space-y-8 [--module-row:2rem] [contain-intrinsic-block-size:auto_calc(var(--module-count)*var(--module-row))] [content-visibility:auto] sm:[--module-row:1rem] lg:[--module-row:0.67rem]"
-          style={{ "--module-count": moduleCount } as CSSProperties}>
+        {/*
+          Skip initial layout of a prefix's links until it scrolls near the
+          viewport, one section at a time: a single wrapper around the whole
+          directory laid out all of it on first paint. Each section reserves an
+          estimated block size (heading plus one row per module, halved and
+          thirded as the grid gains columns) so the scrollbar stays stable, and
+          a browser reveals a skipped section when an anchor jump, Ctrl+F or
+          fragment navigation lands in it.
+        */}
+        <div className="space-y-8">
           {moduleGroups.map((group) => (
             <section
               id={`modules-${group.prefix.toLowerCase()}`}
               key={group.prefix}
-              className="scroll-mt-20 border-t pt-6">
+              className="scroll-mt-20 border-t pt-6 [--module-row:2rem] [contain-intrinsic-block-size:auto_calc(var(--group-count)*var(--module-row)_+_3.75rem)] [content-visibility:auto] sm:[--module-row:1rem] lg:[--module-row:0.67rem]"
+              style={
+                { "--group-count": group.modules.length } as CSSProperties
+              }>
               <SectionHeading as="h3">{group.prefix}</SectionHeading>
 
               <div className="text-muted-foreground [&>a:hover]:text-foreground [&>a>span]:text-foreground mt-3 grid gap-x-4 gap-y-2 text-sm leading-6 sm:grid-cols-2 lg:grid-cols-3 [&>a]:transition-colors [&>a>span]:font-medium">

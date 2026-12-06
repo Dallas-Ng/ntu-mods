@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react"
 import { siteConfig } from "@/config/site"
 import { getModulePrefix } from "@/lib/format"
 import { getModuleTitles } from "@/lib/server/db/repo"
+import { moduleYearCutoff } from "@/lib/sitemap-policy"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
 import Container from "@/components/container"
@@ -185,7 +186,7 @@ const TOOL_LINKS = [
 function getModuleGroups() {
   const groups = new Map<string, Array<{ code: string; title: string }>>()
 
-  for (const { code, title } of getModuleTitles()) {
+  for (const { code, title } of getModuleTitles(moduleYearCutoff())) {
     const prefix = getModulePrefix(code)
     const modules = groups.get(prefix) ?? []
     modules.push({ code, title: title || code })

@@ -2,7 +2,7 @@
 title: "NTU STARS, NTULearn & Student Portal Links (All-in-One List)"
 description: "Open the official NTU STARS, NTULearn and Degree Audit logins. Find student links for transcripts, careers, exchange and other campus services."
 date: "2026-06-22"
-updated: "2026-11-26"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "Portal links"
@@ -67,7 +67,7 @@ The **Class Schedule portal** lets you browse every module's available indexes (
 
 ### What is the NTU FGO Portal?
 
-The **FGO (Flexible Grading Option) Portal** is where you declare FGO, NTU's current name for what used to be called the S/U (satisfactory/unsatisfactory) option, for eligible modules. FGO replaced the old S/U policy in AY2024/25, then got a further quota expansion (up to 21–24 AU) and wider course eligibility with effect from June 2026. See [NTU FGO / S-U Option: What It Is and How It Works](/articles/ntu-fgo-su-option-guide) for the full policy, quotas, and declaration window.
+The **FGO (Flexible Grading Option) Portal** is where you declare FGO, NTU's current name for what used to be called the S/U (satisfactory/unsatisfactory) option, for eligible modules. FGO replaced the old S/U policy in AY2024/25, then got a further quota expansion (to 21 or 24 AU) and wider course eligibility with effect from June 2026. See [NTU FGO / S-U Option: What It Is and How It Works](/articles/ntu-fgo-su-option-guide) for the full policy, quotas, and declaration window.
 
 - **URL**: [wis.ntu.edu.sg (FGO)](https://sso.wis.ntu.edu.sg/webexe88/owa/sso_login1.asp?t=1&p2=https://wis.ntu.edu.sg/pls/webexe/aus_su_opt.display&extra=&pg=)
 - **When to use**: During the short declaration window that opens right after exam results are released each semester
@@ -124,7 +124,7 @@ The **Housing** page covers on-campus halls and residences, eligibility, and how
 
 ### Where can I get counselling or wellbeing support?
 
-**Student Wellbeing Services** lists the University Counselling Centre and other mental health support for NTU students. The 24-hour crisis line is 6514 1911.
+**Student Wellbeing Services** lists the University Counselling Centre and other mental health support for NTU students. The University Counselling Centre's after-hours psychological emergency line is 6790 4462.
 
 - **URL**: [ntu.edu.sg (Student Wellbeing Services)](https://www.ntu.edu.sg/life-at-ntu/student-life/campus-life-and-wellbeing/ntu-wellbeing/student-wellbeing-services)
 
@@ -143,7 +143,7 @@ The **Housing** page covers on-campus halls and residences, eligibility, and how
 
 ### How do NTU students apply for student exchange?
 
-**GEM** (Global Exchange and Mentorship) is NTU's exchange portal. Browse partner universities, read past students' reviews, and submit your application.
+**GEM** (Global Education and Mobility) is NTU's exchange portal. Browse partner universities, read past students' reviews, and submit your application.
 
 - **URL**: [gem.ntu.edu.sg](https://gem.ntu.edu.sg/)
 - **When to use**: Applications open roughly one full year before the exchange semester. Check the portal early in Y2

@@ -2,7 +2,7 @@
 title: "NTULearn Login: Official Link, Sign-in Help and Course Access"
 description: "Open the official NTULearn login, check which NTU account to use and find help if you cannot sign in or see your courses."
 date: "2026-09-22"
-updated: "2026-11-26"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "NTULearn"
@@ -80,7 +80,7 @@ Registering for a module in STARS is what gets it to appear on NTULearn: NTULear
 
 **Cannot log in.** Confirm you are using your NTU network credentials, not a personal email password. To change or reset the password, see [NTU Network Account: Password Reset and Student Intranet](/articles/ntu-network-account-password-reset). If your NTU account password recently changed, NTULearn may take a few minutes to sync the update. For persistent login failures, contact the NTU IT Service Desk.
 
-**A registered module is not showing up.** This is usually a timing issue right after STARS registration: course pages and enrolment sync can lag by a day or two, especially right after add/drop. If it is been longer than that, contact the module coordinator.
+**A registered module is not showing up.** This is usually a timing issue right after STARS registration: course pages and enrolment sync can lag by a day or two, especially right after add/drop. If it has been longer than that, contact the module coordinator.
 
 **Old modules still showing, or a dropped module still listed.** Enrolment sync runs on a delay in both directions. A module you just dropped in STARS may take a short time to disappear from NTULearn.
 

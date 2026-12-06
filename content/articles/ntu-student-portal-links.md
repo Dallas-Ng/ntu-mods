@@ -124,7 +124,7 @@ The **Housing** page covers on-campus halls and residences, eligibility, and how
 
 ### Where can I get counselling or wellbeing support?
 
-**Student Wellbeing Services** lists the University Counselling Centre and other mental health support for NTU students. The University Counselling Centre's after-hours psychological emergency line is 6790 4462.
+**Student Wellbeing Services** lists the University Counselling Centre and other mental health support for NTU students. The University Counselling Centre is on 6790 4462 during office hours, and its after-hours Psychological Emergency Line is 6904 7041. For an emergency on campus, Campus Security is on 6790 5200 at any time.
 
 - **URL**: [ntu.edu.sg (Student Wellbeing Services)](https://www.ntu.edu.sg/life-at-ntu/student-life/campus-life-and-wellbeing/ntu-wellbeing/student-wellbeing-services)
 

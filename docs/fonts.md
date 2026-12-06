@@ -8,8 +8,8 @@ The site has two web fonts: Inter (everything) and Patrick Hand (article thumbna
 
 | File                                       |  Bytes | Characters | Loaded                                                               |
 | ------------------------------------------ | -----: | ---------: | -------------------------------------------------------------------- |
-| `src/assets/fonts/inter-core.woff2`        | 19,780 |        107 | Preloaded on every page                                              |
-| `src/assets/fonts/inter-ext.woff2`         | 12,568 |        117 | Only when a page contains one of its characters (no built page does) |
+| `src/assets/fonts/inter-core.woff2`        | 19,852 |        107 | Preloaded on every page                                              |
+| `src/assets/fonts/inter-ext.woff2`         | 12,756 |        117 | Only when a page contains one of its characters (no built page does) |
 | `src/assets/fonts/patrick-hand-core.woff2` |  8,112 |         95 | Preloaded on article pages (`handFont`)                              |
 | `src/assets/fonts/patrick-hand-ext.woff2`  |  7,364 |        118 | Only when a thumbnail contains one of its characters (none does)     |
 
@@ -37,8 +37,10 @@ Why the core holds more than "the punctuation most pages use":
 | Weights 100–300 from Inter                                                    | The lightest face declared is 400 and nothing sets `font-variation-settings`. Only the low end of the axis goes (see below for the top).              |
 | `frac`, `numr`, `dnom`, `pnum`, `locl` (Inter); `frac`, `locl` (Patrick Hand) | Off unless CSS asks, and the site only asks for `tabular-nums`. `locl` only has rules for Catalan; the site is `lang="en"`. Worth 3.1 KB of the core. |
 | Five glyphs outside the old `unicode-range` (U+0300, 0301, 0303, 0309, 0323)  | The browser never used them.                                                                                                                          |
-| `STAT`, named instances, glyph names, legacy name records                     | Not read by browsers.                                                                                                                                 |
+| Named instances, glyph names, legacy name records                             | Not read by browsers.                                                                                                                                 |
 | Hinting                                                                       | Google's files had none (no `fpgm`, `prep`, `cvt`, glyph programs); the script keeps it that way. `gasp` (8 bytes) stays.                             |
+
+Kept on purpose, and not optional: Inter's `STAT` table. Without it WebKit (Safari and every iOS browser) ignores the `wght` axis and draws every weight as 400, while Chromium renders correctly, so nothing on a desktop shows the problem. The script fails if a variable font loses it.
 
 Kept on purpose: `calt`, `ccmp`, `kern`, `mark`, `mkmk` (on by default in browsers), `tnum` (Tailwind's `tabular-nums`), `liga` (Patrick Hand), the `wght` axis from 400 to 900, and the copyright and licence name records. No Reserved Font Name is declared by either licence, so no renaming is needed; the script checks and renames automatically if a future source declares one.
 

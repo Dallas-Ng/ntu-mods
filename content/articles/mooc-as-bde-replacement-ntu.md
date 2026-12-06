@@ -78,7 +78,7 @@ Use your NTU email when registering on these platforms to ensure you get the ins
 | Timetable conflict | None | Can clash with core modules |
 | Cost | Free via NTU institutional access | Covered by tuition |
 | Approval required | Yes, upfront | No: register through STARS normally |
-| GPA impact | None: Pass notation only | Counted in GPA unless S/U applied |
+| GPA impact | None: Pass notation only | Counted in GPA unless declared under FGO |
 | Social experience | Minimal: online, async | Classmates, discussions, campus experience |
 | Depth | Varies by course | Structured by NTU academics |
 | Availability | Year-round | Semester-based |
@@ -95,7 +95,7 @@ A regular BDE makes more sense when:
 - You want the experience of being in a class
 - You are unsure about the topic and want structured guidance
 - You want letter grades that can boost your CGPA
-- You value the GPA buffer that S/U BDEs can offer
+- You value the GPA buffer that the Flexible Grading Option (FGO) can offer on a regular BDE
 
 ## Risks to watch out for
 

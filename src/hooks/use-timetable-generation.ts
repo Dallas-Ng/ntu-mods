@@ -244,6 +244,9 @@ export function useTimetableGeneration() {
               lockedModules
             )
           : allIndexes
+        // Superseded while the vacancy feed loaded: starting the search now
+        // would terminate the newer request's worker.
+        if (requestId !== requestIdRef.current) return
         const args: Parameters<typeof generateCombinations> = [
           generationKeys,
           indexes,
@@ -316,8 +319,10 @@ export function useTimetableGeneration() {
   )
 
   const reset = useCallback(() => {
-    // Anything still in flight belongs to the state being reset.
+    // Anything still in flight belongs to the state being reset. It will not
+    // commit, so it cannot clear the spinner either: clear it here.
     requestIdRef.current++
+    setIsGenerating(false)
     setCombinations([])
     setCurrentIdx(0)
     setTruncated(false)

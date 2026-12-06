@@ -51,7 +51,12 @@ function getHighlighter() {
       langs: [],
       engine: engine.createJavaScriptRegexEngine({ forgiving: true })
     })
-  })()
+  })().catch((error: unknown) => {
+    // A chunk that failed to load (offline, a deploy replaced it) should be
+    // retried by the next code block, not fail every one for the session.
+    highlighter = undefined
+    throw error
+  })
 
   return highlighter
 }

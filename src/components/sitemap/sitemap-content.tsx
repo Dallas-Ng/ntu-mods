@@ -304,7 +304,8 @@ const SitemapContent = async () => {
               <summary className="flex list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
                 <SectionHeading as="h3">{group.prefix}</SectionHeading>
                 <span className="text-muted-foreground text-xs tabular-nums">
-                  {group.modules.length} modules
+                  {group.modules.length}{" "}
+                  {group.modules.length === 1 ? "module" : "modules"}
                 </span>
                 <ChevronDown
                   aria-hidden

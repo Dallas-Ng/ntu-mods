@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { track } from "@/lib/analytics"
+import { useHydrated } from "@/hooks/use-hydrated"
 import {
   Accordion,
   AccordionContent,
@@ -205,6 +206,7 @@ const slug = (name: string) => name.toLowerCase().replace(/\s+/g, "-")
 
 const ApiExplorer = ({ groups }: { groups: ApiGroup[] }) => {
   const [open, setOpen] = useState<string[]>([])
+  const hydrated = useHydrated()
 
   // A link like /developers/api#getModule opens that endpoint and scrolls to it.
   useEffect(() => {
@@ -267,11 +269,17 @@ const ApiExplorer = ({ groups }: { groups: ApiGroup[] }) => {
                     </span>
                   </span>
                 </AccordionTrigger>
-                {/* Kept in the HTML while collapsed (see `hidden` below), so
-                    crawlers read the parameters, responses and field tables.
-                    The example tab stays unmounted, so shiki loads only when
-                    someone opens a code block. */}
-                <AccordionContent forceMount hidden={!open.includes(op.id)}>
+                {/* The server HTML keeps every operation (hidden while
+                    collapsed), so crawlers read the parameters, responses and
+                    field tables. After hydration Radix mounts content as
+                    usual, which keeps its close animation. The example tab
+                    stays unmounted, so shiki loads only when someone opens a
+                    code block. */}
+                <AccordionContent
+                  {...(!hydrated && {
+                    forceMount: true,
+                    hidden: !open.includes(op.id)
+                  })}>
                   <Operation op={op} />
                 </AccordionContent>
               </AccordionItem>

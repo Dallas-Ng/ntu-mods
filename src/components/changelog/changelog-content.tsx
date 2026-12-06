@@ -12,6 +12,7 @@ import { cardVariants } from "@/components/ui/card"
 import Container from "@/components/container"
 import Header, { SectionHeading } from "@/components/header"
 import { NewBadge } from "@/components/new-dot"
+import type { ChangelogHeading } from "@/components/changelog/changelog-toc"
 
 type ChangelogFilter = ChangelogCategory | "All"
 
@@ -152,8 +153,8 @@ const getQuarter = (date: string) => {
   }
 }
 
-// Releases grouped newest quarter first. The category filter only hides cards,
-// so this list is the same before and after it runs.
+// Releases grouped newest quarter first. The category filter only hides cards
+// (and the bodies of quarters it empties), so the sections keep their ids.
 const QUARTERS = (() => {
   const quarters = new Map<
     string,
@@ -171,28 +172,44 @@ const QUARTERS = (() => {
 })()
 
 /**
- * The "On this page" entries, shared with the .astro page so its ArticleToc and
- * MobileSectionDropdown islands can render them. The page script filters the
- * cards only, so these stay a static index of every quarter.
+ * The "On this page" entries for each filter, keyed by its `?filter=` slug and
+ * shared with the .astro page so its ChangelogToc islands can render them. Only
+ * quarters with a matching update are listed, with the filtered count, so a
+ * link never jumps to a quarter the filter has hidden. Precomputed here so the
+ * islands never load the release notes themselves.
  */
-export const changelogHeadings = QUARTERS.map(({ id, label, releases }) => ({
-  id,
-  depth: 2,
-  text: label,
-  group: label.split(" ")[1],
-  count: releases.length
-}))
+export const changelogHeadingsByFilter: Record<string, ChangelogHeading[]> =
+  Object.fromEntries(
+    FILTERS.map((filter) => [
+      filterSlug(filter),
+      QUARTERS.flatMap(({ id, label, releases }) => {
+        const count =
+          filter === "All"
+            ? releases.length
+            : releases.filter((release) =>
+                release.items.some((item) => item.category === filter)
+              ).length
+
+        return count > 0
+          ? [{ id, depth: 2, text: label, group: label.split(" ")[1], count }]
+          : []
+      })
+    ])
+  )
 
 interface Props {
   /**
-   * The "On this page" islands, passed in by the .astro page. This component
-   * has no interactivity of its own (the page script filters it), so it stays a
-   * zero-JS static render and the islands hydrate independently.
+   * The "On this page" islands, passed in by the .astro page: `children` is the
+   * desktop side nav, `mobileNav` (the `mobileNav` slot) the phone drawer,
+   * placed before the releases as it was when React rendered the page. This
+   * component has no interactivity of its own (the page script filters it), so
+   * it stays a zero-JS static render and the islands hydrate independently.
    */
   children?: React.ReactNode
+  mobileNav?: React.ReactNode
 }
 
-const ChangelogContent = ({ children }: Props) => (
+const ChangelogContent = ({ children, mobileNav }: Props) => (
   <Container size="md">
     <div className="grid gap-8 lg:grid-cols-[minmax(0,48rem)_16rem] [&>*]:min-w-0">
       <div className="space-y-8">
@@ -204,6 +221,8 @@ const ChangelogContent = ({ children }: Props) => (
 
           <ChangelogFilters />
         </div>
+
+        {mobileNav}
 
         <div className="space-y-8">
           {QUARTERS.map(({ id, label, releases }) => (

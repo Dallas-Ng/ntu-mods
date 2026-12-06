@@ -1,12 +1,13 @@
 ---
 import { siteConfig } from "@/config/site"
 import { webPageJsonLd } from "@/lib/json-ld"
-import ArticleToc, {
-  MobileSectionDropdown
-} from "@/components/articles/article-toc"
 import ChangelogContent, {
-  changelogHeadings
+  changelogHeadingsByFilter
 } from "@/components/changelog/changelog-content"
+import {
+  ChangelogMobileSections,
+  ChangelogToc
+} from "@/components/changelog/changelog-toc"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -25,8 +26,12 @@ const jsonLd = webPageJsonLd({
   canonical="/changelog">
   <JsonLd data={jsonLd} />
   <ChangelogContent>
-    <MobileSectionDropdown client:idle headings={changelogHeadings} />
-    <ArticleToc client:idle headings={changelogHeadings} />
+    <ChangelogMobileSections
+      slot="mobileNav"
+      client:idle
+      headingsByFilter={changelogHeadingsByFilter}
+    />
+    <ChangelogToc client:idle headingsByFilter={changelogHeadingsByFilter} />
   </ChangelogContent>
 </BaseLayout>
 
@@ -38,6 +43,9 @@ const jsonLd = webPageJsonLd({
   // @/hooks/use-changelog-unseen.
   const SEEN_KEY = "changelog-last-seen"
   const SEEN_EVENT = "ntumods:changelog-seen"
+  // Same name as CHANGELOG_FILTER_EVENT in @/components/changelog/changelog-toc,
+  // whose "On this page" islands list only the quarters left visible.
+  const FILTER_EVENT = "ntumods:changelog-filter"
   const IDS_ELEMENT_ID = "changelog-ids"
 
   const classNames = (value: string | undefined) =>
@@ -70,7 +78,8 @@ const jsonLd = webPageJsonLd({
     }
 
     // Cards with nothing left in them are hidden; their quarter's heading and
-    // count follow, so the section keeps its id for the "On this page" links.
+    // count follow. The section keeps its id, and the "On this page" islands
+    // drop the quarters this empties.
     for (const release of document.querySelectorAll<HTMLElement>(
       "[data-changelog-release]"
     )) {
@@ -128,6 +137,7 @@ const jsonLd = webPageJsonLd({
           ? window.location.pathname
           : `${window.location.pathname}?filter=${slug}`
       )
+      window.dispatchEvent(new CustomEvent(FILTER_EVENT, { detail: slug }))
       // Loaded on demand: the page needs no analytics code until someone
       // filters.
       void import("@/lib/analytics").then(({ track }) =>

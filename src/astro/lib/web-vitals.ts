@@ -37,6 +37,7 @@ const ROUTES: [RegExp, string][] = [
 ]
 
 type LayoutShift = PerformanceEntry & { value: number; hadRecentInput: boolean }
+type EventTiming = PerformanceEntry & { interactionId?: number }
 type ObserverInit = PerformanceObserverInit & { durationThreshold?: number }
 
 const rate = (name: Name, value: number) => {
@@ -59,7 +60,11 @@ export function observeWebVitals(report: (metric: WebVitalMetric) => void) {
   const observers: PerformanceObserver[] = []
   let sessionCls = 0
   let clsEntries: LayoutShift[] = []
-  let inpDurations: number[] = []
+  // Longest duration per interaction: a tap fires pointerdown, pointerup and
+  // click, which share an interactionId and count as one interaction.
+  const interactions = new Map<number, number>()
+  // Every interaction seen, including any pruned from the map below.
+  let interactionCount = 0
 
   const record = (name: Name, value: number) => {
     if (Number.isFinite(value)) values.set(name, value)
@@ -100,12 +105,26 @@ export function observeWebVitals(report: (metric: WebVitalMetric) => void) {
   observe(
     "event",
     (list) => {
-      for (const entry of list.getEntries())
-        if (entry.duration > 0) inpDurations.push(entry.duration)
-      // Keep memory flat on long sessions; p98 only needs recent input.
-      if (inpDurations.length > 200) inpDurations = inpDurations.slice(-200)
+      for (const entry of list.getEntries() as EventTiming[]) {
+        // Hovers and other events with no interactionId are not interactions.
+        const id = entry.interactionId
+        if (!id) continue
+        if (!interactions.has(id)) interactionCount++
+        interactions.set(
+          id,
+          Math.max(interactions.get(id) ?? 0, entry.duration)
+        )
+      }
+      // Keep memory flat on long sessions: only the longest few matter.
+      if (interactions.size > 200) {
+        const longest = [...interactions].sort((a, b) => b[1] - a[1])
+        interactions.clear()
+        for (const [id, duration] of longest.slice(0, 100))
+          interactions.set(id, duration)
+      }
     },
-    { durationThreshold: 40 }
+    // The smallest threshold allowed, so fast interactions count too.
+    { durationThreshold: 16 }
   )
   observe("paint", (list) => {
     const fcp = list
@@ -123,9 +142,11 @@ export function observeWebVitals(report: (metric: WebVitalMetric) => void) {
   const flush = () => {
     if (flushed) return
     flushed = true
-    if (inpDurations.length > 0) {
-      const sorted = [...inpDurations].sort((a, b) => a - b)
-      record("INP", sorted[Math.ceil(sorted.length * 0.98) - 1])
+    if (interactions.size > 0) {
+      // INP is the worst interaction, ignoring one outlier per 50.
+      const sorted = [...interactions.values()].sort((a, b) => b - a)
+      const skip = Math.floor(interactionCount / 50)
+      record("INP", sorted[Math.min(sorted.length - 1, skip)])
     }
     for (const [name, value] of values)
       report({ name, value, rating: rate(name, value), route })

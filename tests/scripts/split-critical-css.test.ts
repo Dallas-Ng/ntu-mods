@@ -71,6 +71,13 @@ describe("filterCssForClasses: escaped Tailwind selectors", () => {
   })
 })
 
+describe("filterCssForClasses: runtime-toggled classes", () => {
+  it("keeps the navbar's scroll shadow on pages that never render it", () => {
+    const css = ".shadow{box-shadow:0 1px 3px #0000001a}.unused{color:red}"
+    expect(filter(css, [])).toBe(".shadow{box-shadow:0 1px 3px #0000001a}")
+  })
+})
+
 describe("filterCssForClasses: dark mode", () => {
   it("always keeps a bare .dark rule", () => {
     const css = ".dark{--background:0 0% 0%}"

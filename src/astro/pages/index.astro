@@ -78,16 +78,15 @@ const stats = await getSemesterStats(year, semester)
 </BaseLayout>
 
 <script>
+  // Imported statically on purpose: @/lib/analytics is tiny and already loaded
+  // on every page by posthog-client-init, so this costs no extra bytes, and the
+  // event is queued synchronously before the link navigates away.
+  import { track } from "@/lib/analytics"
+
   // The landing sections are mostly static, so one listener covers every link.
-  // Lazy-import analytics on click so the landing page does not parse it on load.
   document.addEventListener("click", (e) => {
     const a = (e.target as Element).closest("main a[href]")
-    if (a) {
-      const href = a.getAttribute("href")
-      void import("@/lib/analytics").then(({ track }) =>
-        track("landing_link_clicked", { href })
-      )
-    }
+    if (a) track("landing_link_clicked", { href: a.getAttribute("href") })
   })
 </script>
 

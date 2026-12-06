@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { fetchCachedJson } from "@/lib/data-cache"
+import { fetchCachedJson, REVALIDATE_AFTER_MS } from "@/lib/data-cache"
 
 class MemoryCache {
   readonly store = new Map<string, Response>()
@@ -121,6 +121,54 @@ describe("fetchCachedJson", () => {
 
     await vi.waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
     expect(onUpdate).toHaveBeenCalledWith({ modules: [1, 2] })
+  })
+
+  it("skips the background check for a copy confirmed moments ago", async () => {
+    const url = "/data/api/modules.json"
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ modules: [1] }, { etag: '"v1"' })
+    )
+    vi.stubGlobal("fetch", fetchMock)
+
+    // The miss stores a stamped copy...
+    await fetchCachedJson(url)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    // ...so an immediate second read answers from cache with no request.
+    await expect(fetchCachedJson(url)).resolves.toEqual({ modules: [1] })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    // Once the copy is older than the window, it is checked again.
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + REVALIDATE_AFTER_MS + 1)
+    await fetchCachedJson(url)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  })
+
+  it("restamps the cached copy on a 304", async () => {
+    const url = "/data/api/modules.json"
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    await cache.put(url, jsonResponse({ modules: [1] }, { etag: '"v1"' }))
+    const fetchMock = vi.fn(async () => new Response(null, { status: 304 }))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await fetchCachedJson(url)
+    await vi.waitFor(() =>
+      expect(
+        cache.store.get(url)?.headers.get("x-ntumods-stored-at")
+      ).toBeTruthy()
+    )
+    expect(await cache.store.get(url)!.clone().json()).toEqual({
+      modules: [1]
+    })
+    expect(cache.store.get(url)!.headers.get("etag")).toBe('"v1"')
+
+    await fetchCachedJson(url)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it("resolves a 404 as null only when allowed", async () => {

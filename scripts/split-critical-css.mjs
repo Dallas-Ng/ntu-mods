@@ -407,13 +407,32 @@ function splitSelectorList(selector) {
   return parts
 }
 
+// Classes that page scripts add after the HTML is parsed, so the class scan
+// cannot see them, but that can apply before the deferred sheet arrives:
+//
+// - `dark`: set on <html> before paint; the whole dark palette hangs off it.
+// - `shadow`: Navbar.astro toggles it on <header> once the page scrolls, which
+//   is immediate when a reload restores the scroll position.
+// - `rotate-180`: the timetable page's sheet toggle chevron.
+// - `image-lightbox*`: the article screenshot lightbox (article-lightbox.ts),
+//   built on the first click, which can beat the sheet on a slow connection.
+//
+// Add a class here whenever a script toggles one on markup in the first view.
+export const ALWAYS_USED_CLASSES = new Set([
+  "dark",
+  "shadow",
+  "rotate-180",
+  "image-lightbox",
+  "image-lightbox__close",
+  "image-lightbox__image",
+  "image-lightbox__image--zoomed"
+])
+
 function isSelectorUsed(selector, classes) {
   const tokens = extractSelectorClasses(selector)
   if (tokens.length === 0) return true
   for (const token of tokens) {
-    // `.dark` must survive on every page: the theme class is set on <html>
-    // before paint and the whole dark palette hangs off it.
-    if (token.name === "dark") continue
+    if (ALWAYS_USED_CLASSES.has(token.name)) continue
     if (token.negated) continue
     if (!classes.has(token.name)) return false
   }

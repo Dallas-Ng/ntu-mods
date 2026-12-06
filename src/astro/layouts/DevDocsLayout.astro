@@ -62,7 +62,7 @@ const headings = htmlHeadings(body)
       }
       <div class="sticky top-[4.5rem] z-[5] flex justify-end gap-2 xl:hidden">
         <SideNavDrawer
-          client:load
+          client:media="(width < 80rem)"
           side="left"
           title="Developer docs"
           label={currentLabel}>

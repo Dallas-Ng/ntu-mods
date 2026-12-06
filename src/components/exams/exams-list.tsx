@@ -44,8 +44,69 @@ export type ListedExam = DbExam & {
   hasPage: boolean
 }
 
+const PACK_FIELD = "|"
+const PACK_ROW = "\n"
+
+/**
+ * The exam list as one string: a semester table, then a line per exam.
+ *
+ * Astro serialises island props as nested `[type, value]` pairs with every
+ * quote escaped, so the 786 exams on /exams came to 286 KB of HTML attribute
+ * and were parsed before first paint. Packed, they are about 60 KB.
+ *
+ * Fields are split by "|" and rows by newlines, as in `packed-modules.ts`,
+ * because quotes in a JSON string get escaped twice in the attribute. Only the
+ * fields a row and its filters read are kept; the semester repeats once per
+ * exam, so rows carry an index into the table instead.
+ */
+export function packExams(exams: ListedExam[]): string {
+  const semesters: string[] = []
+  const rows = exams.map((exam) => {
+    let semester = semesters.indexOf(exam.semester)
+    if (semester === -1) semester = semesters.push(exam.semester) - 1
+    return [
+      exam.key,
+      // Neither separator appears in NTU exam titles today; keep it that way.
+      exam.name.replaceAll(PACK_FIELD, "/").replaceAll(PACK_ROW, " "),
+      exam.date,
+      exam.day,
+      exam.start_time,
+      exam.end_time,
+      exam.duration ?? "",
+      semester,
+      exam.hasPage ? 1 : 0
+    ].join(PACK_FIELD)
+  })
+  return [semesters.join(","), ...rows].join(PACK_ROW)
+}
+
+export function unpackExams(packed: string): ListedExam[] {
+  if (!packed) return []
+  const [semestersLine, ...rows] = packed.split(PACK_ROW)
+  const semesters = semestersLine ? semestersLine.split(",") : []
+  return rows.map((row) => {
+    const [key, name, date, day, start, end, duration, semester, hasPage] =
+      row.split(PACK_FIELD)
+    const exam: ListedExam = {
+      key,
+      name,
+      date,
+      day: Number(day),
+      start_time: start,
+      end_time: end,
+      semester: semesters[Number(semester)] ?? "",
+      hasPage: hasPage === "1"
+    }
+    if (duration) exam.duration = Number(duration)
+    return exam
+  })
+}
+
 interface Props {
-  exams: ListedExam[]
+  /** The exams themselves. Tests pass these; the page passes `packedExams`. */
+  exams?: ListedExam[]
+  /** The exams, from `packExams`: far smaller in the HTML than objects. */
+  packedExams?: string
   /**
    * Semester shown when the page loads, e.g. "AY2026 S2". Comes from the data
    * rather than a hardcoded term, and is empty when there are no exams.
@@ -299,7 +360,27 @@ function FilterChip({
 const DISCLAIMER =
   "The Exam information shown may be subject to changes. Students are to check the finalised exam timetable with exam seat information, which will be available at the 'Examination Seating Arrangement' webpage, 2 weeks before start of examination."
 
-export default function ExamsList({ exams, initialSemester }: Props) {
+export default function ExamsList({
+  exams,
+  packedExams,
+  initialSemester
+}: Props) {
+  const examList = useMemo(
+    () => exams ?? (packedExams ? unpackExams(packedExams) : []),
+    [exams, packedExams]
+  )
+  // Lower-cased search fields, built once per exam list instead of on every
+  // keystroke. Filtering ~800 exams would otherwise allocate a throwaway
+  // string for every key and every name each time a character is typed.
+  const searchIndex = useMemo(
+    () =>
+      examList.map((exam) => ({
+        exam,
+        keyLower: exam.key.toLowerCase(),
+        nameLower: exam.name.toLowerCase()
+      })),
+    [examList]
+  )
   const [search, setSearch] = useState("")
   // Filtering and sorting ~400 exams is the expensive part of a keystroke, so
   // the input reads `search` directly while the list follows `deferredSearch`.
@@ -326,7 +407,7 @@ export default function ExamsList({ exams, initialSemester }: Props) {
   const filterOptions = useMemo(() => {
     const tally = (get: (e: ListedExam) => string) => {
       const m = new Map<string, number>()
-      exams.forEach((e) => m.set(get(e), (m.get(get(e)) ?? 0) + 1))
+      examList.forEach((e) => m.set(get(e), (m.get(get(e)) ?? 0) + 1))
       return m
     }
     const toOptions = (
@@ -368,36 +449,41 @@ export default function ExamsList({ exams, initialSemester }: Props) {
       time: TIME_BUCKETS.map((b) => ({
         value: b,
         label: b,
-        count: exams.filter((e) => getTimeBucket(e.start_time) === b).length
+        count: examList.filter((e) => getTimeBucket(e.start_time) === b).length
       }))
     }
-  }, [exams])
+  }, [examList])
 
   const filtered = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase()
     const active = q && !semesterChosen ? { ...filters, semester: [] } : filters
-    const base = Object.values(active).some((v) => v.length > 0)
-      ? exams.filter((e) => matchesFilters(e, active))
-      : exams
-    if (!q) return base
+    const hasActive = Object.values(active).some((v) => v.length > 0)
+    if (!q && !hasActive) return examList
+    const base = hasActive
+      ? searchIndex.filter((entry) => matchesFilters(entry.exam, active))
+      : searchIndex
+    if (!q) return base.map((entry) => entry.exam)
 
     // Code-shaped queries (e.g. "SC") show every module whose code contains
     // it before title-only matches, mirroring /mods search — otherwise
     // searching "SC" buries SC-coded modules under unrelated titles that
     // happen to contain "sc" somewhere in their name.
     if (CODE_QUERY_RE.test(q)) {
-      const codeMatches = base.filter((e) => e.key.toLowerCase().includes(q))
-      const nameMatches = base.filter(
-        (e) =>
-          !e.key.toLowerCase().includes(q) && e.name.toLowerCase().includes(q)
-      )
+      const codeMatches: ListedExam[] = []
+      const nameMatches: ListedExam[] = []
+      for (const entry of base) {
+        if (entry.keyLower.includes(q)) codeMatches.push(entry.exam)
+        else if (entry.nameLower.includes(q)) nameMatches.push(entry.exam)
+      }
       return [...codeMatches, ...nameMatches]
     }
 
-    return base.filter(
-      (e) => e.key.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)
-    )
-  }, [exams, deferredSearch, filters, semesterChosen])
+    return base
+      .filter(
+        (entry) => entry.keyLower.includes(q) || entry.nameLower.includes(q)
+      )
+      .map((entry) => entry.exam)
+  }, [examList, searchIndex, deferredSearch, filters, semesterChosen])
 
   const groups = useMemo(() => groupByDate(filtered), [filtered])
 

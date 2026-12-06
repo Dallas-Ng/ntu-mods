@@ -1,0 +1,158 @@
+/* Article body typography. Only /articles/<slug> article pages render
+   `.prose`, so the typography plugin and the rules that adjust it are loaded
+   from here (see src/astro/pages/articles/[slug].astro) instead of
+   globals.css. Every other page type used to inline ~20 KB of prose CSS it
+   could never match.
+
+   `tailwindcss/utilities.css` is imported on its own: importing `tailwindcss`
+   as a whole would re-emit the preflight and theme blocks globals.css already
+   inlines. `source(none)` stops this file regenerating every utility the page
+   uses (globals.css already ships those), and `@source inline` names the only
+   two classes the plugin has to emit here. `@reference` pulls the theme,
+   custom variants and `@utility` definitions in from globals.css without
+   emitting any of them, so the `@apply`s below resolve.
+
+   The reference brings globals.css's own `@source` along with it, and
+   `@tailwindcss/vite` scans whatever ends up in that list, which would
+   regenerate all ~150 KB of utility CSS a second time on every article page.
+   The `@source not` below cancels it, so this file only ever emits the
+   typography plugin and the rules that adjust it. Keep its glob in step with
+   the `@source` in globals.css.
+
+   The layer order matches globals.css so utilities still beat components. */
+
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@plugin "@tailwindcss/typography";
+@reference "./globals.css";
+@source not "../**/*.{ts,tsx,astro}";
+@source inline("prose dark:prose-invert");
+
+/* Standard content table for article prose: a bordered, rounded grid with a
+   tinted header and cell dividers. `.data-table` keeps its copy of these rules
+   in globals.css. Article tables sit in a .table-wrap (src/lib/hast-figure.mjs),
+   which draws the rounded outline and scrolls sideways when the table is too
+   wide. */
+.prose table {
+  @apply border-0 bg-transparent text-sm;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.prose table th,
+.prose table td {
+  @apply border-0 text-left align-top;
+  padding: 0.65rem 1rem;
+  border-right: 1px solid hsl(var(--border));
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.prose table th:last-child,
+.prose table td:last-child {
+  border-right: 0;
+}
+
+.prose table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.prose table th {
+  @apply text-foreground font-semibold;
+  background: hsl(var(--muted));
+  border-bottom: 2px solid hsl(var(--border));
+}
+
+.prose table td {
+  background: hsl(var(--background));
+}
+
+@media (max-width: 640px) {
+  .prose table {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  .prose table th,
+  .prose table td {
+    padding: 0.5rem 0.65rem;
+  }
+}
+
+.prose table td:first-child {
+  @apply font-medium;
+}
+
+/* Quotes and "Quick summary" callouts in articles: the same rounded grey card
+   as the rest of the site, without the typography plugin's italics, quote
+   marks and side rule. (CTA cards are blockquotes too, but they are replaced
+   with .article-cta before they get here.) */
+.prose blockquote {
+  @apply bg-primary-subtle text-foreground my-8 rounded-2xl border-0 p-6 text-base leading-relaxed not-italic;
+}
+
+.prose blockquote p {
+  @apply m-0;
+}
+
+.prose blockquote p + p {
+  @apply mt-3;
+}
+
+.prose blockquote p::before,
+.prose blockquote p::after {
+  content: none;
+}
+
+.prose blockquote strong {
+  @apply text-foreground font-semibold;
+}
+
+/* A bold lead-in ("Quick summary:", "Ready to try it?") becomes a primary
+   coloured title above the text. */
+.prose blockquote p > strong:first-child {
+  @apply text-primary mb-1.5 block text-base font-semibold;
+}
+
+/* Article images: centred, click-to-zoom (src/astro/lib/article-lightbox.ts),
+   with an always-present caption underneath (src/lib/hast-figure.mjs). Tall
+   screenshots (phone views, popovers) are capped in height and keep their
+   ratio, so one image never fills the screen; the lightbox shows them in full.
+   Wide screenshots never reach the cap. */
+.prose figure {
+  @apply my-6 text-center;
+}
+
+.prose figure img {
+  @apply mx-auto my-0 block h-auto max-h-[32rem] w-auto max-w-full cursor-zoom-in rounded-2xl border;
+}
+
+.prose figcaption {
+  @apply text-muted-foreground mx-auto mt-2 max-w-prose text-sm;
+}
+
+.prose figure img.img-dark,
+.dark .prose figure img.img-light {
+  display: none;
+}
+
+.dark .prose figure img.img-dark {
+  display: block;
+}
+
+/* Inline code in articles, the article half of the rule globals.css keeps for
+   the developer docs and InlineCode. It sits in the components layer, so a
+   utility class on an element still wins.
+   taste-skill-ignore: inline code is literal code */
+@layer components {
+  .prose :not(pre) > code {
+    @apply bg-accent text-foreground rounded px-1 py-0.5 font-mono font-normal;
+  }
+}
+
+/* Outside any layer so it beats the typography plugin, which wraps inline
+   code in backticks. */
+.prose :not(pre) > code::before,
+.prose :not(pre) > code::after {
+  content: none;
+}

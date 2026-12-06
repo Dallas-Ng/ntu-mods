@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { track } from "@/lib/analytics"
+import { useHydrated } from "@/hooks/use-hydrated"
 import {
   Accordion,
   AccordionContent,
@@ -145,7 +146,12 @@ const Operation = ({ op }: { op: ApiOp }) => {
           </ul>
         </TabsContent>
         {op.fields && (
-          <TabsContent value="fields">
+          // Kept in the HTML while the Responses tab is showing, so crawlers
+          // read the field table without running the tabs.
+          <TabsContent
+            value="fields"
+            forceMount
+            className="data-[state=inactive]:hidden">
             {op.fieldsNote && (
               <p className="text-foreground pb-2 text-sm">
                 <Rich text={op.fieldsNote} />
@@ -200,6 +206,7 @@ const slug = (name: string) => name.toLowerCase().replace(/\s+/g, "-")
 
 const ApiExplorer = ({ groups }: { groups: ApiGroup[] }) => {
   const [open, setOpen] = useState<string[]>([])
+  const hydrated = useHydrated()
 
   // A link like /developers/api#getModule opens that endpoint and scrolls to it.
   useEffect(() => {
@@ -262,7 +269,17 @@ const ApiExplorer = ({ groups }: { groups: ApiGroup[] }) => {
                     </span>
                   </span>
                 </AccordionTrigger>
-                <AccordionContent>
+                {/* The server HTML keeps every operation (hidden while
+                    collapsed), so crawlers read the parameters, responses and
+                    field tables. After hydration Radix mounts content as
+                    usual, which keeps its close animation. The example tab
+                    stays unmounted, so shiki loads only when someone opens a
+                    code block. */}
+                <AccordionContent
+                  {...(!hydrated && {
+                    forceMount: true,
+                    hidden: !open.includes(op.id)
+                  })}>
                   <Operation op={op} />
                 </AccordionContent>
               </AccordionItem>

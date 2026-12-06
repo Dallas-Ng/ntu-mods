@@ -1,9 +1,14 @@
-import { discardPendingAnalytics, setAnalyticsClient } from "@/lib/analytics"
+import {
+  discardPendingAnalytics,
+  setAnalyticsClient,
+  track
+} from "@/lib/analytics"
 import {
   hasAnalyticsConsent,
   onConsentChange,
   whenConsented
 } from "@/lib/consent"
+import { observeWebVitals } from "@/astro/lib/web-vitals"
 
 const token = import.meta.env.PUBLIC_POSTHOG_TOKEN
 
@@ -202,6 +207,7 @@ function initPosthog(posthog: typeof import("posthog-js").default) {
       // may have left PostHog's own opt-out flag set.
       ph.opt_in_capturing()
       setAnalyticsClient(ph)
+      observeWebVitals((metric) => track("web_vital", metric))
       // Withdrawing (or re-accepting) in the footer takes effect at once.
       onConsentChange((granted) => {
         if (granted) ph.opt_in_capturing()

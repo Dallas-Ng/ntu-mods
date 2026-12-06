@@ -4,20 +4,27 @@ import { useEffect, useState } from "react"
 
 import type { AllModule } from "@/types/mods"
 import { reportError } from "@/lib/analytics"
+import { fetchCachedJson } from "@/lib/data-cache"
 
 let modulesCache: AllModule[] | null = null
 let fetchPromise: Promise<AllModule[]> | null = null
+const listeners = new Set<(modules: AllModule[]) => void>()
+
+function publish(modules: AllModule[]) {
+  modulesCache = modules
+  for (const listener of listeners) listener(modules)
+}
 
 export function fetchAllModules(): Promise<AllModule[]> {
   if (!fetchPromise) {
-    fetchPromise = fetch("/data/api/modules.json")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch modules")
-        return res.json()
-      })
-      .then((data: { modules: AllModule[] }) => {
-        modulesCache = data.modules
-        return data.modules
+    fetchPromise = fetchCachedJson<{ modules: AllModule[] }>(
+      "/data/api/modules.json",
+      { onUpdate: (fresh) => publish(fresh.modules) }
+    )
+      .then((data) => {
+        const modules = data?.modules ?? []
+        publish(modules)
+        return modules
       })
       .catch((e) => {
         reportError("modules_fetch", e)
@@ -33,16 +40,23 @@ export function useAllModules() {
   const [isLoading, setIsLoading] = useState(!modulesCache)
 
   useEffect(() => {
-    if (modulesCache) {
-      setModules(modulesCache)
+    // A fresher copy from the background revalidation reaches this hook even
+    // after its own fetch has resolved.
+    const listener = (fresh: AllModule[]) => {
+      setModules(fresh)
       setIsLoading(false)
-      return
+    }
+    listeners.add(listener)
+
+    if (modulesCache) {
+      listener(modulesCache)
+    } else {
+      fetchAllModules().then(listener)
     }
 
-    fetchAllModules().then((mods) => {
-      setModules(mods)
-      setIsLoading(false)
-    })
+    return () => {
+      listeners.delete(listener)
+    }
   }, [])
 
   return { modules, isLoading }

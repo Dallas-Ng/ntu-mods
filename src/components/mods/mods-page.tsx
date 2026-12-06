@@ -481,13 +481,17 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
             <ModsGroupBySelect />
           </div>
 
-          {!isLoading && filteredModules.length > 0 && (
-            <p
-              aria-hidden
-              className="text-muted-foreground hidden text-sm whitespace-nowrap tabular-nums sm:block">
-              {moduleCountLabel}
-            </p>
-          )}
+          {/* Both count slots are rendered before the modules arrive and only
+              hidden visually, so the toolbar keeps its height and the results
+              below never shift when the count appears (CLS). */}
+          <p
+            aria-hidden
+            className={cn(
+              "text-muted-foreground hidden text-sm whitespace-nowrap tabular-nums sm:block",
+              (isLoading || filteredModules.length === 0) && "invisible"
+            )}>
+            {moduleCountLabel}
+          </p>
         </div>
         <div className="flex shrink-0 gap-1">
           <Button
@@ -507,13 +511,14 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
             <List className="size-4" />
           </Button>
         </div>
-        {!isLoading && filteredModules.length > 0 && (
-          <p
-            aria-hidden
-            className="text-muted-foreground col-start-1 text-sm whitespace-nowrap tabular-nums sm:hidden">
-            {moduleCountLabel}
-          </p>
-        )}
+        <p
+          aria-hidden
+          className={cn(
+            "text-muted-foreground col-start-1 text-sm whitespace-nowrap tabular-nums sm:hidden",
+            (isLoading || filteredModules.length === 0) && "invisible"
+          )}>
+          {moduleCountLabel}
+        </p>
       </div>
 
       {/* translate="no": in-page translation wraps text nodes, so React fails

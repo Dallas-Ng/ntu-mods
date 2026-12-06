@@ -18,6 +18,8 @@ interface Props {
   description?: string
   canonical?: string
   ogImage?: string
+  /** Client-state views that render nothing crawlable until hydration. */
+  noindex?: boolean
 }
 
 const defaults = siteConfig.metatags.default
@@ -25,7 +27,8 @@ const {
   title = defaults.title,
   description = defaults.desc,
   canonical,
-  ogImage = siteConfig.ogImage
+  ogImage = siteConfig.ogImage,
+  noindex = false
 } = Astro.props
 
 const canonicalUrl = canonical
@@ -45,7 +48,8 @@ const resolvedTitle =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{resolvedTitle}</title>
     <meta name="description" content={description} />
-    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {!noindex && canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     {
       canonical && (
         <link

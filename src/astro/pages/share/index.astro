@@ -9,6 +9,7 @@ export const prerender = true
 <BaseLayout
   title={siteConfig.metatags.share.title}
   description={siteConfig.metatags.share.desc}
-  canonical="/share">
+  canonical="/share"
+  noindex>
   <SharePageContent client:load />
 </BaseLayout>

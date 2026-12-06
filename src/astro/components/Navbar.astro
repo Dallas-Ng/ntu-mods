@@ -60,7 +60,9 @@ const phoneLinks = siteConfig.navLinks.filter((link) =>
       }
       <MainNav client:media="(min-width: 640px)" />
 
-      <nav aria-label="Main" class="ml-1 flex min-w-0 items-center sm:hidden">
+      <nav
+        aria-label="Quick links"
+        class="ml-1 flex min-w-0 items-center sm:hidden">
         {
           phoneLinks.map((link) => {
             const active = isActive(pathname, link.route)

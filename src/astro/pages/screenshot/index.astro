@@ -9,6 +9,7 @@ export const prerender = true
 <MinimalLayout
   title={siteConfig.metatags.screenshot.title}
   description={siteConfig.metatags.screenshot.desc}
-  canonical="/screenshot">
+  canonical="/screenshot"
+  noindex>
   <ScreenshotPageContent client:load />
 </MinimalLayout>

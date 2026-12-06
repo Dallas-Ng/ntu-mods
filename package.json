@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "pnpm data && astro build && node scripts/upload-sourcemaps.mjs && tsx scripts/build-sitemap.mts && tsx scripts/build-markdown.mjs",
-    "data": "tsx scripts/build-static-data.mts",
+    "data": "tsx scripts/build-static-data.mts && tsx scripts/build-search-index.mts",
     "db:build": "node scripts/db/sync-db.mjs --from json",
     "db:dump": "node scripts/db/reseed-d1.mjs",
     "db:load": "node scripts/db/load-semester.mjs",

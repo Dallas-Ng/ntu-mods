@@ -26,7 +26,8 @@ import {
   searchModuleList,
   vacancyResult
 } from "@/lib/mcp/shared"
-import { moduleCode, type Args } from "@/lib/mcp/validate"
+import { moduleCode, flagOf, topicOf, type Args } from "@/lib/mcp/validate"
+import { CODE_QUERY_RE } from "@/lib/module-search"
 import { hhmmToMinutes } from "@/lib/parse-time"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
 import {
@@ -111,6 +112,36 @@ const isValidHhmm = (value: unknown): value is number =>
 
 const loadModules = fetchAllModules
 const loadLatestIndexes = () => fetchSeasonIndexes(latestYear, latestSemester)
+
+type SearchDescriptions = Record<string, [string, string]>
+
+let searchDescriptions: Promise<SearchDescriptions | undefined> | null = null
+
+/**
+ * The lazy search file: code -> [title, description], about 0.75 MB raw. Loaded
+ * on the first non-code query or topic filter, then memoised. Without it,
+ * search still matches codes and titles.
+ */
+function loadSearchDescriptions(): Promise<SearchDescriptions | undefined> {
+  if (!searchDescriptions) {
+    searchDescriptions = fetch(
+      `/data/api/search/${latestYear}_${latestSemester}.json`
+    )
+      .then((res) => {
+        // 404: `pnpm data` has not written the file. Fall back to titles.
+        if (res.status === 404) return null
+        if (!res.ok) throw new Error(`search ${res.status}`)
+        return res.json() as Promise<{ modules: SearchDescriptions }>
+      })
+      .then((data) => data?.modules)
+      .catch(() => {
+        // A missing file only costs description matching. Retry next call.
+        searchDescriptions = null
+        return undefined
+      })
+  }
+  return searchDescriptions
+}
 
 async function requireOffered(code: string) {
   const [modules, indexes] = await Promise.all([
@@ -517,16 +548,32 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
     semesters: SEMESTERS.map((s) => ({ code: s.code, name: s.name }))
   }),
 
-  search_modules: async (args) =>
-    searchModuleList(await loadModules(), {
-      query: String(args.query ?? "").trim(),
-      category: String(args.category ?? "all"),
-      school: args.school ? String(args.school).toUpperCase() : "all",
-      level: String(args.level ?? "all"),
-      au: args.au === undefined ? undefined : Number(args.au),
-      currentOnly: args.currentSemesterOnly !== false,
-      limit: Math.min(Number(args.limit) || 25, 100)
-    }),
+  search_modules: async (args) => {
+    const query = String(args.query ?? "").trim()
+    const topic = topicOf(args.topic)
+    const descriptions =
+      topic !== undefined || (query !== "" && !CODE_QUERY_RE.test(query))
+        ? await loadSearchDescriptions()
+        : undefined
+    return searchModuleList(
+      await loadModules(),
+      {
+        query,
+        category: String(args.category ?? "all"),
+        school: args.school ? String(args.school).toUpperCase() : "all",
+        level: String(args.level ?? "all"),
+        au: args.au === undefined ? undefined : Number(args.au),
+        noExam: flagOf(args.noExam, "noExam"),
+        noPrerequisites: flagOf(args.noPrerequisites, "noPrerequisites"),
+        passFail: flagOf(args.passFail, "passFail"),
+        topic,
+        currentOnly: args.currentSemesterOnly !== false,
+        limit: Math.min(Number(args.limit) || 25, 100)
+      },
+      "",
+      descriptions
+    )
+  },
 
   get_module: (args) => fetchModuleRecord(moduleCode(args)),
 

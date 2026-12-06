@@ -70,17 +70,17 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
-    title: "Index vacancies and waitlists",
-    date: "4 Dec 2026",
+    title: "Index vacancies, BDE pages and a faster site",
+    date: "5 Dec 2026",
     items: [
       {
         category: "New Feature",
         content: (
           <>
-            Module pages and the timetable&apos;s index picker now show each
-            index&apos;s vacancies and how many students are waiting, from
-            NTU&apos;s public vacancy page. They refresh every 10 minutes during
-            registration and add/drop, and hourly during the semester. See the{" "}
+            Module pages and the timetable&apos;s index picker show each
+            index&apos;s vacancies, how many students are waiting and how long
+            it took to fill, refreshed every 10 minutes during registration and
+            add/drop. Generate timetable can now skip full indexes. See the{" "}
             <ChangelogLink href="/articles/ntu-index-vacancies">
               vacancies guide
             </ChangelogLink>
@@ -90,24 +90,42 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
       },
       {
         category: "New Feature",
-        content:
-          "Generate timetable has a Skip full indexes setting, so generated timetables leave out indexes NTU shows as full."
-      },
-      {
-        category: "New Feature",
-        content:
-          "Module pages show how long each index took to go full this registration round, once NTUMods has seen it fill."
-      },
-      {
-        category: "New Feature",
         content: (
           <>
-            AI assistants can read vacancies through the new get_vacancies tool
-            in the{" "}
-            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink> and
-            WebMCP.
+            New <ChangelogLink href="/bde">BDE pages</ChangelogLink> for{" "}
+            <ChangelogLink href="/bde/languages">languages</ChangelogLink>,{" "}
+            <ChangelogLink href="/bde/sports">sports</ChangelogLink> and{" "}
+            <ChangelogLink href="/bde/no-exam">no exam</ChangelogLink>, and{" "}
+            <ChangelogLink href="/topics">topic pages</ChangelogLink> such as{" "}
+            <ChangelogLink href="/topics/ai">AI</ChangelogLink> and{" "}
+            <ChangelogLink href="/topics/sustainability">
+              sustainability
+            </ChangelogLink>
+            . Start with{" "}
+            <ChangelogLink href="/articles/easy-bde-at-ntu">
+              Easy BDEs at NTU
+            </ChangelogLink>
+            .
           </>
         )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            The <ChangelogLink href="/mods">module browser</ChangelogLink>{" "}
+            searches descriptions and topics, understands phrases such as
+            &quot;BDE with no exam not on Friday&quot;, and labels modules with
+            no exam, no prerequisites or Pass/Fail. AI assistants get the same
+            search and vacancies through the{" "}
+            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink>.
+          </>
+        )
+      },
+      {
+        category: "Performance",
+        content:
+          "The timetable, module browser, module pages and exam schedule load less JavaScript up front and stay responsive while you type, filter or pick indexes. On phones, the top bar now links straight to Timetable, Mods and Maps."
       }
     ]
   },

@@ -29,6 +29,7 @@ import {
   DAYS,
   FacetOptions,
   FACULTY_OPTIONS,
+  LABEL_OPTIONS,
   LEVEL_OPTIONS,
   TimeSelect,
   TYPE_OPTIONS,
@@ -100,8 +101,13 @@ export const ModsFilterButton = ({
 /** Mobile: the three filters people use most. */
 export const ModsFilterPills = ({
   drawer,
+  leading,
   ...props
-}: ModsFilterProps & { drawer: FilterDrawer }) => {
+}: ModsFilterProps & {
+  drawer: FilterDrawer
+  /** The parsed search intent's pills, first in the row. */
+  leading?: React.ReactNode
+}) => {
   const f = useFilters(props)
   const schools = parseFilterList(props.moduleFaculty)
   const types = parseFilterList(props.moduleType)
@@ -115,6 +121,7 @@ export const ModsFilterPills = ({
 
   return (
     <div className="flex flex-wrap gap-2 md:hidden">
+      {leading}
       <Pill active={schools.length > 0} caret onClick={drawer.openSchool}>
         {label("School", schools, FACULTY_OPTIONS)}
       </Pill>
@@ -258,6 +265,7 @@ export const ModsFilterDrawer = ({
   ...props
 }: ModsFilterProps & { drawer: FilterDrawer }) => {
   const f = useFilters(props)
+  const { countOption } = props
 
   const schools = parseFilterList(props.moduleFaculty)
   const types = parseFilterList(props.moduleType)
@@ -273,7 +281,7 @@ export const ModsFilterDrawer = ({
   const typeChips = TYPE_OPTIONS.map((o) => ({
     value: o.value,
     label: o.label,
-    faded: props.countOption("moduleType", o.value) === 0
+    faded: countOption("moduleType", o.value) === 0
   }))
 
   return (
@@ -341,10 +349,7 @@ export const ModsFilterDrawer = ({
                       value: o.value,
                       label: o.value,
                       faded:
-                        props.countOption(
-                          "moduleLevel" as FacetKey,
-                          o.value
-                        ) === 0
+                        countOption("moduleLevel" as FacetKey, o.value) === 0
                     }))}
                     onValueChange={(next) =>
                       f.setParam("moduleLevel", next.join(","))
@@ -358,6 +363,20 @@ export const ModsFilterDrawer = ({
                     options={typeChips}
                     onValueChange={(next) =>
                       f.setParam("moduleType", next.join(","))
+                    }
+                  />
+                </Group>
+
+                <Group title="Labels">
+                  <ChipGroup
+                    value={parseFilterList(f.values.moduleLabels)}
+                    options={LABEL_OPTIONS.map((o) => ({
+                      value: o.value,
+                      label: o.label,
+                      faded: countOption("moduleLabels", o.value) === 0
+                    }))}
+                    onValueChange={(next) =>
+                      f.setParam("moduleLabels", next.join(","))
                     }
                   />
                 </Group>

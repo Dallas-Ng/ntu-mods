@@ -8,29 +8,32 @@ Exempt everywhere unless a rule says otherwise: the timetable grid (and its mini
 
 Never copy a shared piece's classes into a page. If it cannot do what you need, add a variant or prop to it.
 
-| Need                              | Use                                                                   | Not                                      |
-| --------------------------------- | --------------------------------------------------------------------- | ---------------------------------------- |
-| Page title                        | `Header` (`title`, `subtitle`, `eyebrow`)                             | Your own `<h1>`                          |
-| Section / sub-section heading     | `SectionHeading` (h2), `SectionHeading as="h3"`                       | `<h2 className="text-xl …">`             |
-| Link in text or a list            | `TextLink` (`default`, `muted`, `action`, `subtle`)                   | `<a className="underline …">`            |
-| Button that reads as a link       | `textLinkVariants()` on the `<button>`                                | Copied link classes                      |
-| Link that looks like a button     | `buttonVariants()` on the `<a>` (`xl` for the landing page)           | `bg-primary h-12 rounded-md …`           |
-| Card                              | `cardVariants()`; `cardVariants({ interactive: true })` if clickable  | `bg-muted hover:bg-accent rounded-2xl …` |
-| White button on a grey card       | `controlOnCard`                                                       | `bg-background hover:bg-accent`          |
-| "Read the guide" at a card's foot | `CardCta` (parent needs `group`)                                      | Text plus a typed arrow                  |
-| Go-to arrow                       | `LinkArrow`, or `TextLink arrow`                                      | `→`, `›`, a bare `ArrowRight`            |
-| Link that leaves the site         | `ExternalLinkIcon`                                                    | `ExternalLink`, `↗`                      |
-| Inline code                       | `InlineCode` (articles and dev docs get it from CSS)                  | `<code className="bg-muted …">`          |
-| Copy to clipboard                 | `CopyButton` (`label` for "Copy"/"Copied")                            | Your own clipboard state                 |
-| Dialog                            | `ResponsiveModal` with `modal-parts` (`ModalSection`, `ModalFooter`…) | Raw `Dialog` or `Drawer`                 |
-| Ask before an irreversible action | `ConfirmDialog` (WebMCP tools excepted, see below)                    | `window.confirm()`, `alert()`            |
-| Notice on a page                  | `Alert` (`warning`, `destructive`); `role="note"` if not urgent       | A coloured `div`                         |
-| Note inside a dialog              | `ModalNote` (`danger` for errors)                                     | A coloured `p`                           |
-| "New" pill or unseen count        | `NewBadge` (`sm`, `md`, `lg`)                                         | `bg-yellow-400 rounded-full …`           |
-| "On this page" nav                | `ArticleToc` + `MobileSectionDropdown`                                | A new table of contents                  |
-| Section nav on phones             | `SideNavDrawer`                                                       | `<details>` or a floating button         |
-| Side nav link styles              | `sideNavLabel`, `sideNavItem` from `ui/side-nav.ts`                   | Your own active state                    |
-| Loading placeholder               | `Skeleton` with no colour class                                       | `bg-foreground/10 dark:bg-background`    |
+| Need                              | Use                                                                                                                      | Not                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| Page title                        | `Header` (`title`, `subtitle`, `eyebrow`)                                                                                | Your own `<h1>`                          |
+| Section / sub-section heading     | `SectionHeading` (h2), `SectionHeading as="h3"`                                                                          | `<h2 className="text-xl …">`             |
+| Link in text or a list            | `TextLink` (`default`, `muted`, `action`, `subtle`)                                                                      | `<a className="underline …">`            |
+| Button that reads as a link       | `textLinkVariants()` on the `<button>`                                                                                   | Copied link classes                      |
+| Link that looks like a button     | `buttonVariants()` on the `<a>` (`xl` for the landing page)                                                              | `bg-primary h-12 rounded-md …`           |
+| Card                              | `cardVariants()`; `cardVariants({ interactive: true })` if clickable                                                     | `bg-muted hover:bg-accent rounded-2xl …` |
+| White button on a grey card       | `controlOnCard`                                                                                                          | `bg-background hover:bg-accent`          |
+| "Read the guide" at a card's foot | `CardCta` (parent needs `group`)                                                                                         | Text plus a typed arrow                  |
+| Go-to arrow                       | `LinkArrow`, or `TextLink arrow`                                                                                         | `→`, `›`, a bare `ArrowRight`            |
+| Link that leaves the site         | `ExternalLinkIcon`                                                                                                       | `ExternalLink`, `↗`                      |
+| Inline code                       | `InlineCode` (articles and dev docs get it from CSS)                                                                     | `<code className="bg-muted …">`          |
+| Copy to clipboard                 | `CopyButton` (`label` for "Copy"/"Copied")                                                                               | Your own clipboard state                 |
+| Dialog                            | `ResponsiveModal` with `modal-parts` (`ModalSection`, `ModalFooter`…)                                                    | Raw `Dialog` or `Drawer`                 |
+| Ask before an irreversible action | `ConfirmDialog` (WebMCP tools excepted, see below)                                                                       | `window.confirm()`, `alert()`            |
+| Notice on a page                  | `Alert` (`warning`, `destructive`); `role="note"` if not urgent                                                          | A coloured `div`                         |
+| Note inside a dialog              | `ModalNote` (`danger` for errors)                                                                                        | A coloured `p`                           |
+| "New" pill or unseen count        | `NewBadge` (`sm`, `md`, `lg`)                                                                                            | `bg-yellow-400 rounded-full …`           |
+| "On this page" nav                | `ArticleToc` + `MobileSectionDropdown`                                                                                   | A new table of contents                  |
+| Section nav on phones             | `SideNavDrawer`                                                                                                          | `<details>` or a floating button         |
+| Side nav link styles              | `sideNavLabel`, `sideNavItem` from `ui/side-nav.ts`                                                                      | Your own active state                    |
+| Loading placeholder               | `Skeleton` with no colour class                                                                                          | `bg-foreground/10 dark:bg-background`    |
+| Objective module label            | `ModuleLabelChips` (`src/components/mods/module-label-chips.tsx`), with `MODULE_LABELS` as the only source of label text | Your own label text or chip              |
+
+`ModuleLabelChips` marks the minority on cards: an open-book icon for a module in the exam timetable and a flow icon for a module with prerequisites, both on `warning-subtle` with `warning` colour so they stand out from the grey category chips (blue blended into the dark theme), each with a `<label>: <description>` tooltip, so a card's chip row stays on one line, and keeps the rest as text chips ("Pass/Fail"). The /mods Labels filter (`MODULE_LABELS`) and the module page keep the "No exam in timetable" and "No prerequisites" text labels; the module page renders statically, so it turns the tooltips off.
 
 All of these live in `src/components/ui/` except `Header` and `SectionHeading` (`components/header.tsx`), `NewBadge` (`components/new-dot.tsx`) and `ArticleToc` (`components/articles/article-toc.tsx`). React components render fine in `.astro` files without a `client:` directive; pass `className`, not `class`, and never pass JSX as a prop from Astro (it arrives as an object and breaks the render).
 
@@ -69,11 +72,12 @@ Surfaces are fixed tokens:
 | `accent`                                                         | Hover and pressed                           |
 | `card` / `popover`                                               | Things that float: dialogs, menus, popovers |
 | `primary-subtle`                                                 | Blue callouts, active and selected items    |
+| `primary` with `primary-foreground` text                         | The announcement banner                     |
 | `success`, `warning`, `destructive` (each with a `-subtle` fill) | Status: alerts, changelog tags, API status  |
 
 - The academic calendar (`/calendar`) colours days by meaning, using `WEEK_FILL` and the constants beside it in `components/calendar/calendar-months.tsx`. An ordinary teaching day is a plain `background` chip on the month card, so the days that differ stand out: recess `warning-subtle` with `warning` text, revision and exams `destructive-subtle` with `destructive` text, a holiday `success-subtle` with `success` text (green, as Google Calendar marks holidays). Days outside the semester have no chip. A day only partly affected has a `success` bar under its number, a key event a `primary` bar, and today is a solid `foreground` circle. Recess, exam and holiday cells use an inset ring in their category colour. The Dates to know card uses the same colours as the grid.
-- No opacity tints (`bg-muted/50`, `bg-primary/10`). The exceptions are see-through glass (navbar, docs bar, the floating "On this page" button, dialog backdrop), `Skeleton`'s translucent `bg-foreground/10`, and the darker hover of solid buttons (`hover:bg-primary/90`).
-- No raw Tailwind palette colours (`emerald-500`, `slate-200`). Exceptions include the exempt areas, `yellow-400` with black text for `NewBadge` and the announcement banner, `yellow-500` on hover for the announcement dismiss button, and `rose-500` for the favourite heart.
+- No opacity tints (`bg-muted/50`, `bg-primary/10`). The exceptions are see-through glass (navbar, docs bar, the floating "On this page" button, dialog backdrop), `Skeleton`'s translucent `bg-foreground/10`, the darker hover of solid buttons (`hover:bg-primary/90`), and the hover of the announcement banner's dismiss button (`hover:bg-primary-foreground/15`).
+- No raw Tailwind palette colours (`emerald-500`, `slate-200`). Exceptions include the exempt areas, `yellow-400` with black text for `NewBadge`, and `rose-500` for the favourite heart.
 - Light and dark mode both have to work. The theme is class-based (`localStorage.theme`), not the system setting.
 
 ## Borders
@@ -144,7 +148,7 @@ Focus and cursor:
 ## Navbar
 
 - Top-level items come from `siteConfig.navLinks`. A dropdown's contents live in `components/nav/menus.ts`: `list` menus (icon rows with one line each, for places to go) or `cards` menus (a 2-column grid for things you use: a name, what it does, a fact such as time or "NTU login", and a "Guide" link when a how-to article exists). Either can have a grey side list (`aside`). Every item needs context: no tile with a name alone.
-- Numbers in menus (module counts per type) and the semester popover come from `public/data/api/status.json` (built by `scripts/build-static-data.mts`), fetched the first time a menu that shows them opens. Date-dependent text ("Teaching week 5", from `lib/semester-weeks.ts`; "Updated 3 days ago") is set after mount, never during render. The "updated" date (`lib/server/data-updates.ts`, also used by `/developers/freshness`) is the newer of the data files' git date and the newest changelog release with a "Data" item; CI clones are shallow, so there only the changelog counts. A data refresh needs a "Data" changelog item for the date to move.
+- Numbers in menus (module counts per type) and the semester popover come from `public/data/api/status.json` (built by `scripts/build-static-data.mts`), fetched the first time a menu that shows them opens. The Topics row's pill is the number of topic pages, a literal in `menus.ts` (a test checks it against the hub), so the nav neither fetches nor bundles the topic list. Date-dependent text ("Teaching week 5", from `lib/semester-weeks.ts`; "Updated 3 days ago") is set after mount, never during render. The "updated" date (`lib/server/data-updates.ts`, also used by `/developers/freshness`) is the newer of the data files' git date and the newest changelog release with a "Data" item; CI clones are shallow, so there only the changelog counts. A data refresh needs a "Data" changelog item for the date to move.
 - Panels size to their content. Each column has a floor and a ceiling in `mega-menu.tsx` (list columns 15 to 18rem, cards 15rem, side lists 12 to 14rem), so a short menu does not look cramped and a long description truncates. The navbar measures the open panel and places it under its trigger, 16px inside the window. When switching menus, the panel position and size transition together as the contents crossfade.
 - Breakpoints: below `sm` the bar shows the logo, the wordmark (from 380px) and plain links to Timetable, Mods and Maps (`PHONE_ROUTES` in `Navbar.astro`); every item, those three included, is in the menu drawer, and the semester card is the drawer's first section instead of a pill in the bar. From `sm` the items that fit show beside the logo; from `md` the rest move under "More" and the drawer button goes. Order `navLinks` by importance, since the last items are the first to go.
 - Desktop links are visible on first paint and use the site's preloaded Inter font. The row clips overflow until the first measurement. Overflow items retain measurable widths outside the row, so the fit updates as fonts load and when the window is resized.
@@ -170,6 +174,7 @@ The strip is the only element above dialogs that touches the top edge (toasts ar
 - No em dashes. Use a colon, a comma or two sentences.
 - Toasts: `toast.success` for a done action in "Thing done" form ("Link copied", "Duplicated to Plan 2"); `toast.error` with "Could not … ." or "Something went wrong. Try again later."; `toast.info` for hints ("Add modules to your timetable first"). One sentence has no full stop; two sentences do.
 - Links to official NTU pages are checked live before they are added; do not write a URL from memory.
+- Never call a module "easy" or "fun". Labels state facts and name their source.
 
 ## Before you finish a UI change
 

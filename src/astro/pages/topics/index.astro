@@ -1,0 +1,10 @@
+---
+import LandingPageView from "@/astro/components/LandingPageView.astro"
+import { getHubProps } from "@/astro/lib/landing-route"
+
+export const prerender = true
+
+const { page, data, childPages } = await getHubProps("/topics")
+---
+
+<LandingPageView page={page} data={data} childPages={childPages} />

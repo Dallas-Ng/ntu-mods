@@ -2,7 +2,7 @@
 title: "Easy BDEs at NTU: How to Find One That Actually Fits"
 description: "Not every BDE is equally demanding. Learn how to identify easy BDEs at NTU by assessment type, workload pattern, and what 'easy' actually means for your semester."
 date: "2026-05-19"
-updated: "2026-11-18"
+updated: "2026-12-04"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "Easy BDEs"
@@ -18,6 +18,8 @@ The problem with "easy BDE" recommendations from seniors is that they are almost
 Before you go looking for module names, figure out which kind of easy you actually need this semester.
 
 Not sure what a BDE is or how many you need? Start with [What Is a BDE at NTU](/articles/what-is-a-bde-at-ntu).
+
+If you want to start from modules with no exam in the timetable, see [BDEs with no exam](/bde/no-exam). Note that no exam in the timetable can still mean tests or coursework.
 
 ## What "easy" actually means for a BDE
 

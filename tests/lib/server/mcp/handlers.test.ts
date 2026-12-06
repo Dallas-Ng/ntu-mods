@@ -39,6 +39,103 @@ describe("search_modules", () => {
       handlers.search_modules({ query: "x".repeat(101) })
     ).rejects.toThrow(ToolError)
   })
+
+  it("answers intent questions with labels, topics and the BDE flag", async () => {
+    const intentModules = [
+      {
+        code: "DP2001",
+        title: "Digital Photography",
+        au: "3.0",
+        faculty: "ADM",
+        categories: ["GLOAD"],
+        noExam: true,
+        noPrerequisites: true,
+        isCurrentSemester: true
+      },
+      {
+        code: "DP2002",
+        title: "Film Production",
+        au: "3.0",
+        faculty: "ADM",
+        categories: ["GLOAD"],
+        noExam: true,
+        notOfferedAsBde: true,
+        isCurrentSemester: true
+      },
+      {
+        code: "AB1000",
+        title: "Algebra",
+        au: "3.0",
+        faculty: "CSC",
+        categories: ["CORE"],
+        noExam: true,
+        isCurrentSemester: true
+      }
+    ]
+    const intentSearch = {
+      semester: LATEST,
+      modules: {
+        DP2001: ["Digital Photography", "A study of film and cinema."],
+        DP2002: ["Film Production", "Film making in practice."],
+        AB1000: ["Algebra", "Linear algebra."]
+      }
+    }
+    const loadAsset = vi.fn(async (path: string): Promise<unknown> => {
+      if (path.endsWith("/modules.json")) return { modules: intentModules }
+      if (path.includes("/search/")) return intentSearch
+      return null
+    })
+    const { handlers } = setup({ loadAsset })
+    const result = await handlers.search_modules({
+      category: "GLOAD",
+      noExam: true,
+      query: "film"
+    })
+    expect(result.modules.map((m) => m.code)).toEqual(["DP2001"])
+    expect(result.modules[0]).toMatchObject({
+      labels: ["noExam", "noPrerequisites"],
+      isBde: true
+    })
+  })
+
+  it("loads the search file only when the query is not code-shaped", async () => {
+    const searchPaths: string[] = []
+    const loadAsset = vi.fn(async (path: string): Promise<unknown> => {
+      if (path.includes("/search/")) {
+        searchPaths.push(path)
+        return {
+          semester: LATEST,
+          modules: { AB1000: ["Algebra 0", "Algebra and matrices."] }
+        }
+      }
+      return { modules }
+    })
+    const { handlers } = setup({ loadAsset })
+    await handlers.search_modules({ query: "AB1000" })
+    await handlers.search_modules({ query: "cz20" })
+    expect(searchPaths).toHaveLength(0)
+
+    const byDescription = await handlers.search_modules({ query: "matrices" })
+    expect(byDescription.modules.map((m) => m.code)).toEqual(["AB1000"])
+    expect(searchPaths).toHaveLength(1)
+
+    await handlers.search_modules({ query: "film" })
+    expect(searchPaths).toHaveLength(1)
+  })
+
+  it("loads the search file for a topic even with no query", async () => {
+    let searchPaths = 0
+    const loadAsset = vi.fn(async (path: string): Promise<unknown> => {
+      if (path.includes("/search/")) {
+        searchPaths++
+        return { semester: LATEST, modules: {} }
+      }
+      return { modules }
+    })
+    const { handlers } = setup({ loadAsset })
+    await handlers.search_modules({ topic: "film" })
+    expect(searchPaths).toBe(1)
+  })
 })
 
 describe("get_module", () => {

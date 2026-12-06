@@ -1,0 +1,15 @@
+---
+import type { LandingPage } from "@/config/landing-pages"
+import { getLandingModules } from "@/lib/server/landing-data"
+import LandingPageView from "@/astro/components/LandingPageView.astro"
+import { getChildPagePaths } from "@/astro/lib/landing-route"
+
+export const prerender = true
+
+export const getStaticPaths = () => getChildPagePaths("/topics")
+
+const { page } = Astro.props as { page: LandingPage }
+const data = await getLandingModules(page)
+---
+
+<LandingPageView page={page} data={data} />

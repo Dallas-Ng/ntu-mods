@@ -58,6 +58,13 @@ const assets: Record<string, unknown> = {
   [`/data/api/exams/${LATEST}.json`]: {
     AB1000: exam("AB1000", "23 November 2026"),
     AB1001: exam("AB1001", "24 November 2026")
+  },
+  [`/data/api/search/${LATEST}.json`]: {
+    semester: LATEST,
+    modules: {
+      AB1000: ["Algebra 0", "Algebra and matrices."],
+      AB1001: ["Algebra 1", "A study of film and cinema."]
+    }
   }
 }
 

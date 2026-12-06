@@ -2,7 +2,7 @@
 title: "NTU BDE List by Category (AY2026/2027 Semester 2)"
 description: "Browse NTU BDEs for AY2026/27 Semester 2 by category, including languages and sports. Check module prerequisites, indexes and exam dates before registering."
 date: "2026-05-21"
-updated: "2026-11-26"
+updated: "2026-12-04"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "Every BDE"
@@ -13,11 +13,13 @@ tags: ["ntu bde list", "bde list ntu", "ntu bde 2026", "all bde ntu", "bde cours
 
 Updated for AY2026/2027 Semester 2 (October 2026).
 
-NTU has over 780 BDE modules available in AY2026/27 Semester 2. Browse examples by category below, or [see all BDE modules for the semester](/mods?moduleType=GLOAD) in the module browser.
+NTU has over 780 BDE modules available in AY2026/27 Semester 2. Browse examples by category below, or [see all BDE modules for the semester](/bde) in the module browser.
 
 > **Planning around exams?** The [NTU Exam Schedule](/exams) shows AY2026/2027 Semester 1 and Semester 2 exam dates. Semester 2 exams run from 26 April to 6 May 2027. Check exam clashes before you finalise your BDE shortlist.
 
 Not sure what a BDE is or how many you need? Start with [What Is a BDE at NTU](/articles/what-is-a-bde-at-ntu). For the most popular BDEs and what students say about them, see [Most Popular BDEs at NTU](/articles/most-popular-bdes-at-ntu).
+
+For the live, filterable list, see [BDEs at NTU](/bde). This page stays the guide to the categories. That page adds labels, filters and Add to timetable.
 
 ## Jump to a category
 
@@ -49,7 +51,7 @@ Each module links to its NTUMods page where you can check:
 
 Not every module is open to every student. Programme restrictions, prerequisites, and AU limits apply. Always confirm a module counts as a BDE for your specific degree before registering.
 
-[Browse all BDE modules](/mods?moduleType=GLOAD) with the BDE filter already selected.
+[Browse all BDE modules](/bde) for this semester.
 
 ---
 

@@ -143,6 +143,11 @@ interface CollectionPageInput {
   /** Site-relative path, e.g. "/articles". */
   path: string
   items?: { name: string; url: string }[]
+  /**
+   * The full count when `items` is only the first part of a long list, so the
+   * markup stays small and still says how many there are.
+   */
+  totalItems?: number
 }
 
 /** CollectionPage for hub/list pages; item urls must be absolute. */
@@ -150,7 +155,8 @@ export const collectionPageJsonLd = ({
   name,
   description,
   path,
-  items = []
+  items = [],
+  totalItems
 }: CollectionPageInput): JsonLd => ({
   "@context": CONTEXT,
   "@type": "CollectionPage",
@@ -161,7 +167,7 @@ export const collectionPageJsonLd = ({
   ...(items.length > 0 && {
     mainEntity: {
       "@type": "ItemList",
-      numberOfItems: items.length,
+      numberOfItems: totalItems ?? items.length,
       itemListElement: items.map((item, i) => ({
         "@type": "ListItem",
         position: i + 1,

@@ -43,6 +43,9 @@
 
 - Every NTU module and class index, with historical data back to AY2014
 - Filter modules by the days and time window you are free
+- BDE and topic pages (`/bde`, `/bde/languages`, `/bde/sports`, `/bde/no-exam`, `/topics`, `/topics/*`) listing live modules with filters and Add to timetable
+- Objective module labels (no exam in timetable, no prerequisites, pass/fail), with a matching filter
+- Search across titles, descriptions and topics, with phrases such as "BDE with no exam not on Friday" turned into removable filters
 - Module pages with prerequisites, exam dates, workload information and past index history
 - Exam timetable browser with search and grouping
 - Favourite modules, and a student links page for STARS, NTULearn, Degree Audit and other portals

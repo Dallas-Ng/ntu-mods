@@ -31,6 +31,8 @@ import path from "path"
 
 import { getLastDataUpdate } from "../src/lib/server/data-updates.ts"
 import * as json from "../src/lib/server/db/json-source.ts"
+import { isBde } from "../src/lib/module-labels.ts"
+import type { AllModule } from "../src/types/mods.ts"
 
 const ROOT = path.join(import.meta.dirname, "..")
 const SRC_DATA = path.join(ROOT, "src/data/api")
@@ -52,6 +54,13 @@ const write = (p: string, value: unknown) => fs.writeFile(p, JSON.stringify(valu
  *
  * The full record is still available per module: prerendered into the page
  * by getModuleMetadata, or queried from D1 by the snapshot route.
+ *
+ * The objective flags below are present only when true or set, so a missing
+ * field means "not known to be true". They are worked out here so the client
+ * never has to load the exam timetable just to know whether a module has an
+ * exam. `categories` stays exactly deriveCategories(searchKeys): BDE-ness is
+ * `categories.includes("GLOAD") && !notOfferedAsBde`, defined once in
+ * src/lib/module-labels.ts.
  */
 function buildModules(latestSem: string) {
   const modules = json.latestOfferings().map((o) => {
@@ -68,6 +77,21 @@ function buildModules(latestSem: string) {
     }
     if (o.raw.notAvailableToProgramme !== undefined) {
       module.notAvailableToProgramme = o.raw.notAvailableToProgramme
+    }
+    if (o.raw.notOfferedAsBde === "true") module.notOfferedAsBde = true
+    if (o.raw.prerequisite === undefined) module.noPrerequisites = true
+    if (o.raw.gradeType !== undefined) module.gradeType = o.raw.gradeType
+
+    // readExams is memoised per semester in json-source, so the whole latest
+    // semester is one read, plus one for each older semester that a module has
+    // not been offered since.
+    const exams = json.readExams(o.sem)
+    if (Object.keys(exams).length > 0) {
+      // The exact complement: in the timetable means it has an exam, missing
+      // means it does not. An empty timetable tells us neither, so both stay
+      // unset.
+      if (exams[o.code] === undefined) module.noExam = true
+      else module.hasExam = true
     }
     return module
   })
@@ -123,14 +147,16 @@ function buildRandomSamples(latestSem: string) {
  * `categories` counts this semester's modules per type (BDE, core...) for the
  * navbar's Mods menu, matching what /mods shows for that filter.
  */
-function buildStatus(
-  latest: json.SemesterEntry,
-  modules: { categories?: string[]; isCurrentSemester?: boolean }[]
-) {
+function buildStatus(latest: json.SemesterEntry, modules: AllModule[]) {
   const categories: Record<string, number> = {}
   for (const m of modules) {
     if (!m.isCurrentSemester) continue
-    for (const c of m.categories ?? []) categories[c] = (categories[c] ?? 0) + 1
+    for (const c of m.categories ?? []) {
+      // GLOAD counts BDEs as isBde defines them, so this matches the /mods
+      // BDE filter.
+      if (c === "GLOAD" && !isBde(m)) continue
+      categories[c] = (categories[c] ?? 0) + 1
+    }
   }
   const indexFile = json.readIndexes(latest.sem) as Record<
     string,
@@ -232,10 +258,7 @@ async function main() {
   await write(path.join(PUBLIC_DATA, "random-samples.json"), samples)
   console.log(`  Built random-samples.json (${samples.length} samples)`)
 
-  const status = buildStatus(
-    latest,
-    modules.modules as { categories?: string[]; isCurrentSemester?: boolean }[]
-  )
+  const status = buildStatus(latest, modules.modules as unknown as AllModule[])
   await write(path.join(PUBLIC_DATA, "status.json"), status)
   console.log(
     `  Built status.json (${status.modules} modules, ${status.indexes} indexes, ${status.exams.length} exam semesters)`

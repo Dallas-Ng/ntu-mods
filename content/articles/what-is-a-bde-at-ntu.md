@@ -2,7 +2,7 @@
 title: "What Is a BDE at NTU? (AUs, Requirements & How to Choose)"
 description: "BDE = Broadening and Deepening Elective. NTU students need 9–21 BDE AUs to graduate depending on programme. Here's what counts, what doesn't, and how to pick a BDE that fits your degree and timetable."
 date: "2026-04-29"
-updated: "2026-06-14"
+updated: "2026-12-04"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "What is a BDE"
@@ -18,6 +18,8 @@ BDE stands for Broadening and Deepening Elective. These are elective modules in 
 In simple terms, BDEs are the part of your degree where you get the most freedom to choose what you want to study.
 
 > **At a glance:** BDE = Broadening and Deepening Elective. Most programmes require 9–21 BDE AUs to graduate (exact number depends on your programme and cohort). You choose BDEs from across the university — languages, business, computing, humanities, and more. [Browse the full BDE list →](/articles/complete-ntu-bde-list)
+
+To see what is running this semester, go to [BDEs at NTU](/bde).
 
 ## What BDEs can be used for
 

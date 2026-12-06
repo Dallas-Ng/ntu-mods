@@ -19,16 +19,24 @@ import {
   FACETS,
   summarise,
   TimePicker,
+  FilterToggle,
   useFilters,
   type ModsFilterProps
 } from "./mods-filter-shared"
 
 /** Desktop: one row of chips, each opening a small popover menu. */
-export const ModsFilterChips = (props: ModsFilterProps) => {
+export const ModsFilterChips = ({
+  leading,
+  ...props
+}: ModsFilterProps & {
+  /** The parsed search intent's pills, first in the row. */
+  leading?: React.ReactNode
+}) => {
   const f = useFilters(props)
 
   return (
     <div className="hidden flex-wrap gap-2 md:flex">
+      {leading}
       {FACETS.map(({ key, label, options }) => {
         const selected = parseFilterList(f.values[key])
         const summary = summarise(key, selected, options)
@@ -70,19 +78,13 @@ export const ModsFilterChips = (props: ModsFilterProps) => {
         />
       </FilterChip>
 
-      <Button
-        variant="outline"
-        size="sm"
-        aria-pressed={f.semesterOnly}
-        className={cn(
-          "h-8 shrink-0 rounded-full px-3",
-          f.semesterOnly && ACTIVE
-        )}
+      <FilterToggle
+        pressed={f.semesterOnly}
         onClick={() =>
           f.setParam("currentOnly", f.semesterOnly ? "false" : "true", "true")
         }>
         {LATEST_SEMESTER_LABEL_COMPACT} only
-      </Button>
+      </FilterToggle>
 
       {props.onClearAll && (
         <Button

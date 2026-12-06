@@ -1,0 +1,311 @@
+"use client"
+
+import { useEffect, useMemo, useRef, useState } from "react"
+
+import type { AllModule } from "@/types/mods"
+import { track } from "@/lib/analytics"
+import { formatCount } from "@/lib/format"
+import { MODULE_LABELS } from "@/lib/module-labels"
+import { unpackModules } from "@/lib/packed-modules"
+import { cn } from "@/lib/utils"
+import { useTimetable } from "@/hooks/use-timetable"
+import { cardVariants } from "@/components/ui/card"
+import { SearchField } from "@/components/ui/search-field"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger
+} from "@/components/ui/select"
+import ModsEmptyCard from "@/components/mods/mods-empty-card"
+import { FilterToggle } from "@/components/mods/mods-filter-shared"
+import ShowMore from "@/components/mods/show-more"
+import { ModuleListRow } from "@/components/module-card"
+
+/** Rows shown before "Show more"; also how many the page's JSON-LD lists. */
+export const PAGE_SIZE = 50
+
+/** "3.0" reads as "3" in the AU chips; "3.5" keeps its point. */
+const formatAu = (au: string) => (au.endsWith(".0") ? au.slice(0, -2) : au)
+
+/** "Any AU" is the only value that is not a specific AU. */
+const ANY_AU = "all"
+
+/** The label tests by id, looked up once rather than per module. */
+const LABEL_TESTS = new Map<string, (module: AllModule) => boolean>(
+  MODULE_LABELS.map((label) => [label.id, label.test])
+)
+
+/** The tests for the selected ids. An unknown id matches nothing. */
+const testsFor = (labels: string[]) =>
+  labels.map((id) => LABEL_TESTS.get(id) ?? (() => false))
+
+/**
+ * Whether a module passes the filters. `term` is the query already trimmed and
+ * lower-cased, so a list of many modules does that work once.
+ */
+const matches = (
+  module: AllModule,
+  term: string,
+  labelTests: ((module: AllModule) => boolean)[],
+  au: string
+) =>
+  (!term || `${module.code} ${module.title}`.toLowerCase().includes(term)) &&
+  labelTests.every((test) => test(module)) &&
+  (au === ANY_AU || module.au === au)
+
+interface Props {
+  /** The landing page path, used as the analytics `page` property. */
+  page: string
+  /** The modules, from `packModules`: far smaller in the HTML than objects. */
+  packed: string
+  year: string
+  semester: string
+}
+
+/**
+ * The interactive list on a landing page.
+ *
+ * Only the visible rows are rendered; "Show more" raises the count. Rendering
+ * every row (hidden past the first 50) cost /bde about a second of hydration
+ * and, even as bare links, 15 KB of compressed HTML, enough to drop it from 99
+ * to 95 in Lighthouse mobile. Every module page stays crawlable through the
+ * server-rendered directory on /mods and the sitemap.
+ */
+const TopicModuleList = ({ page, packed, year, semester }: Props) => {
+  const modules = useMemo(() => unpackModules(packed), [packed])
+  const [query, setQuery] = useState("")
+  const [labels, setLabels] = useState<string[]>([])
+  const [au, setAu] = useState<string>(ANY_AU)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+
+  const { timetables } = useTimetable()
+  const addedBefore = useRef<Set<string> | null>(null)
+  const userInteracted = useRef(false)
+
+  // The label chips exist only when at least one module carries the label, so
+  // a page never offers a filter that empties it.
+  const availableLabels = useMemo(
+    () => MODULE_LABELS.filter((label) => modules.some(label.test)),
+    [modules]
+  )
+
+  const auOptions = useMemo(
+    () =>
+      [...new Set(modules.map((module) => module.au).filter(Boolean))].sort(
+        (a, b) => Number(a) - Number(b)
+      ),
+    [modules]
+  )
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    const labelTests = testsFor(labels)
+    return modules.filter((module) => matches(module, term, labelTests, au))
+  }, [modules, query, labels, au])
+
+  // Each button shows what the list would hold if it were the only change to
+  // the current filters, so the numbers stay honest once other filters narrow
+  // the set. A selected label keeps the current result count.
+  const facetCounts = useMemo(() => {
+    const labelCounts: Record<string, number> = {}
+    const auCounts: Record<string, number> = {}
+    const term = query.trim().toLowerCase()
+    const selectedTests = testsFor(labels)
+
+    for (const label of availableLabels) {
+      const nextLabels = labels.includes(label.id)
+        ? labels
+        : [...labels, label.id]
+      labelCounts[label.id] = modules.filter((module) =>
+        matches(module, term, testsFor(nextLabels), au)
+      ).length
+    }
+
+    for (const option of auOptions) {
+      auCounts[option] = modules.filter((module) =>
+        matches(module, term, selectedTests, option)
+      ).length
+    }
+
+    return { labelCounts, auCounts }
+  }, [modules, query, labels, au, availableLabels, auOptions])
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [query, labels, au])
+
+  // Additions happen inside the add-to-timetable button, so watch the plans
+  // rather than the button. Only count a module this page lists, and only
+  // after a click here, so a returning visitor's saved plan is not mistaken
+  // for a fresh add.
+  useEffect(() => {
+    const moduleCodes = new Set(modules.map((module) => module.code))
+    const current = new Set<string>()
+    for (const plan of timetables) {
+      for (const code of Object.keys(plan)) current.add(code)
+    }
+
+    if (addedBefore.current && userInteracted.current) {
+      for (const code of current) {
+        if (!addedBefore.current.has(code) && moduleCodes.has(code)) {
+          track("landing_page_module_added", { page, code })
+        }
+      }
+    }
+    addedBefore.current = current
+  }, [timetables, modules, page])
+
+  const toggleLabel = (id: string) => {
+    track("landing_page_filter_changed", { page, filter: "label", value: id })
+    setLabels((current) =>
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id]
+    )
+  }
+
+  const changeAu = (next: string) => {
+    if (next === au) return
+    track("landing_page_filter_changed", {
+      page,
+      filter: "au",
+      value: next
+    })
+    setAu(next)
+  }
+
+  const clearFilters = () => {
+    setQuery("")
+    setLabels([])
+    setAu(ANY_AU)
+    track("landing_page_filter_changed", {
+      page,
+      filter: "all",
+      value: "clear"
+    })
+  }
+
+  const countLabel =
+    filtered.length === modules.length
+      ? `${formatCount(filtered.length)} ${
+          filtered.length === 1 ? "module" : "modules"
+        }`
+      : `${formatCount(filtered.length)} of ${formatCount(modules.length)} modules`
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <SearchField
+          autoComplete="off"
+          aria-label="Search these modules"
+          placeholder="Search by module name or code…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          {availableLabels.length > 0 && (
+            <div
+              role="group"
+              aria-label="Filter by label"
+              className="flex flex-wrap gap-2">
+              {availableLabels.map((label) => {
+                const count = facetCounts.labelCounts[label.id] ?? 0
+                const selected = labels.includes(label.id)
+                return (
+                  <FilterToggle
+                    key={label.id}
+                    pressed={selected}
+                    title={label.description}
+                    disabled={count === 0 && !selected}
+                    onClick={() => toggleLabel(label.id)}>
+                    {label.label}
+                    <span className="text-xs tabular-nums">{count}</span>
+                  </FilterToggle>
+                )
+              })}
+            </div>
+          )}
+
+          {auOptions.length > 0 && (
+            <Select value={au} onValueChange={changeAu}>
+              <SelectTrigger
+                size="sm"
+                aria-label="Filter by academic units"
+                className="w-32 shrink-0 justify-between">
+                {au === ANY_AU ? "Any AU" : `${formatAu(au)} AU`}
+              </SelectTrigger>
+              {/* Same width as the trigger, so the menu lines up under it. */}
+              <SelectContent className="w-(--radix-select-trigger-width)">
+                <SelectItem value={ANY_AU}>Any AU</SelectItem>
+                {auOptions.map((option) => {
+                  const count = facetCounts.auCounts[option] ?? 0
+                  return (
+                    <SelectItem
+                      key={option}
+                      value={option}
+                      disabled={count === 0}
+                      // Stretch the item text so the count sits at the right.
+                      className="*:[span]:last:flex-1 *:[span]:last:justify-between">
+                      {formatAu(option)} AU
+                      <span className="text-muted-foreground text-xs tabular-nums">
+                        {count}
+                      </span>
+                    </SelectItem>
+                  )
+                })}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      </div>
+
+      <p role="status" className="text-muted-foreground text-sm tabular-nums">
+        {countLabel}
+      </p>
+
+      {filtered.length === 0 ? (
+        <ModsEmptyCard compact onReset={clearFilters} />
+      ) : (
+        <>
+          <div className={cn(cardVariants(), "overflow-hidden")}>
+            {filtered.slice(0, visibleCount).map((module, i) => (
+              <div
+                key={module.code}
+                className="border-background border-b-2 last:border-b-0"
+                onClickCapture={(event) => {
+                  userInteracted.current = true
+                  if ((event.target as HTMLElement).closest("a")) {
+                    track("landing_page_module_clicked", {
+                      page,
+                      code: module.code,
+                      position: i + 1
+                    })
+                  }
+                }}>
+                <ModuleListRow
+                  code={module.code}
+                  moduleData={module}
+                  year={year}
+                  semester={semester}
+                />
+              </div>
+            ))}
+          </div>
+
+          {visibleCount < filtered.length && (
+            <ShowMore
+              className="pt-1"
+              shown={visibleCount}
+              total={filtered.length}
+              onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+            />
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+export default TopicModuleList

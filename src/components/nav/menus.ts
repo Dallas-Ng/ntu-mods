@@ -22,6 +22,7 @@ import {
   Rocket,
   Shapes,
   Smartphone,
+  Tags,
   TrendingUp,
   Utensils,
   type LucideIcon
@@ -46,6 +47,8 @@ export interface MenuLink {
   external?: boolean
   /** A MODULE_CATEGORY key: shows this semester's module count for it. */
   count?: string
+  /** A fixed number in the same pill, for counts that are not in status.json. */
+  total?: number
   /** A short fact under a card, like how long a tool takes. */
   meta?: string
   /** Replaces `meta` with where the semester is now ("Teaching week 5"). */
@@ -157,10 +160,19 @@ export const NAV_MENUS: Record<string, Menu> = {
       },
       {
         label: "BDEs",
-        href: "/mods?moduleType=GLOAD",
+        href: "/bde",
         desc: "Broadening and deepening electives",
         icon: Shapes,
         count: "GLOAD"
+      },
+      {
+        label: "Topics",
+        href: "/topics",
+        desc: "AI, finance, psychology and more",
+        icon: Tags,
+        // The number of /topics pages. A literal so the nav, on every page,
+        // does not bundle the topic list; a test keeps it in step.
+        total: 15
       },
       {
         label: "Minors",

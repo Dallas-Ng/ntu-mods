@@ -5,8 +5,18 @@ import { ChevronDown, Heart, LayoutGrid, List } from "lucide-react"
 
 import type { AllModule } from "@/types/mods"
 import { track } from "@/lib/analytics"
-import { filterModules, groupModules } from "@/lib/filter-modules"
+import {
+  filterModules,
+  filterModulesWithMatches,
+  groupModules,
+  parseFilterList
+} from "@/lib/filter-modules"
 import { formatCount } from "@/lib/format"
+import { isBde, MODULE_LABELS } from "@/lib/module-labels"
+import type { SearchMatch } from "@/lib/module-search"
+import { getTopic, matchesTopic } from "@/lib/module-topics"
+import { parseSearchIntent } from "@/lib/search-intent"
+import { matchLandingPage } from "@/lib/landing-match"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { cn } from "@/lib/utils"
 import { useAllModules } from "@/hooks/use-all-modules"
@@ -14,11 +24,11 @@ import { useFavourites } from "@/hooks/use-favourites"
 import { useModsSearchParams } from "@/hooks/use-mods-search-params"
 import { usePathname } from "@/hooks/use-pathname"
 import { pushSearchParams, useSearchParams } from "@/hooks/use-search-params"
+import { needsSearchIndex, useSearchIndex } from "@/hooks/use-search-index"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
-import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 import Header, { SectionHeading } from "@/components/header"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
 import { ModsFilterChips } from "@/components/mods/mods-filter-chips"
@@ -35,6 +45,12 @@ import {
 import { ModsGroupBySelect } from "@/components/mods/mods-group-by-select"
 import ModsSearchInput from "@/components/mods/mods-search-input"
 import ModuleResult from "@/components/mods/mods-module-result"
+import ModsLandingCard from "./mods-landing-card"
+import ModsSearchIntent, {
+  ModsSearchIntentChips,
+  removeIntentPhrase
+} from "@/components/mods/mods-search-intent"
+import ShowMore from "@/components/mods/show-more"
 import {
   ModuleCardDetailLoading,
   ModuleListRowLoading
@@ -44,6 +60,7 @@ const PAGE_SIZE = 100
 const GROUP_DEFAULT_VISIBLE = 10
 const LOADING_CARD_COUNT = 9
 const LOADING_LIST_COUNT = 12
+const CARD_GRID = "grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
 
 const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
   const searchParams = useSearchParams()
@@ -52,6 +69,7 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
   const moduleType = searchParams.get("moduleType") ?? "all"
   const moduleFaculty = searchParams.get("moduleFaculty") ?? "all"
   const moduleLevel = searchParams.get("moduleLevel") ?? "all"
+  const moduleLabels = searchParams.get("moduleLabels") ?? "all"
   const currentOnly = searchParams.get("currentOnly") ?? "true"
   const favouritesOnly = searchParams.get("favouritesOnly") ?? "false"
   const moduleDay = searchParams.get("moduleDay") ?? "all"
@@ -71,19 +89,51 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
   const [displayCount, setDisplayCount] = useState(PAGE_SIZE)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
 
-  const allowedDays =
-    moduleDay !== "all"
-      ? moduleDay
-          .split(",")
-          .map(Number)
-          .filter((d) => d >= 1 && d <= 7)
-      : undefined
+  const intent = useMemo(() => parseSearchIntent(searchTerm), [searchTerm])
+  const descriptions = useSearchIndex(intent.text)
+
+  // A typed BDE or label counts as much as the same filter set from a pill.
+  const landingMatch = useMemo(
+    () =>
+      matchLandingPage({
+        moduleTypes: intent.moduleType
+          ? [intent.moduleType]
+          : parseFilterList(moduleType),
+        labels: [...parseFilterList(moduleLabels), ...intent.moduleLabels],
+        topic: intent.topic,
+        searchText: intent.text
+      }),
+    [intent, moduleType, moduleLabels]
+  )
+
+  const urlDays = useMemo(
+    () =>
+      moduleDay !== "all"
+        ? moduleDay
+            .split(",")
+            .map(Number)
+            .filter((d) => d >= 1 && d <= 7)
+        : undefined,
+    [moduleDay]
+  )
+  // "no Friday" means every other day. With a URL day filter, the two narrow
+  // each other: "Friday" plus "not Friday" leaves nothing.
+  const allowedDays = useMemo(
+    () =>
+      intent.excludeDays.length > 0
+        ? (urlDays ?? [1, 2, 3, 4, 5, 6, 7]).filter(
+            (day) => !intent.excludeDays.includes(day)
+          )
+        : urlDays,
+    [urlDays, intent.excludeDays]
+  )
   const timeStart =
     moduleTimeStart !== "all" ? parseInt(moduleTimeStart) : undefined
   const timeEnd = moduleTimeEnd !== "all" ? parseInt(moduleTimeEnd) : undefined
 
   // Day/time filters are the only thing here that reads the (1 MB+) season
-  // index file, so only fetch it once one is set.
+  // index file, so only fetch it once one is set, including one parsed from the
+  // search box.
   const { indexes } = useSeasonIndexes(
     year,
     semester,
@@ -98,6 +148,7 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
     moduleType !== "all" ||
     moduleFaculty !== "all" ||
     moduleLevel !== "all" ||
+    moduleLabels !== "all" ||
     currentOnly === "false" ||
     moduleDay !== "all" ||
     moduleTimeStart !== "all" ||
@@ -118,39 +169,82 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
     [updateSettings]
   )
 
+  // The intent's filter parts are applied on top of the URL filters without
+  // rewriting the URL: the search box stays as typed, so any part can be
+  // removed from its chip.
+  const intentModules = useMemo(() => {
+    let list = allModules
+    if (intent.moduleType === "GLOAD") list = list.filter((m) => isBde(m))
+
+    if (intent.moduleLabels.length > 0) {
+      const tests = MODULE_LABELS.filter((label) =>
+        intent.moduleLabels.includes(label.id)
+      ).map((label) => label.test)
+      list = list.filter((m) => tests.every((test) => test(m)))
+    }
+
+    if (intent.au !== undefined) {
+      list = list.filter((m) => parseFloat(m.au) === intent.au)
+    }
+
+    const topic = intent.topic ? getTopic(intent.topic) : undefined
+    if (topic) {
+      list = list.filter((m) => {
+        if (topic.scope === "bde" && !isBde(m)) return false
+        const entry = descriptions?.[m.code]
+        return matchesTopic(
+          topic,
+          m.code,
+          entry?.[0] || m.title,
+          entry?.[1] ?? ""
+        )
+      })
+    }
+
+    return list
+  }, [allModules, intent, descriptions])
+
   const filterOpts = useMemo(
     () => ({
-      searchTerm,
+      searchTerm: intent.text,
       moduleType,
       moduleFaculty,
       moduleLevel,
+      moduleLabels,
       currentOnly: currentOnly === "true",
       favouritesOnly: favouritesOnly === "true",
       favouriteModules,
       allowedDays,
       timeStart,
       timeEnd,
-      indexes
+      indexes,
+      descriptions
     }),
     [
-      searchTerm,
+      intent.text,
       moduleType,
       moduleFaculty,
       moduleLevel,
+      moduleLabels,
       currentOnly,
       favouritesOnly,
       favouriteModules,
       allowedDays,
       timeStart,
       timeEnd,
-      indexes
+      indexes,
+      descriptions
     ]
   )
 
-  const filteredModules = useMemo(
-    () => filterModules(allModules, filterOpts),
-    [allModules, filterOpts]
-  )
+  const { modules: filteredModules, matchedBy } = useMemo(() => {
+    // A URL day filter can contradict "not on <day>", which leaves no day at
+    // all; filterModules treats an empty list as "no filter", so say so here.
+    if (allowedDays !== undefined && allowedDays.length === 0) {
+      return { modules: [] as AllModule[], matchedBy: {} }
+    }
+    return filterModulesWithMatches(intentModules, filterOpts)
+  }, [intentModules, filterOpts, allowedDays])
 
   // Facet counts are expensive (a full filter pass each), and the facet lists
   // ask for the same counts on every render. Cache them per (filterOpts,
@@ -158,15 +252,15 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
   // modules or the filters starts a fresh cache.
   const facetCache = useMemo(() => {
     const counts = new Map<string, number>()
-    return { allModules, filterOpts, counts }
-  }, [allModules, filterOpts])
+    return { intentModules, filterOpts, counts }
+  }, [intentModules, filterOpts])
 
   const countOption = useCallback(
     (key: FacetKey, value: string) => {
       const cacheKey = `${key}\u0000${value}`
       const cached = facetCache.counts.get(cacheKey)
       if (cached !== undefined) return cached
-      const count = filterModules(facetCache.allModules, {
+      const count = filterModules(facetCache.intentModules, {
         ...facetCache.filterOpts,
         [key]: value
       }).length
@@ -208,6 +302,96 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
     filteredModules.length === 1 ? "module" : "modules"
   }`
 
+  // The event wants one value per search, not one per result, so use the most
+  // common match among the results ("none" when nothing matched a field).
+  const searchMatchedBy = useMemo<SearchMatch | "none">(() => {
+    const counts: Partial<Record<SearchMatch, number>> = {}
+    for (const m of filteredModules) {
+      const match = matchedBy[m.code]
+      if (match) counts[match] = (counts[match] ?? 0) + 1
+    }
+    let best: SearchMatch | "none" = "none"
+    let bestCount = 0
+    for (const [match, count] of Object.entries(counts)) {
+      if (count > bestCount) {
+        best = match as SearchMatch
+        bestCount = count
+      }
+    }
+    return best
+  }, [filteredModules, matchedBy])
+
+  const resultPositions = useMemo(
+    () => new Map(filteredModules.map((m, i) => [m.code, i + 1])),
+    [filteredModules]
+  )
+
+  // Hold the search event until a description search has loaded, so its count
+  // is the final one rather than the title-only results shown for a moment.
+  const searchIndexPending =
+    needsSearchIndex(intent.text) && descriptions === undefined
+  const resultsReady = !isLoading && !searchIndexPending
+
+  const lastOfferedMatch = useMemo(() => {
+    if (
+      currentOnly !== "true" ||
+      searchTerm.trim() === "" ||
+      !resultsReady ||
+      filteredModules.length > 0 ||
+      (allowedDays !== undefined && allowedDays.length === 0)
+    ) {
+      return undefined
+    }
+    return filterModulesWithMatches(intentModules, {
+      ...filterOpts,
+      currentOnly: false
+    }).modules.sort((a, b) =>
+      // The most recent offering is the useful one to name ("was last offered
+      // in ..."), not the first code in the list.
+      `${b.latestYear ?? ""};${b.latestSemester ?? ""}`.localeCompare(
+        `${a.latestYear ?? ""};${a.latestSemester ?? ""}`
+      )
+    )[0]
+  }, [
+    currentOnly,
+    searchTerm,
+    resultsReady,
+    filteredModules.length,
+    allowedDays,
+    intentModules,
+    filterOpts
+  ])
+
+  const removeIntentChip = (chipId: string) => {
+    const next = removeIntentPhrase(searchTerm, chipId)
+    const params = new URLSearchParams(searchParams.toString())
+    if (next) params.set("searchTerm", next)
+    else params.delete("searchTerm")
+    pushSearchParams(pathname, params.toString())
+    track("mod_search_intent_removed", { chip: chipId })
+  }
+
+  const intentChips = (
+    <ModsSearchIntentChips intent={intent} onRemove={removeIntentChip} />
+  )
+
+  const showAllSemesters = () => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set("currentOnly", "false")
+    pushSearchParams(pathname, params.toString())
+    track("mod_search_widened", { search_term: searchTerm })
+  }
+
+  const trackResultClick = (code: string) => {
+    if (!searchTerm.trim()) return
+    track("mod_search_result_clicked", {
+      search_term: searchTerm,
+      position: resultPositions.get(code) ?? 1,
+      code,
+      matched_by: matchedBy[code] ?? "none"
+    })
+  }
+
   useEffect(() => {
     setDisplayCount(PAGE_SIZE)
     setExpandedGroups(new Set())
@@ -233,7 +417,12 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
 
       <div className="flex w-full flex-col gap-2">
         <div className="flex gap-2">
-          <ModsSearchInput paramsValue={searchTerm} />
+          <ModsSearchInput
+            paramsValue={searchTerm}
+            resultCount={filteredModules.length}
+            matchedBy={searchMatchedBy}
+            resultsReady={resultsReady}
+          />
           <Button
             variant="outline"
             size="sm"
@@ -254,13 +443,28 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
           <ModsFilterButton drawer={filterDrawer} {...filterProps} />
         </div>
 
-        <ModsFilterChips {...filterProps} />
-        <ModsFilterPills drawer={filterDrawer} {...filterProps} />
+        <ModsFilterChips {...filterProps} leading={intentChips} />
+        <ModsFilterPills
+          drawer={filterDrawer}
+          {...filterProps}
+          leading={intentChips}
+        />
         <ModsFilterDrawer drawer={filterDrawer} {...filterProps} />
+        <ModsSearchIntent intent={intent} />
       </div>
 
+      {landingMatch && favouritesOnly !== "true" && (
+        <ModsLandingCard page={landingMatch} />
+      )}
+
       {!isLoading && filteredModules.length === 0 && (
-        <ModsEmptyCard searchTerm={searchTerm} onReset={clearAllFilters} />
+        <ModsEmptyCard
+          searchTerm={searchTerm}
+          currentSemesterLabel={`Semester ${semester}`}
+          lastOffered={lastOfferedMatch}
+          onShowAllSemesters={showAllSemesters}
+          onReset={clearAllFilters}
+        />
       )}
 
       {/* Always mounted so screen readers announce each change of the count. */}
@@ -338,38 +542,19 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
               return next
             })
           }
-          searchTerm={searchTerm}
+          searchTerm={intent.text}
+          onResultClick={trackResultClick}
           year={year}
           semester={semester}
         />
       </div>
 
       {!isLoading && hasMore && modsGroupBy === "none" && (
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-muted-foreground text-xs tabular-nums">
-            Showing {formatCount(displayedModules.length)} of{" "}
-            {formatCount(filteredModules.length)}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => setDisplayCount((c) => c + PAGE_SIZE)}>
-            Show more
-          </Button>
-        </div>
-      )}
-
-      {!isLoading && (
-        <p className="text-muted-foreground text-center text-sm">
-          <TextLink
-            variant="muted"
-            href="https://wis.ntu.edu.sg/webexe/owa/aus_subj_cont.main"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1">
-            Course data from NTU, AY{year}/{nextYear}
-            <ExternalLinkIcon />
-          </TextLink>
-        </p>
+        <ShowMore
+          shown={displayedModules.length}
+          total={filteredModules.length}
+          onClick={() => setDisplayCount((c) => c + PAGE_SIZE)}
+        />
       )}
     </div>
   )
@@ -384,6 +569,7 @@ interface ModuleResultsProps {
   expandedGroups: Set<string>
   onToggleGroup: (key: string) => void
   searchTerm: string
+  onResultClick: (code: string) => void
   year: string
   semester: string
 }
@@ -397,22 +583,31 @@ function ModuleResults({
   expandedGroups,
   onToggleGroup,
   searchTerm,
+  onResultClick,
   year,
   semester
 }: ModuleResultsProps) {
+  // Clicks on a card's buttons (favourite, add to timetable) are not result
+  // clicks; the stretched title link and the row itself are.
+  const resultClick = (code: string) => (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return
+    onResultClick(code)
+  }
+
   function renderModules(modules: AllModule[], footer?: React.ReactNode) {
     return viewMode === "cards" ? (
       <div className="space-y-3">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className={CARD_GRID}>
           {modules.map((m, i) => (
-            <ModuleResult
-              key={i}
-              module={m}
-              viewMode={viewMode}
-              searchTerm={searchTerm}
-              year={year}
-              semester={semester}
-            />
+            <div key={i} className="contents" onClick={resultClick(m.code)}>
+              <ModuleResult
+                module={m}
+                viewMode={viewMode}
+                searchTerm={searchTerm}
+                year={year}
+                semester={semester}
+              />
+            </div>
           ))}
         </div>
         {footer}
@@ -420,7 +615,10 @@ function ModuleResults({
     ) : (
       <div className={cn(cardVariants(), "overflow-hidden")}>
         {modules.map((m, i) => (
-          <div key={i} className="border-background border-b-2 last:border-b-0">
+          <div
+            key={i}
+            className="border-background border-b-2 last:border-b-0"
+            onClick={resultClick(m.code)}>
             <ModuleResult
               module={m}
               viewMode={viewMode}
@@ -439,7 +637,7 @@ function ModuleResults({
 
   if (isLoading) {
     return viewMode === "cards" ? (
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className={CARD_GRID}>
         {Array.from({ length: LOADING_CARD_COUNT }).map((_, i) => (
           <ModuleCardDetailLoading key={i} />
         ))}
@@ -447,11 +645,7 @@ function ModuleResults({
     ) : (
       <div className={cn(cardVariants(), "overflow-hidden")}>
         {Array.from({ length: LOADING_LIST_COUNT }).map((_, i) => (
-          <div
-            key={i}
-            className={
-              i !== LOADING_LIST_COUNT - 1 ? "border-background border-b-2" : ""
-            }>
+          <div key={i} className="border-background border-b-2 last:border-b-0">
             <ModuleListRowLoading />
           </div>
         ))}

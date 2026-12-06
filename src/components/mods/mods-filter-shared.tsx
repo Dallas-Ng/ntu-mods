@@ -8,9 +8,11 @@ import {
   MODULE_FACULTY,
   TRUN_DAY_MAP
 } from "@/lib/module-constants"
+import { MODULE_LABELS } from "@/lib/module-labels"
 import { cn } from "@/lib/utils"
 import { usePathname } from "@/hooks/use-pathname"
 import { pushSearchParams, useSearchParams } from "@/hooks/use-search-params"
+import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Select,
@@ -21,7 +23,8 @@ import {
 } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
-export type FacetKey = "moduleLevel" | "moduleType" | "moduleFaculty"
+export type FacetKey =
+  "moduleLevel" | "moduleType" | "moduleFaculty" | "moduleLabels"
 
 export const FILTER_KEYS = [
   "searchTerm",
@@ -29,6 +32,7 @@ export const FILTER_KEYS = [
   "moduleType",
   "moduleFaculty",
   "moduleLevel",
+  "moduleLabels",
   "currentOnly",
   "moduleDay",
   "moduleTimeStart",
@@ -52,18 +56,26 @@ export const FACULTY_OPTIONS: Option[] = Object.entries(MODULE_FACULTY).map(
   ([value, name]) => ({ value, label: `${value} · ${name}` })
 )
 
+/** Objective labels a module can carry, filtered all-or-nothing. */
+export const LABEL_OPTIONS: Option[] = MODULE_LABELS.map((l) => ({
+  value: l.id,
+  label: l.label
+}))
+
 export const DAYS = [1, 2, 3, 4, 5, 6, 7] as const
 
 export const FACETS: { key: FacetKey; label: string; options: Option[] }[] = [
   { key: "moduleLevel", label: "Level", options: LEVEL_OPTIONS },
   { key: "moduleType", label: "Type", options: TYPE_OPTIONS },
-  { key: "moduleFaculty", label: "School", options: FACULTY_OPTIONS }
+  { key: "moduleFaculty", label: "School", options: FACULTY_OPTIONS },
+  { key: "moduleLabels", label: "Labels", options: LABEL_OPTIONS }
 ]
 
 const FACET_ANALYTICS: Record<string, string> = {
   moduleLevel: "module_level",
   moduleType: "module_type",
   moduleFaculty: "faculty",
+  moduleLabels: "module_labels",
   moduleDay: "module_day",
   moduleTimeStart: "module_time_start",
   moduleTimeEnd: "module_time_end",
@@ -73,10 +85,41 @@ const FACET_ANALYTICS: Record<string, string> = {
 export const ACTIVE =
   "bg-foreground text-background hover:bg-foreground/90 hover:text-background dark:bg-foreground dark:hover:bg-foreground/90 border-transparent dark:border-transparent"
 
+/**
+ * An on/off filter pill: "AY26/27 S2 only" on /mods and the label filters on
+ * the landing pages. One component, so the two can never look different.
+ */
+export function FilterToggle({
+  pressed,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "variant" | "size"> & {
+  pressed: boolean
+}) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-pressed={pressed}
+      className={cn(
+        "h-8 shrink-0 rounded-full px-3",
+        pressed && ACTIVE,
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
 export interface ModsFilterProps {
   moduleType: string
   moduleFaculty: string
   moduleLevel: string
+  /**
+   * Read from the URL when the page does not pass it: mods-page parses this one
+   * itself for filterModules.
+   */
+  moduleLabels?: string
   moduleDay: string
   moduleTimeStart: string
   moduleTimeEnd: string
@@ -126,7 +169,9 @@ export function useFilters(props: ModsFilterProps) {
   const values: Record<FacetKey, string> = {
     moduleLevel: props.moduleLevel,
     moduleType: props.moduleType,
-    moduleFaculty: props.moduleFaculty
+    moduleFaculty: props.moduleFaculty,
+    moduleLabels:
+      props.moduleLabels ?? searchParams.get("moduleLabels") ?? "all"
   }
   const days = parseFilterList(props.moduleDay).map(Number)
   const timeFrom = props.moduleTimeStart !== "all" ? props.moduleTimeStart : ""

@@ -2,7 +2,7 @@
 title: "Language BDEs at NTU: What to Expect Before You Register"
 description: "A practical guide to NTU language BDEs: how the level system works, which language to choose, attendance requirements, weekly workload, and whether prior knowledge helps."
 date: "2026-05-19"
-updated: "2026-10-15"
+updated: "2026-12-04"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "Language BDEs"
@@ -16,6 +16,8 @@ Language BDEs are popular for good reasons. They have a clear structure, you com
 But they also work differently from almost every other BDE you can take, and the differences catch a lot of students off guard. If you are looking at a language BDE and want to know what you are actually signing up for — attendance, time commitment, which language, whether your prior experience helps or disqualifies you — this guide covers it.
 
 New to BDEs entirely? See [What Is a BDE at NTU](/articles/what-is-a-bde-at-ntu) first. For a broader overview of BDE categories, see [Most Popular BDEs at NTU](/articles/most-popular-bdes-at-ntu).
+
+For the live list with filters and Add to timetable, see [language BDEs at NTU](/bde/languages).
 
 ## How the language BDE level system works
 

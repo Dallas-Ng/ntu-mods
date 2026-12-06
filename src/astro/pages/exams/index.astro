@@ -11,7 +11,10 @@ import {
 import { buttonVariants } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { LinkArrow, TextLink } from "@/components/ui/text-link"
-import ExamsList, { type ListedExam } from "@/components/exams/exams-list"
+import ExamsList, {
+  packExams,
+  type ListedExam
+} from "@/components/exams/exams-list"
 import Header from "@/components/header"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
@@ -151,7 +154,11 @@ const facts = parts.map((p) => ({
     }
   </div>
 
-  <ExamsList client:load exams={examList} initialSemester={initialSemester} />
+  <ExamsList
+    client:load
+    packedExams={packExams(examList)}
+    initialSemester={initialSemester}
+  />
   {
     total > 0 && (
       <footer class="space-y-2 border-t pt-4 text-sm">

@@ -1,10 +1,9 @@
 import * as React from "react"
-import {
-  createHighlighterCore,
-  type GrammarState,
-  type HighlighterCore
-} from "shiki/core"
-import { createJavaScriptRegexEngine } from "shiki/engine/javascript"
+import type { GrammarState, HighlighterCore } from "shiki/core"
+
+// shiki is heavy, so it is imported on demand rather than with the page. The
+// type import above is erased, and getHighlighter imports the runtime only
+// when a code block first renders.
 
 // Add the languages you need. Each one loads the first time it is used.
 const languages = {
@@ -27,22 +26,32 @@ const aliases: Record<string, keyof typeof languages> = {
 let highlighter: Promise<HighlighterCore> | undefined
 
 function getHighlighter() {
-  highlighter ??= createHighlighterCore({
-    themes: [
-      import("shiki/themes/github-light.mjs"),
-      import("shiki/themes/github-dark.mjs").then(({ default: theme }) => ({
-        ...theme,
-        // The default comment grey is too dark on our code block background.
-        tokenColors: theme.tokenColors?.map((rule) =>
-          rule.settings.foreground === "#6a737d"
-            ? { ...rule, settings: { ...rule.settings, foreground: "#8b949e" } }
-            : rule
-        )
-      }))
-    ],
-    langs: [],
-    engine: createJavaScriptRegexEngine({ forgiving: true })
-  })
+  highlighter ??= (async () => {
+    const [core, engine] = await Promise.all([
+      import("shiki/core"),
+      import("shiki/engine/javascript")
+    ])
+
+    return core.createHighlighterCore({
+      themes: [
+        import("shiki/themes/github-light.mjs"),
+        import("shiki/themes/github-dark.mjs").then(({ default: theme }) => ({
+          ...theme,
+          // The default comment grey is too dark on our code block background.
+          tokenColors: theme.tokenColors?.map((rule) =>
+            rule.settings.foreground === "#6a737d"
+              ? {
+                  ...rule,
+                  settings: { ...rule.settings, foreground: "#8b949e" }
+                }
+              : rule
+          )
+        }))
+      ],
+      langs: [],
+      engine: engine.createJavaScriptRegexEngine({ forgiving: true })
+    })
+  })()
 
   return highlighter
 }

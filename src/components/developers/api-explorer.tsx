@@ -145,7 +145,12 @@ const Operation = ({ op }: { op: ApiOp }) => {
           </ul>
         </TabsContent>
         {op.fields && (
-          <TabsContent value="fields">
+          // Kept in the HTML while the Responses tab is showing, so crawlers
+          // read the field table without running the tabs.
+          <TabsContent
+            value="fields"
+            forceMount
+            className="data-[state=inactive]:hidden">
             {op.fieldsNote && (
               <p className="text-foreground pb-2 text-sm">
                 <Rich text={op.fieldsNote} />
@@ -262,7 +267,11 @@ const ApiExplorer = ({ groups }: { groups: ApiGroup[] }) => {
                     </span>
                   </span>
                 </AccordionTrigger>
-                <AccordionContent>
+                {/* Kept in the HTML while collapsed (see `hidden` below), so
+                    crawlers read the parameters, responses and field tables.
+                    The example tab stays unmounted, so shiki loads only when
+                    someone opens a code block. */}
+                <AccordionContent forceMount hidden={!open.includes(op.id)}>
                   <Operation op={op} />
                 </AccordionContent>
               </AccordionItem>

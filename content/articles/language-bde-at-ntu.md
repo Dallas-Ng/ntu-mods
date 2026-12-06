@@ -34,7 +34,7 @@ A few things worth knowing before you start:
 
 If you take Level 1 and it goes well, you will probably want to continue. Think about that before you start, because stopping after Level 1 leaves your language at a functional but limited level. And Level 2 requires you to actually remember Level 1: there is no grace period.
 
-Each level uses one BDE slot. If you go from Level 1 to Level 3, that is three BDE AUs committed to a single language. That is worth planning around, especially if you have a limited total BDE budget or are considering a minor. See [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu) if that is relevant to you.
+Each level uses one BDE slot of 3 AU. If you go from Level 1 to Level 3, that is three BDE slots, or 9 AUs, committed to a single language. That is worth planning around, especially if you have a limited total BDE budget or are considering a minor. See [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu) if that is relevant to you.
 
 ## Which languages are offered at NTU
 
@@ -48,7 +48,7 @@ The Centre for Modern Languages offers a range of languages with established lev
 - [LA5001 Arabic Language Level 1](/mods/LA5001): less common choice, different script investment required
 - [LS5001 Spanish Language Level 1](/mods/LS5001): Latin alphabet, moderate demand
 - [LZ5001 Tamil Language Level 1](/mods/LZ5001): new offering from AY2026 Semester 1
-- [LT5001 Thai Language Level 1](/mods/LT5001), [LI5001 Italian Language Level 1](/mods/LI5001), [LV5001 Vietnamese Language Level 1](/mods/LV5001), [LB5001 Bahasa Indonesia Level 1](/mods/LB5001), [LH5001 Hindi Language Level 1](/mods/LH5001), [LL5001 Singapore Sign Language Level 1](/mods/LL5001): additional offerings, availability varies by semester
+- [LT5001 Thai Language Level 1](/mods/LT5001), [LI5001 Italian Language Level 1](/mods/LI5001), [LV5001 Vietnamese Language Level 1](/mods/LV5001), [LB5001 Bahasa Indonesia Level 1](/mods/LB5001), [LH5001 Hindi Language Level 1](/mods/LH5001), [LL5001 Singapore Sign Language Level 1](/mods/LL5001), [LP5001 Portuguese Language Level 1](/mods/LP5001): additional offerings, availability varies by semester
 
 Not every language runs every semester. Upper levels have smaller cohorts and may not run if there are not enough registered students. Always check [NTUMods](/mods) for what is actually available in your target semester before building your plan around a specific language.
 

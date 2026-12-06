@@ -78,7 +78,7 @@ Use your NTU email when registering on these platforms to ensure you get the ins
 | Timetable conflict | None | Can clash with core modules |
 | Cost | Free via NTU institutional access | Covered by tuition |
 | Approval required | Yes, upfront | No: register through STARS normally |
-| GPA impact | Often S/U, sometimes graded | Counted in GPA unless S/U applied |
+| GPA impact | None: Pass notation only | Counted in GPA unless S/U applied |
 | Social experience | Minimal: online, async | Classmates, discussions, campus experience |
 | Depth | Varies by course | Structured by NTU academics |
 | Availability | Year-round | Semester-based |
@@ -115,7 +115,7 @@ A regular BDE makes more sense when:
 4. Check the STARS module code for MOOC registration in your semester
 5. Register on Coursera/edX/FutureLearn with your NTU email to get free institutional access
 
-If you are still deciding whether a MOOC or a traditional BDE fits your semester better, see [How to Choose a BDE at NTU](/articles/what-is-a-bde-at-ntu) for a broader framework, or [Easy BDEs at NTU](/articles/easy-bde-at-ntu) if you are looking for lower-workload options that do not involve the MOOC approval process.
+If you are still deciding whether a MOOC or a traditional BDE fits your semester better, see [What Is a BDE at NTU](/articles/what-is-a-bde-at-ntu) for a broader framework, or [Easy BDEs at NTU](/articles/easy-bde-at-ntu) if you are looking for lower-workload options that do not involve the MOOC approval process.
 
 ## Frequently asked questions
 

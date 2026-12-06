@@ -38,7 +38,7 @@ const CREDITS = [
   ogImage={`${siteConfig.url}/og/maps.png`}
   ogImageAlt="NTUMods campus map with North Spine pinned, floor plans and walking directions">
   <JsonLd data={campusMapJsonLd({ name, description, path: "/maps" })} />
-  <MapsPageContent client:load />
+  <MapsPageContent client:idle />
 
   <MapGuide />
 

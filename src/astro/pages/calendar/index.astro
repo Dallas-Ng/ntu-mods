@@ -100,7 +100,7 @@ const structuredData = latest
       }`
       document.head.append(calendarStyle)
     </script>
-    <CalendarMonths client:load calendars={calendars} />
+    <CalendarMonths client:idle calendars={calendars} />
   </div>
 
   <div

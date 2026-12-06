@@ -52,14 +52,13 @@ const modsJsonLd = collectionPageJsonLd({
   name: siteConfig.metatags.mods.title,
   description: siteConfig.metatags.mods.desc,
   path: "/mods",
-  items: directory.flatMap(([, list]) =>
-    list
-      .filter(({ code }) => modules[code].description?.trim())
-      .map(({ code, title }) => ({
-        name: title,
-        url: `${siteConfig.url}${getModuleUrl(code)}`
-      }))
-  )
+  // Only the featured cards are listed: the full A-Z directory is already
+  // crawlable markup below, so repeating it here doubled the page weight.
+  items: initialModules.map((m) => ({
+    name: m.title,
+    url: `${siteConfig.url}${getModuleUrl(m.code)}`
+  })),
+  totalItems: Object.keys(modules).length
 })
 ---
 

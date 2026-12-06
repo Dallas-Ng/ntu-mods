@@ -20,4 +20,24 @@ const jsonLd = webPageJsonLd({
   canonical="/sitemap">
   <JsonLd data={jsonLd} />
   <SitemapContent />
+  <script is:inline>
+    // A prefix group is collapsed until opened, so a #modules-* jump has to
+    // open its group or the target stays hidden. Runs on load, on a hash
+    // change, and on a prefix chip click that leaves the hash unchanged.
+    ;(() => {
+      const openGroup = () => {
+        if (!location.hash.startsWith("#modules-")) return
+        const group = document.getElementById(location.hash.slice(1))
+        if (group instanceof HTMLDetailsElement) group.open = true
+      }
+      openGroup()
+      addEventListener("hashchange", openGroup)
+      addEventListener("click", (event) => {
+        const chip =
+          event.target instanceof Element &&
+          event.target.closest('a[href^="#modules-"]')
+        if (chip) setTimeout(openGroup, 0)
+      })
+    })()
+  </script>
 </BaseLayout>

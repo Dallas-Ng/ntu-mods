@@ -1,6 +1,3 @@
-"use client"
-
-import { useMemo } from "react"
 import { ArrowUp, Link as LinkIcon } from "lucide-react"
 
 import {
@@ -10,18 +7,12 @@ import {
   type ChangelogCategory,
   type ChangelogRelease
 } from "@/config/changelog-data"
-import { track } from "@/lib/analytics"
 import { cn } from "@/lib/utils"
-import { UNSEEN_CHANGELOG_IDS } from "@/hooks/use-changelog-unseen"
-import { useHydrated } from "@/hooks/use-hydrated"
-import { replaceSearchParams, useSearchParams } from "@/hooks/use-search-params"
 import { cardVariants } from "@/components/ui/card"
-import ArticleToc, {
-  MobileSectionDropdown
-} from "@/components/articles/article-toc"
 import Container from "@/components/container"
 import Header, { SectionHeading } from "@/components/header"
 import { NewBadge } from "@/components/new-dot"
+import type { ChangelogHeading } from "@/components/changelog/changelog-toc"
 
 type ChangelogFilter = ChangelogCategory | "All"
 
@@ -39,9 +30,15 @@ const CATEGORIES = Object.keys(CATEGORY_STYLES) as ChangelogCategory[]
 
 const FILTERS = ["All", ...CATEGORIES] as ChangelogFilter[]
 
-// "Bug Fix" -> "bug-fix", for /changelog?filter=bug-fix links.
+// "Bug Fix" -> "bug-fix", for /changelog?filter=bug-fix links and the
+// `data-changelog-filter` values the page script reads.
 const filterSlug = (filter: ChangelogFilter) =>
   filter.toLowerCase().replace(/\s+/g, "-")
+
+const FILTER_INACTIVE_CLASS = "bg-muted text-foreground hover:bg-accent"
+
+const activeFilterClass = (filter: ChangelogFilter) =>
+  filter === "All" ? "bg-primary-subtle text-primary" : CATEGORY_STYLES[filter]
 
 const getCategoryBadgeClassName = (category: ChangelogCategory) =>
   cn(
@@ -55,30 +52,24 @@ const CategoryBadge = ({ category }: { category: ChangelogCategory }) => (
   </span>
 )
 
-const ChangelogFilters = ({
-  activeFilter,
-  onFilterChange
-}: {
-  activeFilter: ChangelogFilter
-  onFilterChange: (filter: ChangelogFilter) => void
-}) => (
+/**
+ * The category filter. The page script swaps the active and inactive classes
+ * (they travel as data attributes) and sets `aria-pressed`, so the buttons need
+ * no React state.
+ */
+const ChangelogFilters = () => (
   <div className="flex flex-wrap gap-2">
     {FILTERS.map((filter) => (
       <button
         key={filter}
         type="button"
-        aria-pressed={activeFilter === filter}
-        onClick={() => {
-          onFilterChange(filter)
-          track("changelog_filter_changed", { filter })
-        }}
+        data-changelog-filter={filterSlug(filter)}
+        data-active-class={activeFilterClass(filter)}
+        data-inactive-class={FILTER_INACTIVE_CLASS}
+        aria-pressed={filter === "All"}
         className={cn(
           "inline-flex h-6 w-fit items-center rounded-full px-2 text-xs leading-none font-medium transition-colors",
-          activeFilter !== filter
-            ? "bg-muted text-foreground hover:bg-accent"
-            : filter === "All"
-              ? "bg-primary-subtle text-primary"
-              : CATEGORY_STYLES[filter]
+          filter === "All" ? activeFilterClass(filter) : FILTER_INACTIVE_CLASS
         )}>
         {filter}
       </button>
@@ -87,24 +78,28 @@ const ChangelogFilters = ({
 )
 
 const ChangelogReleaseSection = ({
-  release,
-  isUnseen
+  release
 }: {
   release: ChangelogRelease
-  isUnseen: boolean
 }) => {
   const slug = getReleaseSlug(release)
 
   return (
     <section
       id={slug}
+      data-changelog-release
       className={cn(
         cardVariants(),
         "relative scroll-mt-32 p-5 md:p-6 lg:scroll-mt-20"
       )}>
-      {isUnseen && (
-        <NewBadge className="absolute top-4 right-4 md:top-6 md:right-6" />
-      )}
+      {/* The page script unhides this for releases newer than
+          `changelog-last-seen`; the ids come from #changelog-ids. */}
+      <span
+        data-changelog-new-id={release.id}
+        hidden
+        className="absolute top-4 right-4 md:top-6 md:right-6">
+        <NewBadge />
+      </span>
       <p className="text-foreground text-sm">{release.date}</p>
       <h2 data-markdown-subheading className="mt-1 text-xl font-semibold">
         <a
@@ -128,6 +123,8 @@ const ChangelogReleaseSection = ({
         {release.items.map((item, i) => (
           <li
             key={i}
+            data-changelog-item
+            data-category={filterSlug(item.category)}
             className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0 md:flex-row md:gap-4">
             <span className="md:w-32 md:shrink-0 md:pt-0.5">
               <CategoryBadge category={item.category} />
@@ -156,112 +153,115 @@ const getQuarter = (date: string) => {
   }
 }
 
-const ChangelogContent = () => {
-  // The filter lives in the URL (?filter=data) so other pages can link to a
-  // filtered changelog, e.g. the data updates on /developers/freshness.
-  const searchParams = useSearchParams()
-  const activeFilter =
-    FILTERS.find((f) => filterSlug(f) === searchParams.get("filter")) ?? "All"
-  const setActiveFilter = (filter: ChangelogFilter) =>
-    replaceSearchParams(
-      window.location.pathname,
-      filter === "All" ? "" : `filter=${filterSlug(filter)}`
-    )
-  // Unseen state is client-only, so the badges wait for hydration to avoid a mismatch.
-  const hydrated = useHydrated()
+// Releases grouped newest quarter first. The category filter only hides cards
+// (and the bodies of quarters it empties), so the sections keep their ids.
+const QUARTERS = (() => {
+  const quarters = new Map<
+    string,
+    { id: string; label: string; order: number; releases: ChangelogRelease[] }
+  >()
 
-  // Memoised so the section nav gets a stable `headings` between renders and
-  // does not re-attach its scroll listeners on every filter click.
-  const { sortedQuarters, headings } = useMemo(() => {
-    const filteredChangelog = CHANGELOG.map((release) => ({
-      ...release,
-      items:
-        activeFilter === "All"
-          ? release.items
-          : release.items.filter((item) => item.category === activeFilter)
-    })).filter((release) => release.items.length > 0)
+  for (const release of CHANGELOG) {
+    const quarter = getQuarter(release.date)
+    const group = quarters.get(quarter.id) ?? { ...quarter, releases: [] }
+    group.releases.push(release)
+    quarters.set(quarter.id, group)
+  }
 
-    const quarters = new Map<
-      string,
-      { id: string; label: string; order: number; releases: ChangelogRelease[] }
-    >()
+  return [...quarters.values()].sort((a, b) => b.order - a.order)
+})()
 
-    for (const release of filteredChangelog) {
-      const quarter = getQuarter(release.date)
-      const group = quarters.get(quarter.id) ?? { ...quarter, releases: [] }
-      group.releases.push(release)
-      quarters.set(quarter.id, group)
-    }
+/**
+ * The "On this page" entries for each filter, keyed by its `?filter=` slug and
+ * shared with the .astro page so its ChangelogToc islands can render them. Only
+ * quarters with a matching update are listed, with the filtered count, so a
+ * link never jumps to a quarter the filter has hidden. Precomputed here so the
+ * islands never load the release notes themselves.
+ */
+export const changelogHeadingsByFilter: Record<string, ChangelogHeading[]> =
+  Object.fromEntries(
+    FILTERS.map((filter) => [
+      filterSlug(filter),
+      QUARTERS.flatMap(({ id, label, releases }) => {
+        const count =
+          filter === "All"
+            ? releases.length
+            : releases.filter((release) =>
+                release.items.some((item) => item.category === filter)
+              ).length
 
-    const sortedQuarters = [...quarters.values()].sort(
-      (a, b) => b.order - a.order
-    )
+        return count > 0
+          ? [{ id, depth: 2, text: label, group: label.split(" ")[1], count }]
+          : []
+      })
+    ])
+  )
 
-    return {
-      sortedQuarters,
-      headings: sortedQuarters.map(({ id, label, releases }) => ({
-        id,
-        depth: 2,
-        text: label,
-        group: label.split(" ")[1],
-        count: releases.length
-      }))
-    }
-  }, [activeFilter])
+interface Props {
+  /**
+   * The "On this page" islands, passed in by the .astro page: `children` is the
+   * desktop side nav, `mobileNav` (the `mobileNav` slot) the phone drawer,
+   * placed before the releases as it was when React rendered the page. This
+   * component has no interactivity of its own (the page script filters it), so
+   * it stays a zero-JS static render and the islands hydrate independently.
+   */
+  children?: React.ReactNode
+  mobileNav?: React.ReactNode
+}
 
-  return (
-    <Container size="md">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,48rem)_16rem] [&>*]:min-w-0">
+const ChangelogContent = ({ children, mobileNav }: Props) => (
+  <Container size="md">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,48rem)_16rem] [&>*]:min-w-0">
+      <div className="space-y-8">
+        <div className="space-y-5">
+          <Header
+            title="Changelog"
+            subtitle="A simple record of recent NTUMods updates, fixes, and new features."
+          />
+
+          <ChangelogFilters />
+        </div>
+
+        {mobileNav}
+
         <div className="space-y-8">
-          <div className="space-y-5">
-            <Header
-              title="Changelog"
-              subtitle="A simple record of recent NTUMods updates, fixes, and new features."
-            />
-
-            <ChangelogFilters
-              activeFilter={activeFilter}
-              onFilterChange={setActiveFilter}
-            />
-          </div>
-
-          <MobileSectionDropdown headings={headings} />
-
-          <div className="space-y-8">
-            {sortedQuarters.map(({ id, label, releases }) => (
-              <section key={id} id={id} className="scroll-mt-20 space-y-3">
+          {QUARTERS.map(({ id, label, releases }) => (
+            <section
+              key={id}
+              id={id}
+              data-changelog-quarter
+              className="scroll-mt-20">
+              <div data-changelog-quarter-body className="space-y-3">
                 <SectionHeading>
                   {label}{" "}
-                  <span className="text-muted-foreground text-sm font-normal">
+                  <span
+                    data-changelog-count
+                    className="text-muted-foreground text-sm font-normal">
                     {releases.length}{" "}
                     {releases.length === 1 ? "update" : "updates"}
                   </span>
                 </SectionHeading>
 
                 {releases.map((release) => (
-                  <ChangelogReleaseSection
-                    key={release.id}
-                    release={release}
-                    isUnseen={hydrated && UNSEEN_CHANGELOG_IDS.has(release.id)}
-                  />
+                  <ChangelogReleaseSection key={release.id} release={release} />
                 ))}
-              </section>
-            ))}
+              </div>
+            </section>
+          ))}
 
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors">
-              <ArrowUp className="size-4" />
-              Back to the latest updates
-            </button>
-          </div>
+          <button
+            type="button"
+            data-changelog-back-to-top
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors">
+            <ArrowUp className="size-4" />
+            Back to the latest updates
+          </button>
         </div>
-
-        <ArticleToc headings={headings} />
       </div>
-    </Container>
-  )
-}
+
+      <div className="min-w-0">{children}</div>
+    </div>
+  </Container>
+)
 
 export default ChangelogContent

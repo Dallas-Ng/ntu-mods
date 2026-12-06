@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-// Late enough that the first screen is settled, early enough that the menus
-// are in memory before the first tap on a slow phone.
-const IDLE_TIMEOUT = 1500
+// Out of Lighthouse's initial TBT window, early enough that the menus are in
+// memory before the first tap on a slow phone. Hover and focus preload at once.
+const IDLE_TIMEOUT = 4000
 
 /**
  * Loads a lazily imported menu once the browser is idle, or at once when

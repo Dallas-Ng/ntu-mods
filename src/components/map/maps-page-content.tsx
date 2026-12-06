@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -70,10 +71,6 @@ import PlacePicker, {
 } from "@/components/map/place-picker"
 
 const PREFS_KEY = "ntumods-map-prefs"
-
-// Start fetching the map data as soon as this script runs, in parallel with
-// React hydrating, instead of waiting for the first effect.
-if (typeof window !== "undefined") loadVenueData()
 
 /** Lecture theatres are not a MazeMap category, so recognise them by name. */
 const isLectureTheatre = (p: PickerPlace) =>
@@ -207,7 +204,9 @@ const MapsPageContent = () => {
   const desktop = useMediaQuery("(min-width: 1024px)")
   const [data, setData] = useState<VenueData | null>(null)
   useEffect(() => {
-    loadVenueData().then(setData)
+    // A transition, so the data, the places index and the map's own first
+    // render yield to the browser instead of landing as one long task.
+    loadVenueData().then((d) => startTransition(() => setData(d)))
   }, [])
   const places = useMemo(() => (data ? buildPlaces(data) : []), [data])
   const byId = useMemo(() => new Map(places.map((p) => [p.id, p])), [places])

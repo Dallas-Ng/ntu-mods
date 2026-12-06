@@ -115,7 +115,8 @@ export const ANALYTICS_EVENTS = [
   "transcript_shared",
   "walk_route_day_changed",
   "walk_route_opened",
-  "walk_route_stop_selected"
+  "walk_route_stop_selected",
+  "web_vital"
 ] as const
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number]

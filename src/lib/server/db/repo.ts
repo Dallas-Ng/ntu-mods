@@ -82,10 +82,16 @@ export async function getActiveModuleCodes(): Promise<string[]> {
   return json.activeOfferingCodes()
 }
 
-/** Each module's code and title as of its most recent offering. */
-export function getModuleTitles(): Array<{ code: string; title: string }> {
+/**
+ * Each module's code and title as of its most recent offering. Pass `minYear`
+ * (e.g. `moduleYearCutoff()`) to match the XML sitemap's recency window.
+ */
+export function getModuleTitles(
+  minYear?: number
+): Array<{ code: string; title: string }> {
   return json
     .latestOfferings()
+    .filter((o) => minYear === undefined || Number(o.year) >= minYear)
     .map((o) => ({ code: o.code, title: o.raw.title }))
 }
 

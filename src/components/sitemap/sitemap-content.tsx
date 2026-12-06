@@ -1,8 +1,9 @@
-import type { CSSProperties } from "react"
+import { ChevronDown } from "lucide-react"
 
 import { siteConfig } from "@/config/site"
 import { getModulePrefix } from "@/lib/format"
 import { getModuleTitles } from "@/lib/server/db/repo"
+import { moduleYearCutoff } from "@/lib/sitemap-policy"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
 import Container from "@/components/container"
@@ -185,7 +186,7 @@ const TOOL_LINKS = [
 function getModuleGroups() {
   const groups = new Map<string, Array<{ code: string; title: string }>>()
 
-  for (const { code, title } of getModuleTitles()) {
+  for (const { code, title } of getModuleTitles(moduleYearCutoff())) {
     const prefix = getModulePrefix(code)
     const modules = groups.get(prefix) ?? []
     modules.push({ code, title: title || code })
@@ -201,10 +202,6 @@ function getModuleGroups() {
 const SitemapContent = async () => {
   const articles = await getAllArticles()
   const moduleGroups = getModuleGroups()
-  const moduleCount = moduleGroups.reduce(
-    (count, group) => count + group.modules.length,
-    0
-  )
 
   return (
     <Container size="md" className="space-y-8">
@@ -291,25 +288,39 @@ const SitemapContent = async () => {
           ))}
         </div>
 
-        {/* Skip initial layout of the directory while keeping its links searchable. */}
-        <div
-          className="space-y-8 [--module-row:2rem] [contain-intrinsic-block-size:auto_calc(var(--module-count)*var(--module-row))] [content-visibility:auto] sm:[--module-row:1rem] lg:[--module-row:0.67rem]"
-          style={{ "--module-count": moduleCount } as CSSProperties}>
+        {/*
+          Each prefix is a native <details>, collapsed by default. A closed
+          disclosure lays out no links, so the directory no longer costs one
+          long Style & Layout task on first paint. All links stay in the server
+          HTML (closed details content is in the DOM, so crawlers and Ctrl+F
+          still see it), and the page script opens the group a hash lands in.
+        */}
+        <div className="space-y-8">
           {moduleGroups.map((group) => (
-            <section
+            <details
               id={`modules-${group.prefix.toLowerCase()}`}
               key={group.prefix}
-              className="scroll-mt-20 border-t pt-6">
-              <SectionHeading as="h3">{group.prefix}</SectionHeading>
+              className="group scroll-mt-20 border-t pt-4">
+              <summary className="flex list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+                <SectionHeading as="h3">{group.prefix}</SectionHeading>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {group.modules.length}{" "}
+                  {group.modules.length === 1 ? "module" : "modules"}
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className="text-muted-foreground size-4 transition-transform group-open:rotate-180"
+                />
+              </summary>
 
-              <div className="text-muted-foreground [&>a:hover]:text-foreground [&>a>span]:text-foreground mt-3 grid gap-x-4 gap-y-2 text-sm leading-6 sm:grid-cols-2 lg:grid-cols-3 [&>a]:transition-colors [&>a>span]:font-medium">
+              <div className="text-muted-foreground [&>a:hover]:text-foreground mt-3 grid gap-x-4 gap-y-2 text-sm leading-6 sm:grid-cols-2 lg:grid-cols-3 [&>a]:transition-colors">
                 {group.modules.map((moduleItem) => (
                   <a key={moduleItem.code} href={`/mods/${moduleItem.code}`}>
-                    <span>{moduleItem.code}</span> {moduleItem.title}
+                    {moduleItem.code} {moduleItem.title}
                   </a>
                 ))}
               </div>
-            </section>
+            </details>
           ))}
         </div>
       </section>

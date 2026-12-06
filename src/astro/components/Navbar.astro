@@ -60,7 +60,9 @@ const phoneLinks = siteConfig.navLinks.filter((link) =>
       }
       <MainNav client:media="(min-width: 640px)" />
 
-      <nav aria-label="Main" class="ml-1 flex min-w-0 items-center sm:hidden">
+      <nav
+        aria-label="Quick links"
+        class="ml-1 flex min-w-0 items-center sm:hidden">
         {
           phoneLinks.map((link) => {
             const active = isActive(pathname, link.route)
@@ -99,9 +101,11 @@ const phoneLinks = siteConfig.navLinks.filter((link) =>
       </div>
 
       {
-        /* Same boundary as md:hidden on its button, with no gap at fractional widths. */
+        /* The trigger paints from the server HTML and is md:hidden, so a phone
+          only pays for React when someone taps it. A visible button cannot be
+          reached on desktop, where MainNav already carries the links. */
       }
-      <MobileNav client:media="(width < 48rem)" />
+      <MobileNav client:interaction />
     </div>
   </div>
 </header>

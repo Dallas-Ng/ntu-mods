@@ -168,6 +168,16 @@ export default defineConfig({
     cacheDir: fileURLToPath(new URL("./.vite-cache", import.meta.url)),
     server: { fs: { allow: [".", ...WORKTREE_ROOTS] } },
     envPrefix: ["PUBLIC_"],
+    // Lightning CSS minifies every environment's CSS (cssMinify: true), but
+    // `build.cssTarget` is resolved per environment: client/prerender get
+    // "esnext" while the SSR env gets a Node-era target (es2024). Two different
+    // target sets mean two different minifications of globals.css, and Astro
+    // dedupes inlined <style> sheets by exact string equality
+    // (astro/dist/core/build/plugins/plugin-css.js:388-396) — so every page
+    // inlined BOTH copies. Pin one target so the copies stay byte-identical.
+    build: {
+      cssTarget: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"]
+    },
     define: {
       "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV)
     },

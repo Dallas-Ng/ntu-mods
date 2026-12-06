@@ -11,19 +11,19 @@ tags: ["MOOC BDE NTU", "MOOC as BDE", "NTU MOOC credit", "NTU BDE alternatives",
 
 # Using a MOOC as a BDE at NTU: What You Need to Know
 
-If you have heard that NTU students can take an online course and count it toward their BDE requirements, that is true — but it comes with conditions most students miss.
+If you have heard that NTU students can take an online course and count it toward their BDE requirements, that is true, but it comes with conditions most students miss.
 
 MOOCs, or Massive Open Online Courses, are offered by platforms like Coursera, edX, and FutureLearn. NTU has a formal pathway that lets approved MOOCs count as BDE credits, but the process requires upfront approval, and not every course qualifies.
 
 This article covers how the MOOC-as-BDE pathway works, what the approval process looks like, and whether it makes more sense than just taking a regular BDE.
 
-> **Quick summary:** NTU has a MOOC-as-BDE scheme. You must get pre-approval before starting the course. Not all MOOCs count. You still go through STARS registration. Check with your school — eligibility and AU count vary by programme.
+> **Quick summary:** NTU has a MOOC-as-BDE scheme. You must get pre-approval before starting the course. Not all MOOCs count. You still go through STARS registration. Check with your school: eligibility and AU count vary by programme.
 
 ## What counts as a MOOC for BDE credit
 
 NTU has an official MOOC credit transfer programme. Three platforms are accepted: **Coursera**, **edX**, and **FutureLearn**. You register using your NTU email address.
 
-Courses that count must be on NTU's pre-approved list — these are selected courses from top universities offered through the three platforms. Not every course on Coursera or edX qualifies. A course you found yourself will not count unless it is on the approved list.
+Courses that count must be on NTU's pre-approved list: these are selected courses from top universities offered through the three platforms. Not every course on Coursera or edX qualifies. A course you found yourself will not count unless it is on the approved list.
 
 You can transfer a maximum of **12 AUs** from MOOCs across your entire candidature at NTU. Plan accordingly if you intend to use MOOCs across multiple semesters.
 
@@ -59,13 +59,13 @@ Applications submitted by Teaching Week 11 are recorded in the same semester. Su
 
 ## AU credit and grading
 
-MOOC credits are recorded with a **Pass notation only** — they do not carry a letter grade and do not affect your CAP. This is true across the programme, not school-dependent.
+MOOC credits are recorded with a **Pass notation only**: they do not carry a letter grade and do not affect your CGPA. This is true across the programme, not school-dependent.
 
 The AU credit per MOOC varies by course. NTU caps total MOOC credit transfers at **12 AUs** across your full candidature, regardless of how many individual MOOCs you complete.
 
 ## Cost
 
-Most MOOCs through this programme are **free for NTU students**. NTU is a Coursera partner university — register with your NTU email to get a Campus account with free certificates for eligible courses. edX and FutureLearn courses under the approved list are similarly accessible through your NTU account.
+Most MOOCs through this programme are **free for NTU students**. NTU is a Coursera partner university: register with your NTU email to get a Campus account with free certificates for eligible courses. edX and FutureLearn courses under the approved list are similarly accessible through your NTU account.
 
 Use your NTU email when registering on these platforms to ensure you get the institutional access. If you registered with a personal email before matriculation, switch to your NTU email after you matriculate.
 
@@ -73,12 +73,12 @@ Use your NTU email when registering on these platforms to ensure you get the ins
 
 | Factor | MOOC | Regular BDE |
 | ------ | ---- | ----------- |
-| Schedule flexibility | High — self-paced, no fixed timetable | Fixed lecture and tutorial slots |
+| Schedule flexibility | High: self-paced, no fixed timetable | Fixed lecture and tutorial slots |
 | Timetable conflict | None | Can clash with core modules |
 | Cost | Free via NTU institutional access | Covered by tuition |
-| Approval required | Yes, upfront | No — register through STARS normally |
+| Approval required | Yes, upfront | No: register through STARS normally |
 | GPA impact | Often S/U, sometimes graded | Counted in GPA unless S/U applied |
-| Social experience | Minimal — online, async | Classmates, discussions, campus experience |
+| Social experience | Minimal: online, async | Classmates, discussions, campus experience |
 | Depth | Varies by course | Structured by NTU academics |
 | Availability | Year-round | Semester-based |
 
@@ -93,7 +93,7 @@ A regular BDE makes more sense when:
 
 - You want the experience of being in a class
 - You are unsure about the topic and want structured guidance
-- You want letter grades that can boost your CAP
+- You want letter grades that can boost your CGPA
 - You value the GPA buffer that S/U BDEs can offer
 
 ## Risks to watch out for
@@ -104,7 +104,7 @@ A regular BDE makes more sense when:
 
 **Courses being removed from approved lists.** Platforms update their catalogues and NTU's approved lists change. A course that was approved last year may not be on the list for your semester.
 
-**Overestimating time savings.** Self-paced does not always mean faster. MOOCs often require the same total hours as a regular module — they just let you spread them across your own schedule.
+**Overestimating time savings.** Self-paced does not always mean faster. MOOCs often require the same total hours as a regular module: they just let you spread them across your own schedule.
 
 ## What to do next
 
@@ -124,11 +124,11 @@ No. Only MOOCs from approved platforms and within approved course lists count. Y
 
 ### Do I need to register a MOOC in STARS?
 
-Yes. Even if the course is online and self-paced, you still need to register a corresponding module in STARS within your registration window. The module code for the MOOC pathway varies by school — get this from your school before your registration window opens.
+Yes. Even if the course is online and self-paced, you still need to register a corresponding module in STARS within your registration window. The module code for the MOOC pathway varies by school: get this from your school before your registration window opens.
 
 ### Does a MOOC BDE affect my GPA?
 
-No. MOOC credits are recorded with a Pass notation only — there is no letter grade and no CAP impact. This applies universally under NTU's MOOC credit transfer programme.
+No. MOOC credits are recorded with a Pass notation only: there is no letter grade and no CGPA impact. This applies universally under NTU's MOOC credit transfer programme.
 
 ### Can I start the MOOC first and then apply for BDE credit?
 
@@ -136,4 +136,4 @@ This is not recommended. Most schools require pre-approval before you begin the 
 
 ### How many AU can I get from MOOCs?
 
-AU credit varies by course. NTU caps total MOOC credit transfers at **12 AUs across your entire candidature** — this is a hard university-wide limit, not a per-school policy. Plan your MOOC credits accordingly if you intend to use multiple courses across different semesters.
+AU credit varies by course. NTU caps total MOOC credit transfers at **12 AUs across your entire candidature**: this is a hard university-wide limit, not a per-school policy. Plan your MOOC credits accordingly if you intend to use multiple courses across different semesters.

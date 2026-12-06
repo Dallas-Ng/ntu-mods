@@ -11,7 +11,7 @@ tags: ["ntu timetable planner", "ntu planner", "ntu timetable", "ntumods timetab
 
 # NTU Timetable Planner: How to Build Your Semester Schedule on NTUMods
 
-Before STARS opens, you need to know which module indexes actually work with your schedule. A timetable that looks fine in your head often looks different once you map out five modules across a real week. Catching clashes at the planning stage means you can fix them — not scramble during the bidding window.
+Before STARS opens, you need to know which module indexes actually work with your schedule. A timetable that looks fine in your head often looks different once you map out five modules across a real week. Catching clashes at the planning stage means you can fix them instead of scrambling during the bidding window.
 
 The [NTUMods timetable planner](/timetable) lets you add modules, pick indexes, and see your week laid out before you commit to anything. This guide walks through how to use it effectively.
 
@@ -21,7 +21,7 @@ The planner currently uses AY2026/2027 Semester 2 data. See [what is new in Seme
 
 ## What the NTUMods timetable planner does
 
-The timetable planner is a visual tool for building your semester schedule before STARS opens. It does not register you for anything — it is purely for planning.
+The timetable planner is a visual tool for building your semester schedule before STARS opens. It does not register you for anything: it is purely for planning.
 
 You can:
 
@@ -36,7 +36,7 @@ It pulls live module data including current-semester indexes, so what you see re
 
 ## Step 1: Add your fixed modules first
 
-Start with the modules you have no flexibility over — compulsory core modules, lab-heavy modules, and modules with very few index options.
+Start with the modules you have no flexibility over: compulsory core modules, lab-heavy modules, and modules with very few index options.
 
 These are the ones that constrain everything else. If you add them first, you will see the actual gaps in your week where BDEs and electives can fit.
 
@@ -44,7 +44,7 @@ Labs deserve special attention. Lab sessions typically have one or two index opt
 
 ## Step 2: Check all available indexes
 
-Most modules have multiple indexes — the same content delivered at different times. In the planner, you can switch between indexes to see which slot works with your existing schedule.
+Most modules have multiple indexes: the same content delivered at different times. In the planner, you can switch between indexes to see which slot works with your existing schedule.
 
 For BDEs especially, index selection can be the difference between a timetable that works and one that does not. A BDE with five available indexes almost always has at least one that fits. The planner shows you all of them so you can pick the right one before you bid.
 
@@ -62,11 +62,11 @@ Each registered module in the side panel has an eye button. Hiding a module take
 
 ## Step 4: Build a backup timetable
 
-Once you have a working timetable, build a backup — a second version using alternative indexes or a replacement module in case your first choice fills up during STARS.
+Once you have a working timetable, build a backup: a second version using alternative indexes or a replacement module in case your first choice fills up during STARS.
 
 The backup should be one you have fully verified: correct indexes, no clashes, module counts toward your requirements. If you need it during add/drop, you want it ready to go, not something you are figuring out under time pressure.
 
-For more on why backup planning matters and how to use it during STARS bidding, see [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu).
+For more on why backup planning matters and how to use it during STARS bidding, see [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu).
 
 ## Step 5: Cross-check exam dates
 
@@ -78,7 +78,7 @@ See [NTU Exam Schedule Guide](/articles/ntu-exam-schedule-ay2026) for how to use
 
 NTU also runs its own [Class Schedule portal](https://wish.wis.ntu.edu.sg/webexe/owa/aus_schedule.main), which lists each module's indexes, timeslots, and venues without requiring login. It answers "when does this module run" one module at a time.
 
-The NTUMods planner does the same lookup but across your whole shortlist at once — add every module you are considering and it lays out the full week, flags clashes between indexes automatically, and lets you compare index combinations side by side. For checking a single module's timing, either works; for building an actual semester schedule, the planner saves you from cross-referencing multiple tabs by hand.
+The NTUMods planner does the same lookup but across your whole shortlist at once: add every module you are considering and it lays out the full week, flags clashes between indexes automatically, and lets you compare index combinations side by side. For checking a single module's timing, either works; for building an actual semester schedule, the planner saves you from cross-referencing multiple tabs by hand.
 
 ## Timetable planning vs STARS bidding
 
@@ -89,7 +89,7 @@ The timetable planner and STARS do different things:
 | Purpose | Planning and exploration | Official module registration |
 | What it does | Lets you try combinations and see clashes | Registers you for modules and indexes |
 | When to use | Before STARS opens | During STARS bidding windows |
-| Commitment | None — planning only | Binding once confirmed |
+| Commitment | None: planning only | Binding once confirmed |
 
 Use the planner to prepare your shortlist and verify index choices. Then use those verified choices when you bid in STARS.
 
@@ -121,7 +121,7 @@ Once your plan is ready:
 
 1. Note down your preferred and backup indexes for each module
 2. Check the [exam schedule](/exams) for any exam clustering
-3. Go into STARS bidding with your list ready — see [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for the full STARS strategy
+3. Go into STARS bidding with your list ready; see [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for the full STARS strategy
 
 For the broader module planning process before timetable building, start with [How to Plan NTU Modules Before STARS Opens](/articles/how-to-plan-for-modules).
 
@@ -133,7 +133,7 @@ NTU releases the class schedule at the end of May for Semester 1 and in mid Nove
 
 ### Does the NTUMods timetable planner register me for modules?
 
-No. The planner is for planning only — it does not connect to STARS or submit any registration. You still bid for your indexes in STARS once your plan is ready.
+No. The planner is for planning only: it does not connect to STARS or submit any registration. You still bid for your indexes in STARS once your plan is ready.
 
 ### Can I save more than one timetable version?
 
@@ -141,7 +141,7 @@ Yes. Build a primary plan and a backup plan with alternative indexes, so you hav
 
 ### Can I export my planned timetable to my phone's calendar?
 
-Yes. Once your timetable is built, use **Save to Calendar** on the [timetable page](/timetable) to download an `.ics` file with your class times already mapped to the current semester's dates — import it into Google Calendar, Apple Calendar, or Outlook.
+Yes. Once your timetable is built, use **Save to Calendar** on the [timetable page](/timetable) to download an `.ics` file with your class times already mapped to the current semester's dates: import it into Google Calendar, Apple Calendar, or Outlook.
 
 ### Does the planner show exam dates?
 
@@ -153,4 +153,4 @@ No. A hidden module stays in your plan with its chosen index. It only leaves the
 
 ### How do I check the NTU class schedule for a module?
 
-Use [NTUMods Module Browser](/mods) or the [Timetable Planner](/timetable) — search the module code and every index (timeslot, venue, class type) for the current semester is shown immediately. This mirrors NTU's own Class Schedule portal, but lets you add multiple modules at once and see clashes across your full timetable instead of checking one module at a time.
+Use [NTUMods Module Browser](/mods) or the [Timetable Planner](/timetable): search the module code and every index (timeslot, venue, class type) for the current semester is shown immediately. This mirrors NTU's own Class Schedule portal, but lets you add multiple modules at once and see clashes across your full timetable instead of checking one module at a time.

@@ -1,6 +1,6 @@
 ---
 title: "Best CC Modules at NTU: Honest Student Reviews"
-description: "Looking for the best CC modules at NTU? An honest breakdown of NTU CC mods by type — which are worth taking, what to watch out for, and how to plan your ICC requirements."
+description: "Looking for the best CC modules at NTU? An honest breakdown of NTU CC mods by type, which are worth taking, what to watch out for, and how to plan your ICC requirements."
 date: "2026-05-21"
 updated: "2026-05-21"
 author: "NTUMods"
@@ -21,7 +21,7 @@ For the full picture of what CC modules feel like from a student perspective, se
 
 ## What actually makes a CC module good at NTU
 
-Three things matter most — and none of them is the module code:
+Three things matter most, and none of them is the module code:
 
 **1. The professor.** More than content, more than module name. A good professor makes a forgettable CC module manageable. A bad one makes a harmless CC module painful. Where possible, ask seniors about specific professors for the semester you are registering for, not just which module they took.
 
@@ -29,13 +29,13 @@ Three things matter most — and none of them is the module code:
 
 **3. Your group (for project-based CC modules).** CC modules with group projects are a direct bet on who you are grouped with. One underperforming group member in a four-person team has a real impact on your grade and your experience. There is no way to fully control this, but knowing it is the main risk factor helps you prepare.
 
-These three factors explain why senior recommendations do not always transfer. Their experience was with a specific professor, a specific assessment design, and a specific group — none of which you are guaranteed to replicate.
+These three factors explain why senior recommendations do not always transfer. Their experience was with a specific professor, a specific assessment design, and a specific group, none of which you are guaranteed to replicate.
 
 ## CC module types and what to expect
 
 ### Wellness and self-development modules
 
-Low intellectual demand, steady small submissions. Assessment is based on consistent engagement — reflections, check-ins, participation — rather than a big high-stakes deliverable.
+Low intellectual demand, steady small submissions. Assessment is based on consistent engagement (reflections, check-ins, participation) rather than a big high-stakes deliverable.
 
 **Why they work:** Predictable and steady. If your semester is heavy with core modules or lab-intensive, a wellness CC mod is a reliable way to clear a requirement without adding significant pressure.
 
@@ -55,11 +55,11 @@ Presentation and writing-focused modules. Assessment typically involves essays, 
 
 ### Interdisciplinary project modules
 
-Group-work CC modules organised around a broad theme — sustainability, ageing, urban challenges, digital inclusion, or similar. You work with students from different schools on a shared project.
+Group-work CC modules organised around a broad theme: sustainability, ageing, urban challenges, digital inclusion, or similar. You work with students from different schools on a shared project.
 
 **Why they work (in a good group):** Can be genuinely interesting. Working across disciplines with people from completely different academic backgrounds is one of the few cross-faculty experiences in an NTU degree and can produce work that is more creative than single-discipline projects.
 
-**The catch:** Entirely dependent on group quality. One underperforming group member in a team has a meaningful impact. There is no independent recovery option the way there is in an exam-based module — the project is the grade, and everyone's contribution (or lack of it) affects the outcome.
+**The catch:** Entirely dependent on group quality. One underperforming group member in a team has a meaningful impact. There is no independent recovery option the way there is in an exam-based module: the project is the grade, and everyone's contribution (or lack of it) affects the outcome.
 
 **Best for:** Students who are good at project management, can handle group dynamics, and are not risk-averse about depending on others.
 
@@ -75,13 +75,13 @@ Concept-heavy and discussion-oriented. These modules deal with how systems work,
 
 ## How to find the best CC modules for your situation
 
-**Ask about specific professors, not just module names.** The module code does not tell you much. The professor running it that semester tells you a lot. Recent graduates and final-year students who took the module recently are your best source — the experience can change significantly when a new professor takes over.
+**Ask about specific professors, not just module names.** The module code does not tell you much. The professor running it that semester tells you a lot. Recent graduates and final-year students who took the module recently are your best source: the experience can change significantly when a new professor takes over.
 
 **Check the assessment breakdown before registering.** Open the module description and look at how grades are distributed. A module that is 40% class participation is a very different commitment from one that is 100% final project. Know what assessment type you are signing up for.
 
 **Match the module to your actual semester load.** The best CC module in a light semester is not the same as the best CC module in a semester full of engineering labs and project deadlines. When your core modules are demanding, prioritise CC mods with predictable, steady workloads over ones with large group deliverables.
 
-**Do not leave CC registration until the last minute.** Modules with good reputations for having good professors fill quickly. If you hear something specific and positive about a module and professor combination, treat that as a Round 1 bid.
+**Do not leave CC registration until the last minute.** Modules with good reputations for having good professors fill quickly. If you hear something specific and positive about a module and professor combination, put it first in your registration slot.
 
 ## Planning CC alongside BDEs and core modules
 
@@ -95,7 +95,7 @@ If you are working out how much elective space you have after CC requirements ar
 
 ### What are the easiest CC modules at NTU?
 
-Wellness and self-development modules tend to be the most predictable — steady small submissions rather than one high-stakes deliverable. See the module-type breakdown above for why they work well in heavy semesters specifically.
+Wellness and self-development modules tend to be the most predictable: steady small submissions rather than one high-stakes deliverable. See the module-type breakdown above for why they work well in heavy semesters specifically.
 
 ### Does the professor matter more than the module for CC?
 
@@ -107,4 +107,4 @@ No. CC and BDE are separate requirements in most NTU degree programmes, and one 
 
 ### Should I pick CC modules based on senior recommendations?
 
-Treat them as a starting point, not a guarantee — a senior's experience reflects a specific professor, assessment design, and group, none of which are guaranteed to repeat when you take the module.
+Treat them as a starting point, not a guarantee: a senior's experience reflects a specific professor, assessment design, and group, none of which are guaranteed to repeat when you take the module.

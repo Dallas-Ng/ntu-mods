@@ -46,7 +46,7 @@ Most BDEs use one of four assessment structures. Knowing which structure a BDE u
 
 | Assessment type | What it looks like | Where the pressure is | Who tends to do well |
 | --- | --- | --- | --- |
-| Exam-free (coursework only) | Assignments, quizzes, projects throughout — no final exam | Spread across the semester | Students who are reliable about deadlines and hate high-stakes exams |
+| Exam-free (coursework only) | Assignments, quizzes, projects throughout: no final exam | Spread across the semester | Students who are reliable about deadlines and hate high-stakes exams |
 | Project-based | Grade mostly in one or two deliverables | Near submission deadlines | Students who are okay with a crunch period and work well in groups |
 | Attendance and participation | Grade tied to showing up and contributing | Every session, no recovery if you miss | Students who can genuinely commit to every class |
 | Mixed (quizzes + coursework + final) | Multiple components across the whole semester | Sustained throughout | Students who want to know exactly what is expected each week |
@@ -61,19 +61,19 @@ If your core modules already have finals and you want to cut one more exam from 
 
 Design and arts BDEs are the most reliably exam-free:
 
-- [AAA18E Drawing](/mods/AAA18E) — portfolio and studio work, no written exam
-- [AAA18H Painting with Oil & Acrylic](/mods/AAA18H) — project and portfolio assessment
-- [ADP16A Introduction to Theatre & Performance](/mods/ADP16A) — performance-based, no written final
+- [AAA18E Drawing](/mods/AAA18E): portfolio and studio work, no written exam
+- [AAA18H Painting with Oil & Acrylic](/mods/AAA18H): project and portfolio assessment
+- [ADP16A Introduction to Theatre & Performance](/mods/ADP16A): performance-based, no written final
 
 Language BDEs often have no traditional final exam, though most have quizzes scattered through the semester:
 
-- [LJ5001 Japanese Language Level 1](/mods/LJ5001) — ongoing assessments instead of a single high-stakes final
-- [LF5001 French Language Level 1](/mods/LF5001) — similar structure
-- [LK5001 Korean Language Level 1](/mods/LK5001) — popular and fills fast, attendance matters more than a final
+- [LJ5001 Japanese Language Level 1](/mods/LJ5001): ongoing assessments instead of a single high-stakes final
+- [LF5001 French Language Level 1](/mods/LF5001): similar structure
+- [LK5001 Korean Language Level 1](/mods/LK5001): popular and fills fast, attendance matters more than a final
 
 Some humanities BDEs replace the final with essays or reflection pieces. The module description usually says which.
 
-One thing to be clear about: exam-free does not mean light. Design BDEs need real project hours. Language BDEs need real weekly study. The pressure just arrives differently — spread across the semester instead of concentrated at the end.
+One thing to be clear about: exam-free does not mean light. Design BDEs need real project hours. Language BDEs need real weekly study. The pressure just arrives differently: spread across the semester instead of concentrated at the end.
 
 ## BDEs with low weekly time commitment
 
@@ -121,8 +121,8 @@ Knowing what you struggle with matters as much as knowing what the module is lik
 
 There is no universally easy BDE. There are BDEs that fit your semester and ones that do not.
 
-Decide which kind of easy you actually need — no exam, low weekly hours, predictable grading — then check whether the module's assessment structure matches. That is it.
+Decide which kind of easy you actually need (no exam, low weekly hours, predictable grading), then check whether the module's assessment structure matches. That is it.
 
-Browse BDE options on [NTUMods](/mods) and look at the assessment breakdown before committing. For a full table of all BDE modules by category, see [Complete NTU BDE List](/articles/complete-ntu-bde-list). Once you know which BDE you want, see [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for registration strategy.
+Browse BDE options on [NTUMods](/mods) and look at the assessment breakdown before committing. For a full table of all BDE modules by category, see [Complete NTU BDE List](/articles/complete-ntu-bde-list). Once you know which BDE you want, see [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for registration strategy.
 
 For a broader view of BDE categories, see [Most Popular BDEs at NTU](/articles/most-popular-bdes-at-ntu).

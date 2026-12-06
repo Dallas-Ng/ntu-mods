@@ -104,11 +104,11 @@ Not all modules have a final exam. Project-based modules and some BDEs use conti
 
 ## STARS registration and the academic calendar
 
-STARS (NTU's module registration system) runs in rounds before each semester starts:
+STARS (NTU's module registration system) runs in stages around each semester:
 
-- **Round 1:** the main bidding window. The most competitive modules (especially popular BDEs like Japanese, Korean, and analytics modules) can fill during Round 1. Prepare your shortlist before the window opens.
-- **Round 2:** a second window after Round 1. Seats dropped after Round 1 become available. Less oversubscribed modules are often still accessible.
-- **Add/drop:** continues into the first two weeks of the semester. Students who decide to drop modules free up seats that others can take.
+- **Registration slot:** each student registers at a personalised date and time, in mid to end June for Semester 1 and December for Semester 2. Prepare your shortlist before your slot opens.
+- **Elective allocation:** GERPE, UE and BDE courses are waitlisted during registration and allocated afterwards. Results come out in early August and early January.
+- **Add/drop:** Teaching Weeks 1 and 2. Students who drop modules free up places that others can take. [NTUMods shows live index vacancies and waitlists](/articles/ntu-index-vacancies) during this window.
 
 For a detailed walkthrough of how STARS works, see [NTU STARS: How the Module Registration System Works](/articles/ntu-stars-guide).
 

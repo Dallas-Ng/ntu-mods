@@ -61,7 +61,7 @@ AY2026/27 Semester 2 offerings include [SS5101 Badminton](/mods/SS5101), [SS5102
 
 ## Languages
 
-Language BDEs run in progressions from Level 1 upward. Most students start at Level 1 unless they have prior formal study. Japanese and Korean fill fastest, bid Round 1 or you will likely miss out.
+Language BDEs run in progressions from Level 1 upward. Most students start at Level 1 unless they have prior formal study. Japanese and Korean are the most oversubscribed, so keep a backup ready in case your place is not allocated.
 
 For what language BDEs actually feel like week to week, see [Language BDEs at NTU](/articles/language-bde-at-ntu).
 
@@ -616,4 +616,4 @@ This gives you the complete live list with current availability, prerequisites, 
 
 ## Next steps
 
-Once you have your shortlist, see [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for STARS registration strategy. For help deciding which BDE type fits your semester, see [Easy BDEs at NTU](/articles/easy-bde-at-ntu).
+Once you have your shortlist, see [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for STARS registration strategy. For help deciding which BDE type fits your semester, see [Easy BDEs at NTU](/articles/easy-bde-at-ntu).

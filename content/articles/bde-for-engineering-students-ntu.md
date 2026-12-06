@@ -23,7 +23,7 @@ Not sure what a BDE is or how many you need? Start with [What Is a BDE at NTU](/
 
 The most useful way to think about your BDE in an engineering semester is as part of your workload management strategy, not as a bonus module.
 
-In a light semester, you have more room to take a BDE that is genuinely demanding and interesting. In a heavy semester — which for most engineering students is Years 2 and 3 — your BDE's job is to not make things worse while still being worth your time.
+In a light semester, you have more room to take a BDE that is genuinely demanding and interesting. In a heavy semester, which for most engineering students is Years 2 and 3, your BDE's job is to not make things worse while still being worth your time.
 
 A BDE that adds more pressure on top of an already full core schedule is a bad trade, even if the content is interesting.
 
@@ -35,7 +35,7 @@ Engineering semesters have a few structural features that make BDE planning diff
 
 **Tutorials multiply contact hours quickly.** Most engineering core modules have weekly tutorials in addition to lectures. A semester with four core modules can already carry 12 to 16 contact hours per week before a BDE is added. Adding a BDE with its own twice-weekly sessions pushes this higher.
 
-**Project deadlines cluster.** Engineering projects from different modules have a habit of landing in the same two or three weeks. If your BDE also has a major deliverable in that window — even a lighter one — the timing adds stress that compounds.
+**Project deadlines cluster.** Engineering projects from different modules have a habit of landing in the same two or three weeks. If your BDE also has a major deliverable in that window, even a lighter one, the timing adds stress that compounds.
 
 ## BDE categories and how they actually fit engineering schedules
 
@@ -43,7 +43,7 @@ Engineering semesters have a few structural features that make BDE planning diff
 
 Predictable, consistent, no surprise spikes. The structure is the same every week throughout the semester, which is genuinely useful if you prefer knowing what is coming.
 
-The catch is the attendance commitment. Language BDEs have two sessions per week and track attendance formally. In weeks where your labs and core modules are overwhelming, skipping a language session is tempting — but the content builds week to week, so each missed session makes the next harder. Students who take language BDEs and then start missing sessions in stressful periods tend to fall behind fast.
+The catch is the attendance commitment. Language BDEs have two sessions per week and track attendance formally. In weeks where your labs and core modules are overwhelming, skipping a language session is tempting, but the content builds week to week, so each missed session makes the next harder. Students who take language BDEs and then start missing sessions in stressful periods tend to fall behind fast.
 
 Language BDEs are a good fit in lighter engineering semesters. In semesters where you know you will be stretched, the consistent attendance requirement adds to the constraint rather than providing relief.
 
@@ -53,7 +53,7 @@ Browse: [LJ5001](/mods/LJ5001), [LK5001](/mods/LK5001), [LF5001](/mods/LF5001)
 
 Good fit for engineering semesters, especially if you want something that feels completely different from what you are doing in your core modules.
 
-These modules are not cumulative the way language BDEs are. Missing a lecture in a humanities module is recoverable from a classmate's notes in a way that missing a language session is not. The main demand is reading and writing — essays are common. If writing is something you find effortful, factor that in. If you do not mind it, psychology and humanities BDEs tend to have a flexible enough rhythm to pair reasonably well with engineering core loads.
+These modules are not cumulative the way language BDEs are. Missing a lecture in a humanities module is recoverable from a classmate's notes in a way that missing a language session is not. The main demand is reading and writing: essays are common. If writing is something you find effortful, factor that in. If you do not mind it, psychology and humanities BDEs tend to have a flexible enough rhythm to pair reasonably well with engineering core loads.
 
 Browse: [BU5341 Practical Ethics](/mods/BU5341), [HR1001 Ways of Seeing](/mods/HR1001), [AED10A Educational Psychology](/mods/AED10A)
 
@@ -71,7 +71,7 @@ This is the category engineering students most consistently get wrong.
 
 Computing BDEs like [BC2406 Analytics I](/mods/BC2406) are designed for non-computing students who want data and analytics exposure. Engineering students often assume the content will be trivial for them and underestimate the time commitment.
 
-The content being familiar does not mean the assignments take less time. The hours are still real. Additionally, a computing BDE does not give you much of a break from your core engineering content — you are still doing technical problem-solving, just in a slightly different context. It is not the relief that a psychology or design BDE would be. If you want the specific skill, take it in a lighter semester when you can engage with it properly. If you want a BDE that balances your engineering workload, a computing BDE is usually the wrong choice.
+The content being familiar does not mean the assignments take less time. The hours are still real. Additionally, a computing BDE does not give you much of a break from your core engineering content: you are still doing technical problem-solving, just in a slightly different context. It is not the relief that a psychology or design BDE would be. If you want the specific skill, take it in a lighter semester when you can engage with it properly. If you want a BDE that balances your engineering workload, a computing BDE is usually the wrong choice.
 
 Browse: [BC2406](/mods/BC2406), [SC5002 Artificial Intelligence Fundamentals](/mods/SC5002)
 
@@ -97,8 +97,8 @@ Engineering programmes tend to front-load the hardest content in Years 2 and 3. 
 
 | Year / Semester | Typical core intensity | BDE approach |
 | --- | --- | --- |
-| Year 1 | Medium — adjustment period, no labs yet | Good window to try a more demanding BDE |
-| Year 2 | High — labs begin, core modules intensify | Prioritise predictable, lower-demand BDEs |
+| Year 1 | Medium: adjustment period, no labs yet | Good window to try a more demanding BDE |
+| Year 2 | High: labs begin, core modules intensify | Prioritise predictable, lower-demand BDEs |
 | Year 3 | Often the heaviest | Take the lightest BDE that still interests you |
 | Final year | Often lighter in some semesters as FYP replaces modules | Good window for a more involved BDE if you want one |
 
@@ -106,7 +106,7 @@ This is a general pattern, not a rule. Your specific programme and module choice
 
 ## Can engineering BDEs count toward a minor?
 
-Some engineering students pursue minors — Business, Computing, and Entrepreneurship are common. If your BDE AUs go toward a minor, your free elective space shrinks. The full decision framework for this is in [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu). The short version: run the AU numbers before committing. Engineering programmes vary in how much BDE space they have, and some have less room for a minor than students assume.
+Some engineering students pursue minors; Business, Computing, and Entrepreneurship are common choices. If your BDE AUs go toward a minor, your free elective space shrinks. The full decision framework for this is in [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu). The short version: run the AU numbers before committing. Engineering programmes vary in how much BDE space they have, and some have less room for a minor than students assume.
 
 ## Timetable planning tips
 
@@ -118,7 +118,7 @@ Some engineering students pursue minors — Business, Computing, and Entrepreneu
 
 ## Final thoughts
 
-The BDE that works for an engineering student is one that fits their actual semester — not the generic advice someone gave about what is popular.
+The BDE that works for an engineering student is one that fits their actual semester, not the generic advice someone gave about what is popular.
 
 In heavy engineering semesters, the BDE's job is to be worth your time without adding to the pressure. In lighter semesters, you have more room to pick something more challenging or more involved.
 

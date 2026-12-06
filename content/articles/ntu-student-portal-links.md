@@ -11,7 +11,7 @@ tags: ["NTU portals", "ntu portal", "NTU student links", "NTU websites", "STARS 
 
 # NTU Student Portals: Complete List of Websites and Links
 
-NTU uses more than a dozen separate web portals — STARS for module registration, NTULearn for course content, Degree Audit for grades, plus separate systems for internships, exchange, library bookings, and financial aid. There is no single login that opens all of them.
+NTU uses more than a dozen separate web portals: STARS for module registration, NTULearn for course content, Degree Audit for grades, plus separate systems for internships, exchange, library bookings, and financial aid. There is no single login that opens all of them.
 
 This guide lists every portal NTU students actually use, what each one does, and when you need it. All links are collected on the [NTUMods Links page](/links) so you have one place to return to each semester.
 
@@ -49,24 +49,24 @@ For help signing in or finding a feature, see the [STARS registration guide](/ar
 
 ### Where do NTU students check their grades?
 
-**Degree Audit** shows your academic progress — which graduation requirements you have met, how many AUs you have accumulated, and what is still outstanding. It is updated each semester after results are released.
+**Degree Audit** shows your academic progress, which graduation requirements you have met, how many AUs you have accumulated, and what is still outstanding. It is updated each semester after results are released.
 
 - **URL**: [wish.wis.ntu.edu.sg (Degree Audit)](https://wish.wis.ntu.edu.sg/pls/webexe/ldap_login.login?w_url=https://wish.wis.ntu.edu.sg/pls/webexe/dars_result_ro.main_display)
 - **When to use**: After results release each semester; before each registration round to plan which requirements still need modules
 
-The **Self-Help Transcript** shows the same grade data in transcript format — useful for scholarship applications or exchange programme applications.
+The **Self-Help Transcript** shows the same grade data in transcript format: useful for scholarship applications or exchange programme applications.
 
 - **URL**: [wis.ntu.edu.sg (Transcript)](https://wis.ntu.edu.sg/webexe/owa/request_transcript_und.LoginN?pType=SH)
 
 ### What is the NTU Class Schedule portal?
 
-The **Class Schedule portal** lets you browse every module's available indexes — including timeslots, venues, and class sizes — without logging in. Use it alongside [NTUMods Module Browser](/mods) to compare indexes across modules.
+The **Class Schedule portal** lets you browse every module's available indexes (including timeslots, venues, and class sizes) without logging in. Use it alongside [NTUMods Module Browser](/mods) to compare indexes across modules.
 
 - **URL**: [wish.wis.ntu.edu.sg (Class Schedule)](https://wish.wis.ntu.edu.sg/webexe/owa/aus_schedule.main)
 
 ### What is the NTU FGO Portal?
 
-The **FGO (Flexible Grading Option) Portal** is where you declare FGO — NTU's current name for what used to be called the S/U (satisfactory/unsatisfactory) option — for eligible modules. FGO replaced the old S/U policy in AY2024/25, then got a further quota expansion (up to 21–24 AU) and wider course eligibility with effect from June 2026. See [NTU FGO / S-U Option: What It Is and How It Works](/articles/ntu-fgo-su-option-guide) for the full policy, quotas, and declaration window.
+The **FGO (Flexible Grading Option) Portal** is where you declare FGO, NTU's current name for what used to be called the S/U (satisfactory/unsatisfactory) option, for eligible modules. FGO replaced the old S/U policy in AY2024/25, then got a further quota expansion (up to 21–24 AU) and wider course eligibility with effect from June 2026. See [NTU FGO / S-U Option: What It Is and How It Works](/articles/ntu-fgo-su-option-guide) for the full policy, quotas, and declaration window.
 
 - **URL**: [wis.ntu.edu.sg (FGO)](https://sso.wis.ntu.edu.sg/webexe88/owa/sso_login1.asp?t=1&p2=https://wis.ntu.edu.sg/pls/webexe/aus_su_opt.display&extra=&pg=)
 - **When to use**: During the short declaration window that opens right after exam results are released each semester
@@ -97,7 +97,7 @@ Every student has an **Office 365 EDU** mailbox in the form `username@e.ntu.edu.
 
 ### How do NTU students book study rooms?
 
-**Library Booking** lets you reserve discussion pods, study rooms, and individual booths across NTU's libraries (Lee Wee Nam Library, Chinese Library, and others). Slots fill up fast during finals — book at least two to three days ahead.
+**Library Booking** lets you reserve discussion pods, study rooms, and individual booths across NTU's libraries (Lee Wee Nam Library, Chinese Library, and others). Slots fill up fast during finals: book at least two to three days ahead.
 
 - **URL**: [libcalendar.ntu.edu.sg](https://libcalendar.ntu.edu.sg/)
 
@@ -131,12 +131,12 @@ The **Housing** page covers on-campus halls and residences, eligibility, and how
 
 ### What is the NTU career portal?
 
-**CareerAxis** is NTU's official career platform for students — internship listings, full-time job postings, career fairs, and company information sessions. Most on-campus recruitment for NTU students goes through here.
+**CareerAxis** is NTU's official career platform for students: internship listings, full-time job postings, career fairs, and company information sessions. Most on-campus recruitment for NTU students goes through here.
 
 - **URL**: [careeraxis.ntu.edu.sg/students](https://careeraxis.ntu.edu.sg/students)
 - **When to use**: Set up job alerts in Y2 or Y3. Application windows for competitive internships often open 6–9 months before the internship start date
 
-**InPlace** handles the administrative side of credit-bearing internships — offer submission, supervisor approvals, and hour logging.
+**InPlace** handles the administrative side of credit-bearing internships: offer submission, supervisor approvals, and hour logging.
 
 - **URL**: [inplace.ntu.edu.sg](https://inplace.ntu.edu.sg/)
 
@@ -184,13 +184,13 @@ Your student ID is printed on your NTU student card. It is also visible in Degre
 Most NTU portals are publicly accessible. Some library eResources require you to log in with your NTU credentials or connect via VPN. Contact the [NTU IT Helpdesk](https://www.ntu.edu.sg/life-at-ntu/internet-account-and-policy/contact-service-desk) for VPN setup instructions.
 
 **What portal does NTU use for course materials?**
-NTU uses NTULearn — accessible at [ntulearn.ntu.edu.sg](https://ntulearn.ntu.edu.sg/ultra/institution-page). It runs on Blackboard Ultra.
+NTU uses NTULearn, accessible at [ntulearn.ntu.edu.sg](https://ntulearn.ntu.edu.sg/ultra/institution-page). It runs on Blackboard Ultra.
 
 **Is NTUMods an official NTU website?**
 No. NTUMods is an independent, student-built tool and is not affiliated with or endorsed by Nanyang Technological University. Module and timetable data is sourced from NTU's publicly accessible systems.
 
 **What is "the NTU portal"?**
-There isn't one single "NTU portal" — the term usually refers to whichever system you need at the time: STARS for registration, NTULearn for course materials, or Degree Audit for grades. See the table above for the direct link to each one.
+There isn't one single "NTU portal". The term usually refers to whichever system you need at the time: STARS for registration, NTULearn for course materials, or Degree Audit for grades. See the table above for the direct link to each one.
 
 ## Keep all links in one place
 

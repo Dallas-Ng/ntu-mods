@@ -15,13 +15,13 @@ tags: ["ntulearn", "ntu learn", "ntulearn login", "ntu learn login", "ntulearn u
 
 If sign-in fails, check your [NTU network account and password](/articles/ntu-network-account-password-reset). If you can sign in but a course is missing, confirm your registration in STARS and ask the module coordinator whether the course has opened.
 
-NTULearn is NTU's learning management system — the site where professors post lecture materials, readings, and assignments for every module you're taking. If you're new to NTU, this is the system you'll open most often, every week of the semester.
+NTULearn is NTU's learning management system: the site where professors post lecture materials, readings, and assignments for every module you're taking. If you're new to NTU, this is the system you'll open most often, every week of the semester.
 
 > **Quick summary:** NTULearn is at [ntulearn.ntu.edu.sg](https://ntulearn.ntu.edu.sg/ultra/institution-page). Log in with your regular NTU network username and password. It runs on Blackboard Ultra and is used for course content, not for registering modules (that's [STARS](/articles/ntu-stars-guide)) or checking graduation requirements (that's [Degree Audit](/articles/ntu-degree-audit-guide)).
 
 ## What NTULearn is
 
-NTULearn is NTU's course management platform, built on Blackboard Ultra. It's the closest equivalent to Google Classroom or Canvas — each module you're registered for gets its own course page where your professor posts:
+NTULearn is NTU's course management platform, built on Blackboard Ultra. It's the closest equivalent to Google Classroom or Canvas: each module you're registered for gets its own course page where your professor posts:
 
 - Lecture slides and readings
 - Recorded lectures, where the module records them
@@ -69,17 +69,17 @@ These three systems get confused constantly because they're all "NTU portals," b
 
 | System | What it's for |
 |---|---|
-| NTULearn | Course content — slides, readings, assignments, quizzes |
+| NTULearn | Course content: slides, readings, assignments, quizzes |
 | [STARS](/articles/ntu-stars-guide) | Registering for modules and indexes each semester |
 | [Degree Audit](/articles/ntu-degree-audit-guide) | Checking whether your completed modules satisfy graduation requirements |
 
-Registering for a module in STARS is what gets it to appear on NTULearn — NTULearn doesn't control registration itself. And grades posted on NTULearn for individual assignments are not the same as your official transcript or degree audit status; those update separately after final results are released.
+Registering for a module in STARS is what gets it to appear on NTULearn: NTULearn doesn't control registration itself. And grades posted on NTULearn for individual assignments are not the same as your official transcript or degree audit status; those update separately after final results are released.
 
 ## Common NTULearn issues
 
 **Can't log in.** Confirm you're using your NTU network credentials, not a personal email password. To change or reset the password, see [NTU Network Account: Password Reset and Student Intranet](/articles/ntu-network-account-password-reset). If your NTU account password recently changed, NTULearn may take a few minutes to sync the update. For persistent login failures, contact the NTU IT Service Desk.
 
-**A registered module isn't showing up.** This is usually a timing issue right after STARS registration — course pages and enrolment sync can lag by a day or two, especially right after add/drop. If it's been longer than that, contact the module coordinator.
+**A registered module isn't showing up.** This is usually a timing issue right after STARS registration: course pages and enrolment sync can lag by a day or two, especially right after add/drop. If it's been longer than that, contact the module coordinator.
 
 **Old modules still showing, or a dropped module still listed.** Enrolment sync runs on a delay in both directions. A module you just dropped in STARS may take a short time to disappear from NTULearn.
 
@@ -87,7 +87,7 @@ Registering for a module in STARS is what gets it to appear on NTULearn — NTUL
 
 ### What is the NTULearn login?
 
-NTULearn is at [ntulearn.ntu.edu.sg](https://ntulearn.ntu.edu.sg/ultra/institution-page). Log in with your regular NTU network username and password — there's no separate NTULearn account to create.
+NTULearn is at [ntulearn.ntu.edu.sg](https://ntulearn.ntu.edu.sg/ultra/institution-page). Log in with your regular NTU network username and password: there's no separate NTULearn account to create.
 
 ### How do I self-enrol in a course on NTULearn?
 
@@ -99,7 +99,7 @@ Your NTU network username. If asked for a full identity, use `username@student.m
 
 ### Is NTULearn the same as STARS?
 
-No. STARS is where you register for modules each semester. NTULearn is where you access course content — slides, readings, and assignments — for modules you're already registered in. Registering in STARS is what makes a module appear on NTULearn.
+No. STARS is where you register for modules each semester. NTULearn is where you access course content (slides, readings, and assignments) for modules you're already registered in. Registering in STARS is what makes a module appear on NTULearn.
 
 ### Does NTULearn show my CGPA or official grades?
 
@@ -111,7 +111,7 @@ NTULearn runs on Blackboard Ultra. If you've used Blackboard at another institut
 
 ### Why can't I see a module I just registered for on NTULearn?
 
-Enrolment sync between STARS and NTULearn isn't instant — it can take a day or two, especially right after a registration round or add/drop. If a module is still missing after that, contact the module coordinator or your school's academic office.
+Enrolment sync between STARS and NTULearn isn't instant: it can take a day or two, especially right after a registration round or add/drop. If a module is still missing after that, contact the module coordinator or your school's academic office.
 
 ## Keep your portal links in one place
 

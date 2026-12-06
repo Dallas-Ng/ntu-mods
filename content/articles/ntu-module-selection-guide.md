@@ -1,6 +1,6 @@
 ---
 title: "NTU Module Selection Guide: How to Choose Modules You Won't Regret"
-description: "A practical NTU module selection guide — how to choose between BDE, CC, core, and electives, balance workload across a semester, and avoid common planning mistakes."
+description: "A practical NTU module selection guide: how to choose between BDE, CC, core, and electives, balance workload across a semester, and avoid common planning mistakes."
 date: "2026-05-21"
 updated: "2026-05-21"
 author: "NTUMods"
@@ -11,7 +11,7 @@ tags: ["ntu module selection", "ntu course planner", "ntu module planning", "NTU
 
 # NTU Module Selection Guide: How to Choose Modules You Won't Regret
 
-Module selection at NTU is not just about picking what sounds interesting. It is about building a semester that actually works — one where your workload is manageable, your graduation requirements are being met, and you are not creating problems for future semesters.
+Module selection at NTU is not just about picking what sounds interesting. It is about building a semester that actually works: one where your workload is manageable, your graduation requirements are being met, and you are not creating problems for future semesters.
 
 This guide covers the decision framework. For the step-by-step timetable planning process, see [How to Plan Your NTU Modules](/articles/how-to-plan-for-modules).
 
@@ -32,7 +32,7 @@ Before you open any module list, map out what you are required to take:
 - Which core modules must you complete, and are any of them non-negotiable this semester?
 - What is your remaining BDE AU requirement, and how many semesters do you have to clear it?
 - Do you have any remaining CC (Common Core / ICC) requirements?
-- Are there prerequisite chains you need to protect — modules you must take now to unlock later requirements?
+- Are there prerequisite chains you need to protect: modules you must take now to unlock later requirements?
 
 This determines the structure of your semester before you have made a single choice. Students who skip this step often discover in Year 3 that they have a constraint they did not see coming and no easy way to fix it.
 
@@ -60,7 +60,7 @@ Questions to answer before picking a BDE:
 
 1. How many BDE AUs do you still need to clear? How many semesters remain?
 2. Are you pursuing a minor? If so, which of your BDE AUs are already committed to minor requirements?
-3. What is the character of this semester — heavy core load, lighter semester, final year stretch?
+3. What is the character of this semester: heavy core load, lighter semester, final year stretch?
 
 In a heavy semester, your BDE's job is to not add pressure. In a lighter semester, you have more room to take a BDE that genuinely challenges or teaches you something you care about.
 
@@ -74,7 +74,7 @@ A common mistake: evaluating each module in isolation and ending up with a semes
 
 **Exam clustering.** If you have modules with final exams, check whether exam dates fall close together. Look this up before the semester starts, not after the timetable is confirmed.
 
-**Assessment type variety.** A semester of all-essay modules is a different experience from a semester of all-exam modules. Mixed assessment types mean your effort is spread differently across the week and semester — which can be good or bad depending on how you work.
+**Assessment type variety.** A semester of all-essay modules is a different experience from a semester of all-exam modules. Mixed assessment types mean your effort is spread differently across the week and semester, which can be good or bad depending on how you work.
 
 **Contact hours total.** Count total contact hours per week across all your modules. More contact hours usually mean more consistent preparation expected outside class. A semester that looks fine in terms of AU count can still be intense if contact hours are high.
 
@@ -116,17 +116,17 @@ When two modules look equally suitable:
 - Step-by-step timetable planning: [How to Plan Your NTU Modules](/articles/how-to-plan-for-modules)
 - BDE vs minor decision: [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu)
 - CC module planning: [Best CC Modules at NTU](/articles/best-cc-modules-ntu)
-- STARS registration strategy: [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu)
+- STARS registration strategy: [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu)
 
 ## Frequently asked questions
 
 ### What's the biggest mistake in NTU module selection?
 
-Treating your BDE choice as an afterthought. Students who finalise core and CC modules first and add the BDE last often find the popular options already gone — plan your BDE with the same priority as the rest of your semester.
+Treating your BDE choice as an afterthought. Students who finalise core and CC modules first and add the BDE last often find the popular options already gone: plan your BDE with the same priority as the rest of your semester.
 
 ### Should I choose modules by reputation or by fit?
 
-Fit. A module with a great reputation is still the wrong choice if its assessment type doesn't suit how you actually work — for example, an "easy" essay-based module is not easy for someone who finds writing difficult.
+Fit. A module with a great reputation is still the wrong choice if its assessment type doesn't suit how you actually work: for example, an "easy" essay-based module is not easy for someone who finds writing difficult.
 
 ### How do I avoid a semester that looks fine on paper but feels brutal?
 
@@ -134,4 +134,4 @@ Check project and exam timing across all your modules together, not each module 
 
 ### What should I check before finalising my module list?
 
-Prerequisites, programme restrictions, and exclusions for every module — not just the ones that seem obviously restricted. A missed prerequisite causes a registration rejection even when seats are available.
+Prerequisites, programme restrictions, and exclusions for every module: not just the ones that seem obviously restricted. A missed prerequisite causes a registration rejection even when seats are available.

@@ -1,6 +1,6 @@
 ---
 title: "Does BDE Count Towards Your NTU Degree? (BDE Questions Answered)"
-description: "Does BDE count towards your NTU degree? Yes — here is how BDE AUs fit into graduation requirements, what counts, and what to verify before you register."
+description: "Does BDE count towards your NTU degree? Yes. Here is how BDE AUs fit into graduation requirements, what counts, and what to verify before you register."
 date: "2026-05-21"
 updated: "2026-05-21"
 author: "NTUMods"
@@ -11,7 +11,7 @@ tags: ["bde degree ntu", "what is bde", "what bde means", "bde ntu", "ntu bde re
 
 # Does BDE Count Towards Your NTU Degree? (BDE Questions Answered)
 
-Yes. BDE modules count towards your NTU degree. They form part of your official graduation requirements — completing the required BDE AUs is a condition for graduating, just like completing your core and major modules.
+Yes. BDE modules count towards your NTU degree. They form part of your official graduation requirements: completing the required BDE AUs is a condition for graduating, just like completing your core and major modules.
 
 But there are details that trip students up. This page answers the most common BDE questions, including what counts, what does not, and how to verify your specific requirements.
 
@@ -46,7 +46,7 @@ Not automatically. A module must satisfy your programme's BDE requirements to co
 
 ## Does BDE count toward my degree GPA?
 
-Yes. BDE modules are graded normally and factor into your cumulative GPA exactly like core and major modules. They are not pass/fail in general — they carry letter grades that affect your academic standing.
+Yes. BDE modules are graded normally and factor into your cumulative GPA exactly like core and major modules. They are not pass/fail in general: they carry letter grades that affect your academic standing.
 
 This is one reason BDE selection matters beyond just clearing a graduation checkbox. A BDE that fits your strengths and working style can be a genuine GPA buffer. A mismatched BDE can hurt your average the same way a difficult core module would.
 
@@ -54,7 +54,7 @@ This is one reason BDE selection matters beyond just clearing a graduation check
 
 Yes. Most NTU minors are fulfilled using your BDE AUs. When you complete a minor, those minor modules count toward your BDE graduation requirement for the AU they cover.
 
-This means a minor is not free on top of your BDE requirement. It replaces part of your free BDE choice with a prescribed set of requirements. The full trade-off — including whether a minor is worth the flexibility cost — is covered in [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu).
+This means a minor is not free on top of your BDE requirement. It replaces part of your free BDE choice with a prescribed set of requirements. The full trade-off, including whether a minor is worth the flexibility cost, is covered in [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu).
 
 ## How do I check which BDEs count for my programme?
 
@@ -63,7 +63,7 @@ The most reliable method:
 1. Open your official curriculum structure from your school's website for your cohort year
 2. Check your degree audit in the NTU student portal for your current requirements and what you have already completed
 3. Before bidding for any BDE, search for the module on [NTUMods](/mods) and check the module description for any programme restrictions or exclusions
-4. If unsure whether a specific module counts for your programme, email your school before registering — not after
+4. If unsure whether a specific module counts for your programme, email your school before registering, not after
 
 > Taking a module you later discover does not count as a BDE for your programme is one of the most frustrating registration mistakes students make. Verify before the add/drop period closes, not after.
 
@@ -76,7 +76,7 @@ For current planning, focus on what your own degree audit shows. A module that s
 ## Where to go from here
 
 - Browse all BDE options by category: [Complete NTU BDE List](/articles/complete-ntu-bde-list)
-- Understand how BDE registration works: [How to Bid for a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu)
+- Understand how BDE registration works: [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu)
 - Decide between BDE and minor: [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu)
 - Find the right BDE for your semester: [Easy BDEs at NTU](/articles/easy-bde-at-ntu)
 
@@ -92,8 +92,8 @@ Yes. BDE modules are graded normally and count toward your cumulative GPA unless
 
 ### How many BDE AUs does a minor use?
 
-Most NTU minors are fulfilled using your BDE AU allocation, so a minor is not "extra" on top of your BDE requirement — it replaces part of your free choice. See [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu) for the full trade-off.
+Most NTU minors are fulfilled using your BDE AU allocation, so a minor is not "extra" on top of your BDE requirement: it replaces part of your free choice. See [BDE vs Minor at NTU](/articles/bde-vs-minor-at-ntu) for the full trade-off.
 
 ### Where do I check my exact BDE requirement?
 
-Your degree audit in the student portal and your official curriculum structure (published by your school for your cohort) are the two authoritative sources — not general advice from other students, since requirements vary by programme and matriculation year.
+Your degree audit in the student portal and your official curriculum structure (published by your school for your cohort) are the two authoritative sources, not general advice from other students, since requirements vary by programme and matriculation year.

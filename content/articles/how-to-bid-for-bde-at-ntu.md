@@ -1,139 +1,120 @@
 ---
-title: "How to Bid for a BDE at NTU (STARS Registration Guide)"
-description: "Step-by-step: how NTU STARS bidding works, what to do in Round 1 vs Round 2, and how to still get your BDE during add/drop if your first choice fills up."
+title: "How to Get a BDE at NTU: STARS Registration, Waitlist and Allocation"
+description: "How NTU BDE registration works in STARS: waitlist your BDE in your registration slot, check the allocation results, then use add/drop and live vacancies if you miss out."
 date: "2026-05-19"
-updated: "2026-06-14"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "STARS"
-thumbnailText: "Bidding for BDE"
-tags: ["NTU BDE", "STARS bidding NTU", "BDE registration NTU", "NTUMods", "NTU STARS", "NTU electives", "ntu stars", "stars bidding ntu", "ntu module registration", "bde ntu registration"]
+thumbnailText: "Getting a BDE"
+tags: ["NTU BDE", "BDE registration NTU", "ntu bde waitlist", "ntu bde bidding", "STARS bidding NTU", "NTU STARS", "ntu module registration", "bde ntu registration", "ntu bde allocation", "NTU electives"]
 ---
 
-# How to Bid for a BDE at NTU (STARS Registration Guide)
+# How to Get a BDE at NTU: STARS Registration, Waitlist and Allocation
 
-Most BDE advice is about which module to take. Almost none of it covers how to actually get the module once you have decided.
+Most BDE advice is about which module to take. Very little of it covers how you actually end up registered once you have decided, and the process for BDEs is different from the one for your core modules.
 
-For popular BDEs, this matters. A module that fills in the first round of bidding is gone regardless of how good your reasons are for wanting it. Knowing how STARS works and what to do when things go wrong makes a real difference.
+If you are still working out what a BDE is, start with [What Is a BDE at NTU](/articles/what-is-a-bde-at-ntu). If you know what a BDE is but not which one to pick, see [Most Popular BDEs at NTU](/articles/most-popular-bdes-at-ntu) or [Easy BDEs at NTU](/articles/easy-bde-at-ntu). Come back here once you have a shortlist.
 
-If you are still figuring out what a BDE is, start with [What Is a BDE at NTU](/articles/what-is-a-bde-at-ntu). If you know what a BDE is but not which one to pick, see [Most Popular BDEs at NTU](/articles/most-popular-bdes-at-ntu) or [Easy BDEs at NTU](/articles/easy-bde-at-ntu). Come back here once you have something to bid for.
+> **Quick summary:** BDEs are not first come, first served. During your STARS registration slot you put your BDE choices on the waitlist, NTU allocates the remaining places after registration closes, and the results come out just before teaching starts. If you miss out, add/drop in Teaching Weeks 1 and 2 is your second chance, and [NTUMods shows live vacancies and waitlists](/articles/ntu-index-vacancies) for every index.
 
 ## How BDE registration works at NTU
 
-NTU uses a system called STARS (Student Allocation of Registered Subjects) for module registration. Your compulsory core modules are often pre-allocated by your school. BDEs are not — they are open bidding, which means every eligible student is competing for the same seats at the same time.
+NTU registers modules through STARS (Student Automated Registration System). Each student gets a personalised registration date and time, which you can see in STARS under **View Personalised Course Registration Information**. For AY2026/27 Semester 2, the registration period is in December 2026.
 
-STARS runs in multiple rounds:
+Your compulsory core modules are often pre-registered by your school. For the rest, the type of module decides what happens when you submit it:
 
-| Round | When | What happens |
+| Stage | When (Semester 2) | What happens to your BDE |
 | --- | --- | --- |
-| **Round 1** | Before semester starts | First open bidding window. All eligible students can add modules. Popular BDEs can fill here. |
-| **Round 2** | Shortly after Round 1 | Remaining seats still available. Students from Round 1 can also drop modules they no longer want, reopening seats. |
-| **Add/drop** | First 1–2 weeks of semester | Students drop modules they no longer want. Seats reopen immediately for anyone to take — no queue. |
+| **Registration slot** | December | You add your BDE index in STARS. GERPE, UE and BDE courses go on a waitlist instead of being confirmed straight away. |
+| **Allocation** | After registration closes | NTU allocates the remaining places across the waitlist. A waitlisted BDE is not registered until a place is allocated to you. |
+| **Allocation results** | Early January | An allocated BDE appears in your registered courses automatically. If you no longer want it, you have to drop it yourself. |
+| **Add/drop** | Teaching Weeks 1 and 2 | Students drop modules they no longer want, places reopen, and you can add or waitlist again. |
 
-The exact dates change each academic year. Check the official NTU academic calendar for your semester's specific dates.
+The exact dates change each semester. See [BDE Allocation Results: Release Date](/articles/ntu-bde-allocation-results-release-date) for the release window and the [academic calendar](/articles/ntu-academic-calendar-ay2026) for teaching weeks.
 
-## Before you bid: what to actually prepare
+Because allocation happens after registration closes, logging in the second your slot opens does not win you a BDE place the way it can for a core module index. What helps is a clean shortlist: indexes that fit your timetable, backups you have already checked, and a module that counts toward your degree.
 
-Going into STARS without preparation means making decisions under time pressure. Do this before the bidding window opens:
+## Before your registration slot: what to prepare
 
-**Check that the BDE counts toward your degree.** Being able to register for a module in STARS does not mean it satisfies your graduation requirements. Some modules are available to all students but only count as a BDE for specific programmes. Open your degree audit or curriculum structure and confirm the module actually qualifies before you bid.
+**Check that the BDE counts toward your degree.** Being able to add a module in STARS does not mean it satisfies your graduation requirements. Some modules are open to everyone but only count as a BDE for some programmes. Open your [degree audit](/articles/ntu-degree-audit-guide) or curriculum structure and confirm the module qualifies before you register.
 
-**Check prerequisites and exclusions on [NTUMods](/mods).** A prerequisite you do not meet will get your registration rejected even if seats are available. An exclusion you are not aware of can do the same. Two minutes of checking saves you the frustration of a failed bid after Round 1 closes.
+**Check prerequisites and exclusions on [NTUMods](/mods).** A prerequisite you do not meet will get your registration rejected even if places are available. An exclusion you missed can do the same.
 
-**Know which indexes fit your timetable.** Most BDEs have multiple indexes — different session times across the week. You need to know which indexes work with your existing timetable before bidding opens, not after. If you have lab modules, lock in your lab indexes first (labs have very few index options), then identify which BDE indexes fit around them.
+**Know which indexes fit your timetable.** Most BDEs have several indexes at different times. If you have lab modules, lock in your lab indexes first (labs have very few index options), then find the BDE indexes that fit around them. The [NTUMods timetable planner](/timetable) shows clashes as you switch indexes.
 
-**Shortlist at least two backup BDEs.** If your first choice fills up, you need an alternative ready that you have already verified. Do not treat your backup as a fallback you will think about later — go through the same checks for backups before Round 1 opens.
+**Check the exam date.** Two papers on the same morning is avoidable. Look the module up in the [NTU exam schedule](/exams) before you commit.
 
-**Look at the assessment structure.** A module you cannot realistically handle is not worth bidding for just because it has a good reputation. See [Easy BDEs at NTU](/articles/easy-bde-at-ntu) for an assessment-type breakdown if you are unsure what you are getting into.
+**Shortlist at least two backup BDEs.** If your first choice is not allocated, you need an alternative you have already checked for timetable fit, prerequisites and degree audit. Do not leave backups for later.
 
-## Round 1 vs Round 2: what it means for BDEs
+**Look at the assessment structure.** A module you cannot realistically handle is not worth chasing because of its reputation. See [Easy BDEs at NTU](/articles/easy-bde-at-ntu) for a breakdown by assessment type.
 
-For core modules, the difference between Round 1 and Round 2 usually does not matter because seats are allocated. For BDEs, it can matter a lot.
-
-In Round 1, popular BDEs fill. Japanese, Korean, and psychology-adjacent BDEs that have been in demand for years can be gone before Round 1 closes. If you want one of these, bidding in Round 1 is the only realistic option.
-
-Less popular BDEs — many humanities modules, design modules, some communication BDEs — often still have seats in Round 2. If your shortlist includes something that is not heavily oversubscribed, Round 2 is still viable.
-
-In Round 2, students who changed their plans drop modules from Round 1, so some previously-full modules may reopen. Check everything again when Round 2 opens, not just what was available at the end of Round 1.
-
-## Which BDEs fill up fastest
+## Which BDEs are hardest to get
 
 From consistent student experience across semesters:
 
-- **Japanese and Korean** ([LJ5001](/mods/LJ5001), [LK5001](/mods/LK5001)) — fill fastest of any BDE category, most semesters
-- **[BC2406 Analytics I](/mods/BC2406)** — broad demand from non-computing students, seats go quickly
-- **[BU5501 Marketing for the 21st Century](/mods/BU5501)** — business BDEs with clear career relevance fill reliably
-- **Heavily recommended psychology modules** — varies by module, but demand is consistent
+- **Japanese and Korean** ([LJ5001](/mods/LJ5001), [LK5001](/mods/LK5001)): the most oversubscribed BDE category in most semesters
+- **[BC2406 Analytics I](/mods/BC2406)**: broad demand from non-computing students
+- **[BU5501 Marketing for the 21st Century](/mods/BU5501)**: business BDEs with clear career relevance fill reliably
+- **Popular psychology modules** such as [HP1000](/articles/hp1000-ntu-bde-guide): demand varies by module but is consistent
 
-Design, arts, and many humanities modules tend to have more seats relative to demand. Getting into these in Round 1 is usually not an issue.
+Design, arts and many humanities modules usually have more places relative to demand.
 
-If your first-choice BDE is in the high-demand category, bid Round 1 and have a genuine backup already shortlisted before Round 1 closes.
+You do not have to rely on hearsay for this. During registration and add/drop, NTUMods reads NTU's public vacancy page every 10 minutes and shows each index's vacancies, its waitlist, and how long it took to fill. A module page with every index marked **Full** and a long waitlist tells you to have a strong backup ready. See [NTU Index Vacancies and Waitlists on NTUMods](/articles/ntu-index-vacancies) for how to read the numbers.
 
 ## What to do if you do not get your BDE
 
-Not getting your first choice in Round 1 is common. Here is what to do:
+Not being allocated your first choice is common for popular BDEs. Work through this sequence:
 
-**Check every index of the same module.** Some BDEs have multiple indexes at different times. If one index is full, another might not be. Try all available indexes before concluding the module is gone.
+**1. Check the allocation results properly.** Open your registered courses in STARS after the results are released. A waitlisted BDE that was not allocated does not count as registered.
 
-**Check again in Round 2.** Students drop modules between rounds. A module that was full at the end of Round 1 might have seats available when Round 2 opens. Look again.
+**2. Check other indexes of the same module.** One index can be full while another at a different time still has places. The **Vacancies** column on the module's NTUMods page lets you sort by vacancies or hide full indexes.
 
-**Check add/drop.** This is where most people give up too early. When the semester starts and students realise their timetable does not work or their workload is too heavy, they drop modules. Those seats reopen immediately. Add/drop is a genuine second chance, and for some popular BDEs it is the main way students get in.
+**3. Use add/drop actively.** In Teaching Weeks 1 and 2, students drop modules once they see their real workload or timetable, and those places go back into the pool. The first few days see the most movement. Check daily rather than once at the start and once at the end. See the [add/drop guide](/articles/ntu-add-drop-period-guide).
 
-**Fall back to your backup shortlist.** If the module is unavailable across all rounds and you have checked add/drop, use the backup you already prepared. This is why preparing it in advance matters.
+**4. Fall back to your backup shortlist.** This is why you checked your backups before registration.
 
-**Consider whether you can take it next semester.** Some BDEs run every semester. If you have the flexibility to defer your BDE requirement without affecting graduation, waiting for the next offering is a real option.
-
-## Add/drop period: the second chance
-
-Add/drop starts when the semester begins, and it is more useful than most students realise.
-
-In the first few days of add/drop, module seats change rapidly. Students who registered for BDEs they no longer want drop them. Those seats appear immediately for anyone to take. For popular BDEs with many students reconsidering, this can release a meaningful number of seats in the first week.
-
-The practical implication: if you did not get your BDE in Rounds 1 or 2, check the module in STARS every day during the first week of add/drop. There is no formal queue — seats go to whoever adds the module first. If you check once at the start and once at the end, you will miss seats that appeared and disappeared in between.
-
-This is not a comfortable situation, but it works. Students who actively use add/drop to pick up dropped BDEs are not doing anything unusual — it is just how the system works for popular modules.
-
-## What to do if your BDE fills up in Round 1
-
-Getting shut out of Round 1 is common for popular BDEs. It is not the end. Here is the sequence to work through:
-
-**1. Check every index of the same module.** Some BDEs have multiple indexes at different times. If one index is full, another might not be. Try all available indexes before concluding the module is gone.
-
-**2. Check again in Round 2.** Students drop modules between rounds. A module that was full at the end of Round 1 may have seats when Round 2 opens.
-
-**3. Check add/drop actively.** When the semester starts and students realise their timetable does not work or their workload is too heavy, they drop modules. Seats reopen immediately — first come, first served with no queue. Check the module in STARS every day during the first week of add/drop. Checking once at the start and once at the end means you will miss seats that appeared and disappeared in between.
-
-**4. Fall back to your backup shortlist.** This is why preparing backups before Round 1 matters. If add/drop does not come through, use the backup you already verified.
-
-**5. Consider deferring to next semester.** Some BDEs run every semester. If you have the graduation flexibility to wait, the next offering is a real option.
+**5. Appeal, or defer.** NTU handles GERPE, UE and BDE appeals through the Online Appeal System in the student intranet. Appeals are decided by the university, so treat them as a last resort. Many BDEs run every semester, so if your graduation timeline allows, taking it next semester is a real option.
 
 ## Common mistakes
 
-**Bidding for only one BDE.** If it fills up, you are scrambling with no prepared alternative. Always shortlist backups before Round 1.
+**Shortlisting only one BDE.** If it is not allocated, you are choosing a replacement under pressure during add/drop.
 
-**Not checking timetable fit before bidding.** Index selection matters as much as module selection. A BDE that clashes with your lab is not a BDE you can take. Know your available indexes before the bidding window opens.
+**Not checking timetable fit before registering.** A BDE that clashes with your lab is not a BDE you can take.
 
-**Treating the BDE as less important than core modules.** Students who finalise their core module plan and then add the BDE as an afterthought in Round 2 often find that popular BDEs are gone. Your BDE deserves the same preparation as the rest of your timetable.
+**Treating a waitlisted BDE as registered.** It is only yours once a place is allocated. Check the results.
 
-**Not verifying that the module counts for your programme.** This is the one that hurts the most. You bid successfully, complete the module, and then discover it does not count toward your degree requirements. Check this before bidding, not after.
+**Not verifying that the module counts for your programme.** You complete the module and then find it does not count toward your degree requirements. Check this before registering, not after.
 
-**Choosing a BDE index first and then trying to fit labs around it.** Labs have the fewest index options of any module type. Lock in your lab indexes first, then find a BDE index around them. Doing it backwards creates a problem that is hard to fix.
+**Choosing a BDE index first and fitting labs around it.** Labs have the fewest index options. Lock them in first.
 
 ## Frequently asked questions
 
-### When do BDE bidding results come out?
+### Is NTU BDE registration first come, first served?
 
-Results for each STARS round are typically released shortly after that round's bidding window closes — check your student email and the STARS system directly, since exact timing is announced by NTU each semester rather than fixed to a set date.
+No. GERPE, UE and BDE courses you add during your registration slot go on a waitlist, and NTU allocates places after the registration period closes. Being first into STARS does not guarantee a BDE place.
+
+### When do BDE allocation results come out?
+
+NTU's schedule gives early August for Semester 1 and early January for Semester 2. Your personalised registration schedule has the exact timing. See [BDE Allocation Results: Release Date](/articles/ntu-bde-allocation-results-release-date).
+
+### How do I check how many students are waiting for a BDE?
+
+Open the module on NTUMods and look at the **Vacancies** column under **Available indexes**. It shows vacancies or **Full**, the number waiting, and when the numbers were last updated. NTU's own Check Vacancies page and STARS show the same figures.
 
 ### Can I get a BDE exemption?
 
-BDE exemptions are handled by your school on a case-by-case basis, usually for students with credit transfers, exchange modules, or programme-specific circumstances. There is no general self-service exemption in STARS — contact your school's academic office if you believe you qualify.
+BDE exemptions are handled by your school case by case, usually for credit transfers, exchange modules or programme-specific circumstances. There is no self-service exemption in STARS, so contact your school's academic office.
 
-### What happens if I don't get any BDE after all rounds and add/drop?
+### What happens if I do not get any BDE after allocation and add/drop?
 
-If you exhaust Round 1, Round 2, and add/drop without securing a BDE, talk to your school's academic office about deferring the requirement to a later semester. Most BDEs run every semester, so waiting is usually a real option — see [Add/Drop Period: How It Works](/articles/ntu-add-drop-period-guide) for the last realistic window before you need to escalate.
+Talk to your school's academic office about an appeal or about taking the BDE in a later semester. Most BDEs run every semester, so waiting is usually a real option.
 
 ## Final thoughts
 
-Registration is a preparation game. Students who go into STARS with a shortlist, verified indexes, and confirmed programme eligibility get their preferred BDE far more often than those who decide during the bidding window.
+Getting a BDE is a preparation game. Students who go into their registration slot with a shortlist, verified indexes and confirmed programme eligibility, and who check their allocation results and use add/drop, get a BDE they want far more often.
 
-Browse BDE options on [NTUMods](/mods) or see [Complete NTU BDE List](/articles/complete-ntu-bde-list) for a full breakdown by category. Build your shortlist before registration opens. For help with the broader module planning process, see [How to Plan Your NTU Modules](/articles/how-to-plan-for-modules).
+> **Build your BDE shortlist**
+>
+> Browse every BDE offered this semester, with vacancies, exam dates and class times.
+>
+> [Browse BDEs](/bde "cta")

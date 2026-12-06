@@ -38,7 +38,8 @@ const stats = await getSemesterStats(year, semester)
     <LandingStats semesterLabel={LATEST_SEMESTER_LABEL} stats={stats} />
   </div>
 
-  <div class="mt-24 md:mt-36">
+  <div
+    class="mt-24 [contain-intrinsic-block-size:auto_2400px] [content-visibility:auto] md:mt-36">
     <LandingAssistant client:visible />
     <div class="mt-24 md:mt-36">
       <LandingFeatures client:visible />
@@ -54,7 +55,8 @@ const stats = await getSemesterStats(year, semester)
     </div>
   </div>
 
-  <section class="mx-auto mt-24 mb-12 max-w-7xl px-4 md:mt-36 md:mb-20">
+  <section
+    class="mx-auto mt-24 mb-12 max-w-7xl px-4 [contain-intrinsic-block-size:auto_700px] [content-visibility:auto] md:mt-36 md:mb-20">
     <h2
       class="landing-reveal mb-10 max-w-3xl text-3xl leading-none font-bold tracking-tighter md:text-4xl">
       See a week for every course
@@ -76,12 +78,16 @@ const stats = await getSemesterStats(year, semester)
 </BaseLayout>
 
 <script>
-  import { track } from "@/lib/analytics"
-
   // The landing sections are mostly static, so one listener covers every link.
+  // Lazy-import analytics on click so the landing page does not parse it on load.
   document.addEventListener("click", (e) => {
     const a = (e.target as Element).closest("main a[href]")
-    if (a) track("landing_link_clicked", { href: a.getAttribute("href") })
+    if (a) {
+      const href = a.getAttribute("href")
+      void import("@/lib/analytics").then(({ track }) =>
+        track("landing_link_clicked", { href })
+      )
+    }
   })
 </script>
 

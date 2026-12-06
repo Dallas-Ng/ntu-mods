@@ -1,12 +1,12 @@
 ---
-title: "NTU STARS, NTULearn & Student Portal Links (All-in-One List)"
-description: "Open the official NTU STARS, NTULearn and Degree Audit logins. Find student links for transcripts, careers, exchange and other campus services."
+title: "NTU Student Portal Links: STARS, NTULearn, Degree Audit"
+description: "Every official NTU student portal in one list: STARS, NTULearn, Degree Audit and the FGO portal, plus links for transcripts, careers, exchange and fees."
 date: "2026-06-22"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "Portal links"
-tags: ["NTU portals", "ntu portal", "NTU student links", "NTU websites", "STARS NTU", "NTULearn", "Degree Audit NTU", "NTU student guide", "NTU resources", "NTU online portals", "NTU student portal list"]
+tags: ["NTU portals", "ntu portal", "NTU student links", "NTU websites", "STARS NTU", "NTULearn", "Degree Audit NTU", "NTU student guide", "NTU resources", "NTU online portals", "NTU student portal list", "ntu student portal", "star student portal", "ntu student link"]
 related: ["ntu-stars-guide", "ntu-ntulearn-guide", "ntu-degree-audit-guide"]
 ---
 

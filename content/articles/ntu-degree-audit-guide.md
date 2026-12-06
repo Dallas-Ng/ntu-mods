@@ -1,12 +1,12 @@
 ---
-title: "NTU Degree Audit: Login and Graduation Requirements"
-description: "Open the official NTU Degree Audit and see how to check outstanding Academic Units and BDE requirements before registering for modules."
+title: "NTU Degree Audit Login: Check Your Graduation Requirements"
+description: "Open the official NTU Degree Audit login and check your outstanding Academic Units, BDE and core requirements before you register for modules in STARS."
 date: "2026-08-06"
-updated: "2026-11-26"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Degree audit"
-tags: ["ntu degree audit", "degree audit ntu", "ntu degree audit login", "ntu audit degree", "ntu graduation requirements", "ntu curriculum structure", "ntu au requirements", "ntu student portal", "ntu degree audit results", "ntu degree audit reddit", "download ntu degree audit", "ntu transcript", "ntu intranet"]
+tags: ["ntu degree audit", "degree audit ntu", "ntu degree audit login", "ntu audit degree", "ntu graduation requirements", "ntu curriculum structure", "ntu au requirements", "ntu student portal", "ntu degree audit results", "ntu degree audit reddit", "download ntu degree audit", "ntu transcript", "ntu intranet", "degree audit", "ntu audit"]
 related: ["ntu-student-portal-links", "does-bde-count-towards-degree-ntu", "ntu-stars-guide"]
 ---
 

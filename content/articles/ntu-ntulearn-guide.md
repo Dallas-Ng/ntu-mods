@@ -1,12 +1,12 @@
 ---
-title: "NTULearn Login: Official Link, Sign-in Help and Course Access"
-description: "Open the official NTULearn login, check which NTU account to use and find help if you cannot sign in or see your courses."
+title: "NTULearn (NTU Learn) Login: Official Link and Sign-in Help"
+description: "Open the official NTULearn (NTU Learn) login at ntulearn.ntu.edu.sg, check which NTU account to use and get help if you cannot sign in or see a course."
 date: "2026-09-22"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "NTULearn"
-tags: ["ntulearn", "ntu learn", "ntulearn login", "ntu learn login", "ntulearn ultra", "ntu blackboard", "ntu lms", "what is ntulearn", "ntulearn self enrol", "ntulearn course catalogue", "ntulearn app", "ntu learn portal", "ntulearn blackboard", "ntulearn ithenticate", "ntulearn respondus", "ntulearn video"]
+tags: ["ntulearn", "ntu learn", "ntulearn login", "ntu learn login", "ntulearn ultra", "ntu blackboard", "ntu lms", "what is ntulearn", "ntulearn self enrol", "ntulearn course catalogue", "ntulearn app", "ntu learn portal", "ntulearn blackboard", "ntulearn ithenticate", "ntulearn respondus", "ntulearn video", "ntulearn.ntu.edu.sg", "ntulearn.ntu.edu.sg login", "ntu blackboard login"]
 related: ["ntu-network-account-password-reset", "ntu-student-portal-links", "ntu-stars-guide"]
 ---
 

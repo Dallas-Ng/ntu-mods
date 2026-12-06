@@ -1,11 +1,12 @@
 ---
-title: "NTU Network Account: Password Reset, Login Format and Student Intranet"
-description: "How to change or reset your NTU network account and email password, the correct username format for NTULearn and STARS, and where the student intranet fits in."
+title: "NTU LDAP and Network Account: Password Reset and Login"
+description: "What NTU LDAP and your network account are, how to reset your password, the username format for NTULearn and STARS, and where the student intranet is."
 date: "2026-09-11"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
 thumbnailText: "Password reset"
-tags: ["ntu password reset", "ntulearn change password", "ntu network account", "ntu network account login", "ntu email login", "ntu student intranet", "ntu intranet", "ntu sharepoint", "ntu ldap", "ntu account locked"]
+tags: ["ntu password reset", "ntulearn change password", "ntu network account", "ntu network account login", "ntu email login", "ntu student intranet", "ntu intranet", "ntu sharepoint", "ntu ldap", "ntu account locked", "ldap ntu", "ntu ldap login", "student intranet ntu"]
 related: ["ntu-ntulearn-guide", "ntu-student-portal-links", "ntu-stars-guide"]
 ---
 

@@ -1,12 +1,12 @@
 ---
-title: "NTU STARS Login and Registration: Timeslots, Indexes and Add/Drop"
-description: "Open the official NTU STARS login, find your assigned registration timeslot, prepare backup indexes and check what to do during add/drop."
+title: "NTU STARS Login, Planner and Registration Guide (NTUSTARS)"
+description: "Open the official NTU STARS (NTUSTARS) login, find your registration timeslot, plan backup indexes with a STARS planner and know what to do in add/drop."
 date: "2026-06-08"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "STARS"
 thumbnailText: "STARS"
-tags: ["NTU STARS", "STARS NTU", "ntu stars planner", "stars planner ntu", "ntu module registration", "ntu stars system", "stars bidding ntu", "ntu stars guide", "ntu stars dates", "ntu stars registration", "ntustars", "ntu stars login", "stars ntu login", "ntu stars full form", "ntu stars waitlist", "ntu stars swap index", "ntu stars freshmen", "ntu stars add drop"]
+tags: ["NTU STARS", "STARS NTU", "ntu stars planner", "stars planner ntu", "ntu module registration", "ntu stars system", "stars bidding ntu", "ntu stars guide", "ntu stars dates", "ntu stars registration", "ntustars", "ntu stars login", "stars ntu login", "ntu stars full form", "ntu stars waitlist", "ntu stars swap index", "ntu stars freshmen", "ntu stars add drop", "ntu star", "star ntu"]
 related: ["ntu-index-vacancies", "how-to-bid-for-bde-at-ntu", "ntu-add-drop-period-guide"]
 ---
 

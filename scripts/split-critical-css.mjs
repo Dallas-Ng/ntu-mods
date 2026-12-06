@@ -548,6 +548,100 @@ function decodeEntities(value) {
 }
 
 /**
+ * Locate raw-text HTML elements (`<style>` / `<script>`) with a single linear
+ * scan rather than a tag-stripping regex. Handles arbitrary whitespace or
+ * trailing attributes on end tags (such as `</script\t\n bar>`).
+ *
+ * @param {string} html
+ * @param {readonly string[]} tagNames Lowercase tag names to match.
+ * @returns {Array<{ start: number, innerStart: number, innerEnd: number, end: number }>}
+ */
+function findRawTextElements(html, tagNames) {
+  const lower = html.toLowerCase()
+  const ranges = []
+  let cursor = 0
+
+  while (cursor < lower.length) {
+    const open = lower.indexOf("<", cursor)
+    if (open === -1) break
+
+    let matchedTag = null
+    for (const tag of tagNames) {
+      if (!lower.startsWith(tag, open + 1)) continue
+      const boundary = lower[open + 1 + tag.length]
+      if (
+        boundary === ">" ||
+        boundary === "/" ||
+        boundary === " " ||
+        boundary === "\t" ||
+        boundary === "\n" ||
+        boundary === "\r" ||
+        boundary === "\f"
+      ) {
+        matchedTag = tag
+        break
+      }
+    }
+
+    if (!matchedTag) {
+      cursor = open + 1
+      continue
+    }
+
+    const openEnd = lower.indexOf(">", open + 1 + matchedTag.length)
+    if (openEnd === -1) break
+
+    const closePrefix = `</${matchedTag}`
+    let search = openEnd + 1
+    let closeStart = -1
+    let closeEnd = -1
+
+    while (search < lower.length) {
+      const idx = lower.indexOf(closePrefix, search)
+      if (idx === -1) break
+      const after = lower[idx + closePrefix.length]
+      if (
+        after === ">" ||
+        after === "/" ||
+        after === " " ||
+        after === "\t" ||
+        after === "\n" ||
+        after === "\r" ||
+        after === "\f"
+      ) {
+        const gt = lower.indexOf(">", idx + closePrefix.length)
+        if (gt !== -1) {
+          closeStart = idx
+          closeEnd = gt + 1
+          break
+        }
+      }
+      search = idx + closePrefix.length
+    }
+
+    if (closeStart === -1) {
+      ranges.push({
+        start: open,
+        innerStart: openEnd + 1,
+        innerEnd: html.length,
+        end: html.length
+      })
+      break
+    }
+
+    ranges.push({
+      start: open,
+      innerStart: openEnd + 1,
+      innerEnd: closeStart,
+      end: closeEnd
+    })
+    cursor = closeEnd
+  }
+
+  return ranges
+}
+
+/**
  * Collect every class token from `class="..."` / `class='...'` attributes in
  * the initial HTML, skipping `<style>` and `<script>` contents (a stylesheet is
  * full of class selectors, and inline scripts are not first-paint markup).
@@ -556,16 +650,25 @@ function decodeEntities(value) {
  * @returns {Set<string>}
  */
 export function extractHtmlClasses(html) {
-  const stripped = html
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "")
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
+  const skipped = findRawTextElements(html, ["style", "script"])
+  const chunks = []
+  let pos = 0
+  for (const range of skipped) {
+    if (range.start > pos) chunks.push(html.slice(pos, range.start))
+    pos = range.end
+  }
+  if (pos < html.length) chunks.push(html.slice(pos))
+
   const classes = new Set()
   const attr = /(?:^|[\s"'/])class\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
-  let match
-  while ((match = attr.exec(stripped))) {
-    const value = decodeEntities(match[1] ?? match[2] ?? "")
-    for (const token of value.split(/\s+/)) {
-      if (token) classes.add(token)
+  for (const chunk of chunks) {
+    attr.lastIndex = 0
+    let match
+    while ((match = attr.exec(chunk))) {
+      const value = decodeEntities(match[1] ?? match[2] ?? "")
+      for (const token of value.split(/\s+/)) {
+        if (token) classes.add(token)
+      }
     }
   }
   return classes
@@ -620,8 +723,15 @@ export async function splitCriticalCss({
     let pageCriticalGzip = 0
     const classes = extractHtmlClasses(original)
 
-    const updated = original.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, (block, inner) => {
-      if (inner.length <= minSharedBytes || !inner.includes("tailwindcss")) return block
+    const styleRanges = findRawTextElements(original, ["style"])
+    const parts = []
+    let lastPos = 0
+
+    for (const range of styleRanges) {
+      const inner = original.slice(range.innerStart, range.innerEnd)
+      if (inner.length <= minSharedBytes || !inner.includes("tailwindcss"))
+        continue
+
       changed = true
       sharedBlocks += 1
 
@@ -633,14 +743,18 @@ export async function splitCriticalCss({
       pageCritical += criticalCss.length
       pageCriticalGzip += gzipSync(criticalCss, { level: 9 }).length
       const href = `${ASSET_URL_PREFIX}/app.${hash}.css`
-      return (
-        `<style>${criticalCss}</style>` +
-        `<link rel="stylesheet" href="${href}" media="print" onload="this.media='all'">` +
+      parts.push(
+        original.slice(lastPos, range.start),
+        `<style>${criticalCss}</style>`,
+        `<link rel="stylesheet" href="${href}" media="print" onload="this.media='all'">`,
         `<noscript><link rel="stylesheet" href="${href}"></noscript>`
       )
-    })
+      lastPos = range.end
+    }
 
     if (!changed) continue
+    parts.push(original.slice(lastPos))
+    const updated = parts.join("")
 
     await fs.writeFile(file, updated)
     pagesProcessed += 1

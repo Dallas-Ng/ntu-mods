@@ -237,6 +237,24 @@ const TimetableIndexModifier = (props: Props) => {
         )
       : false
 
+  // NTU lists a lecture once per venue (LT1A most weeks, ONLINE in week 10);
+  // one row per class, with its venues together, is enough here.
+  const commonLecture = [
+    ...randomLecture
+      .reduce((byClass, lecture) => {
+        const key = `${lecture.day}|${lecture.time}|${lecture.type}|${lecture.group}`
+        const seen = byClass.get(key)
+        byClass.set(
+          key,
+          seen && !seen.venue.split(", ").includes(lecture.venue)
+            ? { ...seen, venue: `${seen.venue}, ${lecture.venue}` }
+            : (seen ?? lecture)
+        )
+        return byClass
+      }, new Map<string, Index>())
+      .values()
+  ]
+
   const handleSearch = (val: string) => {
     const searchTerm = val.toLowerCase()
     if (searchTerm === "") return setFilteredIndexes(indexes)
@@ -300,22 +318,31 @@ const TimetableIndexModifier = (props: Props) => {
         </div>
 
         {hasCommonLecture && (
-          <div className="w-full shrink-0 space-y-1 border-b px-3 py-2 text-sm">
-            <p className="text-muted-foreground flex items-center justify-center text-xs">
-              Common Lecture for Indexes
-              <InfoTip>
-                A lecture every index of this module shares. It stays the same
-                whichever index you pick.
-              </InfoTip>
-            </p>
+          <div className="w-full shrink-0 space-y-1 border-b px-3 py-1.5 text-sm">
+            {/* The vacancy age shares this line rather than a row of its own. */}
+            <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+              <p className="flex items-center whitespace-nowrap">
+                Common lecture
+                <InfoTip>
+                  A lecture every index of this module shares. It stays the same
+                  whichever index you pick.
+                </InfoTip>
+              </p>
+              {vacancies && (
+                <VacancyUpdated
+                  at={vacancies.at}
+                  className="whitespace-nowrap"
+                />
+              )}
+            </div>
 
-            {randomLecture.map((index, idx) => (
+            {commonLecture.map((index, idx) => (
               <IndexCommandItem key={idx} index={index} />
             ))}
           </div>
         )}
 
-        {vacancies && (
+        {vacancies && !hasCommonLecture && (
           <div className="flex w-full shrink-0 justify-end border-b px-3 py-1">
             <VacancyUpdated at={vacancies.at} />
           </div>

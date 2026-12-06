@@ -7,6 +7,7 @@ author: "NTUMods"
 category: "BDE"
 thumbnailText: "BDE results"
 tags: ["ntu bde release date", "ntu bde results release", "ntu bde allocation", "ntu bde appeal", "bde allocation results ntu", "ntu bde waitlist", "ntu bde results", "ntu gerpe ue bde allocation", "ntu bde reddit"]
+related: ["how-to-bid-for-bde-at-ntu", "ntu-add-drop-period-guide", "ntu-index-vacancies"]
 ---
 
 # NTU BDE Allocation Results: Release Date, How to Check and How to Appeal

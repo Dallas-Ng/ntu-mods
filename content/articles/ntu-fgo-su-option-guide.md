@@ -1,11 +1,12 @@
 ---
 title: "NTU FGO (S/U Option): What It Is and How It Works"
-description: "The NTU Flexible Grading Option (FGO) lets undergraduates convert eligible grades to Pass (P) or No Record (NR) so they do not affect CGPA. Quotas, exclusions, deadlines."
+description: "NTU's Flexible Grading Option (FGO, formerly S/U) turns eligible grades into Pass or No Record, outside your CGPA. Quotas, exclusions and deadlines."
 date: "2026-10-08"
 author: "NTUMods"
 category: "General"
 thumbnailText: "FGO (S/U)"
 tags: ["ntu flexible grading option", "ntu fgo", "flexible grading option ntu", "ntu s/u option", "ntu su option", "satisfactory unsatisfactory ntu", "fgo portal ntu", "ntu su declaration"]
+related: ["ntu-fgo-optimiser-guide", "ntu-results-release-date-check-gpa", "ntu-honours-classification-cgpa-guide"]
 ---
 
 # NTU FGO (S/U Option): What It Is and How It Works

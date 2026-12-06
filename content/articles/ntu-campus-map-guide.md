@@ -8,6 +8,7 @@ thumbnailText: "Campus map"
 tags: ["ntu campus map", "ntu lecture theatre map", "ntu map", "ntu classroom location", "find ntu lecture theatre", "ntu indoor map", "ntu venue finder", "ntu walking time between classes", "ntu north spine map", "ntu south spine map", "ntu halls map", "ntu car park map", "ntu toilet map", "ntu room code"]
 thumbnail: "/og/maps.png"
 thumbnailAlt: "NTUMods campus map: find any room on campus, with levels and walking times"
+related: ["ntu-timetable-planner-redesign", "ntu-exam-timetable-seating-past-papers", "ntu-timetable-planner-guide"]
 ---
 
 # NTU Campus Map: Find Any Lecture Theatre, Room and Walking Route

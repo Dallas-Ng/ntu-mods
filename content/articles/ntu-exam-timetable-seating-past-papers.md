@@ -7,6 +7,7 @@ author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Exam papers"
 tags: ["ntu exam timetable", "ntu exam seating", "ntu past year papers", "ntu exam papers", "ntu exam hall", "ntu exam venue", "ntu exam dates", "ntu exam schedule", "ntu exam calculator registration"]
+related: ["ntu-exam-schedule-ay2026", "ntu-results-release-date-check-gpa", "ntu-campus-map-guide"]
 ---
 
 # NTU Exam Seating Arrangement: Check Your Venue, Seat and Past Papers

@@ -1,12 +1,13 @@
 ---
 title: "NTU Course Catalogue: Browse All Modules by School (AY2026/2027 Semester 2)"
-description: "The full NTU course catalogue for AY2026/2027 Semester 2: every school, module prefix, and how many modules each offers, with links to browse or search on NTUMods."
+description: "The NTU course catalogue for AY2026/27 Semester 2: every school, its module prefix and how many modules it offers, with links to browse each on NTUMods."
 date: "2026-08-06"
-updated: "2026-11-18"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Course catalogue"
 tags: ["ntu course catalogue", "ntu courses", "ntu course list", "ntu course index", "ntu course search", "ntu all courses", "ntu modules list", "ntu course codes"]
+related: ["ntu-ay2026-semester-2-whats-new", "complete-ntu-bde-list", "ntu-timetable-planner-guide"]
 ---
 
 # NTU Course Catalogue: Browse All Modules by School (AY2026/2027 Semester 2)
@@ -17,19 +18,19 @@ NTU offers around 1,100 modules across its schools each semester. This page is a
 
 ## Modules by school
 
-New this semester: see [what is new in AY2026/2027 Semester 2](/articles/ntu-ay2026-semester-2-whats-new), including the 99 modules that appear for the first time.
+New this semester: see [what is new in AY2026/2027 Semester 2](/articles/ntu-ay2026-semester-2-whats-new), including the 100 modules that appear for the first time.
 
 | School | Code | Modules (AY2026/27 Sem 2) |
 |---|---|---|
 | Business (Nanyang Business School) | [BUS](/mods?moduleFaculty=BUS) | 115 |
 | Art, Design & Media | [ADM](/mods?moduleFaculty=ADM) | 83 |
-| Humanities (School of Humanities) | [SOH](/mods?moduleFaculty=SOH) | 80 |
+| Humanities (School of Humanities) | [SOH](/mods?moduleFaculty=SOH) | 79 |
 | Electrical & Electronic Engineering | [EEE](/mods?moduleFaculty=EEE) | 69 |
-| NIE (National Institute of Education) | [NIE](/mods?moduleFaculty=NIE) | 58 |
+| NIE (National Institute of Education) | [NIE](/mods?moduleFaculty=NIE) | 63 |
 | Computer Science | [CSC](/mods?moduleFaculty=CSC) | 56 |
 | Mechanical & Aerospace Engineering | [ME](/mods?moduleFaculty=ME) | 51 |
-| Communication Studies | [CS](/mods?moduleFaculty=CS) | 45 |
-| Mathematical Sciences | [MATH](/mods?moduleFaculty=MATH) | 34 |
+| Communication Studies | [CS](/mods?moduleFaculty=CS) | 42 |
+| Mathematical Sciences | [MATH](/mods?moduleFaculty=MATH) | 36 |
 | Biological Sciences | [BS](/mods?moduleFaculty=BS) | 33 |
 | Materials Engineering | [MAT](/mods?moduleFaculty=MAT) | 33 |
 | Psychology | [PSY](/mods?moduleFaculty=PSY) | 31 |
@@ -43,7 +44,7 @@ New this semester: see [what is new in AY2026/2027 Semester 2](/articles/ntu-ay2
 | Linguistics & Multilingual Studies | [LMS](/mods?moduleFaculty=LMS) | 24 |
 | Environmental Earth Systems Science | [EESS](/mods?moduleFaculty=EESS) | 23 |
 | Chemical & Biomolecular Engineering | [CBE](/mods?moduleFaculty=CBE) | 23 |
-| History | [HIST](/mods?moduleFaculty=HIST) | 22 |
+| History | [HIST](/mods?moduleFaculty=HIST) | 23 |
 | Chemistry and Biological Chemistry | [CHEM](/mods?moduleFaculty=CHEM) | 18 |
 | Public Policy And Global Affairs | [PPGA](/mods?moduleFaculty=PPGA) | 18 |
 | Civil & Environmental Engineering | [CEE](/mods?moduleFaculty=CEE) | 17 |
@@ -85,7 +86,7 @@ Every module page shows prerequisites, exclusions, mutually exclusive modules, i
 
 ### How many modules does NTU offer in total?
 
-NTUMods shows approximately 1,145 module offerings across all schools for AY2026/2027 Semester 2. This count changes each semester: check the [Module Browser](/mods) for the current live total.
+NTUMods shows approximately 1,150 module offerings across all schools for AY2026/2027 Semester 2. This count changes each semester: check the [Module Browser](/mods) for the current live total.
 
 ### How do I find which school offers a specific module code?
 

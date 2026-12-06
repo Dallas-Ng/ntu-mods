@@ -7,6 +7,7 @@ author: "NTUMods"
 category: "STARS"
 thumbnailText: "Getting a BDE"
 tags: ["NTU BDE", "BDE registration NTU", "ntu bde waitlist", "ntu bde bidding", "STARS bidding NTU", "NTU STARS", "ntu module registration", "bde ntu registration", "ntu bde allocation", "NTU electives"]
+related: ["ntu-bde-allocation-results-release-date", "ntu-index-vacancies", "ntu-add-drop-period-guide"]
 ---
 
 # How to Get a BDE at NTU: STARS Registration, Waitlist and Allocation

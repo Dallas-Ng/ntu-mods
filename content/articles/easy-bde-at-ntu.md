@@ -7,6 +7,7 @@ author: "NTUMods"
 category: "BDE"
 thumbnailText: "Easy BDEs"
 tags: ["easy BDE NTU", "NTU BDE", "NTU electives", "NTUMods", "NTU module planning", "bde ntu", "ntu bde guide", "easy elective ntu"]
+related: ["complete-ntu-bde-list", "most-popular-bdes-at-ntu", "hp1000-ntu-bde-guide"]
 ---
 
 # Easy BDEs at NTU: How to Find One That Actually Fits

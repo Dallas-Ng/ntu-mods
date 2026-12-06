@@ -60,7 +60,7 @@ describe("buildRelatedArticles", () => {
       },
       {
         href: "/articles/how-to-bid-for-bde-at-ntu",
-        label: "How to Bid for a BDE at NTU"
+        label: "How to Get a BDE at NTU"
       }
     ])
   })

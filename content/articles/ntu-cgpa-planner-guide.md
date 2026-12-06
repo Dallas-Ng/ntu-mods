@@ -6,6 +6,7 @@ author: "NTUMods"
 category: "General"
 thumbnailText: "CGPA planner"
 tags: ["ntu cgpa planner", "ntu cgpa calculator", "ntu gpa calculator", "ntu honours calculator", "what grades do i need ntu", "ntu distinction cgpa", "ntu target cgpa", "ntumods cgpa planner"]
+related: ["ntu-honours-classification-cgpa-guide", "ntu-fgo-optimiser-guide", "ntu-results-release-date-check-gpa"]
 ---
 
 # How to Use the NTUMods CGPA Planner

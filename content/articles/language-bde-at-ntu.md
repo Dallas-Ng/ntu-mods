@@ -1,12 +1,13 @@
 ---
 title: "Language BDEs at NTU: What to Expect Before You Register"
-description: "A practical guide to NTU language BDEs: how the level system works, which language to choose, attendance requirements, weekly workload, and whether prior knowledge helps."
+description: "NTU language BDEs: how the levels work, which language to pick, attendance rules, weekly workload, and whether prior knowledge helps or rules you out."
 date: "2026-05-19"
-updated: "2026-12-04"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "Language BDEs"
 tags: ["language BDE NTU", "NTU language elective", "NTU BDE", "Japanese BDE NTU", "Korean BDE NTU", "NTUMods", "NTU electives", "bde ntu", "ntu bde language", "japanese ntu", "korean ntu", "tamil bde ntu", "spanish bde ntu", "chinese language bde ntu", "chinese creative writing ntu", "hf5101 ntu", "lc5001 ntu"]
+related: ["complete-ntu-bde-list", "how-to-bid-for-bde-at-ntu", "most-popular-bdes-at-ntu"]
 ---
 
 # Language BDEs at NTU: What to Expect Before You Register

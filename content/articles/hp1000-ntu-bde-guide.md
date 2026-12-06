@@ -1,11 +1,13 @@
 ---
 title: "HP1000 at NTU: What to Expect from Introduction to Psychology as a BDE"
-description: "HP1000 Introduction to Psychology is one of the most-searched NTU BDEs. Here's what the module covers, how it's assessed, who it suits, and what to expect week to week."
+description: "HP1000 Introduction to Psychology is one of the most popular NTU BDEs. What the module covers, how it is assessed, who it suits and how to get a place."
 date: "2026-06-14"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "HP1000"
 tags: ["hp1000 ntu", "hp1000 bde", "hp1000 introduction to psychology ntu", "ntu psychology bde", "hp1000 ntu review", "easy bde ntu", "ntu bde psychology", "introduction to psychology ntu"]
+related: ["easy-bde-at-ntu", "most-popular-bdes-at-ntu", "how-to-bid-for-bde-at-ntu"]
 ---
 
 # HP1000 at NTU: What to Expect from Introduction to Psychology as a BDE
@@ -90,7 +92,6 @@ Psychology at NTU has multiple BDE options beyond HP1000. If HP1000 fills before
 | [HP2600](/mods/HP2600) | Cognitive Psychology |
 | [HP2700](/mods/HP2700) | Abnormal Psychology |
 | [HP3002](/mods/HP3002) | Positive Psychology |
-| [CS2056](/mods/CS2056) | Psychology & Communication |
 | [AED10A](/mods/AED10A) | Educational Psychology I |
 
 The higher-level psychology BDEs (HP2000-level and above) may require HP1000 or equivalent as a prerequisite: check prerequisites on [NTUMods](/mods) before you bid.

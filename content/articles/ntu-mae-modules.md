@@ -1,15 +1,16 @@
 ---
-title: "NTU MAE Modules: Courses Offered by the School of Mechanical & Aerospace Engineering (AY2026/2027 Semester 2)"
-description: "A complete list of NTU MAE (Mechanical & Aerospace Engineering) modules for AY2026/2027 Semester 2: mechanics, thermodynamics, aerospace, and design tracks, with AU and how to browse them on NTUMods."
+title: "NTU MAE Modules for AY2026/27 Semester 2: Full Course List"
+description: "Every NTU Mechanical & Aerospace Engineering module offered in AY2026/27 Semester 2, from mechanics and thermodynamics to aerospace, robotics and design."
 date: "2026-08-06"
-updated: "2026-10-15"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "MAE modules"
 tags: ["ntu mae modules", "ntu mechanical engineering modules", "mechanical and aerospace engineering ntu", "ntu mae curriculum", "ntu me modules", "mae ntu courses"]
+related: ["ntu-eee-modules", "ntu-cee-modules", "bde-for-engineering-students-ntu"]
 ---
 
-# NTU MAE Modules: Courses Offered by the School of Mechanical & Aerospace Engineering (AY2026/2027 Semester 2)
+# NTU MAE Modules for AY2026/27 Semester 2: Full Course List
 
 The School of Mechanical & Aerospace Engineering (MAE) uses the module code prefix **MA** (with some shared foundation modules under **EG**, **CC**, and **FE**). This page lists MAE modules available in AY2026/2027 Semester 2, grouped by track, and how to browse them on NTUMods.
 
@@ -91,12 +92,12 @@ The School of Mechanical & Aerospace Engineering (MAE) uses the module code pref
 
 | Module | Title | AU |
 |---|---|---|
-| [MA0303](/mods/MA0303) | Human Resource Management | 3 |
 | [MA4013](/mods/MA4013) | Manufacturing Engineering Design | 4 |
 | [MA4843](/mods/MA4843) | Management of Product Development | 3 |
 | [MA4845](/mods/MA4845) | Additive Manufacturing in Industry 4.0 | 3 |
 | [MA4846](/mods/MA4846) | Sustainable Design | 3 |
 | [MA4850](/mods/MA4850) | Supply Chain & Logistics Management | 3 |
+| [MA5010](/mods/MA5010) | Managing Human Resources in Organizations | 3 |
 | [MA4853](/mods/MA4853) | Manufacturing Systems | 3 |
 | [MA4854](/mods/MA4854) | Quality Assurance & Management | 3 |
 | [MA4892](/mods/MA4892) | Engineering Project Management: Principles & Practice | 3 |

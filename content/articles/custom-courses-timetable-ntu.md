@@ -2,10 +2,12 @@
 title: "How to Add Custom Courses to Your NTU Timetable"
 description: "Use NTUMods custom courses to block out personal time (gym, lunch, CCA, or off-campus commitments) and instantly see clashes with your registered modules."
 date: "2026-06-22"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Timetable Planning"
 thumbnailText: "Custom blocks"
 tags: ["NTU timetable", "NTUMods", "timetable planning", "custom course", "ntu planner", "block time", "ntu schedule", "personal schedule ntu"]
+related: ["ntu-timetable-planner-guide", "ntu-timetable-planner-redesign", "ntu-campus-map-guide"]
 ---
 
 # How to Add Custom Courses to Your NTU Timetable
@@ -30,22 +32,22 @@ Anything you would pencil into a physical planner can go here.
 ## How to add a custom course
 
 1. Open the [Timetable](https://ntumods.com/timetable) page.
-2. In the right sidebar (or via the mobile modifier button), scroll to **Custom Blocks**.
+2. In the side panel (or the **Tools** drawer on a phone), find **Custom blocks**.
 3. Click **Add custom block**.
 4. Fill in the details:
    - **Name**: what this block is (e.g. "Gym", "Badminton CCA", "Lunch")
-   - **Session type**: a preset (Lecture, Tutorial, Lab, Seminar, Design, Project) or your own label like "Gym" or "Work"
-   - **Day**: Monday through Sunday
+   - **Session type**: a preset (Lecture, Tutorial, Lab, Seminar, Design, Project, Lunch) or **Custom…** with your own label like "Workout" or "Shift"
+   - **Days**: one or more days from Monday to Sunday
    - **Start time** and **End time**: select from the standard 30-minute slots
    - **Venue**: optional, but useful for planning commutes
 5. Add more sessions if the commitment recurs on several days.
 6. Click **Save**.
 
-![Add custom block dialog in the NTUMods NTU timetable planner with name, session days, venue, start time and end time fields](/articles/ntumods-add-custom-block-dialog.webp "The Add custom block dialog: name it, pick the days, then set the venue and times.")
+![The Add custom block dialog in the NTUMods timetable planner, filled in for a block named Gym with a custom Workout label on Monday, Wednesday and Friday from 08:00 to 09:00 at the Sports Hall](/articles/ntumods-add-custom-block-dialog.webp "The Add custom block dialog: name the block, pick a type or your own label, choose the days, then set the venue and times.")
 
 The block appears on the timetable grid immediately.
 
-![NTU timetable with custom Gym blocks on Monday, Wednesday and Friday shown next to registered modules in NTUMods](/articles/ntumods-timetable-custom-gym-blocks.webp "Custom Gym blocks sit on the grid beside registered modules, so clashes are visible straight away.")
+![An NTU timetable on NTUMods with Gym Workout blocks at 8am on Monday, Wednesday and Friday beside SC1007, SC2002, SC2005, SC2008 and HP1000 classes, with the Wednesday block sitting side by side with an SC2002 lab it overlaps](/articles/ntumods-timetable-custom-gym-blocks.webp "Custom blocks sit on the grid beside your modules. On Wednesday the gym overlaps an SC2002 lab, so the two share the column.")
 
 ## Options: letting the generator choose the timing
 

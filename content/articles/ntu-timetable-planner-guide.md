@@ -2,11 +2,12 @@
 title: "NTU Timetable Planner: How to Build Your Semester Schedule on NTUMods"
 description: "Step-by-step: use the NTUMods timetable planner to pick indexes, spot clashes, and lock in your semester before STARS bidding opens."
 date: "2026-06-14"
-updated: "2026-11-18"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Timetable planner"
 tags: ["ntu timetable planner", "ntu planner", "ntu timetable", "ntumods timetable", "ntu module planner", "plan ntu timetable", "ntu course planner", "ntu semester planner", "ntu class schedule", "ntu class timetable", "ntu time table"]
+related: ["ntu-timetable-planner-redesign", "custom-courses-timetable-ntu", "ntu-index-vacancies"]
 ---
 
 # NTU Timetable Planner: How to Build Your Semester Schedule on NTUMods
@@ -17,7 +18,7 @@ The [NTUMods timetable planner](/timetable) lets you add modules, pick indexes, 
 
 The planner currently uses AY2026/2027 Semester 2 data. See [what is new in Semester 2](/articles/ntu-ay2026-semester-2-whats-new) for the module and index changes.
 
-![NTU timetable planner on NTUMods showing a Monday to Friday semester schedule with lectures, tutorials and labs colour-coded by class type](/articles/ntumods-timetable-planner-week-view.webp "The NTUMods timetable planner: every registered module and its chosen index laid out on one weekly grid.")
+![The NTUMods NTU timetable planner with SC1007, SC2002, SC2005, SC2008 and HP1000 registered: lectures, tutorials and labs colour-coded by type on a Monday to Friday grid with Friday left free, and the registered modules, custom blocks, generator and walking map in the side panel](/articles/ntumods-timetable-planner-week-view.webp "The NTUMods timetable planner: every registered module and its chosen index on one weekly grid, with the tools in the side panel.")
 
 ## What the NTUMods timetable planner does
 

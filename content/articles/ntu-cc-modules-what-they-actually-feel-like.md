@@ -1,12 +1,13 @@
 ---
 title: "NTU CC Modules Guide: What Each Category Is Actually Like"
-description: "A guide to all NTU CC modules: AY, LA, BM, PE, and more. What each category is actually like, which ones are manageable, and how to plan your CC requirements without wrecking your semester."
+description: "What NTU Common Core (CC) modules are actually like: workload, assessment and group work across CC0001 to CC0007, and how to plan them around a heavy semester."
 date: "2026-04-29"
 updated: "2026-07-23"
 author: "NTUMods"
 category: "Common Core"
 thumbnailText: "CC modules"
 tags: ["NTU", "NTUMods", "Common Core", "CC Modules", "ntu cc mods", "cc mods ntu", "best cc modules ntu", "ntu common core", "easy cc modules ntu", "CC0001", "CC0002", "CC0003", "CC0004", "CC0005", "CC0006", "CC0007", "NTU CC modules", "NTU common core requirements"]
+related: ["best-cc-modules-ntu", "ntu-module-selection-guide", "what-is-a-bde-at-ntu"]
 ---
 
 # NTU CC Modules: What to Expect, What's Worth It, and How to Plan

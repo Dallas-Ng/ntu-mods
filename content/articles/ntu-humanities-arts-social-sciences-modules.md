@@ -1,15 +1,16 @@
 ---
-title: "NTU Humanities, Arts & Social Sciences Modules: English, History, Philosophy, Linguistics, Art (AY2026/2027)"
-description: "Complete list of NTU humanities modules for AY2026/2027 Semester 2: English literature (HL), linguistics (HG), history (HH), philosophy (HY), and visual arts (AAA). Browse all CoHASS modules offered this semester."
+title: "NTU Humanities Modules: English, History, Linguistics (AY2026/27)"
+description: "Every NTU humanities module in AY2026/27 Semester 2: English literature (HL), linguistics (HG), history (HH), philosophy (HY) and NIE visual arts (AAA)."
 date: "2026-06-20"
-updated: "2026-10-15"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "HASS modules"
 tags: ["ntu english modules", "ntu history modules", "ntu humanities modules", "ntu arts modules", "ntu cohass modules", "ntu literature modules", "ntu philosophy modules", "ntu linguistics modules", "art history ntu", "history course offerings ntu", "ntu english literature", "ntu cohass", "ntu hss modules", "ntu ay2026 humanities"]
+related: ["complete-ntu-bde-list", "ntu-course-catalogue", "language-bde-at-ntu"]
 ---
 
-# NTU Humanities, Arts & Social Sciences Modules: English, History, Philosophy, Linguistics, Art (AY2026/2027)
+# NTU Humanities Modules: English, History, Linguistics (AY2026/27)
 
 NTU's College of Humanities, Arts, and Social Sciences (CoHASS) offers modules in English literature, linguistics, history, philosophy, art and design, and other humanities disciplines. This page lists all CoHASS modules available in AY2026/2027 Semester 2 organised by subject area.
 
@@ -75,6 +76,7 @@ English literature modules cover literary periods, genres, and traditions from c
 | [HL4019](/mods/HL4019) | Advanced Studies in Victorian Literature | 4 |
 | [HL4031](/mods/HL4031) | Comparative Literature | 4 |
 | [HL4040](/mods/HL4040) | Literature & Art | 4 |
+| [HL4090](/mods/HL4090) | Special Topic in Literature III | 4 |
 
 ---
 
@@ -86,7 +88,6 @@ Linguistics modules examine how language works, its structure, use in society, c
 |---|---|---|
 | [HG2003](/mods/HG2003) | Phonetics & Phonology | 3 |
 | [HG2010](/mods/HG2010) | Bilingualism & Multilingualism | 3 |
-| [HG2014](/mods/HG2014) | Second Language Acquisition | 3 |
 | [HG2016](/mods/HG2016) | Language & Music | 3 |
 | [HG2017](/mods/HG2017) | Father-&-Mother-Tongues: Languages of Se Asia | 3 |
 | [HG2023](/mods/HG2023) | Language & Gender | 3 |
@@ -100,11 +101,13 @@ Linguistics modules examine how language works, its structure, use in society, c
 | [HG3047](/mods/HG3047) | Experimenting with Spoken Language | 3 |
 | [HG4015](/mods/HG4015) | Psycholinguistics | 4 |
 | [HG4031](/mods/HG4031) | Multimodality in Situated Contexts | 4 |
+| [HG4033](/mods/HG4033) | Advanced Conversation Analysis | 4 |
 | [HG4043](/mods/HG4043) | Language Universals & Language Types | 4 |
 | [HG4046](/mods/HG4046) | Malay Linguistics 2 - Dialectology & Language Contact | 4 |
 | [HG4047](/mods/HG4047) | Pragmatic Theory | 4 |
 | [HG4049](/mods/HG4049) | Semantic Analysis | 4 |
 | [HG4051](/mods/HG4051) | Corpus Linguistics | 4 |
+| [HG4054](/mods/HG4054) | Language & Society Through Data Analytics | 4 |
 | [HG4073](/mods/HG4073) | Morphology at the Interfaces | 4 |
 
 ---
@@ -119,7 +122,6 @@ History modules span global, Asian, and regional history, social, political, env
 |---|---|---|
 | [HH1003](/mods/HH1003) | Asia-Pacific in Global History: From 1800 | 3 |
 | [HH1008](/mods/HH1008) | The Emergence of Modern Southeast Asia | 3 |
-| [HH1010](/mods/HH1010) | Us History to 1865 | 3 |
 | [HH1125](/mods/HH1125) | History & Archaeology: An Introduction | 3 |
 
 ### Level 2
@@ -141,6 +143,7 @@ History modules span global, Asian, and regional history, social, political, env
 | [HH3008](/mods/HH3008) | Modern South Asia | 3 |
 | [HH3035](/mods/HH3035) | Empire & Decolonization | 3 |
 | [HH3045](/mods/HH3045) | Cold War in Asia: Transnational & Micro Approaches | 3 |
+| [HH3048](/mods/HH3048) | Political Geology | 3 |
 | [HH3077](/mods/HH3077) | Other Natures: Disease & Ecologies in Oceanic Worlds | 3 |
 | [HH3090](/mods/HH3090) | Special Topics in History II | 3 |
 
@@ -149,9 +152,9 @@ History modules span global, Asian, and regional history, social, political, env
 | Module | Title | AU |
 |---|---|---|
 | [HH4006](/mods/HH4006) | The Green Earth: Issues in Environmental History | 4 |
+| [HH4015](/mods/HH4015) | Film: A Global History | 4 |
 | [HH4017](/mods/HH4017) | Defining the Nation: India on the Eve of Independence | 4 |
 | [HH4023](/mods/HH4023) | The United States & Southeast Asia in the Twentieth Century | 4 |
-| [HH4025](/mods/HH4025) | History of Disease: Human Evolution, Disease & Health | 4 |
 | [HH4032](/mods/HH4032) | World War III: A History? | 4 |
 | [HH4090](/mods/HH4090) | Special Topics in History- Global Asia | 4 |
 | [HH4091](/mods/HH4091) | Special Topics in History- Interdisciplinary History | 4 |

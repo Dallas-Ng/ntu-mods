@@ -7,6 +7,7 @@ author: "NTUMods"
 category: "STARS"
 thumbnailText: "Add / Drop"
 tags: ["ntu add drop period 2026 dates", "ntu add drop reddit", "ntu add drop results", "ntu add drop week", "ntu add drop period", "ntu add/drop period 2026", "add drop period ntu", "add drop ntu 2026", "ntu add drop", "add/drop ntu", "ntu add drop 2027", "ntu add drop vacancy"]
+related: ["ntu-index-vacancies", "ntu-bde-allocation-results-release-date", "ntu-stars-guide"]
 ---
 
 # NTU Add/Drop Period: How It Works and How to Use It

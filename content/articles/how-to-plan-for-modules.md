@@ -1,12 +1,13 @@
 ---
 title: "How to Plan NTU Modules Before STARS Opens: Step-by-Step"
-description: "Step-by-step guide to planning NTU modules using NTUMods: map degree requirements, build your timetable, check prerequisites, balance workload, and lock in your plan before STARS bidding starts."
+description: "Plan your NTU modules before STARS: map degree requirements, check prerequisites and exam dates, build a clash-free timetable and prepare backup indexes."
 date: "2026-04-29"
-updated: "2026-12-03"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Plan modules"
 tags: ["NTU modules", "NTU timetable", "STARS", "NTUMods", "module planning", "ntu module selection", "ntu course planner", "module planning ntu", "ntu planner", "ntu timetable planner", "ntu module planner"]
+related: ["ntu-timetable-planner-guide", "ntu-module-selection-guide", "ntu-degree-audit-guide"]
 ---
 
 # How to Plan NTU Modules Before STARS Opens
@@ -105,7 +106,7 @@ Then build the timetable in that order. After that, check prerequisites, restric
 
 [NTUMods](/timetable) has a built-in timetable planner that lets you add modules, pick indexes, and see clashes before STARS opens. You do not need to commit to anything: it is a planning tool, not a registration system.
 
-![NTU module planner timetable built on NTUMods, with registered modules listed in the sidebar and each class placed on the week view](/articles/ntumods-timetable-planner-week-view.webp "A semester plan in the NTUMods module planner: registered modules on the right, the full week on the left.")
+![The NTUMods NTU timetable planner with SC1007, SC2002, SC2005, SC2008 and HP1000 registered: lectures, tutorials and labs colour-coded by type on a Monday to Friday grid with Friday left free, and the registered modules, custom blocks, generator and walking map in the side panel](/articles/ntumods-timetable-planner-week-view.webp "A semester plan in the NTUMods module planner: the full week on the left, registered modules and planning tools on the right.")
 
 A few things it helps with:
 

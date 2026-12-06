@@ -7,6 +7,7 @@ author: "NTUMods"
 category: "BDE"
 thumbnailText: "BDE and degree"
 tags: ["bde degree ntu", "what is bde", "what bde means", "bde ntu", "ntu bde requirements", "NTU BDE", "NTUMods", "NTU electives", "does bde count ntu"]
+related: ["what-is-a-bde-at-ntu", "bde-vs-minor-at-ntu", "ntu-degree-audit-guide"]
 ---
 
 # Does BDE Count Towards Your NTU Degree? (BDE Questions Answered)

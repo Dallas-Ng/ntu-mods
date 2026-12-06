@@ -2,11 +2,12 @@
 title: "NTU BDE List by Category (AY2026/2027 Semester 2)"
 description: "Browse NTU BDEs for AY2026/27 Semester 2 by category, including languages and sports. Check module prerequisites, indexes and exam dates before registering."
 date: "2026-05-21"
-updated: "2026-12-04"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "Every BDE"
 tags: ["ntu bde list", "bde list ntu", "ntu bde 2026", "all bde ntu", "bde courses ntu", "NTU BDE", "NTU electives", "NTUMods", "bde ntu", "ntu bde ay2026", "ntu bde semester 2 2026", "ntu bde ay2026 s2", "ntu bde ay2026/2027", "ntu bde list 2026"]
+related: ["most-popular-bdes-at-ntu", "easy-bde-at-ntu", "how-to-bid-for-bde-at-ntu"]
 ---
 
 # NTU BDE List by Category (AY2026/2027 Semester 2)
@@ -270,7 +271,6 @@ Popular for building practical skills in writing, presenting, journalism, advert
 | [CS4030](/mods/CS4030) | Crisis Management |
 | [CS4060](/mods/CS4060) | Persuasion &  Social Influence |
 | [CS4323](/mods/CS4323) | Persuasive Technology for Strategic Communication |
-| [CS4329](/mods/CS4329) | Digital Advertising Essentials |
 
 ### Film & Photography
 | Module | Title |

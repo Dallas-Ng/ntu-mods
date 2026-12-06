@@ -7,6 +7,7 @@ author: "NTUMods"
 category: "General"
 thumbnailText: "Portal links"
 tags: ["NTU portals", "ntu portal", "NTU student links", "NTU websites", "STARS NTU", "NTULearn", "Degree Audit NTU", "NTU student guide", "NTU resources", "NTU online portals", "NTU student portal list"]
+related: ["ntu-stars-guide", "ntu-ntulearn-guide", "ntu-degree-audit-guide"]
 ---
 
 # NTU Student Portals: Complete List of Websites and Links

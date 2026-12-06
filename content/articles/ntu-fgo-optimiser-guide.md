@@ -6,6 +6,7 @@ author: "NTUMods"
 category: "General"
 thumbnailText: "FGO optimiser"
 tags: ["ntu fgo optimiser", "which modules to fgo ntu", "ntu fgo calculator", "ntu flexible grading option calculator", "ntu s/u calculator", "ntu su which mods", "ntumods fgo optimiser", "ntu fgo strategy"]
+related: ["ntu-fgo-su-option-guide", "ntu-cgpa-planner-guide", "ntu-honours-classification-cgpa-guide"]
 ---
 
 # How to Use the NTUMods FGO Optimiser

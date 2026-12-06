@@ -1,17 +1,18 @@
 ---
-title: "NTU Exam Schedule AY2026/2027: Semester 1 and Semester 2 Exam Dates"
-description: "See the NTU exam dates for both semesters of AY2026/27. Search the timetable by module code and find the official link for your exam venue and seat."
+title: "NTU Exam Schedule AY2026/27: Semester 2 Dates (Apr to May 2027)"
+description: "NTU Semester 2 exams run from 26 April to 6 May 2027. Search all 401 papers by module code, look up Semester 1 dates, and find your venue and seat."
 date: "2026-07-27"
-updated: "2026-12-03"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Exam schedule"
 tags: ["ntu exam schedule", "ntu exams ay2026", "ntu exam timetable", "ntu exam dates 2026", "ntumods exams", "ntu final exam schedule", "ntu exam ay2026 s1", "ntu exam ay2026 s2", "ntu semester 2 exam timetable", "ntu exam period 2026", "ntu exam period 2027"]
+related: ["ntu-exam-timetable-seating-past-papers", "ntu-academic-calendar-ay2026", "ntu-results-release-date-check-gpa"]
 ---
 
-# NTU Exam Schedule AY2026/2027: Semester 1 and Semester 2 Exam Dates
+# NTU Exam Schedule AY2026/27: Semester 2 Dates (Apr to May 2027)
 
-Exam dates for both semesters of AY2026/2027 are on NTUMods. Semester 1 covered 385 modules with a centrally scheduled exam, and Semester 2 covers 401. You can check exam dates before you finalise your registration, which makes it much easier to avoid exam clashes and heavy exam stretches.
+NTU's Semester 2 exams for AY2026/2027 run from 26 April to 6 May 2027, and all 401 modules with a centrally scheduled exam are on NTUMods. Semester 1 (385 modules, 23 November to 3 December 2026) stays on the page for reference. You can check exam dates before you finalise your registration, which makes it much easier to avoid exam clashes and heavy exam stretches.
 
 > **Go straight to the schedule:** [NTU Exam Schedule on NTUMods](/exams)
 >
@@ -28,7 +29,7 @@ Search by module code in the [NTU exam timetable](/exams). For your assigned ven
 
 ## What the NTUMods exam schedule shows
 
-![NTU exam schedule AY2026/2027 Semester 1 on NTUMods, searched for SC20 to list each module's exam date and time](/articles/ntu-exam-schedule-search-ntumods.webp "Search the NTU exam schedule by module code or name to see exam dates and times.")
+![The NTUMods NTU exam schedule showing the AY2026/27 Semester 1 exam period of 23 November to 3 December 2026 and the Semester 2 period of 26 April to 6 May 2027 with 401 modules, above a search box and the first Semester 2 exams on 26 April 2027](/articles/ntu-exam-schedule-search-ntumods.webp "The exam schedule opens on Semester 2. Search by module code or name, or filter by date, school, level and time.")
 
 The exam schedule page covers every module with a scheduled exam for AY2026/2027 Semester 1 and Semester 2. It opens on the newest semester, Semester 2. Semester 1 exams stay on the page after they finish, so you can still look them up for reference. For each module you can see:
 

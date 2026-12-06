@@ -2,11 +2,12 @@
 title: "NTU STARS Login and Registration: Timeslots, Indexes and Add/Drop"
 description: "Open the official NTU STARS login, find your assigned registration timeslot, prepare backup indexes and check what to do during add/drop."
 date: "2026-06-08"
-updated: "2026-11-26"
+updated: "2026-12-06"
 author: "NTUMods"
 category: "STARS"
 thumbnailText: "STARS"
 tags: ["NTU STARS", "STARS NTU", "ntu stars planner", "stars planner ntu", "ntu module registration", "ntu stars system", "stars bidding ntu", "ntu stars guide", "ntu stars dates", "ntu stars registration", "ntustars", "ntu stars login", "stars ntu login", "ntu stars full form", "ntu stars waitlist", "ntu stars swap index", "ntu stars freshmen", "ntu stars add drop"]
+related: ["ntu-index-vacancies", "how-to-bid-for-bde-at-ntu", "ntu-add-drop-period-guide"]
 ---
 
 # NTU STARS Login and Registration
@@ -74,7 +75,7 @@ Freshmen usually have their first-semester core modules pre-registered by their 
 
 Before your STARS window opens, build your shortlist on a proper planner instead of guessing from memory. The [NTUMods Timetable Planner](/timetable) lets you search every module and index, preview class times and venues, and instantly flag clashes, so when your slot opens, you already know exactly which index numbers to enter instead of improvising under time pressure.
 
-![STARS planner for NTU students: NTUMods timetable with module indexes selected and class clashes checked before bidding](/articles/ntumods-timetable-planner-week-view.webp "Check your index choices in the NTUMods planner before your STARS registration slot.")
+![The NTUMods NTU timetable planner with SC1007, SC2002, SC2005, SC2008 and HP1000 registered: lectures, tutorials and labs colour-coded by type on a Monday to Friday grid with Friday left free, and the registered modules, custom blocks, generator and walking map in the side panel](/articles/ntumods-timetable-planner-week-view.webp "Check your index choices in the NTUMods planner before your STARS registration slot.")
 
 Pair it with the [NTUMods exam schedule](/exams) to catch exam clashes before you bid, and the [module browser](/mods) to compare indexes and live vacancies. This matters most for labs and other index-scarce slots: check clashes across your full shortlist first, lock in the combination that works, then register in that order when your slot opens.
 

@@ -1,11 +1,12 @@
 ---
 title: "NTU Unrestricted Electives: What They Are and How They Differ from BDEs"
-description: "Understand what unrestricted electives are at NTU, how the term relates to BDEs, and what current students need to know when planning their elective requirements."
+description: "What unrestricted electives (UE) are at NTU, how the term relates to BDEs, and what to check when planning your elective requirements."
 date: "2026-06-08"
 author: "NTUMods"
 category: "BDE"
 thumbnailText: "Free electives"
 tags: ["NTU unrestricted electives", "UE NTU", "ntu ue modules", "unrestricted electives ntu", "bde vs ue ntu", "ntu electives", "NTU BDE", "NTUMods"]
+related: ["what-is-a-bde-at-ntu", "does-bde-count-towards-degree-ntu", "mooc-as-bde-replacement-ntu"]
 ---
 
 # NTU Unrestricted Electives: What They Are and How They Differ from BDEs

@@ -6,6 +6,7 @@ author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "AY2027/28 calendar"
 tags: ["ntu academic calendar 2027/28", "ntu semester dates 2027", "ntu recess week 2028"]
+related: ["ntu-academic-calendar-ay2026", "ntu-stars-guide", "ntu-exam-schedule-ay2026"]
 ---
 
 # NTU Academic Calendar 2027/28

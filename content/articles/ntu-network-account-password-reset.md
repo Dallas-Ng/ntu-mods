@@ -6,6 +6,7 @@ author: "NTUMods"
 category: "General"
 thumbnailText: "Password reset"
 tags: ["ntu password reset", "ntulearn change password", "ntu network account", "ntu network account login", "ntu email login", "ntu student intranet", "ntu intranet", "ntu sharepoint", "ntu ldap", "ntu account locked"]
+related: ["ntu-ntulearn-guide", "ntu-student-portal-links", "ntu-stars-guide"]
 ---
 
 # NTU Network Account: Password Reset, Login Format and Student Intranet

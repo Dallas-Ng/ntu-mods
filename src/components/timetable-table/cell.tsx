@@ -32,11 +32,11 @@ import {
   TooltipTrigger
 } from "@/components/ui/tooltip"
 import { ClassSlotTooltip } from "@/components/mods/class-slot-tooltip"
+import { NoteDiamond } from "@/components/timetable/note-diamond"
 import { RemarkTooltipContent } from "@/components/timetable/remark-tooltip-content"
 import { TextLink } from "@/components/ui/text-link"
 
 import { TimetableTableCellContent } from "./cell-content"
-import { NoteFlag } from "@/components/timetable/note-flag"
 
 interface Props {
   moduleKey: string
@@ -253,25 +253,43 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       // (and every other column sharing it) taller.
       style={cellStyle}
       onClick={handleClick}>
+      {(remarkScope || vacancyCounts) && (
+        // Top right: a diamond for a note (its corners tell it from the dot
+        // at this size), then the vacancy dot.
+        <span
+          aria-hidden
+          className="absolute top-1 right-1 flex items-center gap-1">
+          {remarkScope && (
+            <NoteDiamond className={REMARK_SCOPE_ICON_CLASS[remarkScope]} />
+          )}
+          {vacancyCounts && (
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                VACANCY_TONE_DOT_CLASS[vacancyTone(vacancyCounts)]
+              )}
+            />
+          )}
+        </span>
+      )}
       {vacancyCounts && (
-        <>
-          <span
-            aria-hidden
-            className={cn(
-              "absolute top-1 right-1 size-1.5 rounded-full",
-              VACANCY_TONE_DOT_CLASS[vacancyTone(vacancyCounts)]
-            )}
-          />
-          <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
-        </>
+        <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
       )}
 
       <span
         className="block w-full"
         data-cell-fit
         data-duration={index.duration}>
-        {/* Room for the top-right dot, so only the text beside it moves. */}
-        {vacancyCounts && <span aria-hidden className="float-right size-2" />}
+        {/* Room for the top-right markers, so only the text beside them moves. */}
+        {(remarkScope || vacancyCounts) && (
+          <span
+            aria-hidden
+            className={cn(
+              "float-right h-2",
+              remarkScope && vacancyCounts ? "w-[1.125rem]" : "w-2"
+            )}
+          />
+        )}
         <TimetableTableCellContent
           index={{
             ...index,
@@ -281,17 +299,6 @@ export const TimetableTableCell = memo(function TimetableTableCell(
           }}
           moduleKey={moduleKeyText ? moduleKeyText : moduleKey}
           common={common}
-          marker={
-            remarkScope && (
-              <NoteFlag
-                aria-hidden
-                className={cn(
-                  "inline size-3 align-[-1px]",
-                  REMARK_SCOPE_ICON_CLASS[remarkScope]
-                )}
-              />
-            )
-          }
           tableCell={
             fullCell
               ? {

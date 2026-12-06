@@ -10,6 +10,7 @@ import { getIndexType } from "@/lib/get-index-type"
 import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 import { DAY_MAP } from "@/lib/module-constants"
 import { latestSemester, latestYear } from "@/lib/semesters"
+import { REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
 import {
   VACANCY_TONE_CLASS,
@@ -39,7 +40,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Textarea } from "../ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group"
 import VacancyUpdated from "../vacancy-updated"
+import { VacancyDot } from "../mods/class-slot-tooltip"
 import InfoTip from "./info-tip"
+import { NoteDiamond } from "./note-diamond"
 
 type Indexes = Record<string, Index[]>
 
@@ -141,6 +144,11 @@ const TimetableIndexNote = ({
       onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center">
+          {/* The same diamond the grid cell shows for a note. */}
+          <NoteDiamond
+            aria-hidden
+            className={cn("mr-1.5", REMARK_SCOPE_ICON_CLASS[scope])}
+          />
           <label className="text-muted-foreground text-xs">Note</label>
           <InfoTip>
             Add a reminder for this class, like &quot;bring laptop&quot;. Only
@@ -407,14 +415,17 @@ const TimetableIndexModifier = (props: Props) => {
                           "flex flex-col",
                           vacancies && "w-16 shrink-0"
                         )}>
-                        {indexKey}
+                        <span className="font-semibold tabular-nums">
+                          {indexKey}
+                        </span>
+                        {/* The grid's dot, so the colour reads at a glance. */}
                         {counts && (
                           <span
                             className={cn(
-                              "text-xs whitespace-nowrap tabular-nums",
-                              VACANCY_TONE_CLASS[vacancyTone(counts)] ??
-                                "text-muted-foreground"
+                              "flex items-center gap-1 text-xs font-medium whitespace-nowrap tabular-nums",
+                              VACANCY_TONE_CLASS[vacancyTone(counts)]
                             )}>
+                            <VacancyDot counts={counts} />
                             {vacancyLabel(counts)}
                           </span>
                         )}

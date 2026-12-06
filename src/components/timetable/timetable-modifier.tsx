@@ -21,22 +21,16 @@ import {
   AccordionItem,
   AccordionTrigger
 } from "@/components/ui/accordion"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
 
 import CustomCourseEditor from "./custom-course-editor"
 import InfoTip from "./info-tip"
 import TimetableGenerationConfig from "./mode-generation/timetable-generation-config"
-import { RemarkTooltipContent } from "./remark-tooltip-content"
 import TimetableDayRoute from "./timetable-day-route"
 import TimetableIndexModifier from "./timetable-index-modifier"
 import TimetableModuleColours from "./timetable-module-colours"
 import TimetableModulesSelect from "./timetable-modules-select"
-import { NoteFlag } from "@/components/timetable/note-flag"
+import { NoteDiamond } from "@/components/timetable/note-diamond"
 
 interface ModuleRowProps {
   moduleKey: string
@@ -66,7 +60,6 @@ const ModuleRow = ({
     (s) => s.indexRemarks[`${moduleKey}:${indexKey}`]
   )
   const remarkScope = getRemarkScope(moduleRemark, indexRemark)
-  const hasRemark = remarkScope !== null
   // Vacancies in the chosen index, at a glance; the picker has the rest.
   const counts = useCourseVacancies(
     moduleKey,
@@ -88,32 +81,34 @@ const ModuleRow = ({
             )}>
             {moduleKey}
           </div>
-          <div className="text-muted-foreground text-sm tabular-nums">
+          {/* Fixed columns, so every row's diamond and vacancy line up: the
+            index, a slot for the note diamond (as on the grid, left of the
+            vacancy), then the vacancy. */}
+          <div className="text-muted-foreground w-12 text-sm tabular-nums">
             {indexKey}
           </div>
+          <span className="flex w-3 shrink-0 justify-center">
+            {remarkScope && (
+              <NoteDiamond
+                role="img"
+                aria-label={
+                  remarkScope === "module"
+                    ? "Has a note (all indexes)"
+                    : "Has a note (this index)"
+                }
+                className={REMARK_SCOPE_ICON_CLASS[remarkScope]}
+              />
+            )}
+          </span>
           {counts && (
             <span
               className={cn(
-                "ml-1.5 text-xs whitespace-nowrap tabular-nums",
+                "text-xs whitespace-nowrap tabular-nums",
                 VACANCY_TONE_CLASS[vacancyTone(counts)] ??
                   "text-muted-foreground"
               )}>
               {vacancyLabel(counts)}
             </span>
-          )}
-          {remarkScope && (
-            <NoteFlag
-              role="img"
-              aria-label={
-                remarkScope === "module"
-                  ? "Has a note (all indexes)"
-                  : "Has a note (this index)"
-              }
-              className={cn(
-                "size-3 shrink-0",
-                REMARK_SCOPE_ICON_CLASS[remarkScope]
-              )}
-            />
           )}
         </div>
 
@@ -144,38 +139,15 @@ const ModuleRow = ({
     </div>
   )
 
-  const indexModifier = (
+  // No hover summary: the diamond marks a note, and the grid's tooltip and the
+  // index picker both show it in full.
+  return (
     <TimetableIndexModifier
       moduleKey={moduleKey}
       open={isActive}
       onOpenChange={onOpenChange}>
       {rowDiv}
     </TimetableIndexModifier>
-  )
-
-  // Don't show the hover summary while the index picker for this same row
-  // is already open — that popover already exposes the note field, so a
-  // tooltip on top of it would just be noise.
-  if (!hasRemark || isActive) return indexModifier
-
-  // The trigger has to be a plain wrapping element rather than
-  // TimetableIndexModifier itself — Radix's asChild clones its hover
-  // listeners onto its single child, and TimetableIndexModifier is a plain
-  // component that doesn't forward unknown props down to a DOM node, so
-  // they'd never attach. A wrapping div works because pointer
-  // enter/leave fire on it directly regardless of what's nested inside.
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <div>{indexModifier}</div>
-      </TooltipTrigger>
-      <TooltipContent side="right" className="max-w-none text-left">
-        <RemarkTooltipContent
-          moduleRemark={moduleRemark}
-          indexRemark={indexRemark}
-        />
-      </TooltipContent>
-    </Tooltip>
   )
 }
 

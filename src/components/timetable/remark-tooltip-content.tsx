@@ -5,7 +5,7 @@ import {
   TOOLTIP_LIST,
   TOOLTIP_WIDTH
 } from "@/components/mods/class-slot-tooltip"
-import { NoteFlag } from "@/components/timetable/note-flag"
+import { NoteDiamond } from "@/components/timetable/note-diamond"
 
 interface Props {
   moduleRemark?: string
@@ -20,10 +20,10 @@ const Note = ({
   text: string
 }) => (
   <span className="flex min-w-0 items-start gap-1.5">
-    <NoteFlag
+    <NoteDiamond
       aria-hidden
       className={cn(
-        "mt-px size-3 shrink-0",
+        "mt-1.5",
         // Muted grey is too faint on the inverted tooltip surface.
         scope === "module" ? "opacity-80" : REMARK_SCOPE_ICON_CLASS.index
       )}

@@ -591,6 +591,14 @@ table td {
   }
 }
 
+/* On iOS the strip covers the top 5px of the page. Move the banner below it so
+   the strip does not eat the banner's top padding. */
+@supports (-webkit-touch-callout: none) {
+  #announcement {
+    margin-top: 5px;
+  }
+}
+
 /* Set by applyTheme (hooks/use-theme.ts) around a theme change so every colour
    flips in the same frame instead of fading at different speeds. */
 .theme-switching *,

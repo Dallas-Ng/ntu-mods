@@ -11,6 +11,7 @@ import {
 } from "@/lib/custom-course-colors"
 import { getIndexColorKey } from "@/lib/get-index-type"
 import { getIndexTypeStyle } from "@/lib/get-index-type-style"
+import { getModuleUrl } from "@/lib/module-url"
 import { TRUN_DAY_MAP } from "@/lib/module-constants"
 import {
   clampOpacity,
@@ -32,6 +33,7 @@ import {
   VacancyDot
 } from "@/components/mods/class-slot-tooltip"
 import { RemarkTooltipContent } from "@/components/timetable/remark-tooltip-content"
+import { TextLink } from "@/components/ui/text-link"
 
 import { TimetableTableCellContent } from "./cell-content"
 
@@ -344,6 +346,19 @@ export const TimetableTableCell = memo(function TimetableTableCell(
                 moduleRemark={moduleRemark}
                 indexRemark={indexRemark}
               />
+            )}
+            {/* Every index's vacancies, from the planner; not on the module
+              page's own grid, which already sits above them. */}
+            {vacancyCounts && !course && (
+              <TextLink
+                href={`${getModuleUrl(courseKey)}#indexes`}
+                target="_blank"
+                rel="noopener"
+                variant="muted"
+                arrow
+                className="hover:text-background text-xs [&_svg]:size-3">
+                All {courseKey} vacancies
+              </TextLink>
             )}
           </TooltipContent>
         </Tooltip>

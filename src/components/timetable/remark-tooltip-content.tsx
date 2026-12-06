@@ -1,5 +1,3 @@
-import { Flag } from "lucide-react"
-
 import { REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
 import {
@@ -7,6 +5,7 @@ import {
   TOOLTIP_LIST,
   TOOLTIP_WIDTH
 } from "@/components/mods/class-slot-tooltip"
+import { NoteFlag } from "@/components/timetable/note-flag"
 
 interface Props {
   moduleRemark?: string
@@ -21,7 +20,7 @@ const Note = ({
   text: string
 }) => (
   <span className="flex items-start gap-1.5">
-    <Flag
+    <NoteFlag
       aria-hidden
       className={cn(
         "mt-px size-3 shrink-0",

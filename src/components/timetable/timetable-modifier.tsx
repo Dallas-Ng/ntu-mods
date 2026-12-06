@@ -2,7 +2,7 @@
 
 import { useState, type MouseEvent } from "react"
 import { useBoundState } from "@/state/bound.state"
-import { Eye, EyeOff, Flag, Trash2 } from "lucide-react"
+import { Eye, EyeOff, Trash2 } from "lucide-react"
 
 import { track } from "@/lib/analytics"
 import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
@@ -36,6 +36,7 @@ import TimetableDayRoute from "./timetable-day-route"
 import TimetableIndexModifier from "./timetable-index-modifier"
 import TimetableModuleColours from "./timetable-module-colours"
 import TimetableModulesSelect from "./timetable-modules-select"
+import { NoteFlag } from "@/components/timetable/note-flag"
 
 interface ModuleRowProps {
   moduleKey: string
@@ -101,7 +102,7 @@ const ModuleRow = ({
             </span>
           )}
           {remarkScope && (
-            <Flag
+            <NoteFlag
               role="img"
               aria-label={
                 remarkScope === "module"

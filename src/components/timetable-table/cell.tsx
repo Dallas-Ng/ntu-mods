@@ -2,7 +2,6 @@
 
 import { memo, type CSSProperties } from "react"
 import { useBoundState } from "@/state/bound.state"
-import { Flag } from "lucide-react"
 
 import { withAppearanceDefaults } from "@/config/appearance-settings"
 import {
@@ -21,7 +20,7 @@ import {
 import { getRemarkScope, REMARK_SCOPE_ICON_CLASS } from "@/lib/remark-scope"
 import { cn } from "@/lib/utils"
 import {
-  VACANCY_TONE_EDGE_CLASS,
+  VACANCY_TONE_DOT_CLASS,
   vacancyLabel,
   vacancyTone
 } from "@/lib/vacancy/format"
@@ -37,6 +36,7 @@ import { RemarkTooltipContent } from "@/components/timetable/remark-tooltip-cont
 import { TextLink } from "@/components/ui/text-link"
 
 import { TimetableTableCellContent } from "./cell-content"
+import { NoteFlag } from "@/components/timetable/note-flag"
 
 interface Props {
   moduleKey: string
@@ -234,9 +234,8 @@ export const TimetableTableCell = memo(function TimetableTableCell(
         // --cell-state-opacity. Values live in CSS so the dark variants stay.
         "opacity-[calc(var(--cell-block-opacity,1)*var(--cell-state-opacity,1))]",
         backgroundClass,
-        // Vacancy as the left edge, so nothing sits over the text.
-        vacancyCounts &&
-          cn("border-l-4", VACANCY_TONE_EDGE_CLASS[vacancyTone(vacancyCounts)]),
+        // Room for the vacancy bar on the left edge.
+        vacancyCounts && "pl-2 md:pl-[calc(var(--cell-padding)+0.25rem)]",
         previewCandidate &&
           "ring-primary/80 hover:ring-primary shadow-md ring-1",
         previewActive && "ring-primary shadow-lg ring-1",
@@ -257,7 +256,18 @@ export const TimetableTableCell = memo(function TimetableTableCell(
       style={cellStyle}
       onClick={handleClick}>
       {vacancyCounts && (
-        <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
+        <>
+          {/* Vacancy as a left border that stops short of the corners, so
+            it never bends with them. */}
+          <span
+            aria-hidden
+            className={cn(
+              "absolute inset-y-[max(10%,0.5rem)] left-0 w-1 rounded-r-full",
+              VACANCY_TONE_DOT_CLASS[vacancyTone(vacancyCounts)]
+            )}
+          />
+          <span className="sr-only">{vacancyLabel(vacancyCounts)}</span>
+        </>
       )}
 
       <span
@@ -275,7 +285,7 @@ export const TimetableTableCell = memo(function TimetableTableCell(
           common={common}
           marker={
             remarkScope && (
-              <Flag
+              <NoteFlag
                 aria-hidden
                 className={cn(
                   "inline size-3 align-[-1px]",

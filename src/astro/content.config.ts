@@ -25,6 +25,11 @@ const articles = defineCollection({
           .map((tag) => tag.trim())
           .filter(Boolean)
       }),
+    /**
+     * Slugs of hand-picked related articles for "More articles", most relevant
+     * first. Tag and category matches fill any remaining places.
+     */
+    related: z.array(z.string()).optional().default([]),
     thumbnail: z.string().optional().default(""),
     thumbnailAlt: z.string().optional(),
     thumbnailText: z.string().optional().default("")

@@ -8,6 +8,7 @@ category: "General"
 tags: ["NTU", "NTUMods"]
 thumbnailText: ""   # short keyword drawn on the thumbnail, about 12 characters
 thumbnail: ""       # only used as the social share image
+related: []        # up to 3 slugs for "More articles", most relevant first; tags fill the rest
 ---
 
 # Article title

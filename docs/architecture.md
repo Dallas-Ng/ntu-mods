@@ -59,11 +59,11 @@ Measured in December 2026 on a 4-core, 15 GB Linux container. "Before" is the bu
 | Step                   | Before, current semester only (1,266 pages) | Before, every page (34,314 pages) | After, every page (34,314 pages) |
 | ---------------------- | ------------------------------------------: | --------------------------------: | -------------------------------: |
 | `pnpm data`            |                                        2.6s |                              2.7s |                             1.9s |
-| `astro build`          |                                       45.3s |                            380.5s |                           127.5s |
+| `astro build`          |                                       45.3s |                            380.5s |                           127.4s |
 | Critical CSS split     |                                        9.8s |                            246.8s |               (inside the build) |
-| Sourcemaps and sitemap |                                        1.2s |                              2.7s |                             2.7s |
-| Markdown               |                                       15.4s |                            301.2s |                            30.6s |
-| **Total**              |                                   **74.2s** |                **934s (15m 34s)** |                **163s (2m 43s)** |
+| Sourcemaps and sitemap |                                        1.2s |                              2.7s |                             2.9s |
+| Markdown               |                                       15.4s |                            301.2s |                            19.4s |
+| **Total**              |                                   **74.2s** |                **934s (15m 34s)** |                **152s (2m 32s)** |
 | Peak memory            |                                not measured |                            7.3 GB |                           5.4 GB |
 
 On Cloudflare, the first preview build with every page took about 5m 45s from start to deployed: clone, full dependency install, build, and upload of all 69k files (4.4 GB). The build log in the dashboard splits that by phase.

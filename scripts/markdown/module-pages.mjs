@@ -9,7 +9,7 @@
 // other pages, a fraction of the input. Runs in worker threads; see
 // build-markdown.mjs.
 
-import { readFile, writeFile } from "node:fs/promises"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { createDocument } from "@mixmark-io/domino"
 
@@ -18,18 +18,21 @@ import {
   markdownFrontmatter,
   markdownPath
 } from "../../src/lib/markdown/metadata.ts"
+import {
+  getModuleMetadata,
+  getModuleSemesters
+} from "../../src/lib/server/db/repo.ts"
 
 import { modulePage } from "./data.mjs"
 import { normaliseMarkdown } from "./normalise.mjs"
 
-export const MODULE_PAGE = /^\/mods\/[A-Z0-9]+(?:\/\d{4}\/[12ST])?$/
+export const MODULE_PAGE = /^\/mods\/([A-Z0-9]+)(?:\/(\d{4})\/([12ST]))?$/
 
 const LD_JSON =
   /<script\b[^>]*\btype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script\s*>/gi
 
 /**
- * The tags the frontmatter reads, as a small document: the head, and the first
- * <h1> in <main> (or <body>), which is what `content.querySelector("h1")`
+ * The tags the frontmatter reads, as a small document: the head, and the first<h1> in <main> (or <body>), which is what `content.querySelector("h1")`
  * finds.
  */
 function metadataDocument(html) {
@@ -53,19 +56,37 @@ function metadataDocument(html) {
 
 export async function renderModulePage({ page, source, site, lastUpdated }) {
   const url = new URL(page, site)
-  const html = await readFile(source, "utf8")
+  // Synchronous on purpose: each worker thread does nothing else, and the
+  // async calls cost more in scheduling than the reads and writes themselves.
+  const html = readFileSync(source, "utf8")
   const document = metadataDocument(html)
 
   const canonical =
     document
       .querySelector('head link[rel="canonical"]')
       ?.getAttribute("href") ?? url.href
-  const title =
-    document.querySelector("h1")?.textContent.trim() || document.title.trim()
-  const description =
+  // Describe the module itself, as the on-demand route
+  // (src/lib/server/edge/module-markdown.ts) always has: the page's meta
+  // description is cut short, and a semester page's <h1> is the bare,
+  // formatted title. /mods/CODE shows the module's newest offering.
+  const [, code, year, semester] = MODULE_PAGE.exec(page)
+  const offering = year
+    ? { year, semester }
+    : (await getModuleSemesters(code))[0]
+  const moduleData =
+    offering &&
+    (await getModuleMetadata(code, offering.year, offering.semester))
+  if (!moduleData) throw new Error(`Missing module data for ${page}`)
+  const title = year
+    ? `${code} ${moduleData.title}`
+    : document.querySelector("h1")?.textContent.trim() || document.title.trim()
+  const pageDescription =
     document
       .querySelector('head meta[name="description"]')
       ?.getAttribute("content") ?? ""
+  const description =
+    moduleData.description ??
+    (year ? `Module details and class indexes for ${code}.` : pageDescription)
   const alternate = document
     .querySelector('head link[rel="alternate"][type="text/markdown"]')
     ?.getAttribute("href")
@@ -97,11 +118,9 @@ export async function renderModulePage({ page, source, site, lastUpdated }) {
   const markdown = [metadata, body, jsonLd, "---\n\n" + MARKDOWN_FOOTER]
     .filter(Boolean)
     .join("\n\n")
-  await writeFile(
+  writeFileSync(
     join("dist/client", markdownPath(page).slice(1)),
     `${markdown}\n`,
-    {
-      flag: "wx"
-    }
+    { flag: "wx" }
   )
 }

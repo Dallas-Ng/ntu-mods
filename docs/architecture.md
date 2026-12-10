@@ -70,6 +70,8 @@ On Cloudflare, the first preview build with every page took about 5m 45s from st
 
 Workers Builds machines have 4 vCPUs on Workers Paid, 2 on Free. The asset count (about 69k files, HTML plus Markdown) needs Workers Paid, whose limit is 100k files per version; Free allows 20k. See [deployment.md](deployment.md#build-settings) for install and deploy time.
 
+The Markdown for past offerings is prebuilt too, on purpose. Only agents and crawlers ask for `.md`, and they tend to fetch every page, so rendering it on request would save files but not work. Each year adds about 2,300 offerings, which is about 4,500 files, so the 100k limit is roughly 7 years away. If it gets close, stop writing `/mods/CODE/YEAR/SEM.md` in `scripts/build-markdown.mjs`. The on-demand route `[semester].md.ts` then serves those pages from D1 again, and the file count drops to about 39k.
+
 `PRERENDER_MODULE_LIMIT=N` builds an evenly spread sample of N codes and N offerings instead (CI uses 60). Pages outside the sample are rendered on demand by `404.astro`, so the site still works, just slower on those pages.
 
 ## Where to read next

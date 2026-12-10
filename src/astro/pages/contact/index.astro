@@ -1,0 +1,25 @@
+---
+import { siteConfig } from "@/config/site"
+import { webPageJsonLd } from "@/lib/json-ld"
+import ContactContent from "@/components/contact/contact-content"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const jsonLd = webPageJsonLd({
+  name: siteConfig.metatags.contact.title,
+  description: siteConfig.metatags.contact.desc,
+  path: "/contact",
+  type: "ContactPage",
+  mainEntity: { "@id": `${siteConfig.url}/#organization` }
+})
+---
+
+<BaseLayout
+  title={siteConfig.metatags.contact.title}
+  description={siteConfig.metatags.contact.desc}
+  canonical="/contact">
+  <JsonLd data={jsonLd} />
+  <ContactContent />
+</BaseLayout>

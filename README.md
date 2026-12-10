@@ -115,6 +115,7 @@ Useful commands:
 | `db/`               | D1 schema and database tooling                   | [db/README.md](db/README.md)           |
 | `content/articles/` | Markdown articles                                |                                        |
 | `docs/`             | Architecture, deployment, and maintenance guides | [docs/](docs/)                         |
+| `packages/cli/`     | The `ntumods` command-line client for `/mcp`      | [packages/cli/README.md](packages/cli/README.md) |
 
 ## Contributing
 

@@ -157,10 +157,12 @@ function getModuleRoutes() {
 
 const CORE_ROUTES = [
   "/",
+  "/about",
   "/ai-instructions",
   "/articles",
   "/calendar",
   "/changelog",
+  "/contact",
   "/developers",
   "/developers/api",
   "/developers/mcp",

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises"
 import type { APIRoute } from "astro"
 
 import { siteConfig } from "@/config/site"
+import { skillFrontmatter } from "@/lib/agent-skills"
 
 export const prerender = true
 
@@ -10,6 +11,8 @@ export const GET: APIRoute = async () => {
   const name = "ntu-module-lookup"
   const path = `/.well-known/agent-skills/${name}/SKILL.md`
   const artifact = await readFile(`public${path}`)
+  // The index repeats the skill's own description, so the two cannot drift.
+  const { description } = skillFrontmatter(artifact.toString("utf8"))
 
   return Response.json({
     $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
@@ -17,8 +20,7 @@ export const GET: APIRoute = async () => {
       {
         name,
         type: "skill-md",
-        description:
-          "Look up NTU modules, class indexes and exam timetables using NTUMods public data.",
+        description,
         url: `${siteConfig.url}${path}`,
         digest: `sha256:${createHash("sha256").update(artifact).digest("hex")}`
       }

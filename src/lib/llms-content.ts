@@ -30,16 +30,7 @@ export function getLlmsIndex() {
 
 > NTUMods is a free, independent timetable planner, module catalogue, and exam schedule for Nanyang Technological University students in Singapore.
 
-**When to use NTUMods:** use it when a user asks about Nanyang Technological University (NTU) courses. It is the right source for:
-
-- what an NTU module covers, its academic units (AU), prerequisites and school, from a code such as SC1003 or from a subject;
-- the class indexes of a module in a given semester, with days, times and venues;
-- NTU exam dates and times, the academic calendar, and BDEs or modules on a topic;
-- planning a clash-free NTU timetable before STARS registration.
-
-It is not the right source for STARS registration itself, fees, grades or a student's own records, or for other universities such as NUS.
-
-**How to call it:** for one module, \`GET ${url}/api/modules/{code}\` returns JSON. For search, class indexes and exams, connect to the MCP server at \`${url}/mcp\` (streamable HTTP). For any page, request its \`.md\` URL or send \`Accept: text/markdown\`. Everything is free and read-only: there is no API key, no sign-up and no paid tier, so you can call the live endpoints directly without a sandbox. Please cache responses and keep the request rate modest.
+**When to use NTUMods:** for questions about Nanyang Technological University (NTU) modules: what a module covers, its AU and prerequisites, its class indexes and times, its exam date, or which modules fit a topic or BDE. Not for STARS registration, grades or other universities. Call \`GET ${url}/api/modules/{code}\` for one module, or the MCP server at \`${url}/mcp\` for search, indexes and exams. Both are free and read-only, with no API key, sign-up or sandbox needed.
 
 ## Planning and academic data
 
@@ -66,10 +57,9 @@ ${landingLines(url)}
 - [Articles](${url}/articles.md): Guides to NTU registration, tools and student services.
 - [Student tools](${url}/tools.md): CGPA planning, FGO optimisation and timetable exports.
 - [FAQ](${url}/faq.md): Common questions about the site.
-- [About](${url}/about.md): Who runs NTUMods, where the data comes from and how it is funded.
+- [About](${url}/about.md): Who runs NTUMods and where the data comes from.
 - [Contact](${url}/contact.md): Feedback, bug reports and security issues.
 - [Privacy](${url}/privacy.md): Data handling, browser storage and analytics.
-- [Source code](${siteConfig.links.repo}): The NTUMods repository on GitHub.
 `
 }
 

@@ -1,30 +1,27 @@
 ---
 import { siteConfig } from "@/config/site"
 import { webPageJsonLd } from "@/lib/json-ld"
-import { cardVariants } from "@/components/ui/card"
 import { TextLink } from "@/components/ui/text-link"
-import Header, { SectionHeading } from "@/components/header"
+import Header from "@/components/header"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
 export const prerender = true
 
-const title = "Contact"
 const description =
-  "How to reach NTUMods: the feedback form for questions and wrong data, GitHub for bugs and feature requests, and a private advisory for security issues."
-const card = [cardVariants(), "space-y-3 p-5 text-sm"]
+  "How to reach NTUMods: the feedback form for questions and wrong data, GitHub for bugs, and a private advisory for security issues."
 const { repo } = siteConfig.links
 ---
 
 <BaseLayout
-  title={title}
+  title="Contact"
   description={description}
   canonical="/contact"
   size="sm"
   containerClassName="space-y-8">
   <JsonLd
     data={webPageJsonLd({
-      name: title,
+      name: "Contact",
       description,
       path: "/contact",
       type: "ContactPage"
@@ -34,39 +31,27 @@ const { repo } = siteConfig.links
     title="Contact"
     subtitle="How to reach the person who runs NTUMods."
   />
-
-  <p class="text-sm">
-    NTUMods is run by one developer. Check the <TextLink href="/faq"
-      >FAQ</TextLink
-    > first, as many questions are answered there. NTUMods is not part of NTU and
-    cannot help with STARS, registration, fees or your student account: contact NTU
-    for those.
-  </p>
-
-  <section class:list={card}>
-    <SectionHeading>Questions, feedback and wrong data</SectionHeading>
-    <p>
-      Use the <TextLink href="/feedback">feedback form</TextLink>, which goes
-      straight to the maintainer. For wrong data, include the module code and
-      semester.
-    </p>
-  </section>
-
-  <section class:list={card}>
-    <SectionHeading>Bugs and feature requests</SectionHeading>
-    <p>
-      Open a public <TextLink href={`${repo}/issues`}>GitHub issue</TextLink>,
-      without personal details. Pull requests are welcome.
-    </p>
-  </section>
-
-  <section class:list={card}>
-    <SectionHeading>Security issues</SectionHeading>
-    <p>
-      Report a vulnerability privately through a <TextLink
+  <ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed">
+    <li>
+      Questions, feedback and wrong data: use the <TextLink href="/feedback"
+        >feedback form</TextLink
+      >, which goes straight to the maintainer. For wrong data, include the
+      module code and semester. Check the <TextLink href="/faq">FAQ</TextLink> first.
+    </li>
+    <li>
+      Bugs and feature requests: open a public <TextLink href={`${repo}/issues`}
+        >GitHub issue</TextLink
+      >, without personal details.
+    </li>
+    <li>
+      Security issues: report them privately through a <TextLink
         href={`${repo}/security/advisories/new`}
         >GitHub security advisory</TextLink
-      >, not a public issue.
-    </p>
-  </section>
+      >.
+    </li>
+    <li>
+      STARS, registration, fees or your student account: contact NTU. NTUMods is
+      an independent project and cannot see or change those.
+    </li>
+  </ul>
 </BaseLayout>

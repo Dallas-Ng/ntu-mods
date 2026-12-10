@@ -82,17 +82,6 @@ const TOOL_LINKS = [
     description: "Recent updates and improvements to NTUMods"
   },
   {
-    label: "About",
-    href: "/about",
-    description:
-      "Who runs NTUMods, where the data comes from and how it is funded"
-  },
-  {
-    label: "Contact",
-    href: "/contact",
-    description: "Feedback, bug reports and security issues"
-  },
-  {
     label: "Privacy",
     href: "/privacy",
     description: "How NTUMods handles your data and what stays on your device"

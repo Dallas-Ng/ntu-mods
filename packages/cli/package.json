@@ -1,33 +1,21 @@
 {
   "name": "ntumods",
   "version": "0.1.0",
-  "description": "Command-line client for NTUMods: search NTU modules, class indexes and exam timetables from your terminal or scripts.",
-  "keywords": [
-    "ntu",
-    "nanyang technological university",
-    "ntumods",
-    "timetable",
-    "modules",
-    "mcp",
-    "cli"
-  ],
+  "description": "Command-line client for NTUMods: NTU modules, class indexes and exam timetables.",
   "homepage": "https://ntumods.com/developers",
-  "bugs": "https://github.com/Dallas-Ng/ntu-mods/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Dallas-Ng/ntu-mods.git",
     "directory": "packages/cli"
   },
   "license": "MIT",
-  "author": "Dallas Ng (https://github.com/Dallas-Ng)",
   "type": "module",
   "bin": {
     "ntumods": "bin/ntumods.mjs"
   },
   "files": [
     "bin",
-    "src",
-    "README.md"
+    "src"
   ],
   "engines": {
     "node": ">=18"

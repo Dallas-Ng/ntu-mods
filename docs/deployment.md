@@ -109,10 +109,4 @@ Each line should be `200`, and the second command should show `content-type: tex
 
 ## CLI
 
-`packages/cli` is the `ntumods` command-line client, a thin wrapper over `/mcp` with no dependencies. It is not part of the site build and is published to npm by hand:
-
-```bash
-cd packages/cli && npm publish --access public
-```
-
-Bump `version` in `package.json` and `VERSION` in `src/index.mjs` together first (a test checks they match). Until the first publish, the site does not link to it, so no page tells people to run a command that does not exist yet.
+`packages/cli` is the `ntumods` command-line client. It reads its commands from `/mcp`'s tool list, so a new MCP tool needs no CLI change. Publish it by hand with `npm publish --access public` from `packages/cli`, after bumping `version` in `package.json` and `VERSION` in `src/index.mjs` (a test checks they match). The site does not link to it until it is on npm.

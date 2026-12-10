@@ -21,7 +21,6 @@
   "license": "MIT",
   "author": "Dallas Ng (https://github.com/Dallas-Ng)",
   "type": "module",
-  "exports": "./src/index.mjs",
   "bin": {
     "ntumods": "bin/ntumods.mjs"
   },
@@ -31,6 +30,6 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=18.3"
+    "node": ">=18"
   }
 }

@@ -83,17 +83,9 @@ const stats = await getSemesterStats(year, semester)
       websiteJsonLd(),
       organizationJsonLd(),
       webApplicationJsonLd({
-        // The canonical homepage URL has no trailing slash.
         path: siteConfig.url,
         name: siteConfig.name,
-        description: siteConfig.metatags.default.desc,
-        featureList: [
-          "NTU timetable planner with clash checks",
-          "Module catalogue with class indexes and prerequisites",
-          "Exam schedule and academic calendar",
-          "CGPA planner and FGO optimiser",
-          "Public REST API, open data and MCP server"
-        ]
+        description: siteConfig.metatags.default.desc
       })
     ]}
   />

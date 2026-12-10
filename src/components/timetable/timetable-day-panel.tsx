@@ -175,7 +175,12 @@ const TimetableDayPanel = () => {
               </TabsList>
             </Tabs>
 
-            {!loading && (
+            {loading ? (
+              // Holds the summary line, so the list below does not drop.
+              <div aria-hidden className="flex h-4 justify-center">
+                <Skeleton className="h-3 w-40" />
+              </div>
+            ) : (
               <p className="text-muted-foreground text-center text-xs">
                 {leg}
                 {warn.length > 0 && (
@@ -186,10 +191,33 @@ const TimetableDayPanel = () => {
 
             <div className="min-h-0 flex-1 lg:overflow-y-auto">
               {loading || !data ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
+                // Class rows and the walks between them, at their real sizes
+                // (StopRow and LegRow in map/day-route.tsx).
+                <div aria-hidden>
+                  {[0, 1, 2].map((i) => (
+                    <Fragment key={i}>
+                      {i > 0 && (
+                        <div className="ml-3 flex h-7 items-center gap-3">
+                          <div className="flex w-6 shrink-0 justify-center">
+                            <Skeleton className="size-3 rounded-full" />
+                          </div>
+                          <Skeleton className="h-3 w-28" />
+                        </div>
+                      )}
+                      <div className="flex items-start gap-3 p-3">
+                        <Skeleton className="size-6 shrink-0 rounded-full" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex h-5 items-center justify-between gap-2">
+                            <Skeleton className="h-4 w-24" />
+                            <Skeleton className="h-3 w-20" />
+                          </div>
+                          <div className="flex h-4 items-center">
+                            <Skeleton className="h-3 w-32" />
+                          </div>
+                        </div>
+                      </div>
+                    </Fragment>
+                  ))}
                 </div>
               ) : stops.length === 0 ? (
                 <p className="text-muted-foreground py-6 text-center text-sm">

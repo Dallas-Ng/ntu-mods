@@ -301,7 +301,7 @@ export const ModuleListRowLoading = () => (
       <div className="flex h-4 shrink-0 items-center sm:h-5 sm:w-20">
         <Skeleton className="h-3 w-14 sm:h-4 sm:w-16" />
       </div>
-      <div className="flex h-5 min-w-0 flex-1 items-center">
+      <div className="flex h-5 w-full min-w-0 shrink-0 items-center sm:w-auto sm:flex-1">
         <Skeleton className="h-4 w-3/4 sm:w-2/5" />
       </div>
       {/* Below sm the chips wrap under the title, as in the real row. */}

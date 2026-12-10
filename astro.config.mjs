@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process"
+import { availableParallelism } from "node:os"
 import { fileURLToPath } from "node:url"
 import cloudflare from "@astrojs/cloudflare"
 import { satteri } from "@astrojs/markdown-satteri"
@@ -13,6 +14,23 @@ import hastFigure from "./src/lib/hast-figure.mjs"
 // the dep cache is wiped the `?v=` hashes change, and the browser keeps old
 // chunks next to new ones: two copies of React, "Invalid hook call". Dev only:
 // make the browser revalidate them instead.
+// `import.meta.env.PRERENDER_ENVIRONMENT` is true only in the Vite environment
+// that prerenders pages (plain Node, `prerenderEnvironment: "node"` below), so
+// build-only code behind it, such as the critical-CSS split in
+// src/astro/middleware.ts, is dropped from the Worker bundle.
+const prerenderEnvironmentFlag = () => ({
+  name: "prerender-environment-flag",
+  configEnvironment(name) {
+    return {
+      define: {
+        "import.meta.env.PRERENDER_ENVIRONMENT": JSON.stringify(
+          name === "prerender"
+        )
+      }
+    }
+  }
+})
+
 const revalidateDevDeps = () => ({
   name: "revalidate-dev-deps",
   apply: "serve",
@@ -131,6 +149,12 @@ export default defineConfig({
   // Astro's built-in prefetch is off: its <link rel="prefetch"> requests get a
   // 503 from Cloudflare. src/astro/lib/hover-prefetch.ts does it with fetch().
   prefetch: false,
+  // Prerender on every core. ~34,000 module pages make the build CPU-bound,
+  // and the main thread only hands out pages, so it gets no core of its own
+  // (Astro's default is one fewer). See docs/architecture.md, "Build".
+  experimental: {
+    parallelPrerender: { workers: availableParallelism() }
+  },
   // "ignore", not "never": with "never" Astro 308-redirects every request that
   // ends in "/", including PostHog's POSTs to /ingest/e/, so each analytics
   // event cost two Worker invocations. src/astro/middleware.ts now redirects
@@ -181,7 +205,7 @@ export default defineConfig({
     define: {
       "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV)
     },
-    plugins: [tailwindcss(), revalidateDevDeps()],
+    plugins: [tailwindcss(), revalidateDevDeps(), prerenderEnvironmentFlag()],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url))

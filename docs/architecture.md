@@ -29,7 +29,7 @@ flowchart TB
     D1 --> EDGE
 
     BROWSER[Browser] -- "pages, bulk JSON" --> ASSETS
-    BROWSER -- "/mods/:code/:year/:sem<br/>/api/feedback, /api/walk, /ingest" --> EDGE
+    BROWSER -- "/api/feedback, /api/walk,<br/>/api/vacancies, /mcp, /ingest" --> EDGE
     EDGE --> RESEND[Resend]
     EDGE --> PH[PostHog]
     EDGE --> MM[MazeMap]
@@ -37,13 +37,37 @@ flowchart TB
 
 ## Key decisions
 
-- **Data is the source of truth in git.** `src/data/api` is committed, so every deploy is reproducible and reviewable. D1 is a second copy for the one route that cannot be prerendered.
-- **Prerender everything it can.** Workers has no filesystem, so the build runs in plain Node and reads the JSON there. Only `/mods/:code/:year/:semester` (about 28k combinations), `/api/feedback`, `/api/walk`, `/api/vacancies`, `/mcp` and `/ingest/*` run on demand.
+- **Data is the source of truth in git.** `src/data/api` is committed, so every deploy is reproducible and reviewable. D1 is a second copy for the routes that run on demand: the MCP server, vacancies, and any module page a build left out.
+- **Prerender everything it can.** Workers has no filesystem, so the build runs in plain Node and reads the JSON there. That includes every module and every past offering (about 34k pages, see [Build](#build)). Only `/api/feedback`, `/api/walk`, `/api/vacancies`, `/mcp` and `/ingest/*` run on demand, plus `404.astro`, which renders a module page the build left out (CI builds a sample) from D1.
 - **Live-ish data is pulled on a schedule, never per visitor.** Index vacancies come from a cron trigger that reads NTU's public vacancy page in small, evenly spaced slices into D1; `/api/vacancies` only reads D1. NTU's load is set by the schedule, not by traffic. See [vacancies.md](vacancies.md).
 - **Two read paths, kept apart.** Build-time code uses `lib/server/db/json-source.ts`; on-demand code uses `lib/server/edge/*` and the `DB` binding. On-demand code must never import the build-time path. See [src/README.md](../src/README.md#rendering-model).
 - **The client is mostly local.** The timetable builder fetches the bulk JSON once and works in the browser, with Zustand holding state. Sharing encodes the timetable in the URL.
 - **A public MCP server, kept cheap.** `/mcp` has no sign-in, so it cannot tell users apart. Instead every tool reads static files or one cached D1 lookup per module. Design, limits and tests: [mcp.md](mcp.md).
 - **Analytics are proxied.** Events go to PostHog through a same-origin `/ingest` proxy; see [src/README.md](../src/README.md#analytics).
+
+## Build
+
+`pnpm build` prerenders about 34,300 pages: 4,400 `/mods/CODE`, 29,800 `/mods/CODE/YEAR/SEMESTER` and the rest of the site, plus a Markdown copy of each. Almost all of it is module pages, so build time is module pages times the cost of one. What keeps that to a few minutes:
+
+- **Every core renders.** `experimental.parallelPrerender` in `astro.config.mjs` runs one prerender worker per core. Pages are independent, so this scales with the machine.
+- **Shared work is done once per worker, not once per page.** `getAllArticles` (`src/astro/lib/articles.ts`) and the per-semester metadata (`json-source.ts`) are memoised. A pnpm patch to `@astrojs/react` (`patches/`) stops each React island being rendered twice (Astro's renderer check), and, while `ASTRO_REACT_SSR_CACHE=1` (set by `pnpm build`), reuses the HTML of an island already rendered with the same props and island id. The navbar and footer islands are identical on every page, and rendering them was most of a page's cost.
+- **Each page is written once.** The 167 KB Tailwind sheet that Astro inlines is split into critical CSS and a deferred shared sheet as the page is rendered (`src/astro/middleware.ts` → `src/astro/lib/critical-css.ts`), not by a second pass over `dist`. Unsplit, the pages were 8 GB; split, about 4 GB.
+- **Module Markdown skips the DOM.** `scripts/build-markdown.mjs` writes module pages' Markdown from the data on worker threads, reading only the `<head>` and `<h1>` of each HTML file for the frontmatter. The other pages still go through the DOM converter.
+
+Measured on 4 cores (October 2026 data):
+
+| Step                        | Before, today's set (1,266 pages) | Before, every page | After, every page |
+| --------------------------- | --------------------------------: | -----------------: | ----------------: |
+| `pnpm data`                 |                              2.6s |                    |                   |
+| `astro build` (prerender)   |                             45.3s |                    |                   |
+| Critical CSS split          |                              9.8s |                    |  (inside prerender) |
+| Sitemap, sourcemaps         |                              1.2s |                    |                   |
+| Markdown                    |                             15.4s |                    |                   |
+| **Total**                   |                         **74.2s** |                    |                   |
+
+Workers Builds machines have 4 vCPUs on Workers Paid, 2 on Free. The asset count (about 69k files, HTML plus Markdown) needs Workers Paid, whose limit is 100k files per version; Free allows 20k. See [deployment.md](deployment.md#build-settings) for install and deploy time.
+
+`PRERENDER_MODULE_LIMIT=N` builds an evenly spread sample of N codes and N offerings instead (CI uses 60). Pages outside the sample are rendered on demand by `404.astro`, so the site still works, just slower on those pages.
 
 ## Where to read next
 

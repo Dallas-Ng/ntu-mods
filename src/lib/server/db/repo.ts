@@ -13,6 +13,8 @@
  * directly.
  */
 
+import { snapshotFingerprint } from "@/lib/sitemap-policy"
+
 import * as json from "./json-source"
 import type { DbExam, DbModule, DbPrerequisiteNode } from "./types"
 
@@ -63,23 +65,11 @@ export async function getCurrentYearExamSemesters(): Promise<
 }
 
 /**
- * Every module code that was ever offered. Used by the sitemap, not
- * getStaticPaths — see getActiveModuleCodes for the build subset.
+ * Every module code that was ever offered: the /mods/[module] getStaticPaths
+ * set, and the sitemap's.
  */
 export async function getAllModuleCodes(): Promise<string[]> {
   return json.latestOfferings().map((o) => o.code)
-}
-
-/**
- * Codes offered in the active/latest semester — the /mods/[module]
- * getStaticPaths subset. Building all ~4,300 codes ever offered dominated build
- * time for pages almost nobody visits; codes not in this set 404 out of the
- * static build and render on demand via src/astro/pages/404.astro +
- * edge/get-module-snapshot.ts's getLatestModuleSnapshot, same D1-backed
- * approach as the versioned snapshot route.
- */
-export async function getActiveModuleCodes(): Promise<string[]> {
-  return json.activeOfferingCodes()
 }
 
 /**
@@ -174,6 +164,61 @@ export async function getSemesterExamsData(
   semester: string
 ): Promise<Record<string, DbExam>> {
   return json.getSemesterExamsData(year, semester)
+}
+
+/** Every module/year/semester offering, for the versioned page's getStaticPaths. */
+export async function getAllOfferings(): Promise<
+  Array<{ code: string; year: string; semester: string }>
+> {
+  return json.allOfferings()
+}
+
+export interface ModuleOffering {
+  moduleData: DbModule
+  indexes: Record<string, Index[]>
+  exam: DbExam | null
+  /** The offering is in the newest semester with data. */
+  isCurrentOffering: boolean
+  /**
+   * The offering is this module's newest, or reads the same as it (title,
+   * description, AUs, grade type), so its page declares /mods/CODE canonical.
+   */
+  canonicalToLatest: boolean
+}
+
+/**
+ * One offering as the versioned page renders it. Build-time twin of
+ * edge/get-module-snapshot.ts's getModuleSnapshot(…, includeDetails = false):
+ * same fields, same rules, read from JSON instead of D1.
+ */
+export async function getModuleOffering(
+  code: string,
+  year: string,
+  semester: string
+): Promise<ModuleOffering | null> {
+  const moduleData = json.getModuleMetadata(code, year, semester)
+  if (!moduleData) return null
+  // The D1 read leaves prerequisites out of this page's data; match it.
+  delete moduleData.prerequisite
+
+  const [latestOverall] = json.semestersWithOfferings()
+  const [moduleLatest] = json.getModuleSemesters(code)
+  const sem = `${year}_${semester}`
+  const latest = json.getModuleMetadata(
+    code,
+    moduleLatest.year,
+    moduleLatest.semester
+  )!
+
+  return {
+    moduleData,
+    indexes: json.getModuleIndexesData(code, year, semester),
+    exam: json.getModuleExamData(code, year, semester),
+    isCurrentOffering: latestOverall.sem === sem,
+    canonicalToLatest:
+      moduleLatest.sem === sem ||
+      snapshotFingerprint(latest) === snapshotFingerprint(moduleData)
+  }
 }
 
 let prerequisiteGraphCache: Record<string, DbPrerequisiteNode> | null = null

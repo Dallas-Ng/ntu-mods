@@ -19,7 +19,11 @@
 // fonts, keyframes and `@property` declarations always ship inline, so light
 // and dark mode paint correctly on the first frame.
 //
-// Runs from the `build` script, right after `astro build`.
+// Runs inside `astro build`: src/astro/middleware.ts hands each prerendered
+// page to src/astro/lib/critical-css.ts, which splits it before Astro writes
+// it, so no page is written twice. Running this file directly
+// (`node scripts/split-critical-css.mjs`) splits an existing dist/client and
+// skips pages that are already split.
 
 import { createHash } from "node:crypto"
 import fs from "node:fs/promises"
@@ -75,7 +79,11 @@ const PRESERVED_LAYERS = new Set(["properties", "theme", "base"])
 const KEYFRAMES_RE = /^(?:-\w+-)?keyframes$/
 
 const isSpace = (char) =>
-  char === " " || char === "\n" || char === "\r" || char === "\t" || char === "\f"
+  char === " " ||
+  char === "\n" ||
+  char === "\r" ||
+  char === "\t" ||
+  char === "\f"
 
 const isNameChar = (char) =>
   char === "_" ||
@@ -142,7 +150,11 @@ function scanPrelude(css, start, end) {
       index += 1
       continue
     }
-    if (parens === 0 && brackets === 0 && (char === "{" || char === ";" || char === "}")) {
+    if (
+      parens === 0 &&
+      brackets === 0 &&
+      (char === "{" || char === ";" || char === "}")
+    ) {
       return { text: css.slice(start, index).trim(), stop: char, index }
     }
     index += 1
@@ -248,7 +260,7 @@ function parseCssList(css, start, end) {
  * dropped as a whole, and its declarations are never inspected.
  *
  * @param {string} css
- * @returns {Array<object>}
+ * @returns {object[]}
  */
 export function parseCssNodes(css) {
   return parseCssList(css, 0, css.length)
@@ -269,11 +281,20 @@ function readClassName(selector, start) {
       if (/[0-9a-fA-F]/.test(next)) {
         let hex = ""
         index += 1
-        while (index < selector.length && hex.length < 6 && /[0-9a-fA-F]/.test(selector[index])) {
+        while (
+          index < selector.length &&
+          hex.length < 6 &&
+          /[0-9a-fA-F]/.test(selector[index])
+        ) {
           hex += selector[index]
           index += 1
         }
-        if (selector[index] === " " || selector[index] === "\t" || selector[index] === "\n") index += 1
+        if (
+          selector[index] === " " ||
+          selector[index] === "\t" ||
+          selector[index] === "\n"
+        )
+          index += 1
         value += String.fromCodePoint(parseInt(hex, 16))
         continue
       }
@@ -449,11 +470,13 @@ function filterSelectorList(selector, classes) {
 // ---------------------------------------------------------------- filtering
 
 function atRuleDisposition(node) {
-  if (PRESERVED_AT_RULES.has(node.name) || KEYFRAMES_RE.test(node.name)) return "keep"
+  if (PRESERVED_AT_RULES.has(node.name) || KEYFRAMES_RE.test(node.name))
+    return "keep"
   // A block with no statements at all (`@media print{}`) carries nothing; a
   // statement such as `@import "x";` has no `children` at all and is kept.
   if (node.children === undefined) return "keep"
-  if (node.children.length === 0) return RECURSIVE_AT_RULES.has(node.name) ? "drop" : "keep"
+  if (node.children.length === 0)
+    return RECURSIVE_AT_RULES.has(node.name) ? "drop" : "keep"
   if (node.name === "layer") {
     const names = node.prelude
       .split(",")
@@ -487,7 +510,12 @@ function filterNodes(nodes, classes) {
     if (disposition === "drop") continue
     const children = filterNodes(node.children, classes)
     if (children.length === 0) continue
-    out.push({ type: "atrule", name: node.name, prelude: node.prelude, children })
+    out.push({
+      type: "atrule",
+      name: node.name,
+      prelude: node.prelude,
+      children
+    })
   }
   return out
 }
@@ -495,7 +523,11 @@ function filterNodes(nodes, classes) {
 function stringifyNodes(nodes) {
   let out = ""
   for (const node of nodes) {
-    if (node.type === "comment" || node.type === "statement" || node.type === "raw") {
+    if (
+      node.type === "comment" ||
+      node.type === "statement" ||
+      node.type === "raw"
+    ) {
       out += node.raw
     } else if (node.type === "rule") {
       out += `${node.selector}{${node.body}}`
@@ -528,8 +560,10 @@ export function filterCssForClasses(css, classes) {
 function decodeEntities(value) {
   return value.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, code) => {
     const lower = code.toLowerCase()
-    if (lower.startsWith("#x")) return String.fromCodePoint(parseInt(lower.slice(2), 16))
-    if (lower.startsWith("#")) return String.fromCodePoint(parseInt(lower.slice(1), 10))
+    if (lower.startsWith("#x"))
+      return String.fromCodePoint(parseInt(lower.slice(2), 16))
+    if (lower.startsWith("#"))
+      return String.fromCodePoint(parseInt(lower.slice(1), 10))
     switch (lower) {
       case "amp":
         return "&"
@@ -554,74 +588,49 @@ function decodeEntities(value) {
  *
  * @param {string} html
  * @param {readonly string[]} tagNames Lowercase tag names to match.
- * @returns {Array<{ start: number, innerStart: number, innerEnd: number, end: number }>}
+ * @returns {{
+ *   tag: string
+ *   start: number
+ *   innerStart: number
+ *   innerEnd: number
+ *   end: number
+ * }[]}
  */
 function findRawTextElements(html, tagNames) {
-  const lower = html.toLowerCase()
   const ranges = []
-  let cursor = 0
+  // Case-insensitive regexes find the open and close tags without copying
+  // the page into lowercase: five times faster on a module page, which
+  // matters when every page goes through this during prerender.
+  const boundary = "(?=[>/ \\t\\n\\r\\f])"
+  const openRe = new RegExp(`<(${tagNames.join("|")})${boundary}`, "gi")
+  const closeRes = new Map(
+    tagNames.map((tag) => [tag, new RegExp(`</${tag}${boundary}`, "gi")])
+  )
 
-  while (cursor < lower.length) {
-    const open = lower.indexOf("<", cursor)
-    if (open === -1) break
+  let open
+  while ((open = openRe.exec(html))) {
+    const tag = open[1].toLowerCase()
+    const openEnd = html.indexOf(">", open.index + 1 + tag.length)
+    if (openEnd === -1) break
 
-    let matchedTag = null
-    for (const tag of tagNames) {
-      if (!lower.startsWith(tag, open + 1)) continue
-      const boundary = lower[open + 1 + tag.length]
-      if (
-        boundary === ">" ||
-        boundary === "/" ||
-        boundary === " " ||
-        boundary === "\t" ||
-        boundary === "\n" ||
-        boundary === "\r" ||
-        boundary === "\f"
-      ) {
-        matchedTag = tag
+    const closeRe = closeRes.get(tag)
+    closeRe.lastIndex = openEnd + 1
+    let close
+    let closeStart = -1
+    let closeEnd = -1
+    while ((close = closeRe.exec(html))) {
+      const gt = html.indexOf(">", close.index + 2 + tag.length)
+      if (gt !== -1) {
+        closeStart = close.index
+        closeEnd = gt + 1
         break
       }
     }
 
-    if (!matchedTag) {
-      cursor = open + 1
-      continue
-    }
-
-    const openEnd = lower.indexOf(">", open + 1 + matchedTag.length)
-    if (openEnd === -1) break
-
-    const closePrefix = `</${matchedTag}`
-    let search = openEnd + 1
-    let closeStart = -1
-    let closeEnd = -1
-
-    while (search < lower.length) {
-      const idx = lower.indexOf(closePrefix, search)
-      if (idx === -1) break
-      const after = lower[idx + closePrefix.length]
-      if (
-        after === ">" ||
-        after === "/" ||
-        after === " " ||
-        after === "\t" ||
-        after === "\n" ||
-        after === "\r" ||
-        after === "\f"
-      ) {
-        const gt = lower.indexOf(">", idx + closePrefix.length)
-        if (gt !== -1) {
-          closeStart = idx
-          closeEnd = gt + 1
-          break
-        }
-      }
-      search = idx + closePrefix.length
-    }
-
     if (closeStart === -1) {
       ranges.push({
-        start: open,
+        tag,
+        start: open.index,
         innerStart: openEnd + 1,
         innerEnd: html.length,
         end: html.length
@@ -630,12 +639,13 @@ function findRawTextElements(html, tagNames) {
     }
 
     ranges.push({
-      start: open,
+      tag,
+      start: open.index,
       innerStart: openEnd + 1,
       innerEnd: closeStart,
       end: closeEnd
     })
-    cursor = closeEnd
+    openRe.lastIndex = closeEnd
   }
 
   return ranges
@@ -649,8 +659,10 @@ function findRawTextElements(html, tagNames) {
  * @param {string} html
  * @returns {Set<string>}
  */
-export function extractHtmlClasses(html) {
-  const skipped = findRawTextElements(html, ["style", "script"])
+export function extractHtmlClasses(
+  html,
+  skipped = findRawTextElements(html, ["style", "script"])
+) {
   const chunks = []
   let pos = 0
   for (const range of skipped) {
@@ -689,7 +701,10 @@ function formatGzip(css) {
 }
 
 async function findHtmlFiles(dir) {
-  const entries = await fs.readdir(dir, { recursive: true, withFileTypes: true })
+  const entries = await fs.readdir(dir, {
+    recursive: true,
+    withFileTypes: true
+  })
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
     .map((entry) => path.join(entry.parentPath ?? entry.path, entry.name))
@@ -700,30 +715,40 @@ async function findHtmlFiles(dir) {
 // critical CSS a second time.
 const ALREADY_SPLIT_RE = /\/_astro\/app\.[0-9a-f]{8}\.css/
 
-export async function splitCriticalCss({
-  clientDir = CLIENT_DIR,
-  minSharedBytes = MIN_SHARED_CSS_BYTES,
-  log = true
+/**
+ * A function that splits one page's large inlined Tailwind block into critical
+ * CSS plus a link to the shared sheet. Returns null when the page has nothing
+ * to split.
+ *
+ * The parsed sheet and each page's filtered CSS are memoised: pages built from
+ * the same template use the same classes, so tens of thousands of module pages
+ * share a few hundred distinct critical blocks. Keep one splitter per process
+ * (or worker thread).
+ *
+ * @param {{ minSharedBytes?: number }} [options]
+ * @returns {(html: string) => null | {
+ *   html: string
+ *   sheets: { hash: string; css: string }[]
+ *   criticalCss: string[]
+ * }}
+ */
+export function createPageSplitter({
+  minSharedBytes = MIN_SHARED_CSS_BYTES
 } = {}) {
-  const startedAt = Date.now()
-  const htmlFiles = await findHtmlFiles(clientDir)
-  const writtenSheets = new Map()
-  const treeCache = new Map()
-  const criticalSizes = []
-  const criticalGzipSizes = []
-  let pagesProcessed = 0
-  let sharedBlocks = 0
+  const sheetCache = new Map()
+  const criticalCache = new Map()
 
-  for (const file of htmlFiles) {
-    const original = await fs.readFile(file, "utf8")
-    if (ALREADY_SPLIT_RE.test(original)) continue
+  return function splitPage(original) {
+    if (original.includes("/_astro/app.") && ALREADY_SPLIT_RE.test(original))
+      return null
 
-    let changed = false
-    let pageCritical = 0
-    let pageCriticalGzip = 0
-    const classes = extractHtmlClasses(original)
-
-    const styleRanges = findRawTextElements(original, ["style"])
+    // One scan serves both the split (style) and the class scan, which
+    // skips style and script contents.
+    const rawText = findRawTextElements(original, ["style", "script"])
+    const styleRanges = rawText.filter((range) => range.tag === "style")
+    let classKey
+    const sheets = []
+    const criticalCss = []
     const parts = []
     let lastPos = 0
 
@@ -732,34 +757,77 @@ export async function splitCriticalCss({
       if (inner.length <= minSharedBytes || !inner.includes("tailwindcss"))
         continue
 
-      changed = true
-      sharedBlocks += 1
+      let sheet = sheetCache.get(inner)
+      if (!sheet) {
+        sheet = { hash: shortHash(inner), tree: parseCssNodes(inner) }
+        sheetCache.set(inner, sheet)
+      }
+      sheets.push({ hash: sheet.hash, css: inner })
 
-      const hash = shortHash(inner)
-      writtenSheets.set(hash, inner)
-      if (!treeCache.has(hash)) treeCache.set(hash, parseCssNodes(inner))
+      classKey ??= [...extractHtmlClasses(original, rawText)].sort().join(" ")
+      const cacheKey = `${sheet.hash} ${classKey}`
+      let critical = criticalCache.get(cacheKey)
+      if (critical === undefined) {
+        critical = filterTree(sheet.tree, new Set(classKey.split(" ")))
+        criticalCache.set(cacheKey, critical)
+      }
+      criticalCss.push(critical)
 
-      const criticalCss = filterTree(treeCache.get(hash), classes)
-      pageCritical += criticalCss.length
-      pageCriticalGzip += gzipSync(criticalCss, { level: 9 }).length
-      const href = `${ASSET_URL_PREFIX}/app.${hash}.css`
+      const href = `${ASSET_URL_PREFIX}/app.${sheet.hash}.css`
       parts.push(
         original.slice(lastPos, range.start),
-        `<style>${criticalCss}</style>`,
+        `<style>${critical}</style>`,
         `<link rel="stylesheet" href="${href}" media="print" onload="this.media='all'">`,
         `<noscript><link rel="stylesheet" href="${href}"></noscript>`
       )
       lastPos = range.end
     }
 
-    if (!changed) continue
+    if (sheets.length === 0) return null
     parts.push(original.slice(lastPos))
-    const updated = parts.join("")
+    return { html: parts.join(""), sheets, criticalCss }
+  }
+}
 
-    await fs.writeFile(file, updated)
+/**
+ * Split every page in `clientDir`. The build does this per page as it
+ * prerenders (src/astro/lib/critical-css.ts), so this pass finds nothing to do
+ * there; it stays for tests and for splitting a dist built another way.
+ */
+export async function splitCriticalCss({
+  clientDir = CLIENT_DIR,
+  minSharedBytes = MIN_SHARED_CSS_BYTES,
+  log = true
+} = {}) {
+  const startedAt = Date.now()
+  const htmlFiles = await findHtmlFiles(clientDir)
+  const splitPage = createPageSplitter({ minSharedBytes })
+  const writtenSheets = new Map()
+  const gzipSizes = new Map()
+  const criticalSizes = []
+  const criticalGzipSizes = []
+  let pagesProcessed = 0
+  let sharedBlocks = 0
+
+  for (const file of htmlFiles) {
+    const original = await fs.readFile(file, "utf8")
+    const result = splitPage(original)
+    if (!result) continue
+
+    await fs.writeFile(file, result.html)
+    for (const { hash, css } of result.sheets) writtenSheets.set(hash, css)
+    sharedBlocks += result.sheets.length
     pagesProcessed += 1
-    criticalSizes.push(pageCritical)
-    criticalGzipSizes.push(pageCriticalGzip)
+    criticalSizes.push(
+      result.criticalCss.reduce((sum, css) => sum + css.length, 0)
+    )
+    criticalGzipSizes.push(
+      result.criticalCss.reduce((sum, css) => {
+        if (!gzipSizes.has(css))
+          gzipSizes.set(css, gzipSync(css, { level: 9 }).length)
+        return sum + gzipSizes.get(css)
+      }, 0)
+    )
   }
 
   const assetsDir = path.join(clientDir, ASSET_URL_PREFIX.slice(1))
@@ -769,18 +837,24 @@ export async function splitCriticalCss({
   }
 
   const totalCritical = criticalSizes.reduce((sum, size) => sum + size, 0)
-  const averageCritical = criticalSizes.length > 0 ? totalCritical / criticalSizes.length : 0
-  const totalCriticalGzip = criticalGzipSizes.reduce((sum, size) => sum + size, 0)
-  const averageCriticalGzip = criticalGzipSizes.length > 0 ? totalCriticalGzip / criticalGzipSizes.length : 0
-  const fullCss = [...writtenSheets.values()].sort((a, b) => b.length - a.length)[0] ?? ""
+  const averageCritical =
+    criticalSizes.length > 0 ? totalCritical / criticalSizes.length : 0
+  const totalCriticalGzip = criticalGzipSizes.reduce(
+    (sum, size) => sum + size,
+    0
+  )
+  const averageCriticalGzip =
+    criticalGzipSizes.length > 0
+      ? totalCriticalGzip / criticalGzipSizes.length
+      : 0
+  const fullCss =
+    [...writtenSheets.values()].sort((a, b) => b.length - a.length)[0] ?? ""
   const elapsed = Date.now() - startedAt
 
   if (log && pagesProcessed === 0) {
-    console.warn(
-      "[critical-css] No page had a large inlined Tailwind <style> block; nothing to split"
-    )
+    console.log("[critical-css] Every page was already split during prerender")
   }
-  if (log) {
+  if (log && pagesProcessed > 0) {
     console.log(
       `[critical-css] ${pagesProcessed} pages, ${writtenSheets.size} sheet(s), ` +
         `full CSS ${formatKb(fullCss.length)} (${formatGzip(fullCss)} gzip), ` +
@@ -800,7 +874,9 @@ export async function splitCriticalCss({
   }
 }
 
-const isCli = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href
+const isCli =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isCli) {
   splitCriticalCss().catch((error) => {

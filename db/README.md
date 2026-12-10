@@ -31,4 +31,4 @@ The D1 schema lives in `migrations/`.
 
 ## The current semester
 
-The current semester is derived, not configured. It is the newest semester that has offerings, ordered by sort key, taken from `src/data/api` for prerendered pages and the client, and from D1 for the on-demand route. When a new semester arrives, publish it and rebuild; there is nothing to edit.
+The current semester is derived, not configured. It is the newest semester that has offerings, ordered by sort key, taken from `src/data/api` for prerendered pages and the client, and from D1 for on-demand routes. When a new semester arrives, publish it and rebuild; there is nothing to edit.

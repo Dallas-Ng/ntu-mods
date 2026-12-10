@@ -1,5 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
+import { availableParallelism } from "node:os"
 import { join, relative } from "node:path"
+import { Worker } from "node:worker_threads"
 import { createDocument } from "@mixmark-io/domino"
 
 import { NAV_MENUS } from "../src/components/nav/menus.ts"
@@ -23,6 +25,7 @@ import {
 } from "../src/lib/server/db/json-source.ts"
 
 import { prepareDocument, renderDocument } from "./markdown/document.mjs"
+import { MODULE_PAGE } from "./markdown/module-pages.mjs"
 import { renderPage } from "./markdown/pages.mjs"
 import { normaliseMarkdown } from "./markdown/normalise.mjs"
 
@@ -100,7 +103,49 @@ function indexPage({ url, title, description, text }) {
   }
 }
 
+// Module pages are nearly all of the site and are rendered from data, so they
+// skip the DOM below and are written by worker threads (one per core), which
+// start first and run alongside the other pages. They are searchable through
+// the sitemap loop further down, by title and description: the full text of
+// every offering would make the index too large to serve.
+const modulePages = []
+const otherPages = []
 for (const [page, source] of pageSources) {
+  if (MODULE_PAGE.test(page))
+    modulePages.push([page, source, lastUpdated.get(page)])
+  else otherPages.push([page, source])
+}
+const workerCount = Math.min(
+  availableParallelism(),
+  Math.ceil(modulePages.length / 250)
+)
+const moduleWorkers = Promise.all(
+  Array.from(
+    { length: workerCount },
+    (_, i) =>
+      new Promise((resolve, reject) => {
+        const worker = new Worker(
+          new URL("./markdown/module-worker.mjs", import.meta.url),
+          {
+            workerData: {
+              pages: modulePages.filter(
+                (_, index) => index % workerCount === i
+              ),
+              site: site.href
+            }
+          }
+        )
+        worker.once("message", resolve)
+        worker.once("error", reject)
+        worker.once("exit", (code) => {
+          if (code !== 0)
+            reject(new Error(`Markdown worker exited with code ${code}`))
+        })
+      })
+  )
+)
+
+for (const [page, source] of otherPages) {
   const url = new URL(page, site)
   const document = createDocument(await readFile(source, "utf8"))
   // Astro emits HTML stubs for redirects. Preserve the ordinary redirect path.
@@ -173,6 +218,8 @@ for (const [page, source] of pageSources) {
   pages++
 }
 
+for (const written of await moduleWorkers) pages += written
+
 if (!pages)
   throw new Error("No prerendered pages found for Markdown generation")
 
@@ -181,7 +228,7 @@ const latestModules = new Map(
 )
 for (const url of sitemapUrls) {
   const { pathname } = new URL(url)
-  if (pageSources.has(pathname)) continue
+  if (pageSources.has(pathname) && !MODULE_PAGE.test(pathname)) continue
   const module = /^\/mods\/([A-Z0-9]+)(?:\/(\d{4})\/(\d+))?$/.exec(pathname)
   if (!module) continue
   const [, code, year, semester] = module
@@ -210,4 +257,6 @@ await Promise.all([
     writeFile(join(searchDir, `${id}.json`), JSON.stringify(shard))
   )
 ])
-console.log(`[Markdown] Generated ${pages} static pages`)
+console.log(
+  `[Markdown] Generated ${pages} static pages (${modulePages.length} module pages on ${workerCount} threads)`
+)

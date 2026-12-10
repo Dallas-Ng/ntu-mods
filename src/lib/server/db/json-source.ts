@@ -226,9 +226,8 @@ export function getModuleSemesters(code: string): SemesterEntry[] {
 }
 
 /**
- * Codes offered in the active/latest semester only — the getStaticPaths subset
- * for the /mods/[module] build. Everything else (~3,200 of the 4,300 codes ever
- * offered) renders on demand instead; see src/astro/pages/404.astro.
+ * Codes offered in the active/latest semester only (~1,100 of the ~4,400 ever
+ * offered). The e2e suite uses it to tell current modules from past-only ones.
  */
 export function activeOfferingCodes(): string[] {
   const [latest] = semestersWithOfferings()
@@ -263,6 +262,23 @@ export function latestOfferings(): LatestOffering[] {
   result.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
   latestOfferingsCache = result
   return latestOfferingsCache
+}
+
+/**
+ * Every offering of every module, sorted by code then newest first — the
+ * getStaticPaths set for /mods/[module]/[year]/[semester].
+ */
+export function allOfferings(): Array<{
+  code: string
+  year: string
+  semester: string
+}> {
+  const result: Array<{ code: string; year: string; semester: string }> = []
+  for (const code of [...moduleSemestersIndex().keys()].sort()) {
+    for (const s of moduleSemestersIndex().get(code)!)
+      result.push({ code, year: s.year, semester: s.semester })
+  }
+  return result
 }
 
 /**

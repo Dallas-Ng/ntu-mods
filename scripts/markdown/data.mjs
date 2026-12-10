@@ -14,26 +14,40 @@ import {
 } from "../../src/lib/server/db/repo.ts"
 import { discardIslands } from "./html.mjs"
 
+/**
+ * /mods/CODE shows the module's newest offering and lists the others;
+ * /mods/CODE/YEAR/SEMESTER shows that offering alone, with its prerequisites,
+ * as the on-demand route (src/lib/server/edge/module-markdown.ts) does.
+ */
 export async function modulePage({ page, url }) {
-  const code = page.split("/").at(-1)
-  const { year, semester } = await getLatestSemester()
-  const [moduleData, indexes, exam, offerings] = await Promise.all([
+  const [, code, versionYear, versionSemester] =
+    /^\/mods\/([^/]+)(?:\/([^/]+)\/([^/]+))?$/.exec(page)
+  const [latest, offerings] = await Promise.all([
+    getLatestSemester(),
+    getModuleSemesters(code)
+  ])
+  const { year, semester } = versionYear
+    ? { year: versionYear, semester: versionSemester }
+    : (offerings[0] ?? {})
+  if (!year) throw new Error(`Missing module data for ${page}`)
+  const [moduleData, indexes, exam] = await Promise.all([
     getModuleMetadata(code, year, semester),
     getModuleIndexesData(code, year, semester),
-    getModuleExamData(code, year, semester),
-    getModuleSemesters(code)
+    getModuleExamData(code, year, semester)
   ])
   if (!moduleData) throw new Error(`Missing module data for ${page}`)
   return renderModuleMarkdown({
     moduleData,
     indexes,
     exam,
-    isCurrentOffering: true,
+    isCurrentOffering: year === latest.year && semester === latest.semester,
     year,
     semester,
-    otherSemesters: offerings.filter(
-      (offering) => offering.year !== year || offering.semester !== semester
-    ),
+    otherSemesters: versionYear
+      ? []
+      : offerings.filter(
+          (offering) => offering.year !== year || offering.semester !== semester
+        ),
     origin: url.origin
   })
 }

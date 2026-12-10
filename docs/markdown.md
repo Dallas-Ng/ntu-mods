@@ -11,8 +11,9 @@ Append `.md` to the page path. The homepage uses `/index.md`.
 
 `pnpm build` writes each prerendered page's Markdown file beside the HTML
 in `dist/client`. Cloudflare serves these files directly as static assets.
-Historical module pages and modules outside the current catalogue use Astro
-endpoints backed by D1. Both paths return `text/markdown; charset=utf-8`.
+That covers every module and offering. A module page the build left out (CI
+builds a sample) falls through to Astro endpoints backed by D1. Both paths
+return `text/markdown; charset=utf-8`.
 
 Publish through the normal site deployment. Requests to the `.md` URLs
 need no special headers or Cloudflare rules. Agents can find the convention

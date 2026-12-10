@@ -95,7 +95,3 @@ A WAF rate rule is optional and no better than `MCP_LIMITER`: it counts per IP p
 curl -s -o /dev/null -w "%{http_code}\n" -A "Claude-User/1.0" https://ntumods.com/
 curl -sI -H 'Accept: text/markdown' https://ntumods.com/  # text/markdown, vary: Accept
 ```
-
-## CLI
-
-`packages/cli` is the `ntumods` CLI, which takes its commands from `/mcp`'s tool list. Publish it with `npm publish` from `packages/cli` after bumping `version` in `package.json` and `VERSION` in `src/index.mjs`. Link it from the site only once it is on npm.

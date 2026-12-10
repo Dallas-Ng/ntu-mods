@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import ScreenshotPageContent from "@/components/screenshot/screenshot-page-content"
+import TimetableGridHeight from "@/astro/components/TimetableGridHeight.astro"
 import MinimalLayout from "@/astro/layouts/MinimalLayout.astro"
 
 export const prerender = true
@@ -11,5 +12,6 @@ export const prerender = true
   description={siteConfig.metatags.screenshot.desc}
   canonical="/screenshot"
   noindex>
+  <TimetableGridHeight />
   <ScreenshotPageContent client:load />
 </MinimalLayout>

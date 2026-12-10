@@ -2,29 +2,40 @@
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { TextLink } from "@/components/ui/text-link"
-import { LATEST_SEMESTER_LABEL } from "@/lib/semesters"
+import { LATEST_SEMESTER_LABEL, latestYear } from "@/lib/semesters"
 
 import { formatCount, useDataStatus, useUpdatedLabel } from "./data-status"
 
 const termName = (semester: string) =>
   semester === "S" || semester === "T" ? "Special Term" : `S${semester}`
 
+/** A skeleton holding the line box of `text`, which stays invisible. */
+const Pending = ({ text }: { text: string }) => (
+  <span aria-hidden className="relative inline-block">
+    <span className="invisible">{text}</span>
+    <Skeleton className="absolute inset-x-0 inset-y-0.5" />
+  </span>
+)
+
 const Row = ({
   label,
   value,
-  detail
+  detail,
+  pendingDetail
 }: {
   label: string
   value?: string
   detail?: string
+  /** Hold a detail line while loading, as the loaded row will have one. */
+  pendingDetail?: string
 }) => (
   <div className="flex items-baseline justify-between gap-4 px-3 py-2">
     <dt className="text-muted-foreground text-sm">{label}</dt>
     <dd className="text-right text-sm font-medium tabular-nums">
-      {value ?? <Skeleton className="ml-auto h-4 w-12" />}
-      {detail && (
+      {value ?? <Pending text="0,000" />}
+      {(detail || (value === undefined && pendingDetail)) && (
         <span className="text-muted-foreground block text-xs font-normal">
-          {detail}
+          {detail ?? <Pending text={pendingDetail!} />}
         </span>
       )}
     </dd>
@@ -74,7 +85,12 @@ export const StatusCard = () => {
             label="Class indexes"
             value={status ? formatCount(status.indexes) : undefined}
           />
-          <Row label="Exams" value={examsValue} detail={examsDetail} />
+          <Row
+            label="Exams"
+            value={examsValue}
+            detail={examsDetail}
+            pendingDetail={`AY${latestYear} S1 and S2`}
+          />
         </dl>
       )}
 

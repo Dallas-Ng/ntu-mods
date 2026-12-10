@@ -102,11 +102,12 @@ function ArticleCard({
           </span>
         ) : (
           loading && (
-            // Same box as the pill, sized by its text, so nothing shifts when views arrive.
+            // Same box as the pill, sized by its text, so nothing shifts when
+            // views arrive. Three digits, as most articles have.
             <Skeleton
               aria-hidden="true"
               className="bg-foreground/15 absolute right-2 bottom-2 rounded px-1.5 py-0.5 text-xs text-transparent select-none">
-              XX views
+              000 views
             </Skeleton>
           )
         )}

@@ -89,24 +89,13 @@ A WAF rate rule is optional and no better than `MCP_LIMITER`: it counts per IP p
 
 ## Agent and crawler access
 
-`robots.txt` allows every crawler and the pages need no JavaScript, so the only thing that can keep AI agents out is Cloudflare's bot handling, which lives in the dashboard, not this repository. An external audit (December 2026) reported challenges for `ChatGPT-User`, `OAI-SearchBot`, `Claude-User` and `PerplexityBot`, while the same user agents got a plain 200 from other networks. That pattern means a challenge triggered by the scanner's IP or bot score, not by the user agent. Check, in the `ntumods.com` zone:
-
-1. **Security, Bots.** Bot Fight Mode challenges any client it scores as automated, including agents a person sent. Turn it off; the per-IP rate limits in `wrangler.jsonc` already cover abuse. With Super Bot Fight Mode, set "Verified bots" to Allow and "Definitely automated" to Allow or Managed Challenge, not Block.
-2. **AI Crawl Control** (formerly AI Audit). Leave "Block AI bots" off, and set the crawlers above to Allow. `Content-Signal` already says `ai-train=no`; blocking is not needed to enforce it.
-3. **Security, WAF, Custom rules.** No rule should challenge on `cf.client.bot`, a user-agent match or a threat score on `/`, `/*.md`, `/llms.txt`, `/.well-known/*` or `/mcp`.
-4. **Security Level** at Medium or lower, with "I'm Under Attack" off.
-
-Verify from outside Cloudflare's network with each agent user agent, and check the Markdown response:
+`robots.txt` allows all crawlers, so if an audit reports AI agents (`ChatGPT-User`, `Claude-User`, `PerplexityBot`) challenged or blocked, the cause is Cloudflare's bot handling in the dashboard. Turn off Bot Fight Mode (Security, Bots), leave "Block AI bots" off in AI Crawl Control, and make sure no WAF custom rule challenges on `cf.client.bot` or a user agent. Then check that each of these returns `200`:
 
 ```sh
-for ua in ChatGPT-User OAI-SearchBot Claude-User PerplexityBot; do
-  curl -s -o /dev/null -w "$ua %{http_code}\n" -A "Mozilla/5.0 (compatible; $ua/1.0)" https://ntumods.com/
-done
-curl -sS -L -i -H 'Accept: text/markdown' https://ntumods.com/ | head -20
+curl -s -o /dev/null -w "%{http_code}\n" -A "Claude-User/1.0" https://ntumods.com/
+curl -sI -H 'Accept: text/markdown' https://ntumods.com/  # text/markdown, vary: Accept
 ```
-
-Each line should be `200`, and the second command should show `content-type: text/markdown` and `vary: Accept`. A `403` or a `cf-mitigated: challenge` header means a rule above still applies.
 
 ## CLI
 
-`packages/cli` is the `ntumods` command-line client. It reads its commands from `/mcp`'s tool list, so a new MCP tool needs no CLI change. Publish it by hand with `npm publish --access public` from `packages/cli`, after bumping `version` in `package.json` and `VERSION` in `src/index.mjs` (a test checks they match). The site does not link to it until it is on npm.
+`packages/cli` is the `ntumods` CLI, which takes its commands from `/mcp`'s tool list. Publish it with `npm publish` from `packages/cli` after bumping `version` in `package.json` and `VERSION` in `src/index.mjs`. Link it from the site only once it is on npm.

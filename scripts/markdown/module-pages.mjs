@@ -4,10 +4,10 @@
 // The body comes from the module data (renderModuleMarkdown), as it always
 // did. What the HTML is still needed for is the frontmatter: the page's <h1>,
 // meta description, canonical URL and JSON-LD. Parsing a whole module page
-// into a DOM for that took ~10 ms a page, so this reads them from a small
-// fragment instead: the <head> without its stylesheet and scripts, plus the
-// <h1>. Same parser and same selectors as the other pages, a fraction of the
-// input. Runs in worker threads; see build-markdown.mjs.
+// into a DOM for that took ~10 ms a page, so this parses a small fragment
+// instead: the <head> and the <h1>. Same parser and same selectors as the
+// other pages, a fraction of the input. Runs in worker threads; see
+// build-markdown.mjs.
 
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -26,20 +26,17 @@ export const MODULE_PAGE = /^\/mods\/[A-Z0-9]+(?:\/\d{4}\/[12ST])?$/
 
 const LD_JSON =
   /<script\b[^>]*\btype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script\s*>/gi
-const RAW_TEXT = /<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi
 
 /**
- * The tags the frontmatter reads, as a small document: the head without the
- * contents of its style and script elements, and the first <h1> in <main> (or
- * <body>), which is what `content.querySelector("h1")` finds.
+ * The tags the frontmatter reads, as a small document: the head, and the first
+ * <h1> in <main> (or <body>), which is what `content.querySelector("h1")`
+ * finds.
  */
 function metadataDocument(html) {
   const headStart = html.search(/<head[\s>]/i)
   const headEnd = html.search(/<\/head\s*>/i)
   const head =
-    headStart === -1 || headEnd === -1
-      ? ""
-      : html.slice(headStart, headEnd).replace(RAW_TEXT, "")
+    headStart === -1 || headEnd === -1 ? "" : html.slice(headStart, headEnd)
   const mainStart = html.search(/<main[\s>]/i)
   const from = mainStart === -1 ? html.search(/<body[\s>]/i) : mainStart
   const h1Start = from === -1 ? -1 : html.slice(from).search(/<h1[\s>]/i)

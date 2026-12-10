@@ -9,6 +9,19 @@ export const WORKLOAD_TYPES = [
   "tut"
 ] as const
 export type WorkloadType = (typeof WORKLOAD_TYPES)[number]
+const TYPE_LABELS = WORKLOAD_TYPES.map((t) => t.toUpperCase())
+
+// Under a thousand distinct remarks exist across every semester, so parse
+// each once per server process instead of once per slot
+const weeksCache = new Map<string, number[]>()
+const weeksOf = (remarks: string) => {
+  let weeks = weeksCache.get(remarks)
+  if (!weeks) {
+    weeks = parseTeachingWeeks(remarks)
+    weeksCache.set(remarks, weeks)
+  }
+  return weeks
+}
 
 export interface ModuleWorkload {
   /** Average class hours per teaching week, to the nearest half hour. */
@@ -37,22 +50,32 @@ export interface ModuleWorkload {
  * special term is not spread over thirteen weeks.
  */
 export const computeModuleWorkload = (slots: Index[]): ModuleWorkload => {
-  const classes = new Map<string, { slot: Index; weeks: Set<number> }>()
+  const classes = new Map<
+    string,
+    { units: number; type: string; weeks: Set<number> }
+  >()
+  let first = Infinity
+  let last = -Infinity
   for (const slot of slots) {
-    const id = [slot.type, slot.group, slot.day, slot.time, slot.duration].join(
-      "|"
-    )
-    const entry = classes.get(id) ?? { slot, weeks: new Set<number>() }
-    for (const week of parseTeachingWeeks(slot.remarks)) entry.weeks.add(week)
-    classes.set(id, entry)
+    const id = `${slot.type}|${slot.group}|${slot.day}|${slot.time}|${slot.duration}`
+    let entry = classes.get(id)
+    if (!entry) {
+      // duration counts 30-minute slots
+      entry = { units: slot.duration, type: slot.type, weeks: new Set() }
+      classes.set(id, entry)
+    }
+    for (const week of weeksOf(slot.remarks)) {
+      entry.weeks.add(week)
+      if (week < first) first = week
+      if (week > last) last = week
+    }
   }
 
-  const allWeeks = [...classes.values()].flatMap((c) => [...c.weeks])
   const byType = Object.fromEntries(
     WORKLOAD_TYPES.map((t) => [t, 0])
   ) as Record<WorkloadType, number>
 
-  if (allWeeks.length === 0) {
+  if (first > last) {
     return {
       totalHours: 0,
       byType,
@@ -62,31 +85,28 @@ export const computeModuleWorkload = (slots: Index[]): ModuleWorkload => {
     }
   }
 
-  const first = Math.min(...allWeeks)
-  const last = Math.max(...allWeeks)
   const span = last - first + 1
-
-  const perWeek = new Map<number, number>()
+  // Units in each week from the first class to the last
+  const perWeek = Array.from({ length: span }, () => 0)
   let totalSlotWeeks = 0
   const typeSlotWeeks = { ...byType }
-  for (const { slot, weeks } of classes.values()) {
-    // duration counts 30-minute slots
-    const units = slot.duration
-    for (const week of weeks) {
-      perWeek.set(week, (perWeek.get(week) ?? 0) + units)
-    }
-    totalSlotWeeks += units * weeks.size
-    for (const t of WORKLOAD_TYPES) {
-      if (slot.type.includes(t.toUpperCase())) {
-        typeSlotWeeks[t] += units * weeks.size
+  for (const { units, type, weeks } of classes.values()) {
+    for (const week of weeks) perWeek[week - first] += units
+    const slotWeeks = units * weeks.size
+    totalSlotWeeks += slotWeeks
+    for (let i = 0; i < WORKLOAD_TYPES.length; i++) {
+      if (type.includes(TYPE_LABELS[i])) {
+        typeSlotWeeks[WORKLOAD_TYPES[i]] += slotWeeks
         break
       }
     }
   }
 
-  const weekly: number[] = []
-  for (let week = first; week <= last; week++) {
-    weekly.push((perWeek.get(week) ?? 0) / 2)
+  let minUnits = Infinity
+  let maxUnits = 0
+  for (const units of perWeek) {
+    if (units < minUnits) minUnits = units
+    if (units > maxUnits) maxUnits = units
   }
 
   // Round the total once, then share its half hours out by largest remainder,
@@ -112,8 +132,8 @@ export const computeModuleWorkload = (slots: Index[]): ModuleWorkload => {
   return {
     totalHours: totalUnits / 2,
     byType,
-    minHours: Math.min(...weekly),
-    maxHours: Math.max(...weekly),
+    minHours: minUnits / 2,
+    maxHours: maxUnits / 2,
     outsideTeachingWeeks: false
   }
 }

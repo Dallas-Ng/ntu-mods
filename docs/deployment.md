@@ -86,3 +86,12 @@ npx wrangler secret delete MCP_DISABLED --name ntu-mods
 **Billing alerts.** Set up Cloudflare notifications for Workers usage and a usage-based billing threshold in the dashboard. A flood costs requests and log events rather than D1 work, and there is no spend cap.
 
 A WAF rate rule is optional and no better than `MCP_LIMITER`: it counts per IP per data center, so it is the same kind of limit, applied before the worker runs.
+
+## Agent and crawler access
+
+`robots.txt` allows all crawlers, so if an audit reports AI agents (`ChatGPT-User`, `Claude-User`, `PerplexityBot`) challenged or blocked, the cause is Cloudflare's bot handling in the dashboard. Turn off Bot Fight Mode (Security, Bots), leave "Block AI bots" off in AI Crawl Control, and make sure no WAF custom rule challenges on `cf.client.bot` or a user agent. Then check that each of these returns `200`:
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" -A "Claude-User/1.0" https://ntumods.com/
+curl -sI -H 'Accept: text/markdown' https://ntumods.com/  # text/markdown, vary: Accept
+```

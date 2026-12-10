@@ -1,0 +1,57 @@
+---
+import { siteConfig } from "@/config/site"
+import { webPageJsonLd } from "@/lib/json-ld"
+import { TextLink } from "@/components/ui/text-link"
+import Header from "@/components/header"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const description =
+  "How to reach NTUMods: the feedback form for questions and wrong data, GitHub for bugs, and a private advisory for security issues."
+const { repo } = siteConfig.links
+---
+
+<BaseLayout
+  title="Contact"
+  description={description}
+  canonical="/contact"
+  size="sm"
+  containerClassName="space-y-8">
+  <JsonLd
+    data={webPageJsonLd({
+      name: "Contact",
+      description,
+      path: "/contact",
+      type: "ContactPage"
+    })}
+  />
+  <Header
+    title="Contact"
+    subtitle="How to reach the person who runs NTUMods."
+  />
+  <ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed">
+    <li>
+      Questions, feedback and wrong data: use the <TextLink href="/feedback"
+        >feedback form</TextLink
+      >, which goes straight to the maintainer. For wrong data, include the
+      module code and semester. Check the <TextLink href="/faq">FAQ</TextLink> first.
+    </li>
+    <li>
+      Bugs and feature requests: open a public <TextLink href={`${repo}/issues`}
+        >GitHub issue</TextLink
+      >, without personal details.
+    </li>
+    <li>
+      Security issues: report them privately through a <TextLink
+        href={`${repo}/security/advisories/new`}
+        >GitHub security advisory</TextLink
+      >.
+    </li>
+    <li>
+      STARS, registration, fees or your student account: contact NTU. NTUMods is
+      an independent project and cannot see or change those.
+    </li>
+  </ul>
+</BaseLayout>

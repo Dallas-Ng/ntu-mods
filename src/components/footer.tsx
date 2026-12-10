@@ -46,6 +46,8 @@ const FOOTER_GROUPS = [
 ]
 
 const LEGAL_LINKS = [
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
   { label: "AI instructions", href: "/ai-instructions" },

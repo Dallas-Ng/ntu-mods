@@ -40,7 +40,19 @@ export const organizationJsonLd = (): JsonLd => ({
   ...organization,
   logo: absoluteUrl("/logo.png"),
   description:
-    "Free, independent timetable planner and module browser for Nanyang Technological University students. Not affiliated with NTU."
+    "Free, independent timetable planner and module browser for Nanyang Technological University students. Not affiliated with NTU.",
+  sameAs: [siteConfig.links.repo],
+  // The site publishes no mailbox, so contact is the public contact page.
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "customer support",
+    url: absoluteUrl("/contact")
+  },
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Singapore",
+    addressCountry: "SG"
+  }
 })
 
 export const websiteJsonLd = (): JsonLd => ({

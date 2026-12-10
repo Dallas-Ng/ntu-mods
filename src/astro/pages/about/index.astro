@@ -1,0 +1,50 @@
+---
+import { siteConfig } from "@/config/site"
+import { webPageJsonLd } from "@/lib/json-ld"
+import { TextLink } from "@/components/ui/text-link"
+import Header from "@/components/header"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const description =
+  "NTUMods is a free, independent NTU timetable planner and module catalogue, built by one developer. Who runs it and where the data comes from."
+const [author] = siteConfig.metatags.default.authors
+---
+
+<BaseLayout
+  title="About"
+  description={description}
+  canonical="/about"
+  size="sm"
+  containerClassName="space-y-8">
+  <JsonLd
+    data={webPageJsonLd({
+      name: "About",
+      description,
+      path: "/about",
+      type: "AboutPage"
+    })}
+  />
+  <Header title="About NTUMods" subtitle="A free planner for NTU students." />
+  <div class="space-y-2 text-sm leading-relaxed">
+    <p>
+      NTUMods is a free timetable planner, module catalogue and exam schedule
+      for students at Nanyang Technological University (NTU) in Singapore. It
+      helps you plan a semester before STARS registration opens: compare class
+      indexes, spot clashes, check exam dates and share your timetable. You do
+      not need an account, and your plans stay in your browser.
+    </p>
+    <p>
+      It is built and maintained by one developer, <TextLink href={author.url}
+        >{author.name}</TextLink
+      >, and is not affiliated with NTU. Course data comes from NTU's public
+      systems and can be late or wrong, so confirm details in STARS. The code is
+      open source on <TextLink href={siteConfig.links.repo}>GitHub</TextLink>,
+      and the data is free through the <TextLink href="/developers"
+        >API and MCP server</TextLink
+      >. To get in touch, see <TextLink href="/contact">Contact</TextLink>.
+    </p>
+  </div>
+</BaseLayout>

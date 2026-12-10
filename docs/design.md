@@ -96,7 +96,7 @@ Everything else (cards, chips, inline code, callouts, alerts, tags, option tiles
 
 - Cards are `rounded-2xl`, set by `cardVariants`. Big section panels may use `rounded-3xl` and small inner tiles `rounded-lg`; nothing else overrides it.
 - Card padding is the caller's choice (`p-4` or `p-5` for most).
-- Page widths: full for the apps (timetable, mods, map), `md` for browse pages (articles, exams, tools, FAQ, links, changelog, sitemap), `sm` for reading pages (feedback, privacy, terms).
+- Page widths: full for the apps (timetable, mods, map), `md` for browse pages (articles, exams, tools, FAQ, links, changelog, sitemap), `sm` for reading pages (about, contact, feedback, privacy, terms).
 - Top-level page sections are `space-y-8` apart.
 - The developer docs use `DevDocsLayout`: a 12rem nav, a centred content column capped at 48rem, and a 14rem "On this page" column from `xl`.
 

@@ -7,3 +7,6 @@ allowBuilds:
 
 overrides:
   postcss-selector-parser: ^6.1.6
+
+patchedDependencies:
+  '@astrojs/react@6.0.6': patches/@astrojs__react@6.0.6.patch

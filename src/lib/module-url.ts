@@ -13,3 +13,10 @@ export const getModuleVersionUrl = (
   year: string,
   semester: string
 ) => `/mods/${code}/${year}/${semester}`
+
+/**
+ * A module page's path as the site builds it: /mods/CODE, or
+ * /mods/CODE/YEAR/SEMESTER for one offering. Captures the code, then the year
+ * and semester when there are any.
+ */
+export const MODULE_PAGE_PATH = /^\/mods\/([A-Z0-9]+)(?:\/(\d{4})\/([12ST]))?$/

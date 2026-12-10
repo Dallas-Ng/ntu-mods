@@ -1,5 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
+import { availableParallelism } from "node:os"
 import { join, relative } from "node:path"
+import { Worker } from "node:worker_threads"
 import { createDocument } from "@mixmark-io/domino"
 
 import { NAV_MENUS } from "../src/components/nav/menus.ts"
@@ -12,19 +14,16 @@ import {
   searchShard,
   searchTerms
 } from "../src/lib/agent-search.ts"
-import { MARKDOWN_FOOTER } from "../src/lib/markdown-footer.ts"
-import {
-  markdownFrontmatter,
-  markdownPath
-} from "../src/lib/markdown/metadata.ts"
 import {
   getModuleMetadata,
   latestOfferings
 } from "../src/lib/server/db/json-source.ts"
 
 import { prepareDocument, renderDocument } from "./markdown/document.mjs"
+import { MODULE_PAGE_PATH } from "../src/lib/module-url.ts"
 import { renderPage } from "./markdown/pages.mjs"
 import { normaliseMarkdown } from "./markdown/normalise.mjs"
+import { markdownDocument, markdownFile, readHead } from "./markdown/output.mjs"
 
 const assets = "dist/client"
 const site = new URL(process.env.SITE_URL || siteConfig.url)
@@ -100,50 +99,68 @@ function indexPage({ url, title, description, text }) {
   }
 }
 
+// Module pages are nearly all of the site and are rendered from data, so they
+// skip the DOM below and are written by worker threads (one per core), which
+// start first and run alongside the other pages. They are searchable through
+// the sitemap loop further down, by title and description: the full text of
+// every offering would make the index too large to serve.
+const modulePages = []
+const otherPages = []
 for (const [page, source] of pageSources) {
+  if (MODULE_PAGE_PATH.test(page))
+    modulePages.push([page, source, lastUpdated.get(page)])
+  else otherPages.push([page, source])
+}
+
+/** Writes `pages`' Markdown on a worker thread; resolves to how many. */
+function runModuleWorker(pages) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(
+      new URL("./markdown/module-worker.mjs", import.meta.url),
+      { workerData: { pages, site: site.href } }
+    )
+    worker.once("message", resolve)
+    worker.once("error", reject)
+    worker.once("exit", (code) => {
+      if (code !== 0)
+        reject(new Error(`Markdown worker exited with code ${code}`))
+    })
+  })
+}
+
+const workerCount = Math.min(
+  availableParallelism(),
+  Math.ceil(modulePages.length / 250)
+)
+const moduleWorkers = Promise.all(
+  Array.from({ length: workerCount }, (_, i) =>
+    runModuleWorker(modulePages.filter((_, index) => index % workerCount === i))
+  )
+)
+
+for (const [page, source] of otherPages) {
   const url = new URL(page, site)
   const document = createDocument(await readFile(source, "utf8"))
   // Astro emits HTML stubs for redirects. Preserve the ordinary redirect path.
   if (document.querySelector('meta[http-equiv="refresh"]')) continue
 
   const content = document.querySelector("main") ?? document.body
-  const canonical =
-    document
-      .querySelector('head link[rel="canonical"]')
-      ?.getAttribute("href") ?? url.href
+  const head = readHead(document, page, url)
   const title =
     content.querySelector("h1")?.textContent.trim() || document.title.trim()
-  const description =
-    document
-      .querySelector('head meta[name="description"]')
-      ?.getAttribute("content") ?? ""
-  const alternate = document
-    .querySelector('head link[rel="alternate"][type="text/markdown"]')
-    ?.getAttribute("href")
-  if (alternate !== markdownPath(page))
-    throw new Error("Missing Markdown alternate for " + page)
-  const metadata = markdownFrontmatter({
-    title,
-    description,
-    url: canonical,
-    lastUpdated:
-      document
-        .querySelector('head meta[property="article:modified_time"]')
-        ?.getAttribute("content") ?? lastUpdated.get(page)
-  })
   const structuredData = Array.from(
     document.querySelectorAll('script[type="application/ld+json"]'),
     (script) => JSON.parse(script.textContent)
   )
   prepareDocument(content)
   if (
-    new URL(canonical, site).href === url.href &&
+    new URL(head.canonical, site).href === url.href &&
     !document.querySelector('head meta[name="robots"][content*="noindex"]')
   ) {
     indexPage({
-      url: canonical,
+      url: head.canonical,
       title,
-      description,
+      description: head.description,
       text: content.textContent.replace(/\s+/g, " ").trim()
     })
   }
@@ -156,22 +173,21 @@ for (const [page, source] of pageSources) {
   const body = normaliseMarkdown(
     [...sections, ...append].filter(Boolean).join("\n\n")
   )
-  const jsonLd = structuredData.length
-    ? "```json\n" +
-      JSON.stringify(
-        structuredData.length === 1 ? structuredData[0] : structuredData,
-        null,
-        2
-      ) +
-      "\n```"
-    : ""
-  const markdown = [metadata, body, jsonLd, "---\n\n" + MARKDOWN_FOOTER]
-    .filter(Boolean)
-    .join("\n\n")
-  const target = join(assets, markdownPath(page).slice(1))
-  await writeFile(target, `${markdown}\n`, { flag: "wx" })
+  const markdown = markdownDocument({
+    frontmatter: {
+      title,
+      description: head.description,
+      url: head.canonical,
+      lastUpdated: head.modifiedTime ?? lastUpdated.get(page)
+    },
+    body,
+    structuredData
+  })
+  await writeFile(markdownFile(page), markdown, { flag: "wx" })
   pages++
 }
+
+for (const written of await moduleWorkers) pages += written
 
 if (!pages)
   throw new Error("No prerendered pages found for Markdown generation")
@@ -179,9 +195,9 @@ if (!pages)
 const latestModules = new Map(
   latestOfferings().map((entry) => [entry.code, entry])
 )
+// Module pages, which the loop above skips, are indexed here from data.
 for (const url of sitemapUrls) {
   const { pathname } = new URL(url)
-  if (pageSources.has(pathname)) continue
   const module = /^\/mods\/([A-Z0-9]+)(?:\/(\d{4})\/(\d+))?$/.exec(pathname)
   if (!module) continue
   const [, code, year, semester] = module
@@ -210,4 +226,6 @@ await Promise.all([
     writeFile(join(searchDir, `${id}.json`), JSON.stringify(shard))
   )
 ])
-console.log(`[Markdown] Generated ${pages} static pages`)
+console.log(
+  `[Markdown] Generated ${pages} static pages (${modulePages.length} module pages on ${workerCount} threads)`
+)

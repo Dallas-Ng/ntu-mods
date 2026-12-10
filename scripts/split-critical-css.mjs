@@ -19,17 +19,12 @@
 // fonts, keyframes and `@property` declarations always ship inline, so light
 // and dark mode paint correctly on the first frame.
 //
-// Runs from the `build` script, right after `astro build`.
+// Runs inside `astro build`: src/astro/middleware.ts hands each prerendered
+// page to src/astro/lib/critical-css.ts, which splits it before Astro writes
+// it, so no page is written twice.
 
 import { createHash } from "node:crypto"
-import fs from "node:fs/promises"
-import path from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
-import { gzipSync } from "node:zlib"
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const ROOT = path.join(__dirname, "..")
-const CLIENT_DIR = path.join(ROOT, "dist", "client")
 const ASSET_URL_PREFIX = "/_astro"
 // Smaller stylesheets (the @font-face block, Astro's astro-island chip) are
 // left inlined: deferring them would cost a request and save nothing.
@@ -248,7 +243,7 @@ function parseCssList(css, start, end) {
  * dropped as a whole, and its declarations are never inspected.
  *
  * @param {string} css
- * @returns {Array<object>}
+ * @returns {object[]}
  */
 export function parseCssNodes(css) {
   return parseCssList(css, 0, css.length)
@@ -554,74 +549,49 @@ function decodeEntities(value) {
  *
  * @param {string} html
  * @param {readonly string[]} tagNames Lowercase tag names to match.
- * @returns {Array<{ start: number, innerStart: number, innerEnd: number, end: number }>}
+ * @returns {{
+ *   tag: string
+ *   start: number
+ *   innerStart: number
+ *   innerEnd: number
+ *   end: number
+ * }[]}
  */
 function findRawTextElements(html, tagNames) {
-  const lower = html.toLowerCase()
   const ranges = []
-  let cursor = 0
+  // Case-insensitive regexes find the open and close tags without copying
+  // the page into lowercase: five times faster on a module page, which
+  // matters when every page goes through this during prerender.
+  const boundary = "(?=[>/ \\t\\n\\r\\f])"
+  const openRe = new RegExp(`<(${tagNames.join("|")})${boundary}`, "gi")
+  const closeRes = new Map(
+    tagNames.map((tag) => [tag, new RegExp(`</${tag}${boundary}`, "gi")])
+  )
 
-  while (cursor < lower.length) {
-    const open = lower.indexOf("<", cursor)
-    if (open === -1) break
+  let open
+  while ((open = openRe.exec(html))) {
+    const tag = open[1].toLowerCase()
+    const openEnd = html.indexOf(">", open.index + 1 + tag.length)
+    if (openEnd === -1) break
 
-    let matchedTag = null
-    for (const tag of tagNames) {
-      if (!lower.startsWith(tag, open + 1)) continue
-      const boundary = lower[open + 1 + tag.length]
-      if (
-        boundary === ">" ||
-        boundary === "/" ||
-        boundary === " " ||
-        boundary === "\t" ||
-        boundary === "\n" ||
-        boundary === "\r" ||
-        boundary === "\f"
-      ) {
-        matchedTag = tag
+    const closeRe = closeRes.get(tag)
+    closeRe.lastIndex = openEnd + 1
+    let close
+    let closeStart = -1
+    let closeEnd = -1
+    while ((close = closeRe.exec(html))) {
+      const gt = html.indexOf(">", close.index + 2 + tag.length)
+      if (gt !== -1) {
+        closeStart = close.index
+        closeEnd = gt + 1
         break
       }
     }
 
-    if (!matchedTag) {
-      cursor = open + 1
-      continue
-    }
-
-    const openEnd = lower.indexOf(">", open + 1 + matchedTag.length)
-    if (openEnd === -1) break
-
-    const closePrefix = `</${matchedTag}`
-    let search = openEnd + 1
-    let closeStart = -1
-    let closeEnd = -1
-
-    while (search < lower.length) {
-      const idx = lower.indexOf(closePrefix, search)
-      if (idx === -1) break
-      const after = lower[idx + closePrefix.length]
-      if (
-        after === ">" ||
-        after === "/" ||
-        after === " " ||
-        after === "\t" ||
-        after === "\n" ||
-        after === "\r" ||
-        after === "\f"
-      ) {
-        const gt = lower.indexOf(">", idx + closePrefix.length)
-        if (gt !== -1) {
-          closeStart = idx
-          closeEnd = gt + 1
-          break
-        }
-      }
-      search = idx + closePrefix.length
-    }
-
     if (closeStart === -1) {
       ranges.push({
-        start: open,
+        tag,
+        start: open.index,
         innerStart: openEnd + 1,
         innerEnd: html.length,
         end: html.length
@@ -630,12 +600,13 @@ function findRawTextElements(html, tagNames) {
     }
 
     ranges.push({
-      start: open,
+      tag,
+      start: open.index,
       innerStart: openEnd + 1,
       innerEnd: closeStart,
       end: closeEnd
     })
-    cursor = closeEnd
+    openRe.lastIndex = closeEnd
   }
 
   return ranges
@@ -649,8 +620,10 @@ function findRawTextElements(html, tagNames) {
  * @param {string} html
  * @returns {Set<string>}
  */
-export function extractHtmlClasses(html) {
-  const skipped = findRawTextElements(html, ["style", "script"])
+export function extractHtmlClasses(
+  html,
+  skipped = findRawTextElements(html, ["style", "script"])
+) {
   const chunks = []
   let pos = 0
   for (const range of skipped) {
@@ -674,137 +647,81 @@ export function extractHtmlClasses(html) {
   return classes
 }
 
-// ---------------------------------------------------------------- build step
+// ---------------------------------------------------------------- per page
 
 function shortHash(css) {
   return createHash("sha256").update(css).digest("hex").slice(0, 8)
 }
 
-function formatKb(bytes) {
-  return `${(bytes / 1024).toFixed(1)} KB`
-}
-
-function formatGzip(css) {
-  return formatKb(gzipSync(css, { level: 9 }).length)
-}
-
-async function findHtmlFiles(dir) {
-  const entries = await fs.readdir(dir, { recursive: true, withFileTypes: true })
-  return entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
-    .map((entry) => path.join(entry.parentPath ?? entry.path, entry.name))
-}
-
-// HTML that already points at a deferred app.<hash>.css was split by an
-// earlier run (or a stale dist); leave it alone rather than split its own
-// critical CSS a second time.
-const ALREADY_SPLIT_RE = /\/_astro\/app\.[0-9a-f]{8}\.css/
-
-export async function splitCriticalCss({
-  clientDir = CLIENT_DIR,
-  minSharedBytes = MIN_SHARED_CSS_BYTES,
-  log = true
+/**
+ * A function that splits one page's large inlined Tailwind block into critical
+ * CSS plus a link to the shared sheet. Returns null when the page has nothing
+ * to split. The caller writes each returned sheet to `dist/client` at its
+ * `href`.
+ *
+ * The parsed sheet and each page's filtered CSS are memoised: pages built from
+ * the same template use the same classes, so tens of thousands of module pages
+ * share a few hundred distinct critical blocks. Keep one splitter per process
+ * (or worker thread).
+ *
+ * @param {{ minSharedBytes?: number }} [options]
+ * @returns {(html: string) => null | {
+ *   html: string
+ *   sheets: { href: string; css: string }[]
+ * }}
+ */
+export function createPageSplitter({
+  minSharedBytes = MIN_SHARED_CSS_BYTES
 } = {}) {
-  const startedAt = Date.now()
-  const htmlFiles = await findHtmlFiles(clientDir)
-  const writtenSheets = new Map()
-  const treeCache = new Map()
-  const criticalSizes = []
-  const criticalGzipSizes = []
-  let pagesProcessed = 0
-  let sharedBlocks = 0
+  const sheetCache = new Map()
+  const criticalCache = new Map()
 
-  for (const file of htmlFiles) {
-    const original = await fs.readFile(file, "utf8")
-    if (ALREADY_SPLIT_RE.test(original)) continue
-
-    let changed = false
-    let pageCritical = 0
-    let pageCriticalGzip = 0
-    const classes = extractHtmlClasses(original)
-
-    const styleRanges = findRawTextElements(original, ["style"])
+  return function splitPage(original) {
+    // One scan serves both the split (style) and the class scan, which
+    // skips style and script contents.
+    const rawText = findRawTextElements(original, ["style", "script"])
+    let classKey
+    const sheets = []
     const parts = []
     let lastPos = 0
 
-    for (const range of styleRanges) {
+    for (const range of rawText) {
+      if (range.tag !== "style") continue
       const inner = original.slice(range.innerStart, range.innerEnd)
       if (inner.length <= minSharedBytes || !inner.includes("tailwindcss"))
         continue
 
-      changed = true
-      sharedBlocks += 1
+      let sheet = sheetCache.get(inner)
+      if (!sheet) {
+        const hash = shortHash(inner)
+        sheet = {
+          hash,
+          href: `${ASSET_URL_PREFIX}/app.${hash}.css`,
+          tree: parseCssNodes(inner)
+        }
+        sheetCache.set(inner, sheet)
+      }
+      sheets.push({ href: sheet.href, css: inner })
 
-      const hash = shortHash(inner)
-      writtenSheets.set(hash, inner)
-      if (!treeCache.has(hash)) treeCache.set(hash, parseCssNodes(inner))
+      classKey ??= [...extractHtmlClasses(original, rawText)].sort().join(" ")
+      const cacheKey = `${sheet.hash} ${classKey}`
+      let critical = criticalCache.get(cacheKey)
+      if (critical === undefined) {
+        critical = filterTree(sheet.tree, new Set(classKey.split(" ")))
+        criticalCache.set(cacheKey, critical)
+      }
 
-      const criticalCss = filterTree(treeCache.get(hash), classes)
-      pageCritical += criticalCss.length
-      pageCriticalGzip += gzipSync(criticalCss, { level: 9 }).length
-      const href = `${ASSET_URL_PREFIX}/app.${hash}.css`
       parts.push(
         original.slice(lastPos, range.start),
-        `<style>${criticalCss}</style>`,
-        `<link rel="stylesheet" href="${href}" media="print" onload="this.media='all'">`,
-        `<noscript><link rel="stylesheet" href="${href}"></noscript>`
+        `<style>${critical}</style>`,
+        `<link rel="stylesheet" href="${sheet.href}" media="print" onload="this.media='all'">`,
+        `<noscript><link rel="stylesheet" href="${sheet.href}"></noscript>`
       )
       lastPos = range.end
     }
 
-    if (!changed) continue
+    if (sheets.length === 0) return null
     parts.push(original.slice(lastPos))
-    const updated = parts.join("")
-
-    await fs.writeFile(file, updated)
-    pagesProcessed += 1
-    criticalSizes.push(pageCritical)
-    criticalGzipSizes.push(pageCriticalGzip)
+    return { html: parts.join(""), sheets }
   }
-
-  const assetsDir = path.join(clientDir, ASSET_URL_PREFIX.slice(1))
-  await fs.mkdir(assetsDir, { recursive: true })
-  for (const [hash, css] of writtenSheets) {
-    await fs.writeFile(path.join(assetsDir, `app.${hash}.css`), css)
-  }
-
-  const totalCritical = criticalSizes.reduce((sum, size) => sum + size, 0)
-  const averageCritical = criticalSizes.length > 0 ? totalCritical / criticalSizes.length : 0
-  const totalCriticalGzip = criticalGzipSizes.reduce((sum, size) => sum + size, 0)
-  const averageCriticalGzip = criticalGzipSizes.length > 0 ? totalCriticalGzip / criticalGzipSizes.length : 0
-  const fullCss = [...writtenSheets.values()].sort((a, b) => b.length - a.length)[0] ?? ""
-  const elapsed = Date.now() - startedAt
-
-  if (log && pagesProcessed === 0) {
-    console.warn(
-      "[critical-css] No page had a large inlined Tailwind <style> block; nothing to split"
-    )
-  }
-  if (log) {
-    console.log(
-      `[critical-css] ${pagesProcessed} pages, ${writtenSheets.size} sheet(s), ` +
-        `full CSS ${formatKb(fullCss.length)} (${formatGzip(fullCss)} gzip), ` +
-        `avg critical ${formatKb(averageCritical)} (${formatKb(averageCriticalGzip)} gzip), ` +
-        `${elapsed} ms`
-    )
-  }
-
-  return {
-    pagesProcessed,
-    sharedBlocks,
-    sheets: writtenSheets.size,
-    fullCssBytes: fullCss.length,
-    averageCriticalBytes: averageCritical,
-    averageCriticalGzipBytes: averageCriticalGzip,
-    elapsedMs: elapsed
-  }
-}
-
-const isCli = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href
-
-if (isCli) {
-  splitCriticalCss().catch((error) => {
-    console.error("[critical-css] Failed:", error)
-    process.exitCode = 1
-  })
 }

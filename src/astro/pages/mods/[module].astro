@@ -2,9 +2,9 @@
 import { buildModuleMeta, buildRelatedArticles } from "@/lib/module-meta"
 import { getModuleUrl } from "@/lib/module-url"
 import {
-  getActiveModuleCodes,
   getAllModuleCodes,
   getAllModuleMetadata,
+  getLatestSemester,
   getModuleCurrentSemester,
   getModuleExamData,
   getModuleIndexesData,
@@ -14,6 +14,7 @@ import {
 } from "@/lib/server/db/repo"
 import ModsModulePage from "@/astro/components/ModsModulePage.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+import { prerenderSample } from "@/astro/lib/prerender-sample"
 
 // Fully static — Cloudflare Workers have no runtime filesystem, so this can't
 // read module data per-request like it used to. Case-sensitive as a result:
@@ -22,22 +23,14 @@ import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 // snapshot pages).
 export const prerender = true
 
-// Only the active/latest semester's ~1,100 codes are built statically — the
-// other ~3,200 codes ever offered render on demand instead (404.astro +
-// getLatestModuleSnapshot), since prerendering all of them dominated build
-// time for pages almost nobody visits. Because every code here is by
-// definition offered in the latest semester, isCurrentOffering below is
-// always true for statically built pages.
+// Every code ever offered (~4,400) is built statically, each showing its own
+// newest offering. A code left out of the build (CI builds a sample) renders
+// on demand instead (404.astro + getLatestModuleSnapshot), and the e2e suite
+// exercises both paths.
 export async function getStaticPaths() {
-  const codes = await getActiveModuleCodes()
-  // CI sets PRERENDER_MODULE_LIMIT to build an evenly spread subset (codes
-  // are sorted, so every nth covers every school); the rest render on demand
-  // like any code outside this set, which the e2e suite exercises too.
-  const limit = Number(process.env.PRERENDER_MODULE_LIMIT) || codes.length
-  const step = Math.max(1, Math.ceil(codes.length / limit))
-  return codes
-    .filter((_, i) => i % step === 0)
-    .map((code) => ({ params: { module: code } }))
+  return prerenderSample(await getAllModuleCodes()).map((code) => ({
+    params: { module: code }
+  }))
 }
 
 const moduleKey = Astro.params.module ?? ""
@@ -68,10 +61,9 @@ const [
 const moduleData = allMeta[moduleKey]
 if (!moduleData) return new Response(null, { status: 404 })
 
-// Codes emitted by getStaticPaths are always the current offering of the
-// active semester, so this is always true here — kept as a real comparison
-// (not hardcoded) so the component stays identical to the on-demand path.
-const isCurrentOffering = true
+const latestSemester = await getLatestSemester()
+const isCurrentOffering =
+  year === latestSemester.year && semester === latestSemester.semester
 
 const otherSemesters = allSemesters.filter(
   (s) => !(s.year === year && s.semester === semester)

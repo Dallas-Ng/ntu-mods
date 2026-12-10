@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process"
+import { availableParallelism } from "node:os"
 import { fileURLToPath } from "node:url"
 import cloudflare from "@astrojs/cloudflare"
 import { satteri } from "@astrojs/markdown-satteri"
@@ -25,6 +26,24 @@ const revalidateDevDeps = () => ({
       }
       next()
     })
+  }
+})
+
+// `import.meta.env.PRERENDERING` is true only while `astro build` prerenders
+// pages, in the Vite environment that runs them in plain Node
+// (`prerenderEnvironment: "node"` below). Build-only code behind it, such as
+// the critical-CSS split in src/astro/middleware.ts, is dropped from the
+// Worker bundle and never runs in dev.
+const prerenderingFlag = () => ({
+  name: "prerendering-flag",
+  configEnvironment(name, _config, { command }) {
+    return {
+      define: {
+        "import.meta.env.PRERENDERING": JSON.stringify(
+          name === "prerender" && command === "build"
+        )
+      }
+    }
   }
 })
 
@@ -131,6 +150,12 @@ export default defineConfig({
   // Astro's built-in prefetch is off: its <link rel="prefetch"> requests get a
   // 503 from Cloudflare. src/astro/lib/hover-prefetch.ts does it with fetch().
   prefetch: false,
+  // Prerender on every core. ~34,000 module pages make the build CPU-bound,
+  // and the main thread only hands out pages, so it gets no core of its own
+  // (Astro's default is one fewer). See docs/architecture.md, "Build".
+  experimental: {
+    parallelPrerender: { workers: availableParallelism() }
+  },
   // "ignore", not "never": with "never" Astro 308-redirects every request that
   // ends in "/", including PostHog's POSTs to /ingest/e/, so each analytics
   // event cost two Worker invocations. src/astro/middleware.ts now redirects
@@ -181,7 +206,7 @@ export default defineConfig({
     define: {
       "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV)
     },
-    plugins: [tailwindcss(), revalidateDevDeps()],
+    plugins: [tailwindcss(), revalidateDevDeps(), prerenderingFlag()],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url))

@@ -1,0 +1,233 @@
+---
+import { TriangleAlert } from "lucide-react"
+
+import { formatTitle } from "@/lib/format"
+import { breadcrumbListJsonLd, courseInstanceJsonLd } from "@/lib/json-ld"
+import { MODULE_CATEGORY } from "@/lib/module-constants"
+import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
+import type { ModuleOffering } from "@/lib/server/db/repo"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { TextLink } from "@/components/ui/text-link"
+import Breadcrumbs from "@/components/breadcrumbs"
+import Header, { SectionHeading } from "@/components/header"
+import ModsIndexTable from "@/components/mods/mods-index-table"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+// The whole /mods/CODE/YEAR/SEMESTER page. Every offering is prerendered from
+// build-time JSON ([semester].astro); one the build left out (CI builds a
+// sample) is rendered on demand from D1 by 404.astro. Pure presentation over
+// data the caller fetched, so both paths produce the same page.
+type Props = ModuleOffering & { code: string; year: string; semester: string }
+
+const {
+  code,
+  year,
+  semester,
+  moduleData,
+  indexes,
+  exam,
+  isCurrentOffering,
+  canonicalToLatest
+} = Astro.props
+
+// Precomputed when the data loads.
+const categories = moduleData.categories ?? []
+
+const semName = semester === "S" ? "Special Term" : `Semester ${semester}`
+const semLabel = `AY${year}/${parseInt(year) + 1} ${semName}`
+const crumbs = [
+  { name: "Mods", label: "Mods", href: "/mods" },
+  { name: code, label: code, href: getModuleUrl(code) },
+  {
+    name: semLabel,
+    label: semLabel,
+    href: getModuleVersionUrl(code, year, semester)
+  }
+]
+---
+
+<BaseLayout
+  title={`${code} ${moduleData.title} | AY${year} ${semName}`}
+  description={`View the AY${year}/${parseInt(year) + 1} ${semName} record for ${code} ${moduleData.title}, including module details, index schedules, class times, venues, and exams.`}
+  canonical={canonicalToLatest
+    ? getModuleUrl(code)
+    : getModuleVersionUrl(code, year, semester)}
+  markdownFor={getModuleVersionUrl(code, year, semester)}
+  noTitleSuffix>
+  <JsonLd
+    data={[
+      breadcrumbListJsonLd(crumbs),
+      canonicalToLatest
+        ? null
+        : courseInstanceJsonLd({
+            code,
+            year,
+            semester,
+            name: `${moduleData.title} (${semLabel})`
+          })
+    ]}
+  />
+  {
+    !isCurrentOffering && (
+      <Alert variant="warning" role="note" className="py-4 text-base">
+        <TriangleAlert />
+        <AlertTitle className="line-clamp-none text-base font-semibold">
+          You are viewing an old semester: {semLabel}
+        </AlertTitle>
+        <AlertDescription className="block text-sm">
+          Class times, venues and exams may have changed since.{" "}
+          <TextLink href={getModuleUrl(code)} variant="muted" arrow>
+            View current offering
+          </TextLink>
+        </AlertDescription>
+      </Alert>
+    )
+  }
+
+  <div class="mt-4 flex flex-col gap-6 xl:flex-row">
+    <div class="w-full xl:w-3/6">
+      <Breadcrumbs breadcrumbs={crumbs} />
+      <Header
+        title={formatTitle(moduleData.title)}
+        subtitle={semLabel}
+        className="mt-2"
+      />
+      {
+        moduleData.description && (
+          <p class="mt-4 text-sm leading-relaxed">{moduleData.description}</p>
+        )
+      }
+    </div>
+
+    <div class="h-fit w-full xl:w-3/6">
+      <table class="data-table">
+        <tbody>
+          <tr>
+            <td>AUs</td>
+            <td>{moduleData.au} AUs</td>
+          </tr>
+
+          {
+            categories.length > 0 && (
+              <tr>
+                <td>Categories</td>
+                <td>
+                  <div class="flex flex-wrap gap-1">
+                    {categories.map((cat) => (
+                      <span class="bg-muted rounded-full px-2 py-0 text-xs">
+                        {MODULE_CATEGORY[cat]}
+                      </span>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            )
+          }
+
+          {
+            moduleData.gradeType && (
+              <tr>
+                <td>Grade Type</td>
+                <td>{moduleData.gradeType}</td>
+              </tr>
+            )
+          }
+
+          {
+            moduleData.notAvailableToProgramme && (
+              <tr>
+                <td>Not Available To Programme</td>
+                <td>{moduleData.notAvailableToProgramme}</td>
+              </tr>
+            )
+          }
+
+          {
+            moduleData.notAvailableToAllProgrammeWith && (
+              <tr>
+                <td>Not Available To All Programme With</td>
+                <td>{moduleData.notAvailableToAllProgrammeWith}</td>
+              </tr>
+            )
+          }
+
+          {
+            moduleData.notAvailableAsBdeueToProgramme && (
+              <tr>
+                <td>Not Available As BDE/UE To Programme</td>
+                <td>{moduleData.notAvailableAsBdeueToProgramme}</td>
+              </tr>
+            )
+          }
+
+          {
+            moduleData.notAvailableAsCoreToProgramme && (
+              <tr>
+                <td>Not Available As Core To Programme</td>
+                <td>{moduleData.notAvailableAsCoreToProgramme}</td>
+              </tr>
+            )
+          }
+
+          {
+            moduleData.notAvailableAsPeToProgramme && (
+              <tr>
+                <td>Not Available As PE To Programme</td>
+                <td>{moduleData.notAvailableAsPeToProgramme}</td>
+              </tr>
+            )
+          }
+
+          {
+            moduleData.mutuallyExclusiveWith && (
+              <tr>
+                <td>Mutually Exclusive With</td>
+                <td>{moduleData.mutuallyExclusiveWith.join(", ")}</td>
+              </tr>
+            )
+          }
+
+          {
+            moduleData.extras &&
+              Object.entries(moduleData.extras).map(([label, value]) => (
+                <tr>
+                  <td>{label}</td>
+                  <td>{value}</td>
+                </tr>
+              ))
+          }
+
+          <tr>
+            <td>Exam</td>
+            <td>
+              {
+                exam
+                  ? `${exam.date}, ${exam.start_time} - ${exam.end_time}`
+                  : ""
+              }
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="mt-10 space-y-2">
+    <SectionHeading>Available indexes</SectionHeading>
+    {
+      !isCurrentOffering && (
+        <Alert variant="warning" role="note">
+          <TriangleAlert />
+          <AlertDescription className="block">
+            These class times are for {semLabel} only.{" "}
+            <TextLink href={getModuleUrl(code)} variant="muted" arrow>
+              See the current timings
+            </TextLink>
+          </AlertDescription>
+        </Alert>
+      )
+    }
+    <ModsIndexTable indexes={indexes} />
+  </div>
+</BaseLayout>

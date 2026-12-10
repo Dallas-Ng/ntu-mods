@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  createPageSplitter,
   extractHtmlClasses,
   filterCssForClasses,
   parseCssNodes
@@ -207,5 +208,50 @@ describe("parseCssNodes", () => {
     const nodes = parseCssNodes(css)
     expect(nodes).toHaveLength(1)
     expect((nodes[0] as { type: string }).type).toBe("rule")
+  })
+})
+
+describe("createPageSplitter", () => {
+  const css = "/*! tailwindcss */ .used{color:red} .unused{color:blue}"
+  const page = (body: string) =>
+    `<html><head><style>${css}</style></head><body>${body}</body></html>`
+
+  it("inlines the rules the page uses and defers the whole sheet", () => {
+    const result = createPageSplitter({ minSharedBytes: 10 })(
+      page('<p class="used">x</p>')
+    )
+    const href = result?.sheets[0].href
+    expect(href).toMatch(/^\/_astro\/app\.[0-9a-f]{8}\.css$/)
+    expect(result?.sheets).toEqual([{ href, css }])
+    expect(result?.html).toContain(".used{color:red}")
+    expect(result?.html).not.toContain(".unused")
+    expect(result?.html).toContain(
+      `<link rel="stylesheet" href="${href}" media="print" onload="this.media='all'">`
+    )
+    expect(result?.html).toContain(
+      `<noscript><link rel="stylesheet" href="${href}"></noscript>`
+    )
+  })
+
+  it("gives the same answer from its caches as on a first split", () => {
+    const html = page('<p class="used">x</p>')
+    const cold = createPageSplitter({ minSharedBytes: 10 })(html)
+    const warm = createPageSplitter({ minSharedBytes: 10 })
+    warm(page('<p class="unused">y</p>'))
+    warm(html)
+    expect(warm(html)).toEqual(cold)
+  })
+
+  it("ignores class names inside scripts, whatever the tag's case", () => {
+    const result = createPageSplitter({ minSharedBytes: 10 })(
+      page("<SCRIPT>const c = 'class=\"unused\"'</SCRIPT><p>x</p>")
+    )
+    expect(result?.html).not.toContain(".unused")
+  })
+
+  it("returns null when no stylesheet is large enough to split", () => {
+    expect(
+      createPageSplitter({ minSharedBytes: 1_000 })(page("<p>x</p>"))
+    ).toBeNull()
   })
 })

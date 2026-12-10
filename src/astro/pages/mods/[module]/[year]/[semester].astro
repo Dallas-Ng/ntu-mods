@@ -1,6 +1,7 @@
 ---
 import { getAllOfferings, getModuleOffering } from "@/lib/server/db/repo"
 import ModsOfferingPage from "@/astro/components/ModsOfferingPage.astro"
+import { prerenderSample } from "@/astro/lib/prerender-sample"
 
 // Every offering of every module (~30,000 pages) is prerendered: the parallel
 // prerender, the shared render caches and the in-render critical-CSS split
@@ -11,28 +12,16 @@ import ModsOfferingPage from "@/astro/components/ModsOfferingPage.astro"
 export const prerender = true
 
 export async function getStaticPaths() {
-  const offerings = await getAllOfferings()
-  // Same sampling as /mods/[module]: offerings are sorted by code, so every
-  // nth spreads across schools and semesters.
-  const limit = Number(process.env.PRERENDER_MODULE_LIMIT) || offerings.length
-  const step = Math.max(1, Math.ceil(offerings.length / limit))
-  return offerings
-    .filter((_, i) => i % step === 0)
-    .map(({ code, year, semester }) => ({
-      params: { module: code, year, semester }
-    }))
+  return prerenderSample(await getAllOfferings()).map(
+    ({ code, year, semester }) => ({ params: { module: code, year, semester } })
+  )
 }
 
 const {
   module: code,
   year,
   semester
-} = Astro.params as {
-  module: string
-  year: string
-  semester: string
-}
-
+} = Astro.params as Record<"module" | "year" | "semester", string>
 const offering = await getModuleOffering(code, year, semester)
 if (!offering) return new Response(null, { status: 404 })
 ---

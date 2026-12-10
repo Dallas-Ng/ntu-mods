@@ -1,56 +1,41 @@
 // Markdown for module pages (/mods/CODE and /mods/CODE/YEAR/SEMESTER), the
 // bulk of the site: ~34k of its pages once every offering is prerendered.
 //
-// The body comes from the module data (renderModuleMarkdown), as it always
-// did. What the HTML is still needed for is the frontmatter: the page's <h1>,
-// meta description, canonical URL and JSON-LD. Parsing a whole module page
-// into a DOM for that took ~10 ms a page, so this parses a small fragment
-// instead: the <head> and the <h1>. Same parser and same selectors as the
-// other pages, a fraction of the input. Runs in worker threads; see
-// build-markdown.mjs.
+// The title and body come from the module data, as in the on-demand route
+// (src/lib/server/edge/module-markdown.ts). The HTML is only read for its
+// <head> (canonical URL, description, modified time) and JSON-LD. Parsing a
+// whole module page into a DOM took ~10 ms a page, so this parses a few tags
+// of the head alone. Runs in worker threads; see build-markdown.mjs.
 
 import { readFileSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
 import { createDocument } from "@mixmark-io/domino"
 
-import { MARKDOWN_FOOTER } from "../../src/lib/markdown-footer.ts"
+import { renderModuleMarkdown } from "../../src/lib/markdown/module.ts"
+import { MODULE_PAGE_PATH } from "../../src/lib/module-url.ts"
 import {
-  markdownFrontmatter,
-  markdownPath
-} from "../../src/lib/markdown/metadata.ts"
-import {
+  getLatestSemester,
+  getModuleExamData,
+  getModuleIndexesData,
   getModuleMetadata,
   getModuleSemesters
 } from "../../src/lib/server/db/repo.ts"
 
-import { modulePage } from "./data.mjs"
 import { normaliseMarkdown } from "./normalise.mjs"
-
-export const MODULE_PAGE = /^\/mods\/([A-Z0-9]+)(?:\/(\d{4})\/([12ST]))?$/
+import { markdownDocument, markdownFile, readHead } from "./output.mjs"
 
 const LD_JSON =
   /<script\b[^>]*\btype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script\s*>/gi
 
-/**
- * The tags the frontmatter reads, as a small document: the head, and the first<h1> in <main> (or <body>), which is what `content.querySelector("h1")`
- * finds.
- */
-function metadataDocument(html) {
-  const headStart = html.search(/<head[\s>]/i)
-  const headEnd = html.search(/<\/head\s*>/i)
-  const head =
-    headStart === -1 || headEnd === -1 ? "" : html.slice(headStart, headEnd)
-  const mainStart = html.search(/<main[\s>]/i)
-  const from = mainStart === -1 ? html.search(/<body[\s>]/i) : mainStart
-  const h1Start = from === -1 ? -1 : html.slice(from).search(/<h1[\s>]/i)
-  let h1 = ""
-  if (h1Start !== -1) {
-    const start = from + h1Start
-    const end = html.indexOf("</h1>", start)
-    if (end !== -1) h1 = html.slice(start, end + 5)
-  }
+// The <link> and <meta> tags in a page's <head>: all readHead needs. Parsing
+// just these, not the whole head (~67 KB of inlined CSS and scripts), costs a
+// fifth as much.
+const HEAD_TAG = /<(?:link|meta)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi
+
+function headDocument(html) {
+  const end = html.search(/<\/head\s*>/i)
+  const tags = end === -1 ? [] : (html.slice(0, end).match(HEAD_TAG) ?? [])
   return createDocument(
-    `<!doctype html><html>${head}</head><body>${h1}</body></html>`
+    `<!doctype html><html><head>${tags.join("")}</head></html>`
   )
 }
 
@@ -59,68 +44,59 @@ export async function renderModulePage({ page, source, site, lastUpdated }) {
   // Synchronous on purpose: each worker thread does nothing else, and the
   // async calls cost more in scheduling than the reads and writes themselves.
   const html = readFileSync(source, "utf8")
-  const document = metadataDocument(html)
+  const head = readHead(headDocument(html), page, url)
 
-  const canonical =
-    document
-      .querySelector('head link[rel="canonical"]')
-      ?.getAttribute("href") ?? url.href
-  // Describe the module itself, as the on-demand route
-  // (src/lib/server/edge/module-markdown.ts) always has: the page's meta
-  // description is cut short, and a semester page's <h1> is the bare,
-  // formatted title. /mods/CODE shows the module's newest offering.
-  const [, code, year, semester] = MODULE_PAGE.exec(page)
-  const offering = year
-    ? { year, semester }
-    : (await getModuleSemesters(code))[0]
-  const moduleData =
-    offering &&
-    (await getModuleMetadata(code, offering.year, offering.semester))
+  // /mods/CODE shows the module's newest offering and lists the others;
+  // /mods/CODE/YEAR/SEMESTER shows that offering alone, with its
+  // prerequisites.
+  const [, code, pageYear, pageSemester] = MODULE_PAGE_PATH.exec(page)
+  const [latest, offerings] = await Promise.all([
+    getLatestSemester(),
+    getModuleSemesters(code)
+  ])
+  const { year, semester } = pageYear
+    ? { year: pageYear, semester: pageSemester }
+    : (offerings[0] ?? {})
+  const [moduleData, indexes, exam] = year
+    ? await Promise.all([
+        getModuleMetadata(code, year, semester),
+        getModuleIndexesData(code, year, semester),
+        getModuleExamData(code, year, semester)
+      ])
+    : []
   if (!moduleData) throw new Error(`Missing module data for ${page}`)
-  const title = year
-    ? `${code} ${moduleData.title}`
-    : document.querySelector("h1")?.textContent.trim() || document.title.trim()
-  const pageDescription =
-    document
-      .querySelector('head meta[name="description"]')
-      ?.getAttribute("content") ?? ""
-  const description =
-    moduleData.description ??
-    (year ? `Module details and class indexes for ${code}.` : pageDescription)
-  const alternate = document
-    .querySelector('head link[rel="alternate"][type="text/markdown"]')
-    ?.getAttribute("href")
-  if (alternate !== markdownPath(page))
-    throw new Error("Missing Markdown alternate for " + page)
 
-  const metadata = markdownFrontmatter({
-    title,
-    description,
-    url: canonical,
-    lastUpdated:
-      document
-        .querySelector('head meta[property="article:modified_time"]')
-        ?.getAttribute("content") ?? lastUpdated
+  const body = renderModuleMarkdown({
+    moduleData,
+    indexes,
+    exam,
+    isCurrentOffering: year === latest.year && semester === latest.semester,
+    year,
+    semester,
+    otherSemesters: pageYear
+      ? []
+      : offerings.filter(
+          (offering) => offering.year !== year || offering.semester !== semester
+        ),
+    origin: url.origin
   })
-  const structuredData = Array.from(html.matchAll(LD_JSON), ([, json]) =>
-    JSON.parse(json)
-  )
-  const body = normaliseMarkdown(await modulePage({ page, url }))
-  const jsonLd = structuredData.length
-    ? "```json\n" +
-      JSON.stringify(
-        structuredData.length === 1 ? structuredData[0] : structuredData,
-        null,
-        2
-      ) +
-      "\n```"
-    : ""
-  const markdown = [metadata, body, jsonLd, "---\n\n" + MARKDOWN_FOOTER]
-    .filter(Boolean)
-    .join("\n\n")
-  writeFileSync(
-    join("dist/client", markdownPath(page).slice(1)),
-    `${markdown}\n`,
-    { flag: "wx" }
-  )
+  const markdown = markdownDocument({
+    frontmatter: {
+      title: `${code} ${moduleData.title}`,
+      // /mods/CODE falls back to its page's description, as it always has; a
+      // semester page to the on-demand route's.
+      description:
+        moduleData.description ??
+        (pageYear
+          ? `Module details and class indexes for ${code}.`
+          : head.description),
+      url: head.canonical,
+      lastUpdated: head.modifiedTime ?? lastUpdated
+    },
+    body: normaliseMarkdown(body),
+    structuredData: Array.from(html.matchAll(LD_JSON), ([, json]) =>
+      JSON.parse(json)
+    )
+  })
+  writeFileSync(markdownFile(page), markdown, { flag: "wx" })
 }

@@ -14,6 +14,7 @@ import {
 } from "@/lib/server/db/repo"
 import ModsModulePage from "@/astro/components/ModsModulePage.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+import { prerenderSample } from "@/astro/lib/prerender-sample"
 
 // Fully static — Cloudflare Workers have no runtime filesystem, so this can't
 // read module data per-request like it used to. Case-sensitive as a result:
@@ -23,17 +24,13 @@ import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 export const prerender = true
 
 // Every code ever offered (~4,400) is built statically, each showing its own
-// newest offering. A code left out of the build renders on demand instead
-// (404.astro + getLatestModuleSnapshot): CI sets PRERENDER_MODULE_LIMIT to
-// build an evenly spread subset (codes are sorted, so every nth covers every
-// school), and the e2e suite exercises both paths.
+// newest offering. A code left out of the build (CI builds a sample) renders
+// on demand instead (404.astro + getLatestModuleSnapshot), and the e2e suite
+// exercises both paths.
 export async function getStaticPaths() {
-  const codes = await getAllModuleCodes()
-  const limit = Number(process.env.PRERENDER_MODULE_LIMIT) || codes.length
-  const step = Math.max(1, Math.ceil(codes.length / limit))
-  return codes
-    .filter((_, i) => i % step === 0)
-    .map((code) => ({ params: { module: code } }))
+  return prerenderSample(await getAllModuleCodes()).map((code) => ({
+    params: { module: code }
+  }))
 }
 
 const moduleKey = Astro.params.module ?? ""

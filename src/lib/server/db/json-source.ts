@@ -268,17 +268,12 @@ export function latestOfferings(): LatestOffering[] {
  * Every offering of every module, sorted by code then newest first — the
  * getStaticPaths set for /mods/[module]/[year]/[semester].
  */
-export function allOfferings(): Array<{
-  code: string
-  year: string
-  semester: string
-}> {
-  const result: Array<{ code: string; year: string; semester: string }> = []
-  for (const code of [...moduleSemestersIndex().keys()].sort()) {
-    for (const s of moduleSemestersIndex().get(code)!)
-      result.push({ code, year: s.year, semester: s.semester })
-  }
-  return result
+export function allOfferings() {
+  return [...moduleSemestersIndex()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .flatMap(([code, semesters]) =>
+      semesters.map(({ year, semester }) => ({ code, year, semester }))
+    )
 }
 
 /**

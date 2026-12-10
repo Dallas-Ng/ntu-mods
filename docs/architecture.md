@@ -52,7 +52,7 @@ flowchart TB
 - **Every core renders.** `experimental.parallelPrerender` in `astro.config.mjs` runs one prerender worker per core. Pages are independent, so this scales with the machine.
 - **Shared work is done once per worker, not once per page.** `getAllArticles` (`src/astro/lib/articles.ts`) and the per-semester metadata (`json-source.ts`) are memoised. A pnpm patch to `@astrojs/react` (`patches/`) stops each React island being rendered twice (Astro's renderer check), and, while `ASTRO_REACT_SSR_CACHE=1` (set by `pnpm build`), reuses the HTML of an island already rendered with the same props and island id. The navbar and footer islands are identical on every page, and rendering them was most of a page's cost.
 - **Each page is written once.** The 167 KB Tailwind sheet that Astro inlines is split into critical CSS and a deferred shared sheet as the page is rendered (`src/astro/middleware.ts` → `src/astro/lib/critical-css.ts`), not by a second pass over `dist`. Unsplit, the pages were 8 GB; split, about 4 GB.
-- **Module Markdown skips the DOM.** `scripts/build-markdown.mjs` writes module pages' Markdown from the data on worker threads, reading only the `<head>` and `<h1>` of each HTML file for the frontmatter. The other pages still go through the DOM converter.
+- **Module Markdown skips the DOM.** `scripts/build-markdown.mjs` writes module pages' Markdown from the data on worker threads (`scripts/markdown/module-pages.mjs`), reading only each HTML file's `<head>` and JSON-LD. Both paths share the file format in `scripts/markdown/output.mjs`. The other pages still go through the DOM converter.
 
 Measured in December 2026 on a 4-core, 15 GB Linux container. "Before" is the build without these changes; for every page it also needed the route changes that prerender every offering.
 
@@ -72,7 +72,7 @@ Workers Builds machines have 4 vCPUs on Workers Paid, 2 on Free. The asset count
 
 The Markdown for past offerings is prebuilt too, on purpose. Only agents and crawlers ask for `.md`, and they tend to fetch every page, so rendering it on request would save files but not work. Each year adds about 2,300 offerings, which is about 4,500 files, so the 100k limit is roughly 7 years away. If it gets close, stop writing `/mods/CODE/YEAR/SEM.md` in `scripts/build-markdown.mjs`. The on-demand route `[semester].md.ts` then serves those pages from D1 again, and the file count drops to about 39k.
 
-`PRERENDER_MODULE_LIMIT=N` builds an evenly spread sample of N codes and N offerings instead (CI uses 60). Pages outside the sample are rendered on demand by `404.astro`, so the site still works, just slower on those pages.
+`PRERENDER_MODULE_LIMIT=N` builds an evenly spread sample of N codes and N offerings instead (CI uses 60; `src/astro/lib/prerender-sample.ts`). Pages outside the sample are rendered on demand by `404.astro`, so the site still works, just slower on those pages.
 
 ## Where to read next
 

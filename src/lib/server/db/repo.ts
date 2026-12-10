@@ -166,10 +166,8 @@ export async function getSemesterExamsData(
   return json.getSemesterExamsData(year, semester)
 }
 
-/** Every module/year/semester offering, for the versioned page's getStaticPaths. */
-export async function getAllOfferings(): Promise<
-  Array<{ code: string; year: string; semester: string }>
-> {
+/** Every offering of every module: the versioned page's getStaticPaths set. */
+export async function getAllOfferings() {
   return json.allOfferings()
 }
 
@@ -201,23 +199,26 @@ export async function getModuleOffering(
   // The D1 read leaves prerequisites out of this page's data; match it.
   delete moduleData.prerequisite
 
-  const [latestOverall] = json.semestersWithOfferings()
-  const [moduleLatest] = json.getModuleSemesters(code)
-  const sem = `${year}_${semester}`
-  const latest = json.getModuleMetadata(
-    code,
-    moduleLatest.year,
-    moduleLatest.semester
-  )!
+  const latest = await getLatestSemester()
+  const moduleLatest = (await getModuleCurrentSemester(code))!
+  const isLatestOffering =
+    year === moduleLatest.year && semester === moduleLatest.semester
 
   return {
     moduleData,
     indexes: json.getModuleIndexesData(code, year, semester),
     exam: json.getModuleExamData(code, year, semester),
-    isCurrentOffering: latestOverall.sem === sem,
+    isCurrentOffering: year === latest.year && semester === latest.semester,
     canonicalToLatest:
-      moduleLatest.sem === sem ||
-      snapshotFingerprint(latest) === snapshotFingerprint(moduleData)
+      isLatestOffering ||
+      snapshotFingerprint(moduleData) ===
+        snapshotFingerprint(
+          json.getModuleMetadata(
+            code,
+            moduleLatest.year,
+            moduleLatest.semester
+          )!
+        )
   }
 }
 

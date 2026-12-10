@@ -220,8 +220,9 @@ describe("createPageSplitter", () => {
     const result = createPageSplitter({ minSharedBytes: 10 })(
       page('<p class="used">x</p>')
     )
-    expect(result?.sheets).toEqual([{ hash: expect.any(String), css }])
-    const href = `/_astro/app.${result?.sheets[0].hash}.css`
+    const href = result?.sheets[0].href
+    expect(href).toMatch(/^\/_astro\/app\.[0-9a-f]{8}\.css$/)
+    expect(result?.sheets).toEqual([{ href, css }])
     expect(result?.html).toContain(".used{color:red}")
     expect(result?.html).not.toContain(".unused")
     expect(result?.html).toContain(
@@ -230,12 +231,6 @@ describe("createPageSplitter", () => {
     expect(result?.html).toContain(
       `<noscript><link rel="stylesheet" href="${href}"></noscript>`
     )
-  })
-
-  it("leaves a page it already split alone", () => {
-    const splitPage = createPageSplitter({ minSharedBytes: 10 })
-    const once = splitPage(page('<p class="used">x</p>'))
-    expect(splitPage(once!.html)).toBeNull()
   })
 
   it("gives the same answer from its caches as on a first split", () => {
@@ -251,7 +246,7 @@ describe("createPageSplitter", () => {
     const result = createPageSplitter({ minSharedBytes: 10 })(
       page("<SCRIPT>const c = 'class=\"unused\"'</SCRIPT><p>x</p>")
     )
-    expect(result?.criticalCss.join("")).not.toContain(".unused")
+    expect(result?.html).not.toContain(".unused")
   })
 
   it("returns null when no stylesheet is large enough to split", () => {

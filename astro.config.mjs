@@ -14,23 +14,6 @@ import hastFigure from "./src/lib/hast-figure.mjs"
 // the dep cache is wiped the `?v=` hashes change, and the browser keeps old
 // chunks next to new ones: two copies of React, "Invalid hook call". Dev only:
 // make the browser revalidate them instead.
-// `import.meta.env.PRERENDER_ENVIRONMENT` is true only in the Vite environment
-// that prerenders pages (plain Node, `prerenderEnvironment: "node"` below), so
-// build-only code behind it, such as the critical-CSS split in
-// src/astro/middleware.ts, is dropped from the Worker bundle.
-const prerenderEnvironmentFlag = () => ({
-  name: "prerender-environment-flag",
-  configEnvironment(name) {
-    return {
-      define: {
-        "import.meta.env.PRERENDER_ENVIRONMENT": JSON.stringify(
-          name === "prerender"
-        )
-      }
-    }
-  }
-})
-
 const revalidateDevDeps = () => ({
   name: "revalidate-dev-deps",
   apply: "serve",
@@ -43,6 +26,24 @@ const revalidateDevDeps = () => ({
       }
       next()
     })
+  }
+})
+
+// `import.meta.env.PRERENDERING` is true only while `astro build` prerenders
+// pages, in the Vite environment that runs them in plain Node
+// (`prerenderEnvironment: "node"` below). Build-only code behind it, such as
+// the critical-CSS split in src/astro/middleware.ts, is dropped from the
+// Worker bundle and never runs in dev.
+const prerenderingFlag = () => ({
+  name: "prerendering-flag",
+  configEnvironment(name, _config, { command }) {
+    return {
+      define: {
+        "import.meta.env.PRERENDERING": JSON.stringify(
+          name === "prerender" && command === "build"
+        )
+      }
+    }
   }
 })
 
@@ -205,7 +206,7 @@ export default defineConfig({
     define: {
       "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV)
     },
-    plugins: [tailwindcss(), revalidateDevDeps(), prerenderEnvironmentFlag()],
+    plugins: [tailwindcss(), revalidateDevDeps(), prerenderingFlag()],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url))

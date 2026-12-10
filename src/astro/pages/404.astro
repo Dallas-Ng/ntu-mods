@@ -1,7 +1,7 @@
 ---
 import { ON_DEMAND_CACHE_CONTROL } from "@/lib/edge-cache"
 import { buildModuleMeta, buildRelatedArticles } from "@/lib/module-meta"
-import { getModuleUrl } from "@/lib/module-url"
+import { getModuleUrl, MODULE_PAGE_PATH } from "@/lib/module-url"
 import {
   getLatestModuleSnapshot,
   getModuleSnapshot
@@ -25,20 +25,14 @@ export const prerender = false
 // fall-through the case-normalising redirect above relies on. If the code
 // (and offering) turn out to be real, render the page on demand from D1
 // instead of a real 404.
-const MODULE_ONLY_PATH = /^\/mods\/([A-Z0-9]+)$/
-const OFFERING_PATH = /^\/mods\/([A-Z0-9]+)\/(\d{4})\/([12ST])$/
-const match = MODULE_ONLY_PATH.exec(Astro.url.pathname)
-const moduleKey = match?.[1] ?? ""
-const snapshot = match ? await getLatestModuleSnapshot(moduleKey) : null
-const offeringMatch = OFFERING_PATH.exec(Astro.url.pathname)
-const offering = offeringMatch
-  ? await getModuleSnapshot(
-      offeringMatch[1],
-      offeringMatch[2],
-      offeringMatch[3],
-      false
-    )
-  : null
+const [, moduleKey = "", year, semester] =
+  MODULE_PAGE_PATH.exec(Astro.url.pathname) ?? []
+const snapshot =
+  moduleKey && !year ? await getLatestModuleSnapshot(moduleKey) : null
+const offering =
+  year && semester
+    ? await getModuleSnapshot(moduleKey, year, semester, false)
+    : null
 
 // Astro serves this file with a 404 status by filename convention alone and
 // ignores Astro.response.status here, so a real module page flags itself with
@@ -58,16 +52,12 @@ if (snapshot || offering) {
 ---
 
 {
-  offeringMatch && offering ? (
+  offering && year && semester ? (
     <ModsOfferingPage
-      code={offeringMatch[1]}
-      year={offeringMatch[2]}
-      semester={offeringMatch[3]}
-      moduleData={offering.moduleData}
-      indexes={offering.indexes}
-      exam={offering.exam}
-      isCurrentOffering={offering.isCurrentOffering}
-      canonicalToLatest={offering.canonicalToLatest}
+      code={moduleKey}
+      year={year}
+      semester={semester}
+      {...offering}
     />
   ) : snapshot && meta ? (
     <BaseLayout

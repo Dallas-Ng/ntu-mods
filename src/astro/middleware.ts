@@ -47,12 +47,10 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
 
   // Build time only: split each prerendered page's inlined stylesheet into
   // critical CSS and a deferred shared sheet as the page is written
-  // (src/astro/lib/critical-css.ts). PRERENDER_ENVIRONMENT is false in the
-  // Worker bundle, so the import is dropped there.
+  // (src/astro/lib/critical-css.ts). PRERENDERING is false in the Worker
+  // bundle, so the import is dropped there.
   if (
-    import.meta.env.PRERENDER_ENVIRONMENT &&
-    import.meta.env.PROD &&
-    context.isPrerendered &&
+    import.meta.env.PRERENDERING &&
     response.headers.get("content-type")?.startsWith("text/html")
   ) {
     const { splitCriticalCss } = await import("@/astro/lib/critical-css")

@@ -54,16 +54,19 @@ flowchart TB
 - **Each page is written once.** The 167 KB Tailwind sheet that Astro inlines is split into critical CSS and a deferred shared sheet as the page is rendered (`src/astro/middleware.ts` → `src/astro/lib/critical-css.ts`), not by a second pass over `dist`. Unsplit, the pages were 8 GB; split, about 4 GB.
 - **Module Markdown skips the DOM.** `scripts/build-markdown.mjs` writes module pages' Markdown from the data on worker threads, reading only the `<head>` and `<h1>` of each HTML file for the frontmatter. The other pages still go through the DOM converter.
 
-Measured on 4 cores (October 2026 data):
+Measured in December 2026 on a 4-core, 15 GB Linux container. "Before" is the build without these changes; for every page it also needed the route changes that prerender every offering.
 
-| Step                        | Before, today's set (1,266 pages) | Before, every page | After, every page |
-| --------------------------- | --------------------------------: | -----------------: | ----------------: |
-| `pnpm data`                 |                              2.6s |                    |                   |
-| `astro build` (prerender)   |                             45.3s |                    |                   |
-| Critical CSS split          |                              9.8s |                    |  (inside prerender) |
-| Sitemap, sourcemaps         |                              1.2s |                    |                   |
-| Markdown                    |                             15.4s |                    |                   |
-| **Total**                   |                         **74.2s** |                    |                   |
+| Step                   | Before, current semester only (1,266 pages) | Before, every page (34,314 pages) | After, every page (34,314 pages) |
+| ---------------------- | ------------------------------------------: | --------------------------------: | -------------------------------: |
+| `pnpm data`            |                                        2.6s |                              2.7s |                             1.9s |
+| `astro build`          |                                       45.3s |                            380.5s |                           127.5s |
+| Critical CSS split     |                                        9.8s |                            246.8s |               (inside the build) |
+| Sourcemaps and sitemap |                                        1.2s |                              2.7s |                             2.7s |
+| Markdown               |                                       15.4s |                            301.2s |                            30.6s |
+| **Total**              |                                   **74.2s** |                **934s (15m 34s)** |                **163s (2m 43s)** |
+| Peak memory            |                                not measured |                            7.3 GB |                           5.4 GB |
+
+On Cloudflare, the first preview build with every page took about 5m 45s from start to deployed: clone, full dependency install, build, and upload of all 69k files (4.4 GB). The build log in the dashboard splits that by phase.
 
 Workers Builds machines have 4 vCPUs on Workers Paid, 2 on Free. The asset count (about 69k files, HTML plus Markdown) needs Workers Paid, whose limit is 100k files per version; Free allows 20k. See [deployment.md](deployment.md#build-settings) for install and deploy time.
 

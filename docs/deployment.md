@@ -31,6 +31,8 @@ Build variables on both: `CLOUDFLARE_ACCOUNT_ID` and `PUBLIC_POSTHOG_TOKEN`. Pro
 
 Before the production-only install change, measured on Workers Builds (October 2026): about 1m 40s to 3m 10s per build. The install phase takes 1 to 1m 40s depending on whether the dependency cache restores, the build itself 17 to 40s, and the deploy 9 to 47s.
 
+Every module page has been prerendered since December 2026: about 34,300 pages and 69k files (Workers Paid allows 100k files per version, Free 20k). The build itself takes about 2m 45s on 4 cores ([architecture.md](architecture.md#build)). The first preview build with every page took about 5m 45s from start to deployed. Wrangler uploads only the files whose content changed, but a change to the CSS or to a shared script changes every page, and then all ~4.4 GB is uploaded again.
+
 ## Preview deployments
 
 Pushes to non-production branches get a preview through Cloudflare [Worker Previews](https://developers.cloudflare.com/workers/previews/) and Workers Builds ([build branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/#configure-preview-builds)). Set it up in the dashboard under Settings, Builds:

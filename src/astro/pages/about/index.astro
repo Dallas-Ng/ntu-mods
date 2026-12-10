@@ -1,0 +1,25 @@
+---
+import { siteConfig } from "@/config/site"
+import { webPageJsonLd } from "@/lib/json-ld"
+import AboutContent from "@/components/about/about-content"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const jsonLd = webPageJsonLd({
+  name: siteConfig.metatags.about.title,
+  description: siteConfig.metatags.about.desc,
+  path: "/about",
+  type: "AboutPage",
+  mainEntity: { "@id": `${siteConfig.url}/#organization` }
+})
+---
+
+<BaseLayout
+  title={siteConfig.metatags.about.title}
+  description={siteConfig.metatags.about.desc}
+  canonical="/about">
+  <JsonLd data={jsonLd} />
+  <AboutContent />
+</BaseLayout>

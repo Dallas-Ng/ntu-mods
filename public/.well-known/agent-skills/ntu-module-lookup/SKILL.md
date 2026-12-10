@@ -1,9 +1,22 @@
 ---
 name: ntu-module-lookup
-description: Look up Nanyang Technological University modules, class indexes and exam timetables using NTUMods public data.
+description: Look up Nanyang Technological University (NTU) modules, class indexes and exam timetables using NTUMods public data. Use when a user asks about an NTU module or course code (such as SC1003), what a module covers, its academic units or prerequisites, its class times, venues or indexes, its exam date, or which NTU modules match a subject, school or BDE requirement.
 ---
 
 # Look up NTU modules
+
+## When to use this skill
+
+Use it for questions about courses at Nanyang Technological University in Singapore, for example:
+
+- "What is SC1003 about, and how many AUs is it?"
+- "Which indexes does MH1810 have this semester, and when do they meet?"
+- "When is the SC2001 exam?"
+- "Find BDEs on film with no exam."
+
+Do not use it for STARS registration, fees, grades or anything about a student's own account. NTUMods cannot see those; send the user to NTU. For another university, such as NUS, use a different source.
+
+## Steps
 
 1. If the user gives a module code, fetch its record with `GET https://ntumods.com/api/modules/{code}`. Replace `{code}` with the module code, for example `SC1003`. The [API reference](https://ntumods.com/developers/api) describes optional semester parameters.
 2. If the user gives a title or partial code, use the `search_modules` tool on the [public NTUMods MCP server](https://ntumods.com/developers/mcp), or search the [module catalogue](https://ntumods.com/data/api/modules.json).

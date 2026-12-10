@@ -89,6 +89,23 @@ describe("computeModuleWorkload", () => {
     expect(w.totalHours).toBe(6)
   })
 
+  it("splits the total so the types add up to it (AB2008)", () => {
+    // 4 hrs of LEC in 11 weeks and 2 hrs of SEM in one, over weeks 2 to 13:
+    // 92 half hours / 12 weeks = 3.83 hrs, so 4 in all, 3.5 LEC and 0.5 SEM
+    const w = computeModuleWorkload([
+      slot({ time: "0830-1220", duration: 8, remarks: "Teaching Wk2-9,11-13" }),
+      slot({
+        type: "SEM",
+        time: "1030-1220",
+        duration: 4,
+        remarks: "Teaching Wk4"
+      })
+    ])
+    expect(w.totalHours).toBe(4)
+    expect(w.byType.lec).toBe(3.5)
+    expect(w.byType.sem).toBe(0.5)
+  })
+
   it("flags modules whose classes all run outside teaching weeks", () => {
     const w = computeModuleWorkload([
       slot({ type: "PRJ", remarks: "Not conducted during Teaching Weeks" })

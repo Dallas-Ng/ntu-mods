@@ -24,9 +24,6 @@ export interface ModuleWorkload {
 
 // Sums stay in whole 30-minute units, so a tie such as 3.25 hrs always rounds
 // up instead of drifting either way with floating point
-const unitsToHalfHour = (units: number, weeks: number) =>
-  Math.round(units / weeks) / 2
-
 /**
  * Weekly class hours of a module, from the slots of one of its indexes.
  *
@@ -82,6 +79,7 @@ export const computeModuleWorkload = (slots: Index[]): ModuleWorkload => {
     for (const t of WORKLOAD_TYPES) {
       if (slot.type.includes(t.toUpperCase())) {
         typeSlotWeeks[t] += units * weeks.size
+        break
       }
     }
   }
@@ -91,11 +89,28 @@ export const computeModuleWorkload = (slots: Index[]): ModuleWorkload => {
     weekly.push((perWeek.get(week) ?? 0) / 2)
   }
 
-  for (const t of WORKLOAD_TYPES)
-    byType[t] = unitsToHalfHour(typeSlotWeeks[t], span)
+  // Round the total once, then share its half hours out by largest remainder,
+  // so the per-type figures always add up to it. Classes of another type
+  // (some rows have none) count in the total but get no share of their own.
+  const totalUnits = Math.round(totalSlotWeeks / span)
+  const otherSlotWeeks =
+    totalSlotWeeks - WORKLOAD_TYPES.reduce((a, t) => a + typeSlotWeeks[t], 0)
+  const shares = [
+    ...WORKLOAD_TYPES.map((t) => ({ t, exact: typeSlotWeeks[t] / span })),
+    { t: null, exact: otherSlotWeeks / span }
+  ].map((s) => ({ ...s, units: Math.floor(s.exact) }))
+  let left = totalUnits - shares.reduce((a, s) => a + s.units, 0)
+  for (const s of [...shares].sort(
+    (a, b) => b.exact - b.units - (a.exact - a.units)
+  )) {
+    if (left <= 0) break
+    s.units++
+    left--
+  }
+  for (const s of shares) if (s.t) byType[s.t] = s.units / 2
 
   return {
-    totalHours: unitsToHalfHour(totalSlotWeeks, span),
+    totalHours: totalUnits / 2,
     byType,
     minHours: Math.min(...weekly),
     maxHours: Math.max(...weekly),

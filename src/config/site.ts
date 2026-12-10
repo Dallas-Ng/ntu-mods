@@ -48,14 +48,6 @@ export const siteConfig = {
       title: "Privacy Policy",
       desc: "Learn what NTUMods stores locally, what analytics may collect, how feedback submissions are handled, and how your timetable data stays on your device."
     },
-    about: {
-      title: "About",
-      desc: "NTUMods is a free, independent NTU timetable planner and module catalogue, built by one developer. Who runs it, where the data comes from, and how it is funded."
-    },
-    contact: {
-      title: "Contact",
-      desc: "How to reach NTUMods: the feedback form for questions and wrong data, GitHub for bugs and feature requests, and a private advisory for security issues."
-    },
     terms: {
       title: "Terms of Use",
       desc: "The terms for using NTUMods: a free, unofficial NTU planning tool, with no warranty, and not affiliated with Nanyang Technological University."

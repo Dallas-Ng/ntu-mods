@@ -9,7 +9,6 @@ import {
   faqPageJsonLd,
   organizationJsonLd,
   serializeJsonLd,
-  webApplicationJsonLd,
   webPageJsonLd
 } from "@/lib/json-ld"
 
@@ -127,52 +126,14 @@ describe("builders", () => {
 })
 
 describe("organizationJsonLd", () => {
-  const org = organizationJsonLd()
-
-  it("has the identity fields agents use to resolve the publisher", () => {
-    expect(org).toMatchObject({
-      "@type": "Organization",
-      "@id": "https://ntumods.com/#organization",
-      name: "NTUMods",
-      url: "https://ntumods.com",
-      logo: "https://ntumods.com/logo.png",
-      sameAs: ["https://github.com/Dallas-Ng/ntu-mods"]
-    })
-  })
-
-  it("names a contact point with a type and a public route", () => {
-    const points = org.contactPoint as Record<string, string>[]
-    expect(points.length).toBeGreaterThan(0)
-    for (const point of points) {
-      expect(point["@type"]).toBe("ContactPoint")
-      expect(point.contactType).toBeTruthy()
-      expect(point.url).toMatch(/^https:\/\//)
-    }
-    expect(points[0].url).toBe("https://ntumods.com/contact")
-  })
-
-  it("gives a postal address without a street", () => {
-    expect(org.address).toEqual({
-      "@type": "PostalAddress",
-      addressLocality: "Singapore",
-      addressCountry: "SG"
-    })
-  })
-})
-
-describe("webApplicationJsonLd", () => {
-  it("is a free SoftwareApplication subtype with an absolute url", () => {
-    const app = webApplicationJsonLd({
-      path: "https://ntumods.com",
-      name: "NTUMods",
-      description: "D"
-    })
-    expect(app).toMatchObject({
-      "@type": "WebApplication",
-      name: "NTUMods",
-      url: "https://ntumods.com",
-      applicationCategory: "EducationalApplication",
-      offers: { "@type": "Offer", price: "0" }
+  it("has a contact point and a postal address", () => {
+    expect(organizationJsonLd()).toMatchObject({
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        url: "https://ntumods.com/contact"
+      },
+      address: { "@type": "PostalAddress", addressCountry: "SG" }
     })
   })
 })

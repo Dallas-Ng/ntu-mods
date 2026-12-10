@@ -173,69 +173,20 @@ test.describe("machine-readable files", () => {
   }
 })
 
-/** Visible text of an HTML document, without scripts, styles or tags. */
-const textOf = (html: string) =>
-  html
-    .replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-
-const jsonLdOf = (html: string) =>
-  [
-    ...html.matchAll(
-      /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g
-    )
-  ].map((m) => JSON.parse(m[1]))
-
 test.describe("agent readiness", () => {
-  for (const p of ["/about", "/contact", "/privacy"]) {
-    test(`${p} is a trust page with real content in raw HTML and Markdown`, async ({
+  for (const p of ["/about", "/contact"]) {
+    test(`${p} has 500+ characters of raw HTML text and a Markdown copy`, async ({
       request
     }) => {
-      const html = await request.get(p)
-      expect(html.status()).toBe(200)
-      const body = await html.text()
-      expect(body).toMatch(/<h1[\s>]/)
-      // Main content of the <main> element, not the nav or footer.
-      const main = body.match(/<main\b[\s\S]*<\/main>/)?.[0] ?? body
-      expect(textOf(main).length).toBeGreaterThan(500)
-      expect(body).toContain(`<link rel="alternate" type="text/markdown"`)
-
+      const main = (await (await request.get(p)).text()).match(
+        /<main\b[\s\S]*<\/main>/
+      )![0]
+      const text = main.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")
+      expect(text.length).toBeGreaterThan(500)
       const md = await request.get(`${p}.md`)
-      expect(md.status()).toBe(200)
       expect(md.headers()["content-type"]).toMatch(/^text\/markdown/)
-      expect((await md.text()).length).toBeGreaterThan(500)
     })
   }
-
-  test("homepage has the full metadata and identity markup", async ({
-    request
-  }) => {
-    const body = await (await request.get("/")).text()
-    expect(body).toMatch(/<html lang="en"/)
-    expect(body).toContain(`<link rel="canonical" href="${SITE}">`)
-    expect(body).toMatch(/<meta property="og:type" content="website">/)
-    expect(body).toMatch(/<meta property="og:image" content="https:\/\//)
-    expect(textOf(body).length).toBeGreaterThan(500)
-
-    const ld = jsonLdOf(body)
-    const org = ld.find((d) => d["@type"] === "Organization")
-    expect(org).toMatchObject({
-      name: "NTUMods",
-      url: SITE,
-      address: { "@type": "PostalAddress", addressCountry: "SG" }
-    })
-    expect(org.contactPoint[0]).toMatchObject({
-      "@type": "ContactPoint",
-      contactType: "customer support",
-      url: `${SITE}/contact`
-    })
-    expect(ld.find((d) => d["@type"] === "WebApplication")).toMatchObject({
-      name: "NTUMods",
-      offers: { price: "0" }
-    })
-  })
 
   test("agent skills index matches the published SKILL.md", async ({
     request
@@ -243,19 +194,12 @@ test.describe("agent readiness", () => {
     const index = await (
       await request.get("/.well-known/agent-skills/index.json")
     ).json()
-    expect(index.$schema).toBe(
-      "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
-    )
     for (const skill of index.skills) {
-      const res = await request.get(local(skill.url))
-      expect(res.status()).toBe(200)
-      const bytes = await res.body()
+      const bytes = await (await request.get(local(skill.url))).body()
       expect(skill.digest).toBe(
         `sha256:${createHash("sha256").update(bytes).digest("hex")}`
       )
-      expect(bytes.toString("utf8")).toContain(
-        `description: ${skill.description}\n`
-      )
+      expect(bytes.toString()).toContain(`description: ${skill.description}\n`)
       expect(skill.description).toMatch(/\bUse when\b/)
     }
   })

@@ -35,15 +35,6 @@ const website = {
   url: siteConfig.url
 }
 
-/**
- * The full Organization record, emitted once on the homepage. Every other
- * schema object refers to it by `@id` through `organization` above.
- *
- * Contact goes through the public contact page rather than an email address:
- * the site publishes no mailbox, and the feedback form and GitHub reach the
- * maintainer. The address is the city and country the project operates from,
- * not a street address.
- */
 export const organizationJsonLd = (): JsonLd => ({
   "@context": CONTEXT,
   ...organization,
@@ -51,25 +42,12 @@ export const organizationJsonLd = (): JsonLd => ({
   description:
     "Free, independent timetable planner and module browser for Nanyang Technological University students. Not affiliated with NTU.",
   sameAs: [siteConfig.links.repo],
-  founder: {
-    "@type": "Person",
-    name: siteConfig.metatags.default.authors[0].name,
-    url: siteConfig.metatags.default.authors[0].url
+  // The site publishes no mailbox, so contact is the public contact page.
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "customer support",
+    url: absoluteUrl("/contact")
   },
-  contactPoint: [
-    {
-      "@type": "ContactPoint",
-      contactType: "customer support",
-      url: absoluteUrl("/contact"),
-      availableLanguage: "English"
-    },
-    {
-      "@type": "ContactPoint",
-      contactType: "technical support",
-      url: `${siteConfig.links.repo}/issues`,
-      availableLanguage: "English"
-    }
-  ],
   address: {
     "@type": "PostalAddress",
     addressLocality: "Singapore",

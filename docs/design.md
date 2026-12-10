@@ -100,6 +100,18 @@ Everything else (cards, chips, inline code, callouts, alerts, tags, option tiles
 - Top-level page sections are `space-y-8` apart.
 - The developer docs use `DevDocsLayout`: a 12rem nav, a centred content column capped at 48rem, and a 14rem "On this page" column from `xl`.
 
+## Loading placeholders
+
+A skeleton is the loaded element's box with its content greyed out, so nothing moves when the data arrives:
+
+- Same outer box, padding and gaps as the real element, at every breakpoint. Phone rows that stack (the module list row) stack in the skeleton too.
+- One block per line of text, inside a wrapper of that line's height (16px for `text-xs`, 20px for `text-sm`, 22px for a `leading-snug` title), so each block sits where its line lands.
+- Reserve what the element will have: its action buttons, chips, a group heading, a detail line.
+- Something sized by its text (a pill, a count, "Updated 4 min ago") is a `Skeleton` around the same text made invisible, the typical value, not a fixed width.
+- A list holds as many placeholders as the server prerenders, and at least a screen of height while loading, so the sections below stay out of view instead of being pushed down.
+- Where the loaded size depends on the person's own data, remember the last drawn size and apply it before first paint: the timetable grid does this (`useRememberGridHeight`, `TimetableGridHeight.astro`).
+- Floating placeholders (the map's) stand in for the controls that will be there, at their real positions.
+
 ## Icons
 
 Lucide only, stroke 2, sized by context:

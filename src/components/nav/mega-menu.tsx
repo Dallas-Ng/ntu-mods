@@ -63,7 +63,15 @@ const Count = ({
   failed: boolean
 }) => {
   if (failed) return null
-  if (!status) return <Skeleton className="h-5 w-9 rounded-full" />
+  if (!status)
+    return (
+      // The pill itself with hidden digits, so it has the real pill's box.
+      <Skeleton
+        aria-hidden
+        className="rounded-full px-2 py-0.5 text-xs font-medium text-transparent tabular-nums select-none">
+        000
+      </Skeleton>
+    )
   const value = status.categories[category]
   if (!value) return null
   return <CountPill value={value} />

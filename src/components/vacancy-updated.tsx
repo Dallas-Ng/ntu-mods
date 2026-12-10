@@ -42,7 +42,11 @@ const VacancyUpdated = ({
         className
       )}>
       {loading ? (
-        <Skeleton className="h-4 w-[5.5rem]" />
+        // The same text box the label reserves below, so the (i) stays put.
+        <span aria-hidden className="relative">
+          <span className="invisible">Updated just now</span>
+          <Skeleton className="absolute inset-0" />
+        </span>
       ) : at === null ? (
         // The feed settled without this module: keep the slot, show the (i).
         <span className="invisible" aria-hidden>

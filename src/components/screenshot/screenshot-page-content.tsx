@@ -23,7 +23,10 @@ import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import ScreenshotInfoButton from "@/components/screenshot/screenshot-info-button"
 import { TimetableTable } from "@/components/timetable-table/table"
-import { TimetableTableLoader } from "@/components/timetable-table/table-loader"
+import {
+  TimetableTableLoader,
+  useRememberGridHeight
+} from "@/components/timetable-table/table-loader"
 
 type CanvasPreset = "viewport" | "phone" | "classic"
 
@@ -241,11 +244,16 @@ const ScreenshotTimetable = () => {
     latestSemester
   )
 
-  if (isLoading && !Object.keys(moduleIndexMap).length) {
-    return <TimetableTableLoader />
-  }
+  const gridRef = useRef<HTMLDivElement>(null)
+  const loading = isLoading && !Object.keys(moduleIndexMap).length
+  useRememberGridHeight(gridRef, !loading)
+  if (loading) return <TimetableTableLoader />
 
-  return <TimetableTable moduleIndexMap={moduleIndexMap} />
+  return (
+    <div ref={gridRef}>
+      <TimetableTable moduleIndexMap={moduleIndexMap} />
+    </div>
+  )
 }
 
 export default ScreenshotPageContent

@@ -21,17 +21,15 @@ Production skips the automatic dependency install with the build variable `SKIP_
 
 These settings live in the dashboard (Workers & Pages, then `ntu-mods`, Settings, Builds), not in the repository:
 
-| Setting         | Production                                               | Previews                                                  |
-| --------------- | -------------------------------------------------------- | --------------------------------------------------------- |
-| Build command   | `pnpm install --prod --frozen-lockfile && pnpm build`     | `pnpm build`                                              |
-| Deploy command  | `pnpm run deploy` | n/a                                                       |
-| Preview command | n/a                                                      | `npx wrangler preview --config dist/server/wrangler.json` |
+| Setting         | Production                                            | Previews                                                  |
+| --------------- | ----------------------------------------------------- | --------------------------------------------------------- |
+| Build command   | `pnpm install --prod --frozen-lockfile && pnpm build` | `pnpm build`                                              |
+| Deploy command  | `pnpm run deploy`                                     | n/a                                                       |
+| Preview command | n/a                                                   | `npx wrangler preview --config dist/server/wrangler.json` |
 
 Build variables on both: `CLOUDFLARE_ACCOUNT_ID` and `PUBLIC_POSTHOG_TOKEN`. Production also sets `SKIP_DEPENDENCY_INSTALL=1`, `POSTHOG_CLI_API_KEY` (a personal API key with the error tracking write and organization read scopes) and `POSTHOG_CLI_PROJECT_ID`, so error stack traces in PostHog point at real source lines ([`scripts/upload-sourcemaps.mjs`](../scripts/upload-sourcemaps.mjs)). The script skips the upload on preview builds (`WORKERS_CI_BRANCH` other than `main`) even if those variables are set, and only deletes the maps.
 
-Before the production-only install change, measured on Workers Builds (October 2026): about 1m 40s to 3m 10s per build. The install phase takes 1 to 1m 40s depending on whether the dependency cache restores, the build itself 17 to 40s, and the deploy 9 to 47s.
-
-Every module page has been prerendered since December 2026: about 34,300 pages and 69k files (Workers Paid allows 100k files per version, Free 20k). The build itself takes about 2m 30s on 4 cores ([architecture.md](architecture.md#build)). The first preview build with every page took about 5m 45s from start to deployed. Wrangler uploads only the files whose content changed, but a change to the CSS or to a shared script changes every page, and then all ~4.4 GB is uploaded again.
+Every module page is prerendered: about 69k files, so Workers Paid is required ([architecture.md](architecture.md#build)). A preview takes about 4 to 6 minutes from push to deployed. Wrangler uploads only changed files, but a CSS or shared-script change touches every page, and then all ~4.4 GB is uploaded again.
 
 ## Preview deployments
 

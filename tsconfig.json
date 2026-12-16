@@ -27,6 +27,7 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    "vitest.config.mts",
     ".astro/types.d.ts"
   ],
   "exclude": [

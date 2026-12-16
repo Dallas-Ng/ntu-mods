@@ -8,7 +8,12 @@ import { formatCount } from "@/lib/format"
 import { MODULE_LABELS } from "@/lib/module-labels"
 import { unpackModules } from "@/lib/packed-modules"
 import { cn } from "@/lib/utils"
+import {
+  useSeasonIndexes,
+  type SeasonIndexes
+} from "@/hooks/use-season-indexes"
 import { cardVariants } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { SearchField } from "@/components/ui/search-field"
 import {
   Select,
@@ -17,7 +22,20 @@ import {
   SelectTrigger
 } from "@/components/ui/select"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
-import { FilterToggle } from "@/components/mods/mods-filter-shared"
+import { FilterChip } from "@/components/mods/mods-filter-chips"
+import {
+  ACTIVE,
+  DaysPicker,
+  FacetOptions,
+  FACULTY_OPTIONS,
+  FilterToggle,
+  LEVEL_OPTIONS,
+  summarise,
+  summariseDays,
+  summariseTime,
+  TimePicker,
+  type FacetKey
+} from "@/components/mods/mods-filter-shared"
 import ShowMore from "@/components/mods/show-more"
 import { ModuleListRow } from "@/components/module-card"
 
@@ -39,19 +57,66 @@ const LABEL_TESTS = new Map<string, (module: AllModule) => boolean>(
 const testsFor = (labels: string[]) =>
   labels.map((id) => LABEL_TESTS.get(id) ?? (() => false))
 
+interface FilterValues {
+  term: string
+  labelTests: ((module: AllModule) => boolean)[]
+  au: string
+  levels: string[]
+  faculties: string[]
+  days: number[]
+  timeStart: string
+  timeEnd: string
+  indexes: SeasonIndexes
+}
+
 /**
  * Whether a module passes the filters. `term` is the query already trimmed and
- * lower-cased, so a list of many modules does that work once.
+ * lower-cased, so a list of many modules does that work once. Day and time
+ * checks follow `filterModules` in `@/lib/filter-modules`.
  */
-const matches = (
-  module: AllModule,
-  term: string,
-  labelTests: ((module: AllModule) => boolean)[],
-  au: string
-) =>
-  (!term || `${module.code} ${module.title}`.toLowerCase().includes(term)) &&
-  labelTests.every((test) => test(module)) &&
-  (au === ANY_AU || module.au === au)
+const matches = (module: AllModule, filters: FilterValues) => {
+  const { term, labelTests, au, levels, faculties, days, indexes } = filters
+
+  if (term && !`${module.code} ${module.title}`.toLowerCase().includes(term))
+    return false
+  if (!labelTests.every((test) => test(module))) return false
+  if (au !== ANY_AU && module.au !== au) return false
+  if (levels.length > 0 && !levels.includes(module.code.slice(2, 3)))
+    return false
+  if (faculties.length > 0 && !faculties.includes(module.faculty ?? ""))
+    return false
+
+  const mi = indexes[module.code]
+  if (days.length > 0 && mi) {
+    const matchesDays = Object.values(mi).some((slots) =>
+      slots.every((slot) => days.includes(slot.day))
+    )
+    if (!matchesDays) return false
+  }
+
+  if (filters.timeStart !== "all" || filters.timeEnd !== "all") {
+    const startNum =
+      filters.timeStart !== "all" ? parseInt(filters.timeStart) : undefined
+    const endNum =
+      filters.timeEnd !== "all" ? parseInt(filters.timeEnd) : undefined
+    if (mi) {
+      const matchesTime = Object.values(mi).some((slots) =>
+        slots.every((slot) => {
+          const [startStr, endStr] = slot.time.split("-")
+          const st = parseInt(startStr)
+          const en = parseInt(endStr)
+          return (
+            (startNum === undefined || st >= startNum) &&
+            (endNum === undefined || en <= endNum)
+          )
+        })
+      )
+      if (!matchesTime) return false
+    }
+  }
+
+  return true
+}
 
 interface Props {
   /** The landing page path, used as the analytics `page` property. */
@@ -76,12 +141,33 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
   const [query, setQuery] = useState("")
   const [labels, setLabels] = useState<string[]>([])
   const [au, setAu] = useState<string>(ANY_AU)
+  const [levels, setLevels] = useState<string[]>([])
+  const [faculties, setFaculties] = useState<string[]>([])
+  const [days, setDays] = useState<number[]>([])
+  const [timeStart, setTimeStart] = useState("all")
+  const [timeEnd, setTimeEnd] = useState("all")
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
   // The label chips exist only when at least one module carries the label, so
   // a page never offers a filter that empties it.
   const availableLabels = useMemo(
     () => MODULE_LABELS.filter((label) => modules.some(label.test)),
+    [modules]
+  )
+
+  const availableLevels = useMemo(
+    () =>
+      LEVEL_OPTIONS.filter((option) =>
+        modules.some((module) => module.code.slice(2, 3) === option.value)
+      ),
+    [modules]
+  )
+
+  const availableFaculties = useMemo(
+    () =>
+      FACULTY_OPTIONS.filter((option) =>
+        modules.some((module) => module.faculty === option.value)
+      ),
     [modules]
   )
 
@@ -93,11 +179,44 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
     [modules]
   )
 
+  const needsIndexes =
+    days.length > 0 || timeStart !== "all" || timeEnd !== "all"
+  const { indexes, isLoading } = useSeasonIndexes(year, semester, needsIndexes)
+
+  const daySummary = summariseDays(days)
+  const timeSummary = summariseTime(
+    timeStart !== "all" ? timeStart : "",
+    timeEnd !== "all" ? timeEnd : ""
+  )
+
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
     const labelTests = testsFor(labels)
-    return modules.filter((module) => matches(module, term, labelTests, au))
-  }, [modules, query, labels, au])
+    return modules.filter((module) =>
+      matches(module, {
+        term,
+        labelTests,
+        au,
+        levels,
+        faculties,
+        days,
+        timeStart,
+        timeEnd,
+        indexes
+      })
+    )
+  }, [
+    modules,
+    query,
+    labels,
+    au,
+    levels,
+    faculties,
+    days,
+    timeStart,
+    timeEnd,
+    indexes
+  ])
 
   // Each button shows what the list would hold if it were the only change to
   // the current filters, so the numbers stay honest once other filters narrow
@@ -107,28 +226,73 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
     const auCounts: Record<string, number> = {}
     const term = query.trim().toLowerCase()
     const selectedTests = testsFor(labels)
+    const base = {
+      term,
+      au,
+      levels,
+      faculties,
+      days,
+      timeStart,
+      timeEnd,
+      indexes
+    }
 
     for (const label of availableLabels) {
       const nextLabels = labels.includes(label.id)
         ? labels
         : [...labels, label.id]
       labelCounts[label.id] = modules.filter((module) =>
-        matches(module, term, testsFor(nextLabels), au)
+        matches(module, { ...base, labelTests: testsFor(nextLabels) })
       ).length
     }
 
     for (const option of auOptions) {
       auCounts[option] = modules.filter((module) =>
-        matches(module, term, selectedTests, option)
+        matches(module, {
+          ...base,
+          labelTests: selectedTests,
+          au: option
+        })
       ).length
     }
 
     return { labelCounts, auCounts }
-  }, [modules, query, labels, au, availableLabels, auOptions])
+  }, [
+    modules,
+    query,
+    labels,
+    au,
+    levels,
+    faculties,
+    days,
+    timeStart,
+    timeEnd,
+    indexes,
+    availableLabels,
+    auOptions
+  ])
+
+  const countOption = (key: FacetKey, value: string) => {
+    if (key !== "moduleLevel" && key !== "moduleFaculty") return 0
+    const term = query.trim().toLowerCase()
+    return modules.filter((module) =>
+      matches(module, {
+        term,
+        labelTests: testsFor(labels),
+        au,
+        levels: key === "moduleLevel" ? [value] : levels,
+        faculties: key === "moduleFaculty" ? [value] : faculties,
+        days,
+        timeStart,
+        timeEnd,
+        indexes
+      })
+    ).length
+  }
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE)
-  }, [query, labels, au])
+  }, [query, labels, au, levels, faculties, days, timeStart, timeEnd])
 
   const toggleLabel = (id: string) => {
     track("landing_page_filter_changed", { page, filter: "label", value: id })
@@ -149,10 +313,72 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
     setAu(next)
   }
 
+  const changeLevels = (next: string[]) => {
+    setLevels(next)
+    track("landing_page_filter_changed", {
+      page,
+      filter: "level",
+      value: next.join(",")
+    })
+  }
+
+  const changeFaculties = (next: string[]) => {
+    setFaculties(next)
+    track("landing_page_filter_changed", {
+      page,
+      filter: "faculty",
+      value: next.join(",")
+    })
+  }
+
+  const changeDays = (next: number[]) => {
+    setDays(next)
+    track("landing_page_filter_changed", {
+      page,
+      filter: "days",
+      value: next.join(",")
+    })
+  }
+
+  const changeTime = (key: string, value: string) => {
+    if (key === "moduleTimeStart") {
+      if (value === timeStart) return
+      setTimeStart(value)
+      track("landing_page_filter_changed", {
+        page,
+        filter: "time_start",
+        value
+      })
+    } else if (key === "moduleTimeEnd") {
+      if (value === timeEnd) return
+      setTimeEnd(value)
+      track("landing_page_filter_changed", {
+        page,
+        filter: "time_end",
+        value
+      })
+    }
+  }
+
+  const clearTime = () => {
+    setTimeStart("all")
+    setTimeEnd("all")
+    track("landing_page_filter_changed", {
+      page,
+      filter: "time",
+      value: "clear"
+    })
+  }
+
   const clearFilters = () => {
     setQuery("")
     setLabels([])
     setAu(ANY_AU)
+    setLevels([])
+    setFaculties([])
+    setDays([])
+    setTimeStart("all")
+    setTimeEnd("all")
     track("landing_page_filter_changed", {
       page,
       filter: "all",
@@ -160,12 +386,29 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
     })
   }
 
+  const hasActiveFilters =
+    query !== "" ||
+    labels.length > 0 ||
+    au !== ANY_AU ||
+    levels.length > 0 ||
+    faculties.length > 0 ||
+    days.length > 0 ||
+    timeStart !== "all" ||
+    timeEnd !== "all"
+
   const countLabel =
     filtered.length === modules.length
       ? `${formatCount(filtered.length)} ${
           filtered.length === 1 ? "module" : "modules"
         }`
       : `${formatCount(filtered.length)} of ${formatCount(modules.length)} modules`
+
+  const statusLabel =
+    isLoading && needsIndexes
+      ? `${countLabel} · Loading class times…`
+      : countLabel
+  const levelSummary = summarise("moduleLevel", levels, LEVEL_OPTIONS)
+  const facultySummary = summarise("moduleFaculty", faculties, FACULTY_OPTIONS)
 
   return (
     <div className="space-y-3">
@@ -179,39 +422,66 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          {availableLabels.length > 0 && (
-            <div
-              role="group"
-              aria-label="Filter by label"
-              className="flex flex-wrap gap-2">
-              {availableLabels.map((label) => {
-                const count = facetCounts.labelCounts[label.id] ?? 0
-                const selected = labels.includes(label.id)
-                return (
-                  <FilterToggle
-                    key={label.id}
-                    pressed={selected}
-                    title={label.description}
-                    disabled={count === 0 && !selected}
-                    onClick={() => toggleLabel(label.id)}>
-                    {label.label}
-                    <span className="text-xs tabular-nums">{count}</span>
-                  </FilterToggle>
-                )
-              })}
-            </div>
+          {availableLevels.length > 1 && (
+            <FilterChip
+              label={levelSummary ? `Level: ${levelSummary}` : "Level"}
+              active={levels.length > 0}>
+              <FacetOptions
+                facet="moduleLevel"
+                options={availableLevels}
+                selected={levels}
+                countOption={countOption}
+                onChange={changeLevels}
+              />
+            </FilterChip>
           )}
+
+          {availableFaculties.length > 1 && (
+            <FilterChip
+              label={facultySummary ? `School: ${facultySummary}` : "School"}
+              active={faculties.length > 0}>
+              <FacetOptions
+                facet="moduleFaculty"
+                options={availableFaculties}
+                selected={faculties}
+                countOption={countOption}
+                onChange={changeFaculties}
+              />
+            </FilterChip>
+          )}
+
+          <FilterChip
+            wide
+            label={days.length > 0 ? `Days: ${daySummary}` : "Days"}
+            active={days.length > 0}>
+            <DaysPicker days={days} onChange={changeDays} />
+          </FilterChip>
+
+          <FilterChip
+            wide
+            label={timeSummary ? `Time: ${timeSummary}` : "Time"}
+            active={Boolean(timeSummary)}>
+            <TimePicker
+              from={timeStart}
+              to={timeEnd}
+              onChange={changeTime}
+              onClear={timeSummary ? clearTime : undefined}
+            />
+          </FilterChip>
 
           {auOptions.length > 0 && (
             <Select value={au} onValueChange={changeAu}>
               <SelectTrigger
                 size="sm"
                 aria-label="Filter by academic units"
-                className="w-32 shrink-0 justify-between">
-                {au === ANY_AU ? "Any AU" : `${formatAu(au)} AU`}
+                className={cn(
+                  "hover:bg-accent hover:text-accent-foreground w-auto shrink-0 gap-1.5 rounded-full px-3 font-medium shadow-xs",
+                  au !== ANY_AU &&
+                    cn(ACTIVE, "[&_svg:not([class*='text-'])]:text-background")
+                )}>
+                {au === ANY_AU ? "AU" : `AU: ${formatAu(au)}`}
               </SelectTrigger>
-              {/* Same width as the trigger, so the menu lines up under it. */}
-              <SelectContent className="w-(--radix-select-trigger-width)">
+              <SelectContent align="start">
                 <SelectItem value={ANY_AU}>Any AU</SelectItem>
                 {auOptions.map((option) => {
                   const count = facetCounts.auCounts[option] ?? 0
@@ -232,11 +502,44 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
               </SelectContent>
             </Select>
           )}
+
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground h-8 rounded-full px-3"
+              onClick={clearFilters}>
+              Clear all
+            </Button>
+          )}
         </div>
+
+        {availableLabels.length > 0 && (
+          <div
+            role="group"
+            aria-label="Filter by label"
+            className="flex flex-wrap gap-2">
+            {availableLabels.map((label) => {
+              const count = facetCounts.labelCounts[label.id] ?? 0
+              const selected = labels.includes(label.id)
+              return (
+                <FilterToggle
+                  key={label.id}
+                  pressed={selected}
+                  title={label.description}
+                  disabled={count === 0 && !selected}
+                  onClick={() => toggleLabel(label.id)}>
+                  {label.label}
+                  <span className="text-xs tabular-nums">{count}</span>
+                </FilterToggle>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       <p role="status" className="text-muted-foreground text-sm tabular-nums">
-        {countLabel}
+        {statusLabel}
       </p>
 
       {filtered.length === 0 ? (

@@ -79,10 +79,14 @@ One-time setup, in GitHub Settings, Environments: create `production-data`, limi
 
 Set these as Worker secrets (not in `.env`); they are read through `locals.runtime.env`.
 
-| Name                   | Used by                                         |
-| ---------------------- | ----------------------------------------------- |
-| `RESEND_KEY`           | `/api/feedback`, which sends the feedback email |
-| `PUBLIC_POSTHOG_TOKEN` | PostHog, client and server-side capture         |
+| Name                   | Used by                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `RESEND_KEY`           | `/api/feedback`, which sends the feedback email                                                           |
+| `PUBLIC_POSTHOG_TOKEN` | PostHog, client and server-side capture                                                                   |
+| `ADMIN_PASSWORD`       | `/command-center` and `/api/admin/*`. Admin is off unless both admin secrets are set                      |
+| `ADMIN_SESSION_SECRET` | `/command-center` and `/api/admin/*`. Session cookie signing key; generate with `openssl rand -base64 32` |
+
+Local dev reads `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` from `.dev.vars` (gitignored). Rotating `ADMIN_SESSION_SECRET` signs everyone out.
 
 ## Vacancy sweep
 

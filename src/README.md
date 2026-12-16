@@ -12,6 +12,8 @@ Shared components, type, colour, borders, icons, hover, dialogs and copy rules: 
 
 Cloudflare Workers has no filesystem, so routes prerender at build time except a small on-demand set that reads D1 through [`lib/server/edge/*`](lib/server/edge/). On-demand routes must never import `lib/server/db/repo.ts` or `json-source.ts`: both use `node:fs`, unavailable in Workers. `.oxlintrc.json` enforces this boundary by restricting `node:fs`, `db/repo` and `json-source` imports.
 
+On-demand routes include `/command-center`, `/api/admin/login` and `/api/admin/logout`, the other `/api/*` routes, `/mcp` and the module markdown paths.
+
 ## Analytics
 
 PostHog goes through the `/ingest` proxy. Every custom event goes through `track()` in [`lib/analytics.ts`](lib/analytics.ts), which only accepts names listed in [`lib/analytics-events.ts`](lib/analytics-events.ts). To add an event, add its name to that list, then call `track("name", { ...props })`. No personal data in properties. Caught errors go through `reportError(feature, error)`.

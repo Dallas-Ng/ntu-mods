@@ -4,6 +4,7 @@ import {
   adminConfigured,
   isAdminRequest
 } from "@/lib/server/admin/auth"
+import { getScrapeStatus } from "@/lib/server/admin/scrapes"
 import { getCommandCenterStats } from "@/lib/server/admin/stats"
 import CommandCenter from "@/components/command-center/command-center"
 import Header from "@/components/header"
@@ -26,18 +27,23 @@ if (!adminConfigured()) {
 const signedIn = await isAdminRequest(Astro.request)
 const loginFailed = Astro.url.searchParams.get("error") === "1"
 
-const stats = signedIn ? await getCommandCenterStats(Astro.url.origin) : null
+const [stats, scrapes] = signedIn
+  ? await Promise.all([
+      getCommandCenterStats(Astro.url.origin),
+      getScrapeStatus()
+    ])
+  : [null, null]
 const now = Date.now()
 ---
 
 {
-  signedIn && stats ? (
+  signedIn && stats && scrapes ? (
     <BaseLayout
       title="Command center"
       noindex
       size="md"
       containerClassName="space-y-8">
-      <CommandCenter client:load stats={stats} now={now} />
+      <CommandCenter client:load stats={stats} scrapes={scrapes} now={now} />
     </BaseLayout>
   ) : (
     <BaseLayout title="Command center" noindex size="sm">

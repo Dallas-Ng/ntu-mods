@@ -1,5 +1,6 @@
 "use client"
 
+import type { ScrapeStatus } from "@/lib/server/admin/scrapes"
 import type { CommandCenterStats } from "@/lib/server/admin/stats"
 
 import { cn } from "@/lib/utils"
@@ -15,7 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { InlineCode } from "@/components/ui/inline-code"
-import { TextLink } from "@/components/ui/text-link"
+import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 
 const SG_LOCALE = "en-SG"
 const SG_TIME_ZONE = "Asia/Singapore"
@@ -88,12 +89,70 @@ const SectionError = ({ message }: { message: string }) => (
   </Alert>
 )
 
+const OUTCOME_LABELS: Record<string, { label: string; className: string }> = {
+  changed: { label: "Data changed", className: "text-success" },
+  "no-change": { label: "No change", className: "text-muted-foreground" },
+  "check-failed": { label: "Check failed", className: "text-destructive" },
+  failed: { label: "Failed", className: "text-destructive" },
+  running: { label: "Running", className: "text-warning" },
+  cancelled: { label: "Cancelled", className: "text-muted-foreground" }
+}
+
+const ResultLabel = ({
+  outcome,
+  failedStep
+}: {
+  outcome: string
+  failedStep: string | null
+}) => {
+  const entry = OUTCOME_LABELS[outcome] ?? {
+    label: outcome,
+    className: "text-muted-foreground"
+  }
+  return (
+    <span className={entry.className}>
+      {entry.label}
+      {outcome === "failed" && failedStep ? ` at ${failedStep}` : ""}
+    </span>
+  )
+}
+
+function formatDuration(durationMs: number | null): string {
+  if (durationMs === null) return "Running"
+  const totalSeconds = Math.max(0, Math.round(durationMs / 1000))
+  if (totalSeconds < 60) return `${totalSeconds} s`
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  if (minutes < 60) {
+    return seconds > 0 ? `${minutes} min ${seconds} s` : `${minutes} min`
+  }
+  const hours = Math.floor(minutes / 60)
+  const remainingMinutes = minutes % 60
+  return remainingMinutes > 0
+    ? `${hours} hr ${remainingMinutes} min`
+    : `${hours} hr`
+}
+
+function triggerLabel(event: string): string {
+  if (event === "schedule") return "Scheduled"
+  if (event === "workflow_dispatch") return "Manual"
+  return event
+}
+
+function datasetLabel(kind: string): string {
+  if (kind === "mdata") return "Modules"
+  if (kind === "indexes") return "Indexes"
+  if (kind === "exams") return "Exams"
+  return kind
+}
+
 interface Props {
   stats: CommandCenterStats
+  scrapes: ScrapeStatus
   now: number
 }
 
-const CommandCenter = ({ stats, now }: Props) => {
+const CommandCenter = ({ stats, scrapes, now }: Props) => {
   const {
     build,
     dataVersion,
@@ -104,6 +163,14 @@ const CommandCenter = ({ stats, now }: Props) => {
     topArticles,
     vacancy
   } = stats
+
+  const { pullRequest } = scrapes
+  const runsError = "error" in scrapes.runs ? scrapes.runs.error : null
+  const newestRun = "error" in scrapes.runs ? null : (scrapes.runs[0] ?? null)
+  const openPr =
+    scrapes.pullRequest && !("error" in scrapes.pullRequest)
+      ? scrapes.pullRequest
+      : null
 
   const lastLoad =
     "error" in semesters
@@ -219,6 +286,196 @@ const CommandCenter = ({ stats, now }: Props) => {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
+        <SectionHeading className="flex items-center">
+          Scrapers
+          <InfoTip title="Scrapers">
+            The daily scrape runs on GitHub Actions at 3am Singapore time. It
+            checks NTU&apos;s data against what is live and opens a pull request
+            when something changed; publishing that pull request is still
+            manual. Runs you start on your own machine only show up here once
+            loaded into D1.
+          </InfoTip>
+        </SectionHeading>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatTile label="Last run">
+            {newestRun ? (
+              <div className="space-y-0.5">
+                <p>{relativeTime(Date.parse(newestRun.startedAt), now)}</p>
+                <p className="text-muted-foreground text-xs font-normal">
+                  {formatSg(newestRun.startedAt)}
+                </p>
+              </div>
+            ) : runsError ? (
+              "Unavailable"
+            ) : (
+              "No runs yet"
+            )}
+          </StatTile>
+          <StatTile label="Last result">
+            {newestRun ? (
+              <ResultLabel
+                outcome={newestRun.outcome}
+                failedStep={newestRun.failedStep}
+              />
+            ) : runsError ? (
+              "Unavailable"
+            ) : (
+              "No runs yet"
+            )}
+          </StatTile>
+          <StatTile label="Next run">{formatSg(scrapes.nextRunAt)}</StatTile>
+          <StatTile label="Refresh pull request">
+            {!pullRequest ? (
+              "None open"
+            ) : "error" in pullRequest ? (
+              <SectionError message={pullRequest.error} />
+            ) : (
+              <TextLink
+                href={pullRequest.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1">
+                #{pullRequest.number}
+                <ExternalLinkIcon className="size-3 text-current" />
+              </TextLink>
+            )}
+          </StatTile>
+        </div>
+
+        <SectionHeading as="h3" className="flex items-center">
+          Recent runs
+          <InfoTip title="Recent runs">
+            The last 10 runs of the data refresh workflow. Check failed means
+            the scraper&apos;s safety check refused the data, so nothing was
+            published.
+          </InfoTip>
+        </SectionHeading>
+        {"error" in scrapes.runs ? (
+          <SectionError message={scrapes.runs.error} />
+        ) : scrapes.runs.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            No runs yet. The first scheduled run is at{" "}
+            {formatSg(scrapes.nextRunAt)}.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table w-full tabular-nums">
+              <thead>
+                <tr>
+                  <th scope="col">Started</th>
+                  <th scope="col">Duration</th>
+                  <th scope="col">Trigger</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Run</th>
+                </tr>
+              </thead>
+              <tbody>
+                {scrapes.runs.map((run) => (
+                  <tr key={run.id}>
+                    <td>{formatSg(run.startedAt)}</td>
+                    <td>{formatDuration(run.durationMs)}</td>
+                    <td>{triggerLabel(run.event)}</td>
+                    <td>
+                      <ResultLabel
+                        outcome={run.outcome}
+                        failedStep={run.failedStep}
+                      />
+                    </td>
+                    <td>
+                      <TextLink
+                        href={run.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1">
+                        View
+                        <ExternalLinkIcon className="size-3 text-current" />
+                      </TextLink>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {openPr && openPr.report.length > 0 && (
+          <>
+            <SectionHeading as="h3" className="flex items-center">
+              Latest check report
+              <InfoTip title="Latest check report">
+                What the scraper found in the open refresh pull request,
+                compared with the live data. Added, removed and changed are
+                counts of courses, indexes or exams.
+              </InfoTip>
+            </SectionHeading>
+            {openPr.report.map((semester) => {
+              const problemCount =
+                semester.problems.length + semester.moreProblems
+              return (
+                <div key={semester.acadsem} className="space-y-3">
+                  <p
+                    className={cn(
+                      "text-sm font-semibold",
+                      semester.ok ? "text-success" : "text-destructive"
+                    )}>
+                    {semester.acadsem} ·{" "}
+                    {semester.ok ? "OK" : `${problemCount} problems`}
+                  </p>
+                  {semester.diffs.length > 0 && (
+                    <div className="overflow-x-auto">
+                      <table className="data-table w-full tabular-nums">
+                        <thead>
+                          <tr>
+                            <th scope="col">Dataset</th>
+                            <th scope="col">Live</th>
+                            <th scope="col">New</th>
+                            <th scope="col">Added</th>
+                            <th scope="col">Removed</th>
+                            <th scope="col">Changed</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {semester.diffs.map((diff) => (
+                            <tr key={diff.kind}>
+                              <td>{datasetLabel(diff.kind)}</td>
+                              <td>{diff.live.toLocaleString("en-SG")}</td>
+                              <td>{diff.next.toLocaleString("en-SG")}</td>
+                              <td>{diff.added.toLocaleString("en-SG")}</td>
+                              <td>{diff.removed.toLocaleString("en-SG")}</td>
+                              <td>{diff.changed.toLocaleString("en-SG")}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {semester.notes.length > 0 && (
+                    <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
+                      {semester.notes.map((note, index) => (
+                        <li key={index}>{note}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {semester.problems.length > 0 && (
+                    <ul className="text-destructive list-disc space-y-1 pl-5 text-sm">
+                      {semester.problems.map((problem, index) => (
+                        <li key={index}>{problem}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {semester.moreProblems > 0 && (
+                    <p className="text-destructive text-sm">
+                      and {semester.moreProblems} more
+                    </p>
+                  )}
+                </div>
+              )
+            })}
+          </>
         )}
       </section>
 

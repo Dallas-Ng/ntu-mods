@@ -342,13 +342,13 @@ export function getModuleMetadata(
   year: string,
   semester: string
 ): DbModule | null {
-  const raw = readMetadata(`${year}_${semester}`)[code]
-  return raw ? shapeModule(raw) : null
+  return getAllModuleMetadata(year, semester)[code] ?? null
 }
 
 // Memoised: every prerendered /mods/[module] page asks for the whole
 // semester, and re-deriving faculty/categories for ~4k modules per page was
-// ~a third of build time. Callers treat the result as read-only.
+// ~a third of build time. Single-module lookups reuse these same shaped objects
+// instead of calling shapeModule again. Callers treat the result as read-only.
 const allModuleMetadataCache = new Map<string, Record<string, DbModule>>()
 export function getAllModuleMetadata(
   year: string,

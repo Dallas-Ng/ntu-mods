@@ -189,14 +189,18 @@ export interface ModuleOffering {
  * edge/get-module-snapshot.ts's getModuleSnapshot(…, includeDetails = false):
  * same fields, same rules, read from JSON instead of D1.
  */
+const latestOfferingFingerprints = new Map<string, string>()
+
 export async function getModuleOffering(
   code: string,
   year: string,
   semester: string
 ): Promise<ModuleOffering | null> {
-  const moduleData = json.getModuleMetadata(code, year, semester)
-  if (!moduleData) return null
-  // The D1 read leaves prerequisites out of this page's data; match it.
+  const cachedModuleData = json.getModuleMetadata(code, year, semester)
+  if (!cachedModuleData) return null
+  // The D1 read leaves prerequisites out of this page's data; match it. Copy
+  // first so the shared cached module object is never mutated.
+  const moduleData = { ...cachedModuleData }
   delete moduleData.prerequisite
 
   const latest = await getLatestSemester()
@@ -204,21 +208,24 @@ export async function getModuleOffering(
   const isLatestOffering =
     year === moduleLatest.year && semester === moduleLatest.semester
 
+  let canonicalToLatest = isLatestOffering
+  if (!canonicalToLatest) {
+    let latestFingerprint = latestOfferingFingerprints.get(code)
+    if (latestFingerprint === undefined) {
+      latestFingerprint = snapshotFingerprint(
+        json.getModuleMetadata(code, moduleLatest.year, moduleLatest.semester)!
+      )
+      latestOfferingFingerprints.set(code, latestFingerprint)
+    }
+    canonicalToLatest = snapshotFingerprint(moduleData) === latestFingerprint
+  }
+
   return {
     moduleData,
     indexes: json.getModuleIndexesData(code, year, semester),
     exam: json.getModuleExamData(code, year, semester),
     isCurrentOffering: year === latest.year && semester === latest.semester,
-    canonicalToLatest:
-      isLatestOffering ||
-      snapshotFingerprint(moduleData) ===
-        snapshotFingerprint(
-          json.getModuleMetadata(
-            code,
-            moduleLatest.year,
-            moduleLatest.semester
-          )!
-        )
+    canonicalToLatest
   }
 }
 

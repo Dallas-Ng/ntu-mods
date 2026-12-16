@@ -12,6 +12,7 @@ import {
   getModuleSemesters,
   getPrerequisiteGraph
 } from "@/lib/server/db/repo"
+import type { DbModule } from "@/lib/server/db/types"
 import ModsModulePage from "@/astro/components/ModsModulePage.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 import { prerenderSample } from "@/astro/lib/prerender-sample"
@@ -22,6 +23,47 @@ import { prerenderSample } from "@/astro/lib/prerender-sample"
 // of redirecting (same trade-off already accepted for the versioned module
 // snapshot pages).
 export const prerender = true
+
+// Module-scope (frontmatter runs per page render): related modules are derived
+// once per semester. Each prefix keeps the first 10 codes sorted by numeric
+// suffix — enough to drop `moduleKey` and still slice 9.
+type RelatedModule = { code: string; title: string }
+export const relatedPrefixIndexes = new Map<
+  string,
+  Map<string, RelatedModule[]>
+>()
+
+function getRelatedModules(
+  allMeta: Record<string, DbModule>,
+  year: string,
+  semester: string,
+  moduleKey: string
+): RelatedModule[] {
+  const sem = `${year}_${semester}`
+  let prefixes = relatedPrefixIndexes.get(sem)
+  if (!prefixes) {
+    const byPrefix = new Map<string, DbModule[]>()
+    for (const module of Object.values(allMeta)) {
+      const prefix = module.code.slice(0, 2)
+      let list = byPrefix.get(prefix)
+      if (!list) byPrefix.set(prefix, (list = []))
+      list.push(module)
+    }
+    prefixes = new Map(
+      [...byPrefix].map(([prefix, list]) => [
+        prefix,
+        list
+          .sort((a, b) => parseInt(a.code.slice(2)) - parseInt(b.code.slice(2)))
+          .slice(0, 10)
+          .map(({ code, title }) => ({ code, title }))
+      ])
+    )
+    relatedPrefixIndexes.set(sem, prefixes)
+  }
+  return (prefixes.get(moduleKey.slice(0, 2)) ?? [])
+    .filter((m) => m.code !== moduleKey)
+    .slice(0, 9)
+}
 
 // Every code ever offered (~4,400) is built statically, each showing its own
 // newest offering. A code left out of the build (CI builds a sample) renders
@@ -69,12 +111,7 @@ const otherSemesters = allSemesters.filter(
   (s) => !(s.year === year && s.semester === semester)
 )
 
-const prefix = moduleKey.slice(0, 2)
-const related = Object.values(allMeta)
-  .filter((m) => m.code.slice(0, 2) === prefix && m.code !== moduleKey)
-  .sort((a, b) => parseInt(a.code.slice(2)) - parseInt(b.code.slice(2)))
-  .slice(0, 9)
-  .map((m) => ({ code: m.code, title: m.title }))
+const related = getRelatedModules(allMeta, year, semester, moduleKey)
 
 const { title, description } = buildModuleMeta(moduleKey, moduleData)
 const relatedArticles = buildRelatedArticles(moduleData)

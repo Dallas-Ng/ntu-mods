@@ -45,25 +45,28 @@ const crumbs = [
 // Static twins of the class strings built by Alert, AlertTitle,
 // AlertDescription and TextLink; rendering the React components here only to
 // throw the markup away was most of the per-offering server cost.
-const alertWarningClass = cn(
+export const alertWarningClass = cn(
   "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
   "bg-warning-subtle text-warning *:data-[slot=alert-description]:text-current"
 )
-const alertWarningLargeClass = cn(alertWarningClass, "py-4 text-base")
-const alertTitleClass = cn(
+export const alertWarningLargeClass = cn(alertWarningClass, "py-4 text-base")
+export const alertTitleClass = cn(
   "col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight",
   "line-clamp-none text-base font-semibold"
 )
-const alertDescriptionClass =
+export const alertDescriptionClass =
   "text-muted-foreground col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed"
-const alertDescriptionBlockClass = cn(alertDescriptionClass, "block text-sm")
-const alertDescriptionBlockOnlyClass = cn(alertDescriptionClass, "block")
-const mutedArrowLinkClass = cn(
+export const alertDescriptionBlockClass = cn(
+  alertDescriptionClass,
+  "block text-sm"
+)
+export const alertDescriptionBlockOnlyClass = cn(alertDescriptionClass, "block")
+export const mutedArrowLinkClass = cn(
   textLinkVariants({ variant: "muted" }),
   "group inline-flex items-center gap-1"
 )
-const headerClass = cn("space-y-3", "mt-2")
-const sectionHeadingClass = cn(
+export const headerClass = cn("space-y-3", "mt-2")
+export const sectionHeadingClass = cn(
   "scroll-mt-28 font-semibold",
   "text-xl tracking-tight"
 )

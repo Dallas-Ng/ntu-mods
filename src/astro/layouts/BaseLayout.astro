@@ -84,19 +84,28 @@ const canonicalUrl = canonical
 const resolvedTitle =
   canonical === "/" || noTitleSuffix ? title : `${title} - ${siteConfig.name}`
 
-const SIZE_CLASSES = {
+export const SIZE_CLASSES = {
   full: "container",
   md: "mx-auto max-w-[66rem]",
   sm: "mx-auto max-w-3xl"
 } as const
+export const DEFAULT_CONTAINER_CLASSES = {
+  full: cn(SIZE_CLASSES.full, "px-0 md:px-[initial]"),
+  md: cn(SIZE_CLASSES.md, "px-0 md:px-[initial]"),
+  sm: cn(SIZE_CLASSES.sm, "px-0 md:px-[initial]")
+} as const
+export const DEFAULT_KEYWORDS = siteConfig.metatags.default.keywords.join(", ")
+export const DEFAULT_AUTHOR = siteConfig.metatags.default.authors
+  .map(({ name }) => name)
+  .join(", ")
+export const CHANGELOG_IDS_JSON = JSON.stringify(CHANGELOG_IDS)
 
-const keywords = defaults.keywords.join(", ")
-const author = defaults.authors.map(({ name }) => name).join(", ")
-const changelogIds = JSON.stringify(CHANGELOG_IDS)
-const containerClassNameValue = cn(
-  SIZE_CLASSES[size],
-  `${containerClassName ?? ""} px-0 md:px-[initial]`
-)
+const keywords = DEFAULT_KEYWORDS
+const author = DEFAULT_AUTHOR
+const changelogIds = CHANGELOG_IDS_JSON
+const containerClassNameValue = containerClassName
+  ? cn(SIZE_CLASSES[size], `${containerClassName} px-0 md:px-[initial]`)
+  : DEFAULT_CONTAINER_CLASSES[size]
 ---
 
 <html lang="en" data-scroll-behavior="smooth">

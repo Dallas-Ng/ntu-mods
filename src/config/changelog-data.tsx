@@ -70,22 +70,19 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
-    title: "More reliable and faster MCP server",
+    title: "Faster, more reliable MCP server",
     date: "16 Dec 2026",
     items: [
       {
         category: "Bug Fix",
         content: (
           <>
-            Empty and not-found lookups on the{" "}
-            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink> (
-            <code>get_exam</code>, <code>get_module_indexes</code>,{" "}
-            <code>get_module</code> and <code>get_vacancies</code>) now return
-            structured results with <code>isError</code> unset instead of tool
-            errors, fixing the ~7% false error rate seen across Claude and
-            ChatGPT (including ~60% on <code>get_exam</code> for modules without
-            a final exam). Transient database and cache failures also retry once
-            or degrade gracefully instead of failing the call.
+            Asking the{" "}
+            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink> for
+            a module with no final exam, no class indexes or no vacancy data now
+            returns a normal answer instead of an error, so Claude and ChatGPT
+            stop tripping over coursework-only modules. Temporary lookup hiccups
+            also retry automatically.
           </>
         )
       },
@@ -93,15 +90,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Performance",
         content: (
           <>
-            Batched database reads and added read-replica sessions so{" "}
-            <code>get_module</code> drops from 11 database round trips (3
-            sequential) to 1 (-63% cold-miss latency in benchmarks, and up to
-            -89% with read replicas), <code>get_vacancies</code> drops from 2
-            queries to 1 backed by a shared 60-second edge cache (-47% on
-            misses, -97% on edge hits), and <code>get_module_indexes</code>{" "}
-            reads per module instead of parsing the 1.2 MB semester index file
-            on cold starts. Added an in-isolate L1 cache (&lt;1 ms warm repeats)
-            and fast-pathed <code>/mcp</code> ahead of the Astro router.
+            Module, class index and vacancy lookups on the MCP server are now
+            faster, with fewer database round trips and better caching for
+            repeat queries.
           </>
         )
       },
@@ -109,18 +100,10 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            <code>search_modules</code> now accepts{" "}
-            <code>category: &quot;BDE&quot;</code> as an alias for{" "}
-            <code>GLOAD</code>, codes and years tolerate surrounding whitespace,
-            and the{" "}
-            <ChangelogLink href="/developers/mcp/tools">
-              MCP tools
-            </ChangelogLink>{" "}
-            and{" "}
-            <ChangelogLink href="/developers/mcp/limits">
-              limits and errors
-            </ChangelogLink>{" "}
-            docs reflect the new response shapes and caching behaviour.
+            Module search now accepts <code>BDE</code> as a category alongside{" "}
+            <code>GLOAD</code>, and the{" "}
+            <ChangelogLink href="/developers/mcp/tools">MCP docs</ChangelogLink>{" "}
+            were updated to match.
           </>
         )
       }

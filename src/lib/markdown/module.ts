@@ -1,5 +1,6 @@
 import { MODULE_CATEGORY } from "@/lib/module-constants"
 import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
+import { formatAcademicYear, termNameLong } from "@/lib/semesters"
 import type { DbExam, DbModule } from "@/lib/server/db/types"
 
 import { escapeMarkdown, markdownTable } from "./format"
@@ -35,8 +36,7 @@ export function renderModuleMarkdown({
 }: ModuleMarkdownData) {
   const code = snapshot.moduleData.code
   const { moduleData, indexes, exam, isCurrentOffering } = snapshot
-  const period =
-    offeringSemester === "S" ? "Special Term" : `Semester ${offeringSemester}`
+  const period = termNameLong(offeringSemester)
   const details = [
     ["Academic units", moduleData.au],
     ["Grade type", moduleData.gradeType],
@@ -90,12 +90,12 @@ export function renderModuleMarkdown({
   const otherOfferings =
     otherSemesters.map(
       ({ year, semester }) =>
-        `- [AY${year}, ${semester === "S" ? "Special Term" : `Semester ${semester}`}](${new URL(getModuleVersionUrl(code, year, semester), origin).href})`
+        `- [AY${year}, ${termNameLong(semester)}](${new URL(getModuleVersionUrl(code, year, semester), origin).href})`
     ) ?? []
 
   return [
     `# ${code} ${escapeMarkdown(moduleData.title)}`,
-    `AY${offeringYear}/${Number(offeringYear) + 1} ${period}`,
+    `${formatAcademicYear(offeringYear, "full")} ${period}`,
     isCurrentOffering
       ? ""
       : `Historical offering. See the [module page](${new URL(getModuleUrl(code), origin).href}) for the latest information.`,

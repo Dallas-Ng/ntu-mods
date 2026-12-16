@@ -6,6 +6,7 @@ import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
 import { calendarStatus } from "@/lib/academic-calendar-events"
 import { formatDayMonth } from "@/lib/calendar-format"
 import { formatUpdatedRelative } from "@/lib/freshness"
+import { parseSemesterCode, termNameShort } from "@/lib/semesters"
 import { singaporeToday } from "@/components/calendar/singapore-today"
 
 /** Public/data/api/status.json, written by scripts/build-static-data.mts. */
@@ -56,9 +57,9 @@ export function useDataStatus() {
 
 export const formatCount = (value: number) => value.toLocaleString("en-US")
 
-const termName = (code: string) => {
-  const term = code.split(";")[1]
-  return term === "S" || term === "T" ? "Special Term" : `S${term}`
+const semesterShortFor = (code: string) => {
+  const parsed = parseSemesterCode(code)
+  return termNameShort(parsed?.semester ?? code)
 }
 
 /**
@@ -74,10 +75,10 @@ export const semesterWeekLabel = (today: string): string | null => {
     case "recess":
       return "Recess week"
     case "exams":
-      return `${termName(status.semester)} exams`
+      return `${semesterShortFor(status.semester)} exams`
     case "between":
       return status.next
-        ? `${termName(status.next.semester)} starts ${formatDayMonth(status.next.start)}`
+        ? `${semesterShortFor(status.next.semester)} starts ${formatDayMonth(status.next.start)}`
         : null
   }
 }

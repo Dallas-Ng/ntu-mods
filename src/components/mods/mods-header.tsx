@@ -1,3 +1,4 @@
+import { formatAcademicYear, termNameLong } from "@/lib/semesters"
 import type { DbModule } from "@/lib/server/db/types"
 
 import Breadcrumbs from "../breadcrumbs"
@@ -16,8 +17,7 @@ const ModsHeader = ({
   currentSemester,
   isCurrentOffering = true
 }: Props) => {
-  const semName =
-    currentSemester === "S" ? "Special Term" : `Semester ${currentSemester}`
+  const semName = termNameLong(currentSemester)
 
   return (
     <div className="space-y-3">
@@ -32,7 +32,7 @@ const ModsHeader = ({
       />
       <Header
         title={`${module.code} ${module.title}`}
-        subtitle={`${isCurrentOffering ? "Current offering" : "Last offered"}: AY${currentYear}/${parseInt(currentYear) + 1} ${semName}`}
+        subtitle={`${isCurrentOffering ? "Current offering" : "Last offered"}: ${formatAcademicYear(currentYear, "full")} ${semName}`}
       />
     </div>
   )

@@ -2,6 +2,11 @@
 import { generateTimetableMatrix } from "@/lib/generate-timetable-matrix"
 import { breadcrumbListJsonLd, courseJsonLd } from "@/lib/json-ld"
 import { getModuleVersionUrl } from "@/lib/module-url"
+import {
+  formatAcademicYear,
+  isSpecialTermCode,
+  termNameLong
+} from "@/lib/semesters"
 import type {
   DbExam,
   DbModule,
@@ -101,10 +106,8 @@ const guides = relatedArticles
   .filter((a): a is NonNullable<typeof a> => Boolean(a))
   .slice(0, 3)
 
-const semesterLabel = (s: { year: string; semester: string }) => {
-  const semName = s.semester === "S" ? "Special Term" : `Semester ${s.semester}`
-  return `AY${s.year}/${parseInt(s.year) + 1} ${semName}`
-}
+const semesterLabel = (s: { year: string; semester: string }) =>
+  `${formatAcademicYear(s.year, "full")} ${termNameLong(s.semester)}`
 
 const semesterLabelForCurrent = semesterLabel({ year, semester })
 
@@ -262,10 +265,14 @@ const jsonLd = [
             return (
               <div class="grid grid-cols-[4.5rem_repeat(3,minmax(0,1fr))] items-center gap-1 border-t p-1 sm:grid-cols-[6rem_repeat(3,minmax(0,1fr))]">
                 <span class="px-2 font-medium whitespace-nowrap">
-                  AY{yr.slice(2)}/{String(parseInt(yr) + 1).slice(2)}
+                  {formatAcademicYear(yr, "compact")}
                 </span>
-                {(["1", "2", "S"] as const).map((sem) => {
-                  const s = sems.find((o) => o.semester === sem)
+                {[
+                  (o: { semester: string }) => o.semester === "1",
+                  (o: { semester: string }) => o.semester === "2",
+                  (o: { semester: string }) => isSpecialTermCode(o.semester)
+                ].map((matches) => {
+                  const s = sems.find(matches)
                   return s ? (
                     <a
                       href={getModuleVersionUrl(moduleKey, s.year, s.semester)}

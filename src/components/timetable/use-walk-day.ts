@@ -3,13 +3,12 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { latestSemester, latestYear } from "@/lib/semesters"
+import { singaporeWeekday } from "@/lib/singapore-time"
 import { loadVenueData, type VenueData } from "@/lib/venue-map"
 import { useTimetable } from "@/hooks/use-timetable"
 import { useTimetableIndexes } from "@/hooks/use-timetable-indexes"
 import type { Focus } from "@/components/map/campus-map"
 import { useDayRoute } from "@/components/map/day-route"
-
-const todayNumber = () => new Date().getDay() || 7
 
 /**
  * One day of the plan on the map. Venue data and walks load only once
@@ -39,7 +38,7 @@ export const useWalkDay = (enabled: boolean, selected?: string) => {
   // so SSR and client never disagree across a timezone boundary.
   const [today, setToday] = useState<number>(1)
   useEffect(() => {
-    setToday(todayNumber())
+    setToday(singaporeWeekday())
   }, [])
   const [picked, setPicked] = useState<number>()
   const day =

@@ -8,6 +8,8 @@ const singaporeDateFormatter = new Intl.DateTimeFormat("en-CA", {
 })
 
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/
+const OFFSET_LESS_DATETIME_RE =
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/
 
 export function singaporeDateParts(now = new Date()): {
   year: number
@@ -31,9 +33,17 @@ export function singaporeWeekday(now = new Date()): number {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7
 }
 
+/**
+ * Converts a Date or ISO timestamp into its Singapore calendar date
+ * (`YYYY-MM-DD`). Bare date-only strings are preserved unchanged; datetime
+ * strings without an explicit timezone offset (`Z` or `±HH:MM`) are rejected as
+ * `null` so they never depend on the host timezone.
+ */
 export function toSingaporeIsoDate(input: Date | string): string | null {
-  if (typeof input === "string" && DATE_ONLY_RE.test(input.trim())) {
-    return input.trim()
+  if (typeof input === "string") {
+    const trimmed = input.trim()
+    if (DATE_ONLY_RE.test(trimmed)) return trimmed
+    if (OFFSET_LESS_DATETIME_RE.test(trimmed)) return null
   }
   const date = input instanceof Date ? input : new Date(input)
   if (Number.isNaN(date.getTime())) return null

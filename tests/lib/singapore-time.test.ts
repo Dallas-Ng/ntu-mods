@@ -90,9 +90,11 @@ describe("Singapore time boundaries", () => {
     )
   })
 
-  it("preserves date-only strings and offsets, and rejects invalid input", () => {
+  it("preserves date-only strings and offsets, and rejects ambiguous or invalid input", () => {
     expect(toSingaporeIsoDate("2026-12-16")).toBe("2026-12-16")
     expect(toSingaporeIsoDate("2026-12-16T00:30:00+08:00")).toBe("2026-12-16")
+    expect(toSingaporeIsoDate("2026-12-16T00:30:00")).toBeNull()
+    expect(toSingaporeIsoDate("2026-12-16 00:30:00")).toBeNull()
     expect(toSingaporeIsoDate("not-a-date")).toBeNull()
     expect(toSingaporeIsoDate("")).toBeNull()
     expect(toSingaporeIsoDate(new Date(Number.NaN))).toBeNull()
@@ -100,25 +102,22 @@ describe("Singapore time boundaries", () => {
 })
 
 describe("parseTime", () => {
-  it("keeps floating timetable hours in UTC", () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date("2026-03-08T10:00:00Z"))
-
+  it("keeps floating timetable hours in UTC on epoch day 1970-01-01", () => {
     const { startTime, endTime } = parseTime(idx("0230-0330"))
 
-    expect(startTime.getUTCHours()).toBe(2)
-    expect(startTime.getUTCMinutes()).toBe(30)
-    expect(endTime.getUTCHours()).toBe(3)
-    expect(endTime.getUTCMinutes()).toBe(30)
+    expect(startTime.toISOString()).toBe("1970-01-01T02:30:00.000Z")
+    expect(endTime.toISOString()).toBe("1970-01-01T03:30:00.000Z")
   })
 })
 
 describe("academic calendar and ICS UTC dates", () => {
-  it("adds calendar days by UTC date across spring-forward and fall-back", () => {
+  it("adds calendar days by UTC date across month and leap-day boundaries", () => {
     expect(toIsoDate(addDays(parseUtcDate("2026-03-07"), 1))).toBe("2026-03-08")
     expect(toIsoDate(addDays(parseUtcDate("2026-03-07"), 2))).toBe("2026-03-09")
     expect(toIsoDate(addDays(parseUtcDate("2026-10-31"), 1))).toBe("2026-11-01")
     expect(toIsoDate(addDays(parseUtcDate("2026-10-31"), 2))).toBe("2026-11-02")
+    expect(toIsoDate(addDays(parseUtcDate("2028-02-28"), 1))).toBe("2028-02-29")
+    expect(toIsoDate(addDays(parseUtcDate("2028-02-28"), 2))).toBe("2028-03-01")
   })
 
   it("formats floating times without shifting them", () => {
@@ -132,7 +131,8 @@ describe("academic calendar and ICS UTC dates", () => {
 
   it.each([
     { year: 2026, month: 3, days: 31 },
-    { year: 2026, month: 11, days: 30 }
+    { year: 2026, month: 11, days: 30 },
+    { year: 2028, month: 2, days: 29 }
   ])(
     "builds every day of $year-$month exactly once",
     ({ year, month, days }) => {

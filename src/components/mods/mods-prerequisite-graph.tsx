@@ -138,8 +138,19 @@ export default function ModsPrerequisiteGraph({
         })
       }
 
-      setSvgSize({ w: cr.width, h: cr.height })
-      setPaths(newPaths)
+      setSvgSize((prev) =>
+        prev.w === cr.width && prev.h === cr.height
+          ? prev
+          : { w: cr.width, h: cr.height }
+      )
+      setPaths((prev) =>
+        prev.length === newPaths.length &&
+        prev.every(
+          (p, i) => p.d === newPaths[i].d && p.color === newPaths[i].color
+        )
+          ? prev
+          : newPaths
+      )
     }
 
     // Pill widths can change without the container resizing (fonts loading,

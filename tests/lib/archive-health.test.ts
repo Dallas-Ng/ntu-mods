@@ -129,4 +129,59 @@ describe("checkArchiveHealth", () => {
     expect(health.probes.markdown?.ok).toBe(false)
     expect(health.issues.length).toBeGreaterThan(0)
   })
+
+  it("redacts raw fetch errors from issues", async () => {
+    const secret = "internal-secret-stack-trace"
+    const { archive } = makeArchive({
+      "/_archive-manifest.json": () => {
+        throw new Error(secret)
+      }
+    })
+    const health = await checkArchiveHealth(archive, EXPECTED)
+
+    expect(health.ok).toBe(false)
+    expect(health.status).toBe(503)
+    const issues = health.issues.join(" ")
+    expect(issues).toContain("archive fetch failed")
+    expect(issues).not.toContain(secret)
+  })
+
+  it("rejects non-relative samplePath and cssHref", async () => {
+    const { archive, fetch } = makeArchive(
+      healthyRoutes({
+        "/_archive-manifest.json": () =>
+          Response.json({
+            ...manifest,
+            samplePath: "https://evil.example/x",
+            cssHref: "//evil.example/app.css"
+          })
+      })
+    )
+    const health = await checkArchiveHealth(archive, EXPECTED)
+
+    expect(health.ok).toBe(false)
+    expect(health.status).toBe(503)
+    expect(
+      health.issues.some(
+        (issue) =>
+          issue.startsWith("html_probe:") &&
+          issue.includes("not a relative path")
+      )
+    ).toBe(true)
+    expect(
+      health.issues.some(
+        (issue) =>
+          issue.startsWith("css_probe:") &&
+          issue.includes("not a relative path")
+      )
+    ).toBe(true)
+    const requested = fetch.mock.calls.map(([input]) =>
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url
+    )
+    expect(requested.some((url) => url.includes("evil.example"))).toBe(false)
+  })
 })

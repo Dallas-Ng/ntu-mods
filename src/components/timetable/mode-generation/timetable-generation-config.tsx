@@ -636,17 +636,6 @@ const TimetableGenerationConfig = () => {
           <Button
             onClick={() => {
               generate()
-              track("timetable_generation_started", {
-                module_count: Object.keys(timetable).length,
-                unique_only: uniqueTimeslotsOnly,
-                load_preference: generationConfig.loadPreference,
-                blacklisted_slots: generationConfig.blacklistedTimeslots.length,
-                free_days_count: generationConfig.preferredFreeDays.length,
-                max_consecutive_slots: generationConfig.maxConsecutiveSlots,
-                min_gap: generationConfig.minGapBetweenClasses,
-                day_start: generationConfig.dayStartTime,
-                day_end: generationConfig.dayEndTime
-              })
             }}
             disabled={isGenerating}
             className="w-full gap-2">

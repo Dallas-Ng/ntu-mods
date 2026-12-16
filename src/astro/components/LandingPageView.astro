@@ -9,11 +9,13 @@ import {
   collectionPageJsonLd,
   faqPageJsonLd
 } from "@/lib/json-ld"
+import { getTopic } from "@/lib/module-topics"
 import { getModuleUrl } from "@/lib/module-url"
 import { CardCta, TextLink } from "@/components/ui/text-link"
 import { cardVariants } from "@/components/ui/card"
 import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
+import TopicHubList from "@/components/topic-pages/topic-hub-list"
 import TopicModuleList, {
   PAGE_SIZE
 } from "@/components/topic-pages/topic-module-list"
@@ -37,6 +39,24 @@ const isHub = page.hub === true
 const children = isHub
   ? [...childPages].sort((a, b) => b.count - a.count)
   : childPages
+
+const hubTopics = isHub
+  ? children.map(({ page: child, count }) => {
+      const slug =
+        child.selector.kind === "topic" || child.selector.kind === "bde-topic"
+          ? child.selector.topic
+          : undefined
+      const topic = slug ? getTopic(slug) : undefined
+      return {
+        path: child.path,
+        name: child.name,
+        summary: child.summary,
+        count,
+        cta: child.cardCta ?? "Browse the list",
+        aliases: topic ? [topic.slug, ...topic.aliases] : []
+      }
+    })
+  : []
 
 // Every landing page is a view of the module list, so the trail starts there.
 const crumbs = [{ label: "Modules", href: "/mods" }]
@@ -112,27 +132,31 @@ const guides = articleLinks
         <SectionHeading id={isHub ? "topics" : "starting-points"}>
           {isHub ? page.listHeading : "Popular starting points"}
         </SectionHeading>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {children.map(({ page: child, count }) => (
-            <a
-              href={child.path}
-              class:list={[
-                cardVariants({ interactive: true }),
-                "group flex flex-col p-4"
-              ]}>
-              <span class="text-base font-semibold">{child.name}</span>
-              <span class="text-muted-foreground mt-1 text-sm text-pretty">
-                {child.summary}
-              </span>
-              <span class="text-muted-foreground mt-3 text-xs tabular-nums">
-                {formatCount(count)} modules
-              </span>
-              <span class="mt-auto pt-3">
-                <CardCta>{child.cardCta ?? "Browse the list"}</CardCta>
-              </span>
-            </a>
-          ))}
-        </div>
+        {isHub ? (
+          <TopicHubList client:load topics={hubTopics} />
+        ) : (
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {children.map(({ page: child, count }) => (
+              <a
+                href={child.path}
+                class:list={[
+                  cardVariants({ interactive: true }),
+                  "group flex flex-col p-4"
+                ]}>
+                <span class="text-base font-semibold">{child.name}</span>
+                <span class="text-muted-foreground mt-1 text-sm text-pretty">
+                  {child.summary}
+                </span>
+                <span class="text-muted-foreground mt-3 text-xs tabular-nums">
+                  {formatCount(count)} modules
+                </span>
+                <span class="mt-auto pt-3">
+                  <CardCta>{child.cardCta ?? "Browse the list"}</CardCta>
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
       </section>
     )
   }

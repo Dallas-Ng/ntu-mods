@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import { reportError, track } from "@/lib/analytics"
+import { reportError, setPageViewProperties } from "@/lib/analytics"
 import { whenConsented } from "@/lib/consent"
 
 const VISITOR_KEY = "ntumods-visitor-id"
@@ -71,7 +71,10 @@ const ArticleViewTracker = ({ slug }: { slug: string }) => {
           if (!ignore) reportError("article_views_post", e, { slug })
         })
     const unsubscribe = whenConsented(() => {
-      track("article_viewed", { article_slug: slug })
+      setPageViewProperties({
+        page_type: "article",
+        article_slug: slug
+      })
       const visitorId = getVisitorId()
       if (visitorId) void count(visitorId)
     })

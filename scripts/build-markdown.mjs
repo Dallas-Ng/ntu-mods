@@ -16,8 +16,11 @@ import {
 } from "../src/lib/agent-search.ts"
 import {
   getModuleMetadata,
-  latestOfferings
+  getModuleSemesters,
+  latestOfferings,
+  semestersWithOfferings
 } from "../src/lib/server/db/json-source.ts"
+import { snapshotFingerprint } from "../src/lib/sitemap-policy.ts"
 
 import { prepareDocument, renderDocument } from "./markdown/document.mjs"
 import { MODULE_PAGE_PATH } from "../src/lib/module-url.ts"
@@ -104,20 +107,104 @@ function indexPage({ url, title, description, text }) {
 // start first and run alongside the other pages. They are searchable through
 // the sitemap loop further down, by title and description: the full text of
 // every offering would make the index too large to serve.
+const latestModules = new Map(
+  latestOfferings().map((entry) => [entry.code, entry])
+)
+const [newestSemester] = semestersWithOfferings()
+const latestSemester = {
+  year: newestSemester.year,
+  semester: newestSemester.semester
+}
+// Each code's newest offering, with the fingerprint repo.getModuleOffering
+// compares, computed here so workers never have to load every semester.
+const moduleLatest = new Map(
+  [...latestModules].map(([code, entry]) => [
+    code,
+    {
+      year: entry.year,
+      semester: entry.semester,
+      fingerprint: snapshotFingerprint(entry.raw)
+    }
+  ])
+)
 const modulePages = []
 const otherPages = []
 for (const [page, source] of pageSources) {
   if (MODULE_PAGE_PATH.test(page))
-    modulePages.push([page, source, lastUpdated.get(page)])
+    modulePages.push([page, lastUpdated.get(page)])
   else otherPages.push([page, source])
+}
+
+// Group module pages by the semester whose JSON they read (/mods/CODE uses
+// the module's newest offering), then give whole semesters to workers,
+// balancing total pages per worker. Each semester's files are parsed by one
+// worker instead of every worker.
+const semesterShards = new Map()
+const moduleOtherSemesters = new Map()
+for (const entry of modulePages) {
+  const [page] = entry
+  const [, code, year, semester] = MODULE_PAGE_PATH.exec(page)
+  const latest = moduleLatest.get(code)
+  const key = year
+    ? `${year}_${semester}`
+    : latest
+      ? `${latest.year}_${latest.semester}`
+      : ""
+  let shard = semesterShards.get(key)
+  if (!shard) semesterShards.set(key, (shard = []))
+  shard.push(entry)
+  if (year || moduleOtherSemesters.has(code)) continue
+  moduleOtherSemesters.set(
+    code,
+    latest
+      ? getModuleSemesters(code)
+          .map(({ year: y, semester: s }) => ({ year: y, semester: s }))
+          .filter(
+            (s) => s.year !== latest.year || s.semester !== latest.semester
+          )
+      : []
+  )
+}
+
+const workerCount = Math.min(
+  availableParallelism(),
+  Math.ceil(modulePages.length / 250)
+)
+const workerPages = Array.from({ length: workerCount }, () => [])
+const workerLoads = Array.from({ length: workerCount }, () => 0)
+for (const pages of [...semesterShards.values()].sort(
+  (a, b) => b.length - a.length
+)) {
+  let target = 0
+  for (let i = 1; i < workerCount; i++)
+    if (workerLoads[i] < workerLoads[target]) target = i
+  for (const page of pages) workerPages[target].push(page)
+  workerLoads[target] += pages.length
 }
 
 /** Writes `pages`' Markdown on a worker thread; resolves to how many. */
 function runModuleWorker(pages) {
+  const latestByCode = new Map()
+  const otherSemestersByCode = new Map()
+  for (const [page] of pages) {
+    const [, code, year] = MODULE_PAGE_PATH.exec(page)
+    if (!latestByCode.has(code))
+      latestByCode.set(code, moduleLatest.get(code) ?? null)
+    if (!year && moduleOtherSemesters.has(code))
+      otherSemestersByCode.set(code, moduleOtherSemesters.get(code))
+  }
   return new Promise((resolve, reject) => {
     const worker = new Worker(
       new URL("./markdown/module-worker.mjs", import.meta.url),
-      { workerData: { pages, site: site.href } }
+      {
+        workerData: {
+          pages,
+          site: site.href,
+          latestSemester,
+          latestByCode,
+          otherSemestersByCode
+        }
+      }
     )
     worker.once("message", resolve)
     worker.once("error", reject)
@@ -128,15 +215,7 @@ function runModuleWorker(pages) {
   })
 }
 
-const workerCount = Math.min(
-  availableParallelism(),
-  Math.ceil(modulePages.length / 250)
-)
-const moduleWorkers = Promise.all(
-  Array.from({ length: workerCount }, (_, i) =>
-    runModuleWorker(modulePages.filter((_, index) => index % workerCount === i))
-  )
-)
+const moduleWorkers = Promise.all(workerPages.map(runModuleWorker))
 
 for (const [page, source] of otherPages) {
   const url = new URL(page, site)
@@ -192,9 +271,6 @@ for (const written of await moduleWorkers) pages += written
 if (!pages)
   throw new Error("No prerendered pages found for Markdown generation")
 
-const latestModules = new Map(
-  latestOfferings().map((entry) => [entry.code, entry])
-)
 // Module pages, which the loop above skips, are indexed here from data.
 for (const url of sitemapUrls) {
   const { pathname } = new URL(url)

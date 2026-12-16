@@ -36,8 +36,10 @@ export function semesterOf(args: Args) {
       "Pass both year and semester, or neither for the latest."
     )
   }
-  const year = String(args.year ?? latestYear)
+  const year = String(args.year ?? latestYear).trim()
   const semester = String(args.semester ?? latestSemester)
+    .trim()
+    .toUpperCase()
   if (!KNOWN_SEMESTERS.has(`${year};${semester}`)) {
     throw new ToolError(
       `No data for ${year};${semester}. Use list_semesters for the semesters that have data.`
@@ -75,7 +77,7 @@ export function flagOf(value: unknown, name: string): boolean | undefined {
 /** A MODULE_TOPICS slug, or undefined when the caller left it out. */
 export function topicOf(value: unknown): string | undefined {
   if (value === undefined) return undefined
-  const slug = String(value)
+  const slug = String(value).trim().toLowerCase()
   if (!getTopic(slug)) {
     throw new ToolError(
       `topic must be one of ${MODULE_TOPICS.map((t) => t.slug).join(", ")}.`
@@ -86,15 +88,22 @@ export function topicOf(value: unknown): string | undefined {
 
 /** Filters for search_modules. "all" means no filter. */
 export function searchFilters(args: Args) {
-  const category = String(args.category ?? "all")
+  let category = String(args.category ?? "all")
+    .trim()
+    .toUpperCase()
+  if (category === "ALL") category = "all"
+  if (category === "BDE") category = "GLOAD"
   if (category !== "all" && !CATEGORIES.includes(category)) {
     throw new ToolError(`category must be one of ${CATEGORIES.join(", ")}.`)
   }
-  const level = String(args.level ?? "all")
+  let level = String(args.level ?? "all").trim()
+  if (level.toUpperCase() === "ALL") level = "all"
   if (level !== "all" && !LEVEL.test(level)) {
     throw new ToolError("level must be a digit from 1 to 7.")
   }
-  const code = args.school ? String(args.school).toUpperCase() : ""
+  const code = String(args.school ?? "")
+    .trim()
+    .toUpperCase()
   if (code && !SCHOOL.test(code)) {
     throw new ToolError("school must be a school code such as CSC or EEE.")
   }

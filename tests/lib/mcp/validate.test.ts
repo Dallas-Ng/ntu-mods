@@ -43,6 +43,14 @@ describe("semesterOf", () => {
     })
   })
 
+  it("trims whitespace and uppercases the semester", () => {
+    expect(semesterOf({ year: " 2025 ", semester: " s " })).toMatchObject({
+      year: "2025",
+      semester: "S",
+      isLatest: false
+    })
+  })
+
   it.each([
     { year: "2026", semester: "9" },
     { year: "20261", semester: "1" },
@@ -97,6 +105,10 @@ describe("topicOf", () => {
     expect(topicOf(undefined)).toBeUndefined()
   })
 
+  it("trims and lowercases topic slugs", () => {
+    expect(topicOf(" FILM ")).toBe("film")
+  })
+
   it.each(["nope", "", "../film", 1])("rejects %j", (value) => {
     expect(() => topicOf(value)).toThrow(ToolError)
   })
@@ -135,6 +147,26 @@ describe("searchFilters", () => {
   it("uppercases the school and treats ALL as no filter", () => {
     expect(searchFilters({ school: "csc" }).school).toBe("CSC")
     expect(searchFilters({ school: "all" }).school).toBe("all")
+  })
+
+  it("normalizes whitespace and case in filters", () => {
+    expect(
+      searchFilters({
+        category: " core ",
+        level: " 2 ",
+        school: " csc ",
+        topic: " Film "
+      })
+    ).toMatchObject({
+      category: "CORE",
+      level: "2",
+      school: "CSC",
+      topic: "film"
+    })
+    expect(
+      searchFilters({ category: " ALL ", level: " All ", school: " ALL " })
+    ).toMatchObject({ category: "all", level: "all", school: "all" })
+    expect(searchFilters({ category: " bde " }).category).toBe("GLOAD")
   })
 
   it.each([

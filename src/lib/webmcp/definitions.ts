@@ -9,7 +9,7 @@ import type { ToolDefinition } from "./core"
 
 const CODE = {
   type: "string",
-  pattern: "^[A-Za-z0-9]{2,12}$",
+  pattern: "^\\s*[A-Za-z0-9]{2,12}\\s*$",
   description: "NTU module code, e.g. SC1003. Case-insensitive."
 } as const
 
@@ -24,13 +24,14 @@ const PLAN = {
 const SEMESTER_PROPS = {
   year: {
     type: "string",
-    pattern: "^\\d{4}$",
+    pattern: "^\\s*\\d{4}\\s*$",
     description: "Academic year, e.g. 2026. Defaults to the latest semester."
   },
   semester: {
     type: "string",
     enum: ["1", "2", "S", "T"],
-    description: "1, 2, S (special term 1) or T (special term 2)."
+    description:
+      '1, 2, S (special term 1) or T (special term 2). Pass year and semester separately, e.g. year "2026" and semester "2".'
   }
 } as const
 

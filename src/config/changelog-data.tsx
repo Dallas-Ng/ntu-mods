@@ -72,7 +72,7 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
-    title: "Faster, more reliable MCP server",
+    title: "More filters on BDE and topic pages, and a faster MCP server",
     date: "16 Dec 2026",
     items: [
       {
@@ -107,6 +107,19 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             <code>GLOAD</code>, and the{" "}
             <ChangelogLink href="/developers/mcp/tools">MCP docs</ChangelogLink>{" "}
             were updated to match.
+          </>
+        )
+      },
+      {
+        category: "New Feature",
+        content: (
+          <>
+            The <ChangelogLink href="/bde">BDE</ChangelogLink> and{" "}
+            <ChangelogLink href="/topics">topic</ChangelogLink> pages now have
+            class day, start and end time, level and school filters matching{" "}
+            <ChangelogLink href="/mods">module search</ChangelogLink>, and the{" "}
+            <ChangelogLink href="/topics">topics hub</ChangelogLink> now has a
+            search bar that matches topic names and related keywords.
           </>
         )
       }

@@ -9,6 +9,26 @@ import { useDebounce } from "@/hooks/use-debounce"
 import { useModsSearchParams } from "@/hooks/use-mods-search-params"
 import { SearchField } from "@/components/ui/search-field"
 
+export function useFocusOnSlash(
+  inputRef: React.RefObject<HTMLInputElement | null>
+) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey) return
+      const active = document.activeElement
+      if (
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement
+      )
+        return
+      e.preventDefault()
+      inputRef.current?.focus()
+    }
+    document.addEventListener("keydown", handleKeyDown)
+    return () => document.removeEventListener("keydown", handleKeyDown)
+  }, [inputRef])
+}
+
 const ModsSearchInput = ({
   paramsValue,
   resultCount,
@@ -59,21 +79,7 @@ const ModsSearchInput = ({
     }
   }, [paramsValue])
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey) return
-      const active = document.activeElement
-      if (
-        active instanceof HTMLInputElement ||
-        active instanceof HTMLTextAreaElement
-      )
-        return
-      e.preventDefault()
-      inputRef.current?.focus()
-    }
-    document.addEventListener("keydown", handleKeyDown)
-    return () => document.removeEventListener("keydown", handleKeyDown)
-  }, [])
+  useFocusOnSlash(inputRef)
 
   return (
     <SearchField

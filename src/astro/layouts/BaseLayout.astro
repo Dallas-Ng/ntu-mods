@@ -5,6 +5,7 @@ import { Font } from "astro:assets"
 
 import { CHANGELOG_IDS } from "@/config/changelog-data"
 import { siteConfig } from "@/config/site"
+import { CHANGELOG_IDS_ELEMENT_ID } from "@/lib/changelog-unseen"
 import { BUILD_ENV, IS_PROD } from "@/lib/constants"
 import { markdownPath } from "@/lib/markdown/metadata"
 import { cn } from "@/lib/utils"
@@ -185,7 +186,7 @@ const bannerArrowClass =
     }
     <script
       type="application/json"
-      id="changelog-ids"
+      id={CHANGELOG_IDS_ELEMENT_ID}
       set:html={changelogIds}
     />
     {

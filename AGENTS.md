@@ -76,3 +76,5 @@ and the deploy purges the Cloudflare cache when data changed
 - **Changelog:** after a data refresh add a "Data" item to `CHANGELOG` in
   `src/config/changelog-data.tsx`. `/developers/freshness` and the navbar's "Updated" date read the
   newest one; CI clones are shallow, so only the changelog moves the date there ([data-updates.ts](src/lib/server/data-updates.ts)).
+  Note: release IDs include `items.length`, so appending an item to an existing release re-flags it
+  as unseen for users who already saw that release.

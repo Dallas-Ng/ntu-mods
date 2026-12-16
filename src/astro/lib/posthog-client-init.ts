@@ -225,6 +225,11 @@ function initPosthog(posthog: typeof import("posthog-js").default) {
     ui_host: "https://us.posthog.com",
     defaults: "2026-08-30",
     capture_exceptions: true,
+    autocapture: false,
+    capture_pageleave: false,
+    capture_dead_clicks: false,
+    capture_heatmaps: false,
+    capture_performance: false,
     debug: import.meta.env.DEV,
     disable_session_recording: true,
     request_batching: false,
@@ -236,7 +241,8 @@ function initPosthog(posthog: typeof import("posthog-js").default) {
       // may have left PostHog's own opt-out flag set.
       ph.opt_in_capturing()
       setAnalyticsClient(ph)
-      observeWebVitals((metric) => track("web_vital", metric))
+      if (Math.random() < 0.1)
+        observeWebVitals((report) => track("web_vital", report))
       // Withdrawing (or re-accepting) in the footer takes effect at once.
       onConsentChange((granted) => {
         if (granted) ph.opt_in_capturing()

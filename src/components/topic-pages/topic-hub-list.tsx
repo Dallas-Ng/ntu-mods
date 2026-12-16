@@ -121,8 +121,7 @@ const TopicHubList = ({ topics }: { topics: HubTopicCard[] }) => {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <Button
-              variant="outline"
-              size="sm"
+              variant="secondary"
               onClick={() => {
                 setQuery("")
                 inputRef.current?.focus()
@@ -131,7 +130,7 @@ const TopicHubList = ({ topics }: { topics: HubTopicCard[] }) => {
             </Button>
             <a
               href={`/mods?searchTerm=${encodeURIComponent(trimmed)}`}
-              className={cn(buttonVariants({ size: "sm" }), "group gap-1.5")}>
+              className={cn(buttonVariants(), "group")}>
               Search all modules
               <LinkArrow />
             </a>

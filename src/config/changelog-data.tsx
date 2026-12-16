@@ -107,6 +107,17 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             were updated to match.
           </>
         )
+      },
+      {
+        category: "New Feature",
+        content: (
+          <>
+            The <ChangelogLink href="/bde">BDE</ChangelogLink> and{" "}
+            <ChangelogLink href="/topics">topic</ChangelogLink> pages now have
+            class day, start and end time, level and school filters, matching{" "}
+            <ChangelogLink href="/mods">module search</ChangelogLink>.
+          </>
+        )
       }
     ]
   },

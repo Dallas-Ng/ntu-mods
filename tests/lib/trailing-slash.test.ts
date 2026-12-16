@@ -15,6 +15,13 @@ describe("trailingSlashRedirect", () => {
     expect(trailingSlashRedirect("/", "")).toBeNull()
   })
 
+  it("never redirects protocol-relative or backslash-prefixed paths", () => {
+    expect(trailingSlashRedirect("//evil.com/", "")).toBeNull()
+    expect(trailingSlashRedirect("///evil.com/", "")).toBeNull()
+    expect(trailingSlashRedirect("/\\evil.com/", "")).toBeNull()
+    expect(trailingSlashRedirect("//evil.com/?q=1", "")).toBeNull()
+  })
+
   it("never redirects the PostHog proxy", () => {
     expect(trailingSlashRedirect("/ingest/e/", "")).toBeNull()
     expect(trailingSlashRedirect("/ingest/i/v0/e/", "?ip=0")).toBeNull()

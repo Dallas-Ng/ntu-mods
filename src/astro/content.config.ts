@@ -11,8 +11,11 @@ const articles = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string().default("Read the latest NTUMods article."),
-    date: z.string(),
-    updated: z.string().optional(),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    updated: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     author: z.string().default("NTUMods"),
     category: z.string().default("General"),
     tags: z

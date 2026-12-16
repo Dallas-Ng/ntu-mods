@@ -37,7 +37,7 @@ const now = Date.now()
       noindex
       size="md"
       containerClassName="space-y-8">
-      <CommandCenter stats={stats} now={now} />
+      <CommandCenter client:load stats={stats} now={now} />
     </BaseLayout>
   ) : (
     <BaseLayout title="Command center" noindex size="sm">

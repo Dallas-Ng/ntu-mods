@@ -1,17 +1,27 @@
+"use client"
+
 import type { CommandCenterStats } from "@/lib/server/admin/stats"
+
 import { cn } from "@/lib/utils"
+import {
+  ntuVacancyPageOpen,
+  VACANCY_INTERVAL_MINUTES,
+  vacancyMode
+} from "@/lib/vacancy/schedule"
 
 import Header, { SectionHeading } from "@/components/header"
+import InfoTip from "@/components/timetable/info-tip"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { InlineCode } from "@/components/ui/inline-code"
 import { TextLink } from "@/components/ui/text-link"
 
-const STALE_AFTER_MS = 15 * 60 * 1000
+const SG_LOCALE = "en-SG"
+const SG_TIME_ZONE = "Asia/Singapore"
 
-const SG_DATE_TIME = new Intl.DateTimeFormat("en-SG", {
-  timeZone: "Asia/Singapore",
+const SG_DATE_TIME = new Intl.DateTimeFormat(SG_LOCALE, {
+  timeZone: SG_TIME_ZONE,
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -19,12 +29,21 @@ const SG_DATE_TIME = new Intl.DateTimeFormat("en-SG", {
   minute: "2-digit"
 })
 
-function formatSgDateTime(value: string | number): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return typeof value === "string" ? value : "Unknown"
-  }
-  return SG_DATE_TIME.format(date)
+const SG_DATE = new Intl.DateTimeFormat(SG_LOCALE, {
+  timeZone: SG_TIME_ZONE,
+  day: "numeric",
+  month: "short",
+  year: "numeric"
+})
+
+/** One formatter for every timestamp; date-only strings are Singapore dates. */
+function formatSg(value: string | number, dateOnly = false): string {
+  const date =
+    typeof value === "string" && dateOnly
+      ? new Date(`${value}T00:00:00+08:00`)
+      : new Date(value)
+  if (Number.isNaN(date.getTime())) return "Unknown"
+  return (dateOnly ? SG_DATE : SG_DATE_TIME).format(date)
 }
 
 function relativeTime(at: number, now: number): string {
@@ -57,7 +76,7 @@ const StatTile = ({
 }) => (
   <div className={cn(cardVariants(), "space-y-1 p-4")}>
     <p className="text-muted-foreground text-xs">{label}</p>
-    <div className="text-base font-semibold break-words tabular-nums">
+    <div className="text-sm font-semibold break-words tabular-nums">
       {children}
     </div>
   </div>
@@ -93,8 +112,21 @@ const CommandCenter = ({ stats, now }: Props) => {
           const at = latestTimestamp(
             semesters.map((semester) => semester.coursesLoadedAt)
           )
-          return at === null ? "No load recorded" : formatSgDateTime(at)
+          return at === null ? "No load recorded" : formatSg(at)
         })()
+
+  const mode = build
+    ? vacancyMode(now, `${build.year}_${build.semester}`)
+    : null
+  const paused = mode === "off"
+  const stale =
+    "error" in vacancy ||
+    vacancy.latestAt === null ||
+    mode === null ||
+    mode === "off"
+      ? false
+      : ntuVacancyPageOpen(now) &&
+        now - vacancy.latestAt > 2 * VACANCY_INTERVAL_MINUTES[mode] * 60_000
 
   return (
     <div className="space-y-8">
@@ -105,7 +137,7 @@ const CommandCenter = ({ stats, now }: Props) => {
             <>
               Generated{" "}
               <time dateTime={stats.generatedAt}>
-                {formatSgDateTime(stats.generatedAt)}
+                {formatSg(stats.generatedAt)}
               </time>
             </>
           }
@@ -118,13 +150,24 @@ const CommandCenter = ({ stats, now }: Props) => {
       </div>
 
       <section className="space-y-4">
-        <SectionHeading>Data freshness</SectionHeading>
+        <SectionHeading className="flex items-center">
+          Data freshness
+          <InfoTip title="Data freshness">
+            When the course data last changed. Latest semester and last data
+            update come from the deployed build. D1 last load is when the
+            scraper last wrote to the database.
+          </InfoTip>
+        </SectionHeading>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile label="Latest semester">
             {build ? `${build.year} Semester ${build.semester}` : "Unavailable"}
           </StatTile>
           <StatTile label="Last data update">
-            {build ? (build.updated ?? "Unknown") : "Unavailable"}
+            {build
+              ? build.updated
+                ? formatSg(build.updated, true)
+                : "Unknown"
+              : "Unavailable"}
           </StatTile>
           <StatTile label="Data version">
             {dataVersion ? dataVersion.slice(0, 12) : "Not deployed"}
@@ -132,7 +175,15 @@ const CommandCenter = ({ stats, now }: Props) => {
           <StatTile label="D1 last load">{lastLoad}</StatTile>
         </div>
 
-        <SectionHeading as="h3">Build drift</SectionHeading>
+        <SectionHeading as="h3" className="flex items-center">
+          Build drift
+          <InfoTip title="Build drift">
+            Compares the module and index counts the site was built from with
+            what D1 holds now. A difference means the deployed pages and D1
+            disagree, usually a load without a deploy or a deploy without a
+            load.
+          </InfoTip>
+        </SectionHeading>
         {drift.length === 0 ? (
           <p className="text-muted-foreground text-sm">
             No build data to compare.
@@ -172,7 +223,13 @@ const CommandCenter = ({ stats, now }: Props) => {
       </section>
 
       <section className="space-y-4">
-        <SectionHeading>Semesters in D1</SectionHeading>
+        <SectionHeading className="flex items-center">
+          Semesters in D1
+          <InfoTip title="Semesters in D1">
+            The six newest semesters in the database, with row counts and when
+            the scraper last loaded each one.
+          </InfoTip>
+        </SectionHeading>
         {"error" in semesters ? (
           <SectionError message={semesters.error} />
         ) : semesters.length === 0 ? (
@@ -201,12 +258,12 @@ const CommandCenter = ({ stats, now }: Props) => {
                     <td>{semester.exams.toLocaleString("en-SG")}</td>
                     <td>
                       {semester.coursesLoadedAt
-                        ? formatSgDateTime(semester.coursesLoadedAt)
+                        ? formatSg(semester.coursesLoadedAt)
                         : "Not loaded"}
                     </td>
                     <td>
                       {semester.examsLoadedAt
-                        ? formatSgDateTime(semester.examsLoadedAt)
+                        ? formatSg(semester.examsLoadedAt)
                         : "Not loaded"}
                     </td>
                   </tr>
@@ -218,7 +275,13 @@ const CommandCenter = ({ stats, now }: Props) => {
       </section>
 
       <section className="space-y-4">
-        <SectionHeading>Table sizes</SectionHeading>
+        <SectionHeading className="flex items-center">
+          Table sizes
+          <InfoTip title="Table sizes">
+            Rows in each D1 table. Course tables change with data refreshes.
+            Article views, walks and vacancy tables grow as people use the site.
+          </InfoTip>
+        </SectionHeading>
         {"error" in tables ? (
           <SectionError message={tables.error} />
         ) : (
@@ -233,9 +296,7 @@ const CommandCenter = ({ stats, now }: Props) => {
               <tbody>
                 {tables.map((table) => (
                   <tr key={table.name}>
-                    <td>
-                      <InlineCode>{table.name}</InlineCode>
-                    </td>
+                    <td>{table.name}</td>
                     <td>{table.rows.toLocaleString("en-SG")}</td>
                   </tr>
                 ))}
@@ -246,25 +307,39 @@ const CommandCenter = ({ stats, now }: Props) => {
       </section>
 
       <section className="space-y-4">
-        <SectionHeading>Vacancy sweep</SectionHeading>
+        <SectionHeading className="flex items-center">
+          Vacancy sweep
+          <InfoTip title="Vacancy sweep">
+            A scheduled job that reads NTU&apos;s public vacancy page between
+            9am and 10pm, every 10 minutes during registration and hourly during
+            term, and stores index vacancies in D1. The breaker pauses it after
+            repeated failures; the lease shows a run in progress.
+          </InfoTip>
+        </SectionHeading>
         {"error" in vacancy ? (
           <SectionError message={vacancy.error} />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StatTile label="Last reading">
               {vacancy.latestAt === null ? (
-                "No reading yet"
+                <div className="space-y-0.5">
+                  <p>No reading yet</p>
+                  {paused && (
+                    <p className="text-muted-foreground text-xs font-normal">
+                      Paused outside registration and term
+                    </p>
+                  )}
+                </div>
               ) : (
                 <div className="space-y-0.5">
-                  <p
-                    className={cn(
-                      now - vacancy.latestAt > STALE_AFTER_MS && "text-warning"
-                    )}>
+                  <p className={cn(stale && "text-warning")}>
                     {relativeTime(vacancy.latestAt, now)}
-                    {now - vacancy.latestAt > STALE_AFTER_MS ? " (stale)" : ""}
+                    {stale ? " (stale)" : ""}
                   </p>
                   <p className="text-muted-foreground text-xs font-normal">
-                    {formatSgDateTime(vacancy.latestAt)}
+                    {paused
+                      ? "Paused outside registration and term"
+                      : formatSg(vacancy.latestAt)}
                   </p>
                 </div>
               )}
@@ -290,7 +365,14 @@ const CommandCenter = ({ stats, now }: Props) => {
       </section>
 
       <section className="space-y-4">
-        <SectionHeading>Kill switches</SectionHeading>
+        <SectionHeading className="flex items-center">
+          Kill switches
+          <InfoTip title="Kill switches">
+            Worker secrets that turn a feature off without a deploy.
+            MCP_DISABLED makes /mcp answer 503; VACANCY_SWEEP_DISABLED stops the
+            vacancy sweep.
+          </InfoTip>
+        </SectionHeading>
         <div className="grid gap-4 sm:grid-cols-2">
           <StatTile label="MCP server">
             {switches.mcpDisabled ? "Off" : "On"}
@@ -302,7 +384,12 @@ const CommandCenter = ({ stats, now }: Props) => {
       </section>
 
       <section className="space-y-4">
-        <SectionHeading>Top articles</SectionHeading>
+        <SectionHeading className="flex items-center">
+          Top articles
+          <InfoTip title="Top articles">
+            Unique browsers that viewed each article, counted in D1.
+          </InfoTip>
+        </SectionHeading>
         {"error" in topArticles ? (
           <SectionError message={topArticles.error} />
         ) : topArticles.length === 0 ? (

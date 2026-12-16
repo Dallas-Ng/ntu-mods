@@ -33,7 +33,38 @@ let feed: {
 const getVacancyFeed = () => {
   const now = Date.now()
   if (!feed || now - feed.at > feed.ttl) {
-    const value = readVacancyFeed(env.DB, now)
+    const value = (async () => {
+      const cacheKey = new Request(`${origin}/api/vacancies`)
+      try {
+        const hit = await caches.default.match(cacheKey)
+        if (hit) {
+          return (await hit.json()) as Awaited<
+            ReturnType<typeof readVacancyFeed>
+          >
+        }
+      } catch (error) {
+        console.error("[mcp] vacancy feed cache read failed", error)
+      }
+
+      const resolved = await readVacancyFeed(env.DB, now)
+      if (resolved.semester !== null) {
+        waitUntil(
+          caches.default
+            .put(
+              cacheKey,
+              new Response(JSON.stringify(resolved), {
+                headers: {
+                  "Cache-Control": "public, max-age=60, s-maxage=60"
+                }
+              })
+            )
+            .catch((error) => {
+              console.error("[mcp] vacancy feed cache write failed", error)
+            })
+        )
+      }
+      return resolved
+    })()
     const entry = { at: now, value, ttl: FEED_TTL_MS }
     value.then(
       (resolved) => {

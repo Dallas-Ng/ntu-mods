@@ -153,6 +153,31 @@ describe("runVacancySweep", () => {
     }
   })
 
+  it("reads only the newest semester's rows in a single query", async () => {
+    sqlite.exec(
+      `INSERT INTO vacancy_latest VALUES ('2026_1', 'XX0999', ${NOW - 60_000}, '{"10001":[9,9]}')`
+    )
+    sqlite.exec(
+      `INSERT INTO vacancy_latest VALUES ('2026_2', 'XX1000', ${NOW}, '{"10001":[5,0]}')`
+    )
+    const queries: string[] = []
+    const counted: D1Database = {
+      ...db,
+      prepare: (query) => {
+        queries.push(query)
+        return db.prepare(query)
+      }
+    }
+    const feed = await readVacancyFeed(counted, NOW)
+    expect(queries).toHaveLength(1)
+    expect(feed).toEqual({
+      semester: "2026_2",
+      mode: "registration",
+      intervalMinutes: 10,
+      courses: { XX1000: { at: NOW, indexes: { "10001": [5, 0] } } }
+    })
+  })
+
   it("stops at the first error and trips the breaker after three", async () => {
     const calls: string[] = []
     const failing = deps(() => new Response("busy", { status: 503 }), calls)

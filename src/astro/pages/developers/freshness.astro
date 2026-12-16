@@ -86,7 +86,7 @@ const delivery = [
             The data last changed on{" "}
             <>
               <strong>{formatUpdatedDate(updated)}</strong>
-              <UpdatedRelative client:load isoDate={updated} parenthesized />
+              <UpdatedRelative client:idle isoDate={updated} parenthesized />
             </>
             . This is what this build of the site holds:
           </>

@@ -161,10 +161,9 @@ function toMinutes(t: string) {
 function formatDuration(
   exam: Pick<DbExam, "start_time" | "end_time" | "duration">
 ) {
-  if (exam.duration !== undefined) {
+  if (exam.duration !== undefined && exam.duration > 0) {
     // Stored in half-hour units.
     const hours = exam.duration / 2
-    if (!(hours > 0)) return null
     return `${Number(hours.toFixed(2))} h`
   }
   const mins = toMinutes(exam.end_time) - toMinutes(exam.start_time)

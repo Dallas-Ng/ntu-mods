@@ -17,7 +17,7 @@ const SEMESTER = {
   type: "string",
   pattern: "^[0-9]{4}_(1|2|S|T)$",
   description:
-    "Academic year and semester as `year_semester`, where the semester is `1`, `2`, `S` (special term) or `T` (teaching term)."
+    "Academic year and semester as `year_semester`, where the semester is `1`, `2`, `S` or `T` (special terms)."
 }
 
 const SLOW_DOWN = {
@@ -485,8 +485,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
                 },
                 semester: {
                   type: "string",
-                  description:
-                    "`1`, `2`, `S` (special term) or `T` (teaching term)."
+                  description: "`1`, `2`, `S` or `T` (special terms)."
                 },
                 isCurrentSemester: {
                   type: "boolean",

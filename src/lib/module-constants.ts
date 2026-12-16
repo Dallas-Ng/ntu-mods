@@ -95,7 +95,7 @@ export const MODULE_FACULTY = {
   BUS: "Business",
   CBE: "Chemical & Biomolecular Engineering",
   CE: "Computer Engineering",
-  CEE: "Civil Engineering",
+  CEE: "Civil & Environmental Engineering",
   CHEM: "Chemistry and Biological Chemistry",
   CHIN: "Chinese",
   CS: "Communication Studies",
@@ -116,12 +116,12 @@ export const MODULE_FACULTY = {
   NTC: "Nanyang Technopreneurship Centre",
   PHIL: "Philosophy",
   PHY: "Physics and Applied Physics",
-  PPGA: "Public Policy And Global Affairs",
+  PPGA: "Public Policy & Global Affairs",
   PSY: "Psychology",
   SOC: "Sociology",
   SOH: "Humanities",
   SPS: "Physical and Mathematical Sciences",
-  SSM: "Sport Science And Management",
+  SSM: "Sport Science & Management",
   SSS: "Social Sciences",
   OTHERS: "Others"
 } as const

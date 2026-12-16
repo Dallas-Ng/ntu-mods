@@ -10,7 +10,7 @@ const PrivacyContent = () => {
       <div>
         <Header
           title="Privacy Policy"
-          subtitle="Last updated: 27 November 2026"
+          subtitle="Last updated: 16 December 2026"
         />
       </div>
 
@@ -56,9 +56,11 @@ const PrivacyContent = () => {
         </p>
 
         <p>
-          <strong>Google Analytics 4</strong> collects page views, general usage
-          patterns, browser and device type, and approximate location derived
-          from your IP address. Data is processed by Google. See{" "}
+          <strong>Google Analytics 4</strong> collects page views, key usage
+          events (such as searching for modules, adding a module to your
+          timetable, sharing or exporting a timetable, and opening tools),
+          browser and device type, and approximate location derived from your IP
+          address. Data is processed by Google. See{" "}
           <TextLink
             href="https://policies.google.com/privacy"
             rel="external nofollow noopener"
@@ -78,9 +80,9 @@ const PrivacyContent = () => {
             approximate location derived from your IP address
           </li>
           <li>
-            Interactions with the interface, such as clicks and custom events
-            (e.g. adding a module to your timetable, with its module code and
-            index, or downloading a calendar)
+            Custom product events (e.g. searching for modules, adding a module
+            to your timetable with its module code and index, or downloading a
+            calendar) and sampled page-load performance metrics
           </li>
           <li>
             Error reports when something breaks, including the error message and
@@ -88,7 +90,10 @@ const PrivacyContent = () => {
           </li>
         </ul>
 
-        <p>We do not record session replays or screen recordings.</p>
+        <p>
+          We do not record session replays, screen recordings, heatmaps, or
+          automatic click capture.
+        </p>
 
         <p>
           PostHog requests are routed through our own domain (ntumods.com)
@@ -218,8 +223,9 @@ const PrivacyContent = () => {
           feedback. We do not use it for marketing or share it with third
           parties. We also record, via PostHog, that a submission happened,
           along with its length, the page it was sent from and whether an email
-          address was included, but not the message itself, if you accept
-          analytics. The email to the maintainer can include your PostHog ID.
+          address or timetable data was included, but not the message itself, if
+          you accept analytics. The email to the maintainer can include your
+          PostHog ID.
         </p>
 
         <SectionHeading as="h3" className="mt-4">

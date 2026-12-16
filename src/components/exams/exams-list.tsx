@@ -1,6 +1,13 @@
 "use client"
 
-import { memo, useDeferredValue, useEffect, useMemo, useState } from "react"
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react"
 import { ChevronDown, Search } from "lucide-react"
 
 import { track } from "@/lib/analytics"
@@ -385,11 +392,18 @@ export default function ExamsList({
   // Filtering and sorting ~400 exams is the expensive part of a keystroke, so
   // the input reads `search` directly while the list follows `deferredSearch`.
   const deferredSearch = useDeferredValue(search)
-  const debouncedSearch = useDebounce(search, 500)
+  const debouncedSearch = useDebounce(search, 800)
+  const lastTrackedTerm = useRef<string | null>(null)
 
   useEffect(() => {
     const q = debouncedSearch.trim()
-    if (q) track("exams_searched", { search_term: q })
+    if (!q) {
+      lastTrackedTerm.current = null
+      return
+    }
+    if (lastTrackedTerm.current === q) return
+    lastTrackedTerm.current = q
+    track("exams_searched", { search_term: q })
   }, [debouncedSearch])
 
   // Start on the newest semester that has exams so a finished term does not

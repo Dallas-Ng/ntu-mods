@@ -34,6 +34,8 @@ interface ModuleCardDetailProps {
   /** Both are needed for the action buttons; omit for a static card. */
   year?: string
   semester?: string
+  /** Landing page path, forwarded to analytics on module add. */
+  landingPage?: string
 }
 
 function getHref(moduleData: AllModule, code: string) {
@@ -65,12 +67,14 @@ const ModuleActions = ({
   code,
   year,
   semester,
-  isCurrentSemester
+  isCurrentSemester,
+  landingPage
 }: {
   code: string
   year: string
   semester: string
   isCurrentSemester: boolean
+  landingPage?: string
 }) => (
   <>
     {isCurrentSemester && (
@@ -78,6 +82,7 @@ const ModuleActions = ({
         moduleKey={code}
         year={year}
         semester={semester}
+        landingPage={landingPage}
         showText={false}
         triggerClassName={cn(
           controlOnCard,
@@ -211,7 +216,8 @@ export const ModuleListRow = ({
   moduleData,
   searchTerm = "",
   year,
-  semester
+  semester,
+  landingPage
 }: ModuleCardDetailProps) => {
   const isCurrentSemester = moduleData.isCurrentSemester !== false
   const categories = cardCategories(moduleData)
@@ -288,6 +294,7 @@ export const ModuleListRow = ({
             year={year}
             semester={semester}
             isCurrentSemester={isCurrentSemester}
+            landingPage={landingPage}
           />
         </div>
       )}

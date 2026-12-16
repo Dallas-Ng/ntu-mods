@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect } from "react"
 import { Eye } from "lucide-react"
 
 import { track } from "@/lib/analytics"
@@ -17,10 +16,6 @@ import TimetableTable from "@/components/timetable/timetable-table"
 const SharePageContent = () => {
   const { qsTimetable } = useTimetable()
   const count = Object.keys(qsTimetable ?? {}).length
-
-  useEffect(() => {
-    track("shared_timetable_viewed")
-  }, [])
 
   return (
     <div className="space-y-4">

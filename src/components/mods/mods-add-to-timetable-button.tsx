@@ -45,6 +45,8 @@ interface Props {
    * without waiting on the full season indexes fetch.
    */
   moduleIndexes?: Record<string, Index[]>
+  /** Landing page path this button is rendered on, if any. */
+  landingPage?: string
 }
 
 function PlanItems({
@@ -91,7 +93,8 @@ const ModsAddToTimetableButton = ({
   showText,
   triggerClassName,
   triggerVariant,
-  moduleIndexes: moduleIndexesProp
+  moduleIndexes: moduleIndexesProp,
+  landingPage
 }: Props) => {
   // useTimetable() also subscribes to the timetable encoded in the URL, so on
   // /mods every button re-rendered on each search keystroke. These two fields
@@ -142,7 +145,8 @@ const ModsAddToTimetableButton = ({
         module_code: moduleKey,
         index_key: bestIndex,
         total_modules: Object.keys(plan).length + 1,
-        source: "mods_page"
+        source: "mods_page",
+        ...(landingPage ? { landing_page: landingPage } : {})
       })
     }
     // Intentionally don't close — user may want to add to multiple plans

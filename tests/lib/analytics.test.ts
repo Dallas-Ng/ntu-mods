@@ -23,6 +23,7 @@ const fakeClient = () => {
 describe("analytics", () => {
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
     hasAnalyticsConsent.mockReturnValue(true)
   })
 
@@ -131,6 +132,57 @@ describe("analytics", () => {
     })
   })
 
+  it("reportError throttles the same feature and message for 60s", async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"))
+    const a = await load()
+    const { ph, captureException } = fakeClient()
+    a.setAnalyticsClient(ph)
+
+    a.reportError("modules_fetch", new Error("boom"))
+    a.reportError("modules_fetch", new Error("boom"))
+    expect(captureException).toHaveBeenCalledTimes(1)
+
+    a.reportError("exams_fetch", new Error("boom"))
+    a.reportError("modules_fetch", new Error("other"))
+    expect(captureException).toHaveBeenCalledTimes(3)
+
+    vi.advanceTimersByTime(59_999)
+    a.reportError("modules_fetch", new Error("boom"))
+    expect(captureException).toHaveBeenCalledTimes(3)
+
+    vi.advanceTimersByTime(1)
+    a.reportError("modules_fetch", new Error("boom"))
+    expect(captureException).toHaveBeenCalledTimes(4)
+  })
+
+  it("reportError does not start the throttle without consent or for transient errors", async () => {
+    const a = await load()
+    const { ph, captureException } = fakeClient()
+    a.setAnalyticsClient(ph)
+
+    hasAnalyticsConsent.mockReturnValue(false)
+    a.reportError("modules_fetch", new Error("boom"))
+    hasAnalyticsConsent.mockReturnValue(true)
+    a.reportError("modules_fetch", new TypeError("Failed to fetch"))
+    expect(captureException).not.toHaveBeenCalled()
+
+    a.reportError("modules_fetch", new Error("boom"))
+    expect(captureException).toHaveBeenCalledTimes(1)
+  })
+
+  it("setPageViewProperties merges properties across calls", async () => {
+    const a = await load()
+    expect(a.getPageViewProperties()).toEqual({})
+    a.setPageViewProperties({ page_type: "module", module_code: "SC1003" })
+    a.setPageViewProperties({ module_code: "SC2001", year: "2026" })
+    expect(a.getPageViewProperties()).toEqual({
+      page_type: "module",
+      module_code: "SC2001",
+      year: "2026"
+    })
+  })
+
   it("whenAnalyticsReady waits for the client to become available", async () => {
     vi.useFakeTimers()
     const a = await load()
@@ -146,5 +198,53 @@ describe("analytics", () => {
     const timedOut = a.whenAnalyticsReady(5000)
     vi.advanceTimersByTime(5000)
     await expect(timedOut).resolves.toBeNull()
+  })
+
+  it("mirrors forwarded events to GA4 and PostHog when consented", async () => {
+    const gtag = vi.fn()
+    vi.stubGlobal("window", { gtag })
+    const a = await load()
+    const { ph, capture } = fakeClient()
+    a.setAnalyticsClient(ph)
+
+    a.track("module_added", { module_code: "SC1003" })
+    a.track("tool_opened")
+
+    expect(gtag.mock.calls).toEqual([
+      ["event", "module_added", { module_code: "SC1003" }],
+      ["event", "tool_opened", undefined]
+    ])
+    expect(capture.mock.calls).toEqual([
+      ["module_added", { module_code: "SC1003" }],
+      ["tool_opened", undefined]
+    ])
+  })
+
+  it("does not send non-forwarded events to GA4", async () => {
+    const gtag = vi.fn()
+    vi.stubGlobal("window", { gtag })
+    const a = await load()
+    const { ph, capture } = fakeClient()
+    a.setAnalyticsClient(ph)
+
+    // Pick an event that isn't in GA4_FORWARDED_EVENTS.
+    a.track("timetable_imported")
+
+    expect(gtag).not.toHaveBeenCalled()
+    expect(capture).toHaveBeenCalledWith("timetable_imported", undefined)
+  })
+
+  it("does not send events to GA4 when consent is denied", async () => {
+    const gtag = vi.fn()
+    vi.stubGlobal("window", { gtag })
+    hasAnalyticsConsent.mockReturnValue(false)
+    const a = await load()
+    const { ph, capture } = fakeClient()
+    a.setAnalyticsClient(ph)
+
+    a.track("module_added", { module_code: "SC1003" })
+
+    expect(gtag).not.toHaveBeenCalled()
+    expect(capture).not.toHaveBeenCalled()
   })
 })

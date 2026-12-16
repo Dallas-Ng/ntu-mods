@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "pnpm data && ASTRO_REACT_SSR_CACHE=1 astro build --silent && node scripts/upload-sourcemaps.mjs && tsx scripts/build-sitemap.mts && tsx scripts/build-markdown.mjs",
-    "data": "tsx scripts/build-static-data.mts && tsx scripts/build-search-index.mts",
+    "build": "pnpm data && ASTRO_REACT_SSR_CACHE=1 astro build --silent && node scripts/build-post.mjs",
+    "data": "tsx scripts/build-static-data.mts",
     "db:build": "node scripts/db/sync-db.mjs --from json",
     "db:dump": "node scripts/db/reseed-d1.mjs",
     "db:load": "node scripts/db/load-semester.mjs",

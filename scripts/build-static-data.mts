@@ -10,6 +10,7 @@
  *   public/data/api/indexes/{sem}.json   use-season-indexes.ts
  *   public/data/api/exams/{sem}.json     use-season-exams.ts, timetable-overview.tsx
  *   public/data/api/modules.json         use-all-modules.ts
+ *   public/data/api/search/{sem}.json    lazy non-code module search
  *   public/data/api/random-samples.json  settings/table-settings.tsx
  *   public/data/api/calendar.json        open data only (/developers/data)
  *   public/data/api/status.json          nav/semester-status.tsx, nav/mega-menu.tsx
@@ -99,12 +100,30 @@ function buildModules(latestSem: string) {
   return { modules }
 }
 
+/**
+ * The lazy search file: code -> [title, description] for the semester `/mods`
+ * is showing. Kept apart from modules.json because the MCP server holds that
+ * file in memory and does not need the descriptions, while the client fetches
+ * this one only on the first non-code search.
+ */
+function buildSearchIndex(
+  sem: string,
+  metadata: Record<string, { title: string; description?: string }>
+) {
+  const modules: Record<string, [title: string, description: string]> = {}
+  for (const code of Object.keys(metadata).sort()) {
+    const entry = metadata[code]
+    modules[code] = [entry.title, entry.description ?? ""]
+  }
+  return { semester: sem, modules }
+}
+
 /** 200 sampled modules with one real timetabled slot each, for the settings preview. */
-function buildRandomSamples(latestSem: string) {
+function buildRandomSamples(
+  latestSem: string,
+  metadata: Record<string, { title: string; au: string }>
+) {
   const indexes = json.readIndexes(latestSem)
-  const metadata = JSON.parse(
-    fsSync.readFileSync(path.join(SRC_DATA, "metadata", `${latestSem}.json`), "utf-8")
-  ) as Record<string, { title: string; au: string }>
 
   // Group by module, then pick one module at a time so a module with many
   // slots is not over-represented — matching the previous one-sample-per-module
@@ -225,8 +244,13 @@ async function main() {
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""))
 
+  // Loaded once through json-source's cache; reused for the search index and
+  // random samples instead of reading and parsing the metadata file again.
+  const latestMetadata = json.getAllModuleMetadata(latest.year, latest.semester)
+
   await fs.mkdir(path.join(PUBLIC_DATA, "indexes"), { recursive: true })
   await fs.mkdir(path.join(PUBLIC_DATA, "exams"), { recursive: true })
+  await fs.mkdir(path.join(PUBLIC_DATA, "search"), { recursive: true })
 
   for (const sem of allSems) {
     // Not a straight file copy: src/data/api is space-formatted (Python's
@@ -254,7 +278,17 @@ async function main() {
   )
   console.log("  Wrote calendar.json")
 
-  const samples = buildRandomSamples(latest.sem)
+  const searchIndex = buildSearchIndex(latest.sem, latestMetadata)
+  const searchBody = JSON.stringify(searchIndex)
+  await fs.writeFile(
+    path.join(PUBLIC_DATA, "search", `${latest.sem}.json`),
+    searchBody
+  )
+  console.log(
+    `  Built search/${latest.sem}.json (${Object.keys(searchIndex.modules).length} modules, ${(Buffer.byteLength(searchBody) / 1024).toFixed(0)} KB)`
+  )
+
+  const samples = buildRandomSamples(latest.sem, latestMetadata)
   await write(path.join(PUBLIC_DATA, "random-samples.json"), samples)
   console.log(`  Built random-samples.json (${samples.length} samples)`)
 

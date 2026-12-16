@@ -6,15 +6,22 @@ import { webMcpHandlers } from "@/lib/webmcp/handlers"
 
 // The store persists to localStorage, which Node does not have. It only sets
 // up persistence when `window` exists; without it zustand warns on every set.
+// A `window` also makes consent.ts resolve the visitor's region on import, so
+// the session already holds an answer (no fetch) and `window` can take the
+// event it dispatches.
 vi.hoisted(() => {
-  const data = new Map<string, string>()
-  Object.assign(globalThis, {
-    window: globalThis,
-    localStorage: {
+  const memory = (entries: [string, string][] = []) => {
+    const data = new Map(entries)
+    return {
       getItem: (k: string) => data.get(k) ?? null,
       setItem: (k: string, v: string) => void data.set(k, v),
       removeItem: (k: string) => void data.delete(k)
     }
+  }
+  Object.assign(globalThis, {
+    window: new EventTarget(),
+    localStorage: memory(),
+    sessionStorage: memory([["ntumods-consent-default", "0"]])
   })
 })
 

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
 import { calendarStatus } from "@/lib/academic-calendar-events"
 import { formatDayMonth } from "@/lib/calendar-format"
+import { formatUpdatedRelative } from "@/lib/freshness"
 import { singaporeToday } from "@/components/calendar/singapore-today"
 
 /** Public/data/api/status.json, written by scripts/build-static-data.mts. */
@@ -100,19 +101,7 @@ export function useUpdatedLabel(isoDate: string | undefined) {
   const [label, setLabel] = useState<string | null>(null)
   useEffect(() => {
     if (!isoDate) return setLabel(null)
-    const today = new Date().toLocaleDateString("en-CA", {
-      timeZone: "Asia/Singapore"
-    })
-    const days = Math.round(
-      (Date.parse(today) - Date.parse(isoDate)) / (24 * 60 * 60 * 1000)
-    )
-    setLabel(
-      days <= 0
-        ? "Updated today"
-        : days === 1
-          ? "Updated yesterday"
-          : `Updated ${days} days ago`
-    )
+    setLabel(formatUpdatedRelative(isoDate, singaporeToday()))
   }, [isoDate])
   return label
 }

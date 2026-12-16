@@ -2,6 +2,7 @@
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { TextLink } from "@/components/ui/text-link"
+import { formatUpdatedTooltip } from "@/lib/freshness"
 import { LATEST_SEMESTER_LABEL, latestYear } from "@/lib/semesters"
 
 import { formatCount, useDataStatus, useUpdatedLabel } from "./data-status"
@@ -100,7 +101,7 @@ export const StatusCard = () => {
           variant="subtle"
           className="text-muted-foreground"
           title={
-            status?.updated ? `Data last changed ${status.updated}` : undefined
+            status?.updated ? formatUpdatedTooltip(status.updated) : undefined
           }>
           {updated ?? "How fresh is the data?"}
         </TextLink>

@@ -1,0 +1,19 @@
+---
+// Before first paint, hands the timetable loader the height the grid last drew
+// at on this page and window width (useRememberGridHeight in
+// components/timetable-table/table-loader.tsx), so the page does not jump when
+// a saved plan's classes load. Keep the key and slot in step with that file.
+---
+
+<script is:inline>
+  ;(function () {
+    try {
+      var slot = location.pathname.replace(/\/$/, "") + "@" + window.innerWidth
+      var h = JSON.parse(localStorage.getItem("timetable-heights") || "{}")[
+        slot
+      ]
+      if (h > 0)
+        document.documentElement.style.setProperty("--timetable-h", h + "px")
+    } catch (e) {}
+  })()
+</script>

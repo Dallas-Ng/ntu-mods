@@ -29,6 +29,7 @@ import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import Header, { SectionHeading } from "@/components/header"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
 import { ModsFilterChips } from "@/components/mods/mods-filter-chips"
@@ -58,7 +59,8 @@ import {
 
 const PAGE_SIZE = 100
 const GROUP_DEFAULT_VISIBLE = 10
-const LOADING_CARD_COUNT = 9
+// As many cards as /mods prerenders (INITIAL_CARDS in mods/index.astro).
+const LOADING_CARD_COUNT = 12
 const LOADING_LIST_COUNT = 12
 const CARD_GRID = "grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
 
@@ -523,9 +525,12 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
 
       {/* translate="no": in-page translation wraps text nodes, so React fails
           with removeChild NotFoundError when search swaps results (issue #334) */}
-      <div translate="no">
+      {/* While loading, the results hold at least a screen, so the sections
+          below stay out of view instead of being pushed down by the list. */}
+      <div translate="no" className={cn(isLoading && "min-h-svh")}>
         <ModuleResults
           isLoading={isLoading}
+          grouped={modsGroupBy !== "none"}
           // Prerendered first cards of the default view, shown instead of
           // skeletons until the full list arrives. Only valid for the default
           // view: any URL filter makes them the wrong results.
@@ -567,6 +572,8 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
 
 interface ModuleResultsProps {
   isLoading: boolean
+  /** Results will be grouped once they load. */
+  grouped: boolean
   initialModules?: AllModule[]
   viewMode: "cards" | "list"
   groupedModules: ReturnType<typeof groupModules> | null
@@ -581,6 +588,7 @@ interface ModuleResultsProps {
 
 function ModuleResults({
   isLoading,
+  grouped,
   initialModules,
   viewMode,
   groupedModules,
@@ -641,20 +649,34 @@ function ModuleResults({
   if (isLoading && initialModules) return renderModules(initialModules)
 
   if (isLoading) {
-    return viewMode === "cards" ? (
-      <div className={CARD_GRID}>
-        {Array.from({ length: LOADING_CARD_COUNT }).map((_, i) => (
-          <ModuleCardDetailLoading key={i} />
-        ))}
+    const placeholders =
+      viewMode === "cards" ? (
+        <div className={CARD_GRID}>
+          {Array.from({ length: LOADING_CARD_COUNT }).map((_, i) => (
+            <ModuleCardDetailLoading key={i} />
+          ))}
+        </div>
+      ) : (
+        <div className={cn(cardVariants(), "overflow-hidden")}>
+          {Array.from({ length: LOADING_LIST_COUNT }).map((_, i) => (
+            <div
+              key={i}
+              className="border-background border-b-2 last:border-b-0">
+              <ModuleListRowLoading />
+            </div>
+          ))}
+        </div>
+      )
+    // Grouped results open with a group heading: hold its 24px line too.
+    return grouped ? (
+      <div className="space-y-2">
+        <div aria-hidden className="flex h-6 items-center">
+          <Skeleton className="h-4 w-40" />
+        </div>
+        {placeholders}
       </div>
     ) : (
-      <div className={cn(cardVariants(), "overflow-hidden")}>
-        {Array.from({ length: LOADING_LIST_COUNT }).map((_, i) => (
-          <div key={i} className="border-background border-b-2 last:border-b-0">
-            <ModuleListRowLoading />
-          </div>
-        ))}
-      </div>
+      placeholders
     )
   }
 

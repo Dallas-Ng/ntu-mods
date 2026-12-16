@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useBoundState } from "@/state/bound.state"
 import { useIndexHover } from "@/state/index-hover.state"
 
@@ -15,7 +15,10 @@ import { useTimetable } from "@/hooks/use-timetable"
 import { useTimetableIndexes } from "@/hooks/use-timetable-indexes"
 
 import { TimetableTable } from "../timetable-table/table"
-import { TimetableTableLoader } from "../timetable-table/table-loader"
+import {
+  TimetableTableLoader,
+  useRememberGridHeight
+} from "../timetable-table/table-loader"
 
 interface Props {
   timetable?: Timetable
@@ -35,6 +38,7 @@ const TimetablePageTable = ({
   const year = latestYear
   const semester = latestSemester
   const [activeModuleKey, setActiveModuleKey] = useState<string | null>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
   const { moduleIndexMap, allModuleIndexes, isLoading } = useTimetableIndexes(
     timetable,
     year,
@@ -108,15 +112,15 @@ const TimetablePageTable = ({
         )?.selectedIndexId
       : timetable[activeModuleKey]
 
-  if (isLoading && !Object.keys(moduleIndexMap).length) {
-    return <TimetableTableLoader />
-  }
+  const loading = isLoading && !Object.keys(moduleIndexMap).length
+  useRememberGridHeight(gridRef, !loading)
+  if (loading) return <TimetableTableLoader />
 
   const showHoverLegend =
     hovered && hovered.currentKey && hovered.currentKey !== hovered.indexKey
 
   return (
-    <div className="space-y-2">
+    <div ref={gridRef} className="space-y-2">
       {showHoverLegend && (
         // Zero-height sticky anchor so the pill follows scroll without
         // pushing the table down when it appears.

@@ -171,12 +171,38 @@ export const ModuleCardDetail = ({
   )
 }
 
+// The loading card and row copy the real ones' line boxes (a 16px meta line,
+// 22px title lines, 20px chips, two 32px actions), so each block sits where
+// its content lands and nothing moves when the modules arrive.
+const ActionsLoading = () => (
+  <>
+    <Skeleton className="size-8 rounded-full" />
+    <Skeleton className="size-8 rounded-full" />
+  </>
+)
+
 export const ModuleCardDetailLoading = () => (
-  <div className={cn(cardVariants(), "flex h-32 flex-col p-4")}>
-    <Skeleton className="mb-2 h-4 w-16" />
-    <Skeleton className="mb-1 h-5 w-full" />
-    <Skeleton className="h-5 w-3/4" />
-    <Skeleton className="mt-auto h-5 w-24" />
+  <div
+    aria-hidden
+    className={cn(cardVariants(), "relative flex min-h-32 flex-col p-4")}>
+    <div className="flex h-4 items-center pr-20">
+      <Skeleton className="h-3 w-32" />
+    </div>
+    <div className="mt-1 pr-20">
+      <div className="flex h-5.5 items-center">
+        <Skeleton className="h-4 w-full" />
+      </div>
+      <div className="flex h-5.5 items-center">
+        <Skeleton className="h-4 w-1/2" />
+      </div>
+    </div>
+    <div className="mt-auto flex gap-1 pt-3">
+      <Skeleton className="h-5 w-11 rounded-full" />
+      <Skeleton className="h-5 w-11 rounded-full" />
+    </div>
+    <div className="absolute top-3 right-3 flex gap-1.5">
+      <ActionsLoading />
+    </div>
   </div>
 )
 
@@ -270,10 +296,29 @@ export const ModuleListRow = ({
 }
 
 export const ModuleListRowLoading = () => (
-  <div className="flex h-11 items-center gap-3 px-4">
-    <Skeleton className="h-4 w-20 shrink-0" />
-    <Skeleton className="h-4 flex-1" />
-    <Skeleton className="hidden h-4 w-16 sm:block" />
-    <Skeleton className="h-4 w-10 shrink-0" />
+  <div aria-hidden className="flex">
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex h-4 shrink-0 items-center sm:h-5 sm:w-20">
+        <Skeleton className="h-3 w-14 sm:h-4 sm:w-16" />
+      </div>
+      <div className="flex h-5 w-full min-w-0 shrink-0 items-center sm:w-auto sm:flex-1">
+        <Skeleton className="h-4 w-3/4 sm:w-2/5" />
+      </div>
+      {/* Below sm the chips wrap under the title, as in the real row. */}
+      <div className="mt-1 flex gap-1 sm:hidden">
+        <Skeleton className="h-5 w-11 rounded-full" />
+      </div>
+      <div className="hidden shrink-0 gap-1 sm:flex">
+        <Skeleton className="h-5 w-11 rounded-full" />
+        <Skeleton className="h-5 w-11 rounded-full" />
+      </div>
+      <Skeleton className="hidden h-3 w-12 shrink-0 sm:block" />
+      <div className="hidden w-10 shrink-0 justify-end sm:flex">
+        <Skeleton className="h-3 w-8" />
+      </div>
+    </div>
+    <div className="flex shrink-0 items-center gap-1.5 pr-3">
+      <ActionsLoading />
+    </div>
   </div>
 )

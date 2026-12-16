@@ -19,9 +19,16 @@ const listeners = new Set<() => void>()
 
 const isHidden = () => typeof document !== "undefined" && document.hidden
 
+/**
+ * When the sweep is off, or the first request failed, still check hourly: the
+ * edge serves the feed from cache, and a tab left open then notices
+ * registration starting or the feed recovering.
+ */
+const FALLBACK_INTERVAL_MINUTES = 60
+
 const intervalOf = (feed: VacancyFeed | null) => {
   const minutes = feed?.intervalMinutes ?? 0
-  return minutes > 0 ? minutes * 60_000 : 0
+  return (minutes > 0 ? minutes : FALLBACK_INTERVAL_MINUTES) * 60_000
 }
 
 const clearTimer = () => {

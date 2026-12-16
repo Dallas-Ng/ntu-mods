@@ -64,21 +64,27 @@ git commit -m "chore(data): refresh AY2026 S2 course data"
 `python3 main.py --upsync` (which reuses that scrape). A failed check fails the
 workflow and opens no PR. When `src/data/api` or `scraper/data/exams` changed
 it uploads a `scrape` artifact and opens or updates one PR from
-`data/auto-refresh` to main. PRs opened with `GITHUB_TOKEN` do not trigger CI:
-close and reopen the PR (or push a commit) to run CI.
+`data/auto-refresh` to main. It only rewrites that branch when the data differs
+from what the PR holds, and closes the PR when main already matches NTU. PRs
+opened with `GITHUB_TOKEN` do not trigger CI: close and reopen the PR (or push
+a commit) to run CI.
 
-Publish from that PR before merging (CI has no Cloudflare secrets):
+Publish from that PR before merging (CI has no Cloudflare secrets). The PR body
+has the exact run id:
 
 ```bash
+gh pr checkout data/auto-refresh                 # db:verify compares against this src/data/api
 gh run download <run id> -n scrape -D scraper/data
 NTU_MODS_D1=ntu-mods pnpm db:pull
-cd scraper && python3 main.py --load
+(cd scraper && python3 main.py --load)
 pnpm db:verify
 ```
 
-Then merge the PR; merging to main ships `src/data/api` and deploys. Deploys
-purge the Cloudflare cache automatically only when `src/data/api` changed
-([deployment.md](docs/deployment.md) "Cache purge").
+If `ntu-mods-archive` is not connected to Git, run
+`pnpm build:archive && pnpm deploy:archive && pnpm verify:archive` from the same
+checkout. Add the changelog "Data" item (below) on the branch last, then merge.
+The merge deploys `src/data/api`, and the deploy purges the Cloudflare cache
+because the data changed ([deployment.md](docs/deployment.md) "Cache purge").
 
 ## Other datasets
 

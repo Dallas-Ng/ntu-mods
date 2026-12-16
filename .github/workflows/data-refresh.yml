@@ -48,12 +48,19 @@ jobs:
 
       - name: Detect data changes
         id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$(git status --porcelain src/data/api scraper/data/exams)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No changes to publish."
+            # main already matches NTU, so an open refresh PR is out of date.
+            number=$(gh pr list --head data/auto-refresh --base main --state open --json number --jq '.[0].number')
+            if [ -n "$number" ]; then
+              gh pr close "$number" --delete-branch --comment "Closed automatically: main already matches NTU's data."
+            fi
           fi
 
       - name: Upload scrape artifact
@@ -80,7 +87,19 @@ jobs:
           git checkout -B data/auto-refresh
           git add src/data/api scraper/data/exams
           git commit -m "$title"
-          git push --force origin data/auto-refresh
+
+          # Only rewrite the branch when the data differs from what the PR
+          # already holds, so commits added by hand (the changelog item, an
+          # empty commit to run CI) survive days where NTU changed nothing new.
+          if git fetch --quiet origin data/auto-refresh 2>/dev/null &&
+            [ "$(git rev-parse HEAD:src/data/api)" = "$(git rev-parse FETCH_HEAD:src/data/api)" ] &&
+            [ "$(git rev-parse HEAD:scraper/data/exams)" = "$(git rev-parse FETCH_HEAD:scraper/data/exams)" ]; then
+            # Still refresh the body below: it points at this run's artifact,
+            # and older artifacts expire after 7 days.
+            echo "The open refresh PR already has this data. Keeping its commits."
+          else
+            git push --force origin data/auto-refresh
+          fi
 
           {
             cat <<'EOF'
@@ -94,16 +113,23 @@ jobs:
 
           ### Publish before merging
 
-          Download this run's scrape artifact, load production D1 and verify:
+          Check out this PR, load production D1 from this run's scrape, and verify:
 
           ```bash
+          gh pr checkout data/auto-refresh
           gh run download ${{ github.run_id }} -n scrape -D scraper/data
           NTU_MODS_D1=ntu-mods pnpm db:pull
-          cd scraper && python3 main.py --load
+          (cd scraper && python3 main.py --load)
           pnpm db:verify
           ```
 
-          Then merge this PR. The merge deploys the updated `src/data/api`; deploys purge the Cloudflare cache automatically only when that data changed.
+          If `ntu-mods-archive` is not connected to Git, refresh it from the same checkout before merging, so pages for the semester that just became historical are served from the archive:
+
+          ```bash
+          pnpm build:archive && pnpm deploy:archive && pnpm verify:archive
+          ```
+
+          Last, add a "Data" item to `CHANGELOG` in `src/config/changelog-data.tsx` on this branch, then merge. The merge deploys `src/data/api`, and the deploy purges the Cloudflare cache because the data changed.
 
           **CI note:** PRs opened with `GITHUB_TOKEN` do not trigger the CI workflow. Close and reopen this PR (or push a commit) to run CI.
 
@@ -115,6 +141,5 @@ jobs:
           if [ -n "$number" ]; then
             gh pr edit "$number" --title "$title" --body-file pr-body.md
           else
-            url=$(gh pr create --base main --head data/auto-refresh --title "$title" --body-file pr-body.md)
-            gh pr comment "$url" --body "Note: PRs opened with GITHUB_TOKEN do not trigger the CI workflow. Close and reopen this PR (or push a commit) to run CI."
+            gh pr create --base main --head data/auto-refresh --title "$title" --body-file pr-body.md
           fi

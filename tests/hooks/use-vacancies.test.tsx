@@ -178,7 +178,7 @@ describe("useCourseVacancies", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it("never refetches when intervalMinutes is 0", async () => {
+  it("checks hourly when the sweep is off (intervalMinutes 0)", async () => {
     vi.useFakeTimers()
     const fetchMock = vi.fn(feedResponse(feedWith(0, "off")))
     vi.stubGlobal("fetch", fetchMock)
@@ -186,9 +186,32 @@ describe("useCourseVacancies", () => {
 
     await mount()
     await React.act(async () => {
-      await vi.advanceTimersByTimeAsync(5 * 60 * 60_000)
+      await vi.advanceTimersByTimeAsync(59 * 60_000)
     })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("retries hourly after a failed first request, without a remount", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("", { status: 500 }))
+      .mockImplementation(ok)
+    vi.stubGlobal("fetch", fetchMock)
+    const { React, mount, seen } = await load()
+
+    await mount()
+    expect(seen.at(-1)).toBeNull()
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(60 * 60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(seen.at(-1)).toEqual(FEED.courses.SC2207)
   })
 
   it("pauses while hidden and catches up when visible", async () => {

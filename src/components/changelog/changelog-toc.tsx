@@ -18,6 +18,8 @@ export type ChangelogHeading = {
 // `detail` after it filters the cards and updates ?filter=.
 export const CHANGELOG_FILTER_EVENT = "ntumods:changelog-filter"
 
+const EMPTY_HEADINGS: ChangelogHeading[] = []
+
 /**
  * The headings for the active filter. Starts from "all" to match the server
  * render, then follows ?filter= and the page script's filter event.
@@ -38,7 +40,7 @@ const useFilteredHeadings = (byFilter: Record<string, ChangelogHeading[]>) => {
     return () => window.removeEventListener(CHANGELOG_FILTER_EVENT, onFilter)
   }, [byFilter])
 
-  return byFilter[slug] ?? byFilter.all ?? []
+  return byFilter[slug] ?? byFilter.all ?? EMPTY_HEADINGS
 }
 
 interface Props {

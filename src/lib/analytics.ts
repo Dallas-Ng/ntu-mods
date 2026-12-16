@@ -45,10 +45,18 @@ export function reportError(
   error: unknown,
   properties?: Properties
 ) {
-  // Dropped connections (offline, tab closed, blocker) are not our bugs.
+  // Dropped connections (offline, tab closed, blocker) and navigations that
+  // abort a request are not our bugs.
   if (
     error instanceof TypeError &&
     /^(Failed to fetch|Load failed|NetworkError)/.test(error.message)
+  )
+    return
+  if (
+    (error instanceof Error && error.name === "AbortError") ||
+    (typeof DOMException !== "undefined" &&
+      error instanceof DOMException &&
+      error.name === "AbortError")
   )
     return
   const props = { feature, ...properties }

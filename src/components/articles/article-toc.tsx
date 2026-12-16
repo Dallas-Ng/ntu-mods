@@ -220,7 +220,15 @@ const ArticleToc = ({ headings, nested, desktopFrom = "lg" }: Props) => {
       const link = navRef.current?.querySelector<HTMLElement>(
         '[aria-current="true"]'
       )
-      if (link) setIndicator({ top: link.offsetTop, height: link.offsetHeight })
+      if (link) {
+        const top = link.offsetTop
+        const height = link.offsetHeight
+        setIndicator((prev) =>
+          prev && prev.top === top && prev.height === height
+            ? prev
+            : { top, height }
+        )
+      }
     }
 
     measure()

@@ -93,7 +93,11 @@ export function setup(over: Partial<McpDeps> = {}) {
     ),
     getLatestModuleSnapshot: vi.fn(async (code: string) => snapshot(code)),
     getModuleIndexes: vi.fn(
-      async (code: string, year: string, semester: string) => {
+      async (
+        code: string,
+        year: string,
+        semester: string
+      ): Promise<Record<string, Index[]> | null> => {
         if (code !== "AB1000") return null
         if (year === String(latestYear) && semester === latestSemester) {
           return {

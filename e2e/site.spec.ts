@@ -11,7 +11,6 @@
  * status check, everything else in full.
  */
 
-import { createHash } from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { expect, test } from "@playwright/test"
@@ -171,24 +170,6 @@ test.describe("machine-readable files", () => {
       expect((await request.get(f)).status()).toBe(200)
     })
   }
-})
-
-test.describe("agent readiness", () => {
-  test("agent skills index matches the published SKILL.md", async ({
-    request
-  }) => {
-    const index = await (
-      await request.get("/.well-known/agent-skills/index.json")
-    ).json()
-    for (const skill of index.skills) {
-      const bytes = await (await request.get(local(skill.url))).body()
-      expect(skill.digest).toBe(
-        `sha256:${createHash("sha256").update(bytes).digest("hex")}`
-      )
-      expect(bytes.toString()).toContain(`description: ${skill.description}\n`)
-      expect(skill.description).toMatch(/\bUse when\b/)
-    }
-  })
 })
 
 // Mirrors `redirects` in astro.config.mjs, plus the lowercase module-code

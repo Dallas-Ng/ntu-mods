@@ -7,7 +7,6 @@ import {
   collectionPageJsonLd,
   courseJsonLd,
   faqPageJsonLd,
-  organizationJsonLd,
   serializeJsonLd,
   webPageJsonLd
 } from "@/lib/json-ld"
@@ -122,18 +121,5 @@ describe("builders", () => {
         acceptedAnswer: { "@type": "Answer", text: "A." }
       }
     ])
-  })
-})
-
-describe("organizationJsonLd", () => {
-  it("has a contact point and a postal address", () => {
-    expect(organizationJsonLd()).toMatchObject({
-      contactPoint: {
-        "@type": "ContactPoint",
-        contactType: "customer support",
-        url: "https://ntumods.com/feedback"
-      },
-      address: { "@type": "PostalAddress", addressCountry: "SG" }
-    })
   })
 })

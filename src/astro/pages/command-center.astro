@@ -26,7 +26,7 @@ if (!adminConfigured()) {
 const signedIn = await isAdminRequest(Astro.request)
 const loginFailed = Astro.url.searchParams.get("error") === "1"
 
-const stats = signedIn ? await getCommandCenterStats() : null
+const stats = signedIn ? await getCommandCenterStats(Astro.url.origin) : null
 const now = Date.now()
 ---
 

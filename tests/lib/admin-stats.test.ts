@@ -158,7 +158,7 @@ describe("getCommandCenterStats", () => {
     env.DB = fakeDb() as unknown as WorkerEnv["DB"]
     env.ASSETS = healthyAssets()
 
-    const stats = await getCommandCenterStats()
+    const stats = await getCommandCenterStats("https://ntumods.test")
 
     expect(Date.parse(stats.generatedAt)).not.toBeNaN()
     expect(stats.tables).toEqual([
@@ -227,7 +227,7 @@ describe("getCommandCenterStats", () => {
     }) as unknown as WorkerEnv["DB"]
     env.ASSETS = healthyAssets()
 
-    const stats = await getCommandCenterStats()
+    const stats = await getCommandCenterStats("https://ntumods.test")
 
     expect(stats.drift).toEqual([
       { label: "Modules", build: 3, live: 8 },
@@ -239,7 +239,7 @@ describe("getCommandCenterStats", () => {
   it("degrades every D1 section when the DB binding is missing", async () => {
     env.ASSETS = healthyAssets()
 
-    const stats = await getCommandCenterStats()
+    const stats = await getCommandCenterStats("https://ntumods.test")
 
     expect(stats.tables).toEqual({ error: "D1 binding missing" })
     expect(stats.semesters).toEqual({ error: "D1 binding missing" })
@@ -254,7 +254,7 @@ describe("getCommandCenterStats", () => {
     env.DB = fakeDb({ fail: true }) as unknown as WorkerEnv["DB"]
     env.ASSETS = healthyAssets()
 
-    const stats = await getCommandCenterStats()
+    const stats = await getCommandCenterStats("https://ntumods.test")
 
     expect(stats.tables).toEqual({ error: "database unavailable" })
     expect(stats.semesters).toEqual({ error: "database unavailable" })
@@ -267,7 +267,7 @@ describe("getCommandCenterStats", () => {
     env.DB = fakeDb() as unknown as WorkerEnv["DB"]
     env.ASSETS = makeAssets({})
 
-    const stats = await getCommandCenterStats()
+    const stats = await getCommandCenterStats("https://ntumods.test")
 
     expect(stats.build).toBeNull()
     expect(stats.dataVersion).toBeNull()
@@ -279,7 +279,7 @@ describe("getCommandCenterStats", () => {
     env.MCP_DISABLED = "1"
     env.VACANCY_SWEEP_DISABLED = "yes"
 
-    const stats = await getCommandCenterStats()
+    const stats = await getCommandCenterStats("https://ntumods.test")
 
     expect(stats.switches).toEqual({
       mcpDisabled: true,

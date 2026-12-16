@@ -52,18 +52,19 @@ const TABLES = [
   "vacancy_history"
 ] as const
 
-const ASSETS_ORIGIN = "https://assets.local"
-
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error)
 
 const dbOrError = (): D1Database | { error: string } =>
   env.DB ?? { error: "D1 binding missing" }
 
-async function readAssetsJson<T>(path: string): Promise<T | null> {
+async function readAssetsJson<T>(
+  origin: string,
+  path: string
+): Promise<T | null> {
   if (!env.ASSETS) return null
   try {
-    const res = await env.ASSETS.fetch(`${ASSETS_ORIGIN}${path}`)
+    const res = await env.ASSETS.fetch(`${origin}${path}`)
     if (!res.ok) return null
     return (await res.json()) as T
   } catch {
@@ -179,7 +180,10 @@ async function readTopArticles(db: D1Database) {
   return results.map((row) => ({ slug: row.slug, views: Number(row.views) }))
 }
 
-export async function getCommandCenterStats(): Promise<CommandCenterStats> {
+/** `origin` is the request's, as for every other ASSETS read (known-codes.ts). */
+export async function getCommandCenterStats(
+  origin: string
+): Promise<CommandCenterStats> {
   const generatedAt = new Date().toISOString()
   const switches = {
     mcpDisabled: Boolean(env.MCP_DISABLED),
@@ -207,7 +211,10 @@ export async function getCommandCenterStats(): Promise<CommandCenterStats> {
         }
       })(),
       (async () => {
-        const status = await readAssetsJson<DataStatus>("/data/api/status.json")
+        const status = await readAssetsJson<DataStatus>(
+          origin,
+          "/data/api/status.json"
+        )
         if (!status) return null
         return {
           modules: Number(status.modules),
@@ -219,6 +226,7 @@ export async function getCommandCenterStats(): Promise<CommandCenterStats> {
       })(),
       (async () => {
         const file = await readAssetsJson<{ version?: string }>(
+          origin,
           "/data-version.json"
         )
         return file?.version ?? null

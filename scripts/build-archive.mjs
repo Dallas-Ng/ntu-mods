@@ -2,6 +2,7 @@
 // /mods/CODE/YEAR/SEM offering page as HTML and Markdown, plus the shared
 // _astro assets and _headers rules, without the 4,400 /mods/CODE pages.
 import { spawn } from "node:child_process"
+import { existsSync, rmSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -63,16 +64,21 @@ function runAll(label, steps) {
 }
 
 async function main() {
-  await run("static data", TSX, ["scripts/build-static-data.mts"])
-  await run("astro build", ASTRO, ["build", "--silent"], {
-    ...process.env,
-    ASTRO_REACT_SSR_CACHE: "1",
-    PRERENDER_ARCHIVE_SHELL_ONLY: "1"
-  })
-  await runAll("post-build", [
-    ["sourcemaps", process.execPath, ["scripts/upload-sourcemaps.mjs"]],
-    ["sitemap", TSX, ["scripts/build-sitemap.mts"]]
-  ])
+  const hasWarmShell =
+    existsSync(path.join(ROOT, "dist", "offering-shell.html")) &&
+    existsSync(path.join(ROOT, "dist", "client", "_astro"))
+  if (!hasWarmShell) {
+    await run("static data", TSX, ["scripts/build-static-data.mts"])
+    await run("astro build", ASTRO, ["build", "--silent"], {
+      ...process.env,
+      ASTRO_REACT_SSR_CACHE: "1",
+      PRERENDER_ARCHIVE_SHELL_ONLY: "1"
+    })
+    await runAll("post-build", [
+      ["sourcemaps", process.execPath, ["scripts/upload-sourcemaps.mjs"]],
+      ["sitemap", TSX, ["scripts/build-sitemap.mts"]]
+    ])
+  }
   await run("offering pages", TSX, [
     "scripts/build-offering-pages.mjs",
     "--scope",
@@ -80,6 +86,10 @@ async function main() {
     "--out",
     "dist/archive"
   ])
+  if (!hasWarmShell) {
+    // Prevent a shell-only Astro build from being deployed as the main worker.
+    rmSync(path.join(ROOT, "dist", "server"), { recursive: true, force: true })
+  }
 }
 
 main().catch((error) => {

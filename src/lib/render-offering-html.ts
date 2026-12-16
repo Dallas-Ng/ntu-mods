@@ -221,7 +221,7 @@ function renderIndexTable(indexes: Record<string, Index[]>): string {
   let tableHead = `<tr><th class="${escapeAttr(CLASSES.timeslot)}"></th>`
   const dayCount = Object.keys(TABLE_MAX_DAY_COLUMNS).length
   for (let i = 0; i < dayCount; i++) {
-    tableHead += `<th colSpan="${TABLE_MAX_DAY_COLUMNS[i + 1]}">${escapeHtml(dayLabels[i + 1])}</th>`
+    tableHead += `<th colspan="${TABLE_MAX_DAY_COLUMNS[i + 1]}">${escapeHtml(dayLabels[i + 1])}</th>`
   }
   tableHead += "</tr>"
 
@@ -271,7 +271,7 @@ function renderIndexTable(indexes: Record<string, Index[]>): string {
         const cellClass = `${CELL_BASE} ${indexStyle.background}`
         const cellHeightPx = TABLE_SETTINGS.ROW_HEIGHT_PX * index.duration
 
-        tableBody += `<td${attr("rowSpan", index.duration)} style="height:${cellHeightPx}px" class="${escapeAttr(CLASSES.cellTd)}"><div class="${escapeAttr(cellClass)}" style="--cell-block-opacity:1"><span class="${escapeAttr(CLASSES.cellSpan)}" data-cell-fit="true" data-duration="${index.duration}"><span class="${escapeAttr(CLASSES.block)}"><span class="${escapeAttr(`${CLASSES.bold} ${indexStyle.text}`)}">${escapeHtml(moduleKeyText)}</span><span class="${escapeAttr(indexStyle.textAlt)}"> ${escapeHtml(indexType)}</span> (${escapeHtml(index.group)})</span><span class="${escapeAttr(CLASSES.block)}">${escapeHtml(index.time)} ${escapeHtml(dayLabel)}</span><span class="${escapeAttr(CLASSES.block)}">${escapeHtml(indexVenues)}</span><span class="${escapeAttr(CLASSES.block)}">${escapeHtml(formatRemarks(indexRemarks))}</span><span class="${escapeAttr(CLASSES.block)}"></span></span></div></td>`
+        tableBody += `<td${attr("rowspan", index.duration)} style="height:${cellHeightPx}px" class="${escapeAttr(CLASSES.cellTd)}"><div class="${escapeAttr(cellClass)}" style="--cell-block-opacity:1"><span class="${escapeAttr(CLASSES.cellSpan)}" data-cell-fit="true"${attr("data-duration", index.duration)}><span class="${escapeAttr(CLASSES.block)}"><span class="${escapeAttr(`${CLASSES.bold} ${indexStyle.text}`)}">${escapeHtml(moduleKeyText)}</span><span class="${escapeAttr(indexStyle.textAlt)}"> ${escapeHtml(indexType)}</span> (${escapeHtml(index.group)})</span><span class="${escapeAttr(CLASSES.block)}">${escapeHtml(index.time)} ${escapeHtml(dayLabel)}</span><span class="${escapeAttr(CLASSES.block)}">${escapeHtml(indexVenues)}</span><span class="${escapeAttr(CLASSES.block)}">${escapeHtml(formatRemarks(indexRemarks))}</span><span class="${escapeAttr(CLASSES.block)}"></span></span></div></td>`
       }
 
       for (let i = 0; i < emptyArrayLength; i++) {

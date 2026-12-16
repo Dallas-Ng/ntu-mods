@@ -9,8 +9,8 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
-  unlinkSync,
   writeFileSync
 } from "node:fs"
 import { availableParallelism } from "node:os"
@@ -60,28 +60,25 @@ const parsePositiveInt = (raw) => {
   return n > 0 ? n : null
 }
 
-// Astro ignores page files whose name starts with "_", so the shell is emitted
-// by src/astro/pages/mods/offering-shell.astro (wrapping _offering-shell.astro).
-const SHELL_CANDIDATES = [
-  "_offering-shell.html",
-  "mods/offering-shell.html",
-  "offering-shell.html"
-]
+// Astro emits the shared offering shell at dist/client/mods/offering-shell.html.
+// Move it out of dist/client to dist/offering-shell.html so it is never deployed,
+// while still allowing a subsequent `pnpm build:archive` to stamp without
+// re-running Astro.
+const SHELL_SOURCE = join(assets, "mods", "offering-shell.html")
+const SHELL_CACHE = join("dist", "offering-shell.html")
 
 function readShell() {
-  const path = SHELL_CANDIDATES.map((name) => join(assets, name)).find(
-    existsSync
-  )
-  if (!path)
-    throw new Error(
-      `Missing offering shell HTML (looked for ${SHELL_CANDIDATES.join(", ")})`
-    )
-  const shell = readFileSync(path, "utf8")
-  for (const name of SHELL_CANDIDATES) {
-    const candidate = join(assets, name)
-    if (existsSync(candidate)) unlinkSync(candidate)
+  if (existsSync(SHELL_SOURCE)) {
+    const shell = readFileSync(SHELL_SOURCE, "utf8")
+    renameSync(SHELL_SOURCE, SHELL_CACHE)
+    return shell
   }
-  return shell
+  if (existsSync(SHELL_CACHE)) {
+    return readFileSync(SHELL_CACHE, "utf8")
+  }
+  throw new Error(
+    `Missing offering shell HTML (looked for ${SHELL_SOURCE} and ${SHELL_CACHE})`
+  )
 }
 
 const BODY_START = "<span data-offering-body-start></span>"

@@ -12,10 +12,12 @@ import astro from "@astrojs/cloudflare/entrypoints/server"
 import worker, { shouldProxyToArchive } from "@/worker"
 
 describe("shouldProxyToArchive", () => {
-  it("proxies uppercase historical offering HTML, Markdown, and Special Term", () => {
+  it("proxies uppercase historical offering HTML, Markdown, Special Term, and Term T", () => {
     expect(shouldProxyToArchive("GET", "/mods/SC1003/2022/2")).toBe(true)
     expect(shouldProxyToArchive("GET", "/mods/SC1003/2022/2.md")).toBe(true)
     expect(shouldProxyToArchive("GET", "/mods/SC1003/2022/S")).toBe(true)
+    expect(shouldProxyToArchive("GET", "/mods/SC1003/2020/T")).toBe(true)
+    expect(shouldProxyToArchive("GET", "/mods/SC1003/2020/T.md")).toBe(true)
   })
 
   it("proxies ASTRO assets and HEAD requests", () => {
@@ -38,6 +40,7 @@ describe("shouldProxyToArchive", () => {
 describe("worker default.fetch archive proxy", () => {
   const ctx = { waitUntil: vi.fn() }
   const optionalError = vi.spyOn(console, "error").mockImplementation(() => {})
+  const optionalWarn = vi.spyOn(console, "warn").mockImplementation(() => {})
 
   function makeRequest(path = "/mods/SC1003/2022/2") {
     return new Request(`https://ntumods.com${path}`)
@@ -46,6 +49,7 @@ describe("worker default.fetch archive proxy", () => {
   function setupArchive(fetchImpl: () => Promise<Response>) {
     vi.mocked(astro.fetch).mockReset()
     optionalError.mockClear()
+    optionalWarn.mockClear()
     return {
       ARCHIVE: { fetch: vi.fn(fetchImpl) }
     } as unknown as WorkerEnv
@@ -73,8 +77,9 @@ describe("worker default.fetch archive proxy", () => {
     expect(res.status).toBe(200)
     expect(res.headers.get("X-Archive-Fallback")).toBe("1")
     expect(astro.fetch).toHaveBeenCalledOnce()
-    expect(optionalError).toHaveBeenCalledOnce()
-    const line = JSON.parse(String(optionalError.mock.calls[0]?.[0]))
+    expect(optionalWarn).toHaveBeenCalledOnce()
+    expect(optionalError).not.toHaveBeenCalled()
+    const line = JSON.parse(String(optionalWarn.mock.calls[0]?.[0]))
     expect(line).toMatchObject({
       archiveFallback: true,
       pathname: "/mods/SC1003/2022/2",
@@ -92,6 +97,7 @@ describe("worker default.fetch archive proxy", () => {
     const res = await worker.fetch(makeRequest(), env, ctx)
     expect(res.headers.get("X-Archive-Fallback")).toBe("1")
     expect(optionalError).toHaveBeenCalledOnce()
+    expect(optionalWarn).not.toHaveBeenCalled()
     const line = JSON.parse(String(optionalError.mock.calls[0]?.[0]))
     expect(line).toMatchObject({
       archiveFallback: true,

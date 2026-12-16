@@ -1,10 +1,24 @@
 ---
-// Astro ignores pages whose filename starts with "_", so this route emits the
-// shared offering shell from pages/_offering-shell.astro. Its /mods path also
-// keeps the navbar's server-rendered active state identical to offering pages.
-import OfferingShell from "../_offering-shell.astro"
+import { OFFERING_CLASS_UNION } from "@/lib/render-offering-html"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
+// Internal build-only route: Astro renders this once to produce the shared
+// offering shell (critical CSS, fonts, navbar, footer, islands).
+// scripts/build-offering-pages.mjs moves dist/client/mods/offering-shell.html
+// out of dist/client before deploy and stamps offering pages from it.
 export const prerender = true
 ---
 
-<OfferingShell />
+<BaseLayout
+  title="__OFFERING_TITLE__"
+  description="__OFFERING_DESC__"
+  canonical="/__OFFERING_CANONICAL__"
+  markdownFor="/__OFFERING_MARKDOWN__"
+  noTitleSuffix>
+  {
+    /* Astro strips HTML comments in build output, so these elements mark the
+       slot that scripts/build-offering-pages.mjs replaces with each page body. */
+  }
+  <span data-offering-body-start></span><div class={OFFERING_CLASS_UNION}>
+  </div><span data-offering-body-end></span>
+</BaseLayout>

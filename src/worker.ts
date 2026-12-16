@@ -11,7 +11,7 @@ import { runVacancySweep } from "@/lib/server/vacancy/sweep"
  * (docs/vacancies.md).
  */
 
-const ARCHIVE_OFFERING_PATH = /^\/mods\/[A-Z0-9]+\/\d{4}\/(?:1|2|S)(?:\.md)?$/
+const ARCHIVE_OFFERING_PATH = /^\/mods\/[A-Z0-9]+\/\d{4}\/(?:1|2|S|T)(?:\.md)?$/
 const ARCHIVE_ASSET_PATH = /^\/_astro\//
 
 export function shouldProxyToArchive(
@@ -59,9 +59,12 @@ export default {
       } catch (error) {
         err = error
       }
+      void res?.body?.cancel?.()
       archiveFallback = true
       if (isOfferingPath) {
-        console.error(
+        const log =
+          err || (res && res.status >= 500) ? console.error : console.warn
+        log(
           JSON.stringify({
             archiveFallback: true,
             pathname,

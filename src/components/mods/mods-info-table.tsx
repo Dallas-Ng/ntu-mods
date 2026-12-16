@@ -64,6 +64,18 @@ const moduleLabelsFor = ({ prerequisite, gradeType }: DbModule) =>
       : id === "passFail" && gradeType === "Pass/Fail"
   )
 
+// Prerendering 4,420 /mods/[module] pages passes the same knownCodes array
+// each time; cache its Set so we don't rebuild 4,420 entries per page.
+const knownCodeSets = new WeakMap<readonly string[], Set<string>>()
+function knownCodeSet(knownCodes: readonly string[]): Set<string> {
+  let set = knownCodeSets.get(knownCodes)
+  if (!set) {
+    set = new Set(knownCodes)
+    knownCodeSets.set(knownCodes, set)
+  }
+  return set
+}
+
 const ModsInfoTable = ({ module, exam, knownCodes }: Props) => {
   const labels = moduleLabelsFor(module)
 
@@ -86,7 +98,7 @@ const ModsInfoTable = ({ module, exam, knownCodes }: Props) => {
                   ? renderModuleValue(
                       key,
                       value,
-                      knownCodes && new Set(knownCodes)
+                      knownCodes && knownCodeSet(knownCodes)
                     )
                   : "None"}
               </dd>

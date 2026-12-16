@@ -265,15 +265,25 @@ export function latestOfferings(): LatestOffering[] {
 }
 
 /**
- * Every offering of every module, sorted by code then newest first — the
- * getStaticPaths set for /mods/[module]/[year]/[semester].
+ * Every offering of every module, sorted by semester newest first then code —
+ * the getStaticPaths set for /mods/[module]/[year]/[semester]. Grouping by
+ * semester keeps parallel prerender workers on contiguous blocks of the same
+ * semester JSON, instead of every worker walking all 46 semesters.
  */
 export function allOfferings() {
-  return [...moduleSemestersIndex()]
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .flatMap(([code, semesters]) =>
-      semesters.map(({ year, semester }) => ({ code, year, semester }))
-    )
+  const offerings = [...moduleSemestersIndex()].flatMap(([code, semesters]) =>
+    semesters.map(({ year, semester, sortKey }) => ({
+      code,
+      year,
+      semester,
+      sortKey
+    }))
+  )
+  offerings.sort(
+    (a, b) =>
+      b.sortKey - a.sortKey || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0)
+  )
+  return offerings.map(({ code, year, semester }) => ({ code, year, semester }))
 }
 
 /**

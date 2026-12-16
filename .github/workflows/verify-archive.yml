@@ -1,0 +1,31 @@
+name: Verify archive proxy
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # daily 10:00 SGT
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Origin to verify
+        required: false
+        default: https://ntumods.com
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Verify archive proxy
+        run: node scripts/verify-archive.mjs --url "${{ inputs.url || 'https://ntumods.com' }}"

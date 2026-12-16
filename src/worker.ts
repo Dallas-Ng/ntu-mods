@@ -39,18 +39,50 @@ export default {
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<Response> {
-    if (
-      env.ARCHIVE &&
-      shouldProxyToArchive(request.method, new URL(request.url).pathname)
-    ) {
+    const pathname = new URL(request.url).pathname
+    const isOfferingPath = ARCHIVE_OFFERING_PATH.test(pathname)
+    let archiveFallback = false
+    if (env.ARCHIVE && shouldProxyToArchive(request.method, pathname)) {
+      let res: Response | undefined
+      let err: unknown
       try {
-        const res = await env.ARCHIVE.fetch(request)
-        if (res.ok || res.status === 304) return res
-      } catch {
-        // Fall through to Astro/D1 below.
+        res = await env.ARCHIVE.fetch(request)
+        if (res.ok || res.status === 304) {
+          const headers = new Headers(res.headers)
+          headers.set("X-Archive-Hit", "1")
+          return new Response(res.status === 304 ? null : res.body, {
+            status: res.status,
+            statusText: res.statusText,
+            headers
+          })
+        }
+      } catch (error) {
+        err = error
       }
+      archiveFallback = true
+      if (isOfferingPath) {
+        console.error(
+          JSON.stringify({
+            archiveFallback: true,
+            pathname,
+            status: res?.status ?? "error",
+            error: err ? String(err) : undefined
+          })
+        )
+      }
+      // Fall through to Astro/D1 below.
     }
-    return astro.fetch(request, env, ctx)
+    const response = await astro.fetch(request, env, ctx)
+    if (archiveFallback && isOfferingPath) {
+      const headers = new Headers(response.headers)
+      headers.set("X-Archive-Fallback", "1")
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      })
+    }
+    return response
   },
 
   async scheduled(

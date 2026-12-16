@@ -26,7 +26,8 @@
     "preview:build": "pnpm build && wrangler dev --local --config dist/server/wrangler.json --port ${PORT:-8787}",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "verify:archive": "node scripts/verify-archive.mjs"
   },
   "browserslist": {
     "production": [

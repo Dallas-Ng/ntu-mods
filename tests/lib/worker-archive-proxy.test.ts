@@ -7,7 +7,9 @@ vi.mock("@/lib/server/vacancy/sweep", () => ({
   runVacancySweep: vi.fn()
 }))
 
-import { shouldProxyToArchive } from "@/worker"
+import astro from "@astrojs/cloudflare/entrypoints/server"
+
+import worker, { shouldProxyToArchive } from "@/worker"
 
 describe("shouldProxyToArchive", () => {
   it("proxies uppercase historical offering HTML, Markdown, and Special Term", () => {
@@ -30,5 +32,89 @@ describe("shouldProxyToArchive", () => {
     expect(shouldProxyToArchive("POST", "/_astro/app.abc12345.css")).toBe(false)
     expect(shouldProxyToArchive("GET", "/mods/SC1003/2022/2/")).toBe(false)
     expect(shouldProxyToArchive("GET", "/api/modules")).toBe(false)
+  })
+})
+
+describe("worker default.fetch archive proxy", () => {
+  const ctx = { waitUntil: vi.fn() }
+  const optionalError = vi.spyOn(console, "error").mockImplementation(() => {})
+
+  function makeRequest(path = "/mods/SC1003/2022/2") {
+    return new Request(`https://ntumods.com${path}`)
+  }
+
+  function setupArchive(fetchImpl: () => Promise<Response>) {
+    vi.mocked(astro.fetch).mockReset()
+    optionalError.mockClear()
+    return {
+      ARCHIVE: { fetch: vi.fn(fetchImpl) }
+    } as unknown as WorkerEnv
+  }
+
+  it("returns archive hits with X-Archive-Hit and skips astro", async () => {
+    const env = setupArchive(async () =>
+      Promise.resolve(new Response("archived", { status: 200 }))
+    )
+    const res = await worker.fetch(makeRequest(), env, ctx)
+    expect(res.status).toBe(200)
+    expect(res.headers.get("X-Archive-Hit")).toBe("1")
+    expect(res.headers.get("X-Archive-Fallback")).toBeNull()
+    expect(astro.fetch).not.toHaveBeenCalled()
+  })
+
+  it("logs and tags D1 fallback when the archive misses an offering", async () => {
+    const env = setupArchive(async () =>
+      Promise.resolve(new Response("missing", { status: 404 }))
+    )
+    vi.mocked(astro.fetch).mockResolvedValue(
+      new Response("astr", { status: 200 })
+    )
+    const res = await worker.fetch(makeRequest(), env, ctx)
+    expect(res.status).toBe(200)
+    expect(res.headers.get("X-Archive-Fallback")).toBe("1")
+    expect(astro.fetch).toHaveBeenCalledOnce()
+    expect(optionalError).toHaveBeenCalledOnce()
+    const line = JSON.parse(String(optionalError.mock.calls[0]?.[0]))
+    expect(line).toMatchObject({
+      archiveFallback: true,
+      pathname: "/mods/SC1003/2022/2",
+      status: 404
+    })
+  })
+
+  it("logs and tags D1 fallback when the archive throws on an offering", async () => {
+    const env = setupArchive(async () => {
+      throw new Error("boom")
+    })
+    vi.mocked(astro.fetch).mockResolvedValue(
+      new Response("astr", { status: 200 })
+    )
+    const res = await worker.fetch(makeRequest(), env, ctx)
+    expect(res.headers.get("X-Archive-Fallback")).toBe("1")
+    expect(optionalError).toHaveBeenCalledOnce()
+    const line = JSON.parse(String(optionalError.mock.calls[0]?.[0]))
+    expect(line).toMatchObject({
+      archiveFallback: true,
+      pathname: "/mods/SC1003/2022/2",
+      status: "error",
+      error: "Error: boom"
+    })
+  })
+
+  it("falls through silently when ARCHIVE is not bound", async () => {
+    vi.mocked(astro.fetch).mockReset()
+    optionalError.mockClear()
+    vi.mocked(astro.fetch).mockResolvedValue(
+      new Response("astr", { status: 200 })
+    )
+    const res = await worker.fetch(
+      makeRequest(),
+      {} as unknown as WorkerEnv,
+      ctx
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get("X-Archive-Fallback")).toBeNull()
+    expect(optionalError).not.toHaveBeenCalled()
+    expect(astro.fetch).toHaveBeenCalledOnce()
   })
 })

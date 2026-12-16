@@ -70,6 +70,17 @@
         ]
       }
     ],
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "confirm",
+        "message": "Use ConfirmDialog from @/components/ui/confirm-dialog instead of window.confirm."
+      },
+      {
+        "name": "alert",
+        "message": "Use Alert or toast instead of window.alert."
+      }
+    ],
     "no-restricted-properties": [
       "error",
       {
@@ -91,6 +102,64 @@
       "files": ["src/astro/lib/posthog-client-init.ts"],
       "rules": {
         "no-restricted-imports": "off"
+      }
+    },
+    {
+      // WebMCP's confirmWithUser is the one deliberate native confirm(): an
+      // assistant tool call needs synchronous confirmation before mutating plans.
+      "files": ["src/lib/webmcp/handlers.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "alert",
+            "message": "Use Alert or toast instead of window.alert."
+          }
+        ]
+      }
+    },
+    {
+      // Edge/Worker code cannot read build-time filesystem data.
+      "files": ["src/lib/server/edge/**", "src/worker.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "posthog-js",
+                "allowTypeImports": true,
+                "message": "Use track() from @/lib/analytics. posthog-js loads after the page does (see posthog-client-init)."
+              },
+              {
+                "name": "node:fs",
+                "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
+              },
+              {
+                "name": "fs",
+                "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
+              },
+              {
+                "name": "@/lib/server/db/repo",
+                "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
+              },
+              {
+                "name": "@/lib/server/db/json-source",
+                "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["*json-source*"],
+                "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
+              },
+              {
+                "group": ["*db/repo*"],
+                "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
+              }
+            ]
+          }
+        ]
       }
     }
   ]

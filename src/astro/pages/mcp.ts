@@ -53,12 +53,12 @@ const endpoint = createMcpEndpoint(
         const hit = await caches.default.match(key)
         return hit ? hit.json() : undefined
       },
-      async put(key, value) {
+      async put(key, value, cacheControl = ON_DEMAND_CACHE_CONTROL) {
         waitUntil(
           caches.default.put(
             key,
             new Response(JSON.stringify(value), {
-              headers: { "Cache-Control": ON_DEMAND_CACHE_CONTROL }
+              headers: { "Cache-Control": cacheControl }
             })
           )
         )

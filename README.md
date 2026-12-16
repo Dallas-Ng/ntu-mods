@@ -136,7 +136,7 @@ Contributions of every size are welcome, whether that is a typo fix, a bug repor
 
 Setup steps and the full checklist are in [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, see [SECURITY.md](SECURITY.md). Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md). If you get stuck, open an issue or ask in your pull request; questions are welcome.
 
-Maintainers: see [AGENTS.md](AGENTS.md) for the data-refresh runbook, [scraper/README.md](scraper/README.md) for scraper details and [docs/deployment.md](docs/deployment.md) for releases.
+Maintainers: see [scraper/README.md](scraper/README.md) for course data refreshes and [docs/deployment.md](docs/deployment.md) for releases.
 
 ## Support
 

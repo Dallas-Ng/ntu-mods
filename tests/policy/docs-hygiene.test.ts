@@ -187,14 +187,14 @@ describe("docs hygiene", () => {
     }
   })
 
-  it("links every top-level docs page from CLAUDE.md, AGENTS.md or README.md", () => {
+  it("links every top-level docs page from CLAUDE.md or AGENTS.md", () => {
     const docsDir = path.join(ROOT, "docs")
     const docs = readdirSync(docsDir, { withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
       .map((entry) => `docs/${entry.name}`)
 
     const linked = new Set<string>()
-    for (const entry of ["CLAUDE.md", "AGENTS.md", "README.md"]) {
+    for (const entry of ["CLAUDE.md", "AGENTS.md"]) {
       const abs = path.join(ROOT, entry)
       if (!existsSync(abs)) continue
       for (const { target } of markdownLinks(readFileSync(abs, "utf8"))) {
@@ -208,7 +208,7 @@ describe("docs hygiene", () => {
     for (const doc of docs) {
       expect(
         linked.has(doc),
-        `${doc} is not linked from CLAUDE.md, AGENTS.md or README.md`
+        `${doc} is not linked from CLAUDE.md or AGENTS.md`
       ).toBe(true)
     }
   })

@@ -36,6 +36,9 @@ export function reportServerError(
   if (now - (lastReported.get(feature) ?? 0) < REPORT_INTERVAL_MS) return
   lastReported.set(feature, now)
   const posthog = createPostHogClient(token)
-  posthog.captureException(error, "server", { feature, ...properties })
+  posthog.captureException(error, {
+    distinctId: "server",
+    properties: { feature, ...properties }
+  })
   waitUntil(posthog.shutdown())
 }

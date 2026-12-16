@@ -383,11 +383,6 @@ const MapsPageContent = () => {
   useEffect(() => {
     if (!data || linked) return
     setLinked(true)
-    track("map_loaded", {
-      shared_link: window.location.search.length > 1,
-      map_type:
-        new URLSearchParams(window.location.search).get("map") ?? "default"
-    })
     const q = new URLSearchParams(window.location.search)
     const f = q.get("from")
     const t = q.get("to")
@@ -452,6 +447,7 @@ const MapsPageContent = () => {
     walk: WalkResult
     estimated: boolean
   } | null>(null)
+  const directionsFromPlaceRef = useRef(false)
   useEffect(() => {
     setSolo(null)
     if (!data || !from || !to || from.id === to.id) return
@@ -466,7 +462,8 @@ const MapsPageContent = () => {
         minutes: Math.max(1, Math.ceil(result.walk.seconds / 60)),
         metres: result.walk.metres,
         level_changes: result.walk.changes.length,
-        estimated: result.estimated
+        estimated: result.estimated,
+        from_place: directionsFromPlaceRef.current
       })
       setLevel(null)
       setFocus({
@@ -485,7 +482,7 @@ const MapsPageContent = () => {
   }, [data, from, to])
 
   const startDirections = (id?: string, as: "from" | "to" = "to") => {
-    track("map_directions_opened", { from_place: Boolean(id) })
+    directionsFromPlaceRef.current = Boolean(id)
     if (id) {
       if (as === "from") setFromId(id)
       else setToId(id)

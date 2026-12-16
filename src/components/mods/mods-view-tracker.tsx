@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 
-import { track } from "@/lib/analytics"
+import { setPageViewProperties } from "@/lib/analytics"
 
 interface Props {
   moduleCode: string
@@ -11,7 +11,8 @@ interface Props {
 
 const ModsViewTracker = ({ moduleCode, isCurrentOffering }: Props) => {
   useEffect(() => {
-    track("module_viewed", {
+    setPageViewProperties({
+      page_type: "module",
       module_code: moduleCode,
       is_current_offering: isCurrentOffering
     })

@@ -3,14 +3,22 @@
 // Metrics are sent once, on the first hidden/pagehide: LCP, CLS and INP keep
 // changing until the visitor leaves.
 
-export type WebVitalMetric = {
-  name: "LCP" | "INP" | "CLS" | "FCP" | "TTFB"
-  value: number
-  rating: "good" | "needs-improvement" | "poor"
+export type WebVitalsReport = {
   route: string
+  lcp?: number
+  lcp_rating?: Rating
+  inp?: number
+  inp_rating?: Rating
+  cls?: number
+  cls_rating?: Rating
+  fcp?: number
+  fcp_rating?: Rating
+  ttfb?: number
+  ttfb_rating?: Rating
 }
 
-type Name = WebVitalMetric["name"]
+type Name = "LCP" | "INP" | "CLS" | "FCP" | "TTFB"
+type Rating = "good" | "needs-improvement" | "poor"
 
 const THRESHOLDS: Record<Name, [good: number, poor: number]> = {
   CLS: [0.1, 0.25],
@@ -48,7 +56,7 @@ const rate = (name: Name, value: number) => {
 const routeTemplate = (pathname: string) =>
   ROUTES.find(([pattern]) => pattern.test(pathname))?.[1] ?? pathname
 
-export function observeWebVitals(report: (metric: WebVitalMetric) => void) {
+export function observeWebVitals(report: (report: WebVitalsReport) => void) {
   if (
     typeof PerformanceObserver === "undefined" ||
     typeof window === "undefined"
@@ -148,8 +156,15 @@ export function observeWebVitals(report: (metric: WebVitalMetric) => void) {
       const skip = Math.floor(interactionCount / 50)
       record("INP", sorted[Math.min(sorted.length - 1, skip)])
     }
-    for (const [name, value] of values)
-      report({ name, value, rating: rate(name, value), route })
+    if (values.size > 0) {
+      const payload: WebVitalsReport = { route }
+      for (const [name, value] of values) {
+        const key = name.toLowerCase() as Lowercase<Name>
+        payload[key] = value
+        payload[`${key}_rating`] = rate(name, value)
+      }
+      report(payload)
+    }
     for (const observer of observers) observer.disconnect()
     document.removeEventListener("visibilitychange", onVisibilityChange)
     window.removeEventListener("pagehide", flush)

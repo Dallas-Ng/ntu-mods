@@ -2,7 +2,7 @@ import type {
   AcademicYearCalendar,
   SemesterCalendar
 } from "./academic-calendar"
-import { addDays, parseLocalDate, toIsoDate } from "./academic-calendar-events"
+import { addDays, parseUtcDate, toIsoDate } from "./academic-calendar-events"
 
 /**
  * The academic calendar as month grids, the way NTU draws it but with weeks
@@ -34,7 +34,7 @@ export const semesterWeeks = (
   const last = sem.revisionAndExams?.end ?? sem.teachingWeeks["13"] ?? first
   const weeks: (WeekLabel & { monday: string })[] = []
   for (
-    let monday = parseLocalDate(first);
+    let monday = parseUtcDate(first);
     toIsoDate(monday) <= last;
     monday = addDays(monday, 7)
   ) {
@@ -57,7 +57,7 @@ export const weekLabel = (
       short: week[0],
       long: `Teaching Week ${week[0]}`
     }
-  const friday = toIsoDate(addDays(parseLocalDate(monday), 4))
+  const friday = toIsoDate(addDays(parseUtcDate(monday), 4))
   if (sem.recess && sem.recess.start <= friday && monday <= sem.recess.end)
     return { kind: "recess", short: "R", long: "Recess week" }
   const exams = sem.revisionAndExams
@@ -68,8 +68,8 @@ export const weekLabel = (
 
 /** The Monday of the week holding `iso`. */
 export const mondayOf = (iso: string) => {
-  const date = parseLocalDate(iso)
-  return toIsoDate(addDays(date, -((date.getDay() + 6) % 7)))
+  const date = parseUtcDate(iso)
+  return toIsoDate(addDays(date, -((date.getUTCDay() + 6) % 7)))
 }
 
 /** What happens on one day: holidays, early dismissals and key events. */
@@ -119,16 +119,16 @@ export interface MonthGrid {
 }
 
 export const monthGrid = (year: number, month: number): MonthGrid => {
-  const first = new Date(year, month - 1, 1)
+  const first = new Date(Date.UTC(year, month - 1, 1))
   const rows: MonthGrid["rows"] = []
   for (
-    let monday = addDays(first, -((first.getDay() + 6) % 7));
-    monday.getMonth() === month - 1 || monday < first;
+    let monday = addDays(first, -((first.getUTCDay() + 6) % 7));
+    monday.getUTCMonth() === month - 1 || monday < first;
     monday = addDays(monday, 7)
   ) {
     const days = Array.from({ length: 7 }, (_, i) => {
       const day = addDays(monday, i)
-      return day.getMonth() === month - 1 ? toIsoDate(day) : null
+      return day.getUTCMonth() === month - 1 ? toIsoDate(day) : null
     })
     rows.push({ monday: toIsoDate(monday), days })
   }
@@ -139,17 +139,17 @@ export const monthGrid = (year: number, month: number): MonthGrid => {
 export const semesterMonths = (sem: SemesterCalendar) => {
   const weeks = semesterWeeks(sem)
   if (weeks.length === 0) return []
-  const start = parseLocalDate(weeks[0].monday)
-  const end = parseLocalDate(
+  const start = parseUtcDate(weeks[0].monday)
+  const end = parseUtcDate(
     sem.revisionAndExams?.end ?? weeks[weeks.length - 1].monday
   )
   const months: MonthGrid[] = []
   for (
-    let d = new Date(start.getFullYear(), start.getMonth(), 1);
+    let d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
     d <= end;
-    d = new Date(d.getFullYear(), d.getMonth() + 1, 1)
+    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))
   )
-    months.push(monthGrid(d.getFullYear(), d.getMonth() + 1))
+    months.push(monthGrid(d.getUTCFullYear(), d.getUTCMonth() + 1))
   return months
 }
 
@@ -166,7 +166,7 @@ export const dayCategories = (
   iso: string
 ): Set<DayCategory> => {
   const categories = new Set<DayCategory>()
-  const weekday = parseLocalDate(iso).getDay() % 6 !== 0
+  const weekday = parseUtcDate(iso).getUTCDay() % 6 !== 0
   const sem = Object.values(calendar.semesters).find((s) =>
     weekLabel(s, mondayOf(iso))
   )

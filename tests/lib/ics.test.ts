@@ -8,8 +8,8 @@ const event = (
   overrides: Partial<Parameters<typeof createIcs>[0][number]> = {}
 ) => ({
   uid: "CZ2001-IDX1-w1@ntumods.com",
-  start: new Date(2026, 7, 10, 8, 30),
-  end: new Date(2026, 7, 10, 9, 30),
+  start: new Date(Date.UTC(2026, 7, 10, 8, 30)),
+  end: new Date(Date.UTC(2026, 7, 10, 9, 30)),
   summary: "[CZ2001] LEC (1)",
   location: "LT1",
   ...overrides
@@ -91,15 +91,17 @@ describe("createIcs", () => {
 
 describe("formatIcsDate", () => {
   it("pads every field and omits the timezone", () => {
-    expect(formatIcsDate(new Date(2026, 0, 2, 3, 4, 5))).toBe("20260102T030405")
+    expect(formatIcsDate(new Date(Date.UTC(2026, 0, 2, 3, 4, 5)))).toBe(
+      "20260102T030405"
+    )
   })
 
   it("writes all-day events as dates with an exclusive end, shown as free", () => {
     const ics = write([
       event({
         allDay: true,
-        start: new Date(2027, 2, 1),
-        end: new Date(2027, 2, 5)
+        start: new Date(Date.UTC(2027, 2, 1)),
+        end: new Date(Date.UTC(2027, 2, 5))
       })
     ])
 

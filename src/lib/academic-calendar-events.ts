@@ -3,6 +3,7 @@ import type {
   SemesterCalendar
 } from "./academic-calendar"
 import type { IcsEvent } from "./ics"
+import { compareCodePoints } from "./format"
 import { parseSemesterCode, termNameLong } from "./semesters"
 
 /**
@@ -11,28 +12,43 @@ import { parseSemesterCode, termNameLong } from "./semesters"
  * calendar app that sees one of these twice updates it in place.
  */
 
-/** "2026-08-10" -> that day at 00:00 local, not UTC. */
-export const parseLocalDate = (isoDate: string) => {
+/** "2026-08-10" -> that day at 00:00 UTC. */
+export const parseUtcDate = (isoDate: string) => {
   const [year, month, day] = isoDate.split("-").map(Number)
-  return new Date(year, month - 1, day)
+  return new Date(Date.UTC(year, month - 1, day))
 }
 
-/** The local date as "2026-08-10". */
+/** The UTC date as "2026-08-10". */
 export const toIsoDate = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+  `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`
 
-export const addDays = (date: Date, days: number) => {
-  const next = new Date(date)
-  next.setDate(next.getDate() + days)
-  return next
-}
+export const addDays = (date: Date, days: number) =>
+  new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate() + days,
+      date.getUTCHours(),
+      date.getUTCMinutes(),
+      date.getUTCSeconds(),
+      date.getUTCMilliseconds()
+    )
+  )
 
 /** "14:30" on the same day as `date`. */
 export const atTime = (date: Date, hhmm: string) => {
   const [hours, minutes] = hhmm.split(":").map(Number)
-  const at = new Date(date)
-  at.setHours(hours, minutes, 0, 0)
-  return at
+  return new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      hours,
+      minutes,
+      0,
+      0
+    )
+  )
 }
 
 /** "2026;1" -> "Semester 1"; "2026;S" -> "Special Term". */
@@ -47,7 +63,7 @@ export const semesterSpan = (semester: SemesterCalendar) => {
   if (!weeks["1"]) return undefined
   const end =
     semester.revisionAndExams?.end ??
-    toIsoDate(addDays(parseLocalDate(weeks["13"] ?? weeks["1"]), 6))
+    toIsoDate(addDays(parseUtcDate(weeks["13"] ?? weeks["1"]), 6))
   return { start: weeks["1"], end }
 }
 
@@ -60,8 +76,8 @@ const allDay = (
 ): IcsEvent => ({
   uid: `${uid}@ntumods.com`,
   summary,
-  start: parseLocalDate(start),
-  end: parseLocalDate(end),
+  start: parseUtcDate(start),
+  end: parseUtcDate(end),
   allDay: true,
   ...(description && { description })
 })
@@ -97,7 +113,7 @@ export const academicCalendarEvents = (
     const name = semesterName(code)
     if (teachingWeeks) {
       for (const [week, monday] of Object.entries(sem.teachingWeeks)) {
-        const friday = toIsoDate(addDays(parseLocalDate(monday), 4))
+        const friday = toIsoDate(addDays(parseUtcDate(monday), 4))
         events.push(
           allDay(
             `week-${code.replace(";", "-")}-${week}`,
@@ -153,7 +169,7 @@ export const academicCalendarEvents = (
 
   for (const event of calendar.events) {
     if (event.noClasses && inScope(event.start)) {
-      const date = parseLocalDate(event.start)
+      const date = parseUtcDate(event.start)
       events.push({
         uid: `no-classes-${event.start}-${event.noClasses.from}@ntumods.com`,
         summary: `${event.name}: no classes`,
@@ -190,7 +206,7 @@ export const calendarStatus = (
 ): CalendarStatus => {
   const semesters = calendars
     .flatMap((c) => Object.entries(c.semesters))
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareCodePoints(a, b))
 
   for (const [code, sem] of semesters) {
     const span = semesterSpan(sem)
@@ -219,4 +235,4 @@ export const calendarStatus = (
 
 /** A Friday's weekend still belongs to that week. */
 const addWeekend = (friday: string) =>
-  toIsoDate(addDays(parseLocalDate(friday), 2))
+  toIsoDate(addDays(parseUtcDate(friday), 2))

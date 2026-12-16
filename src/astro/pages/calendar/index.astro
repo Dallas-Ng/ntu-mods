@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/text-link"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import CalendarMonths from "@/components/calendar/calendar-months"
-import Header from "@/components/header"
+import Header, { SectionHeading } from "@/components/header"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -109,7 +109,7 @@ const structuredData = latest
       "flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
     ]}>
     <div class="min-w-0 space-y-1">
-      <p class="text-xl font-bold tracking-tight">Plan around the calendar</p>
+      <SectionHeading>Plan around the calendar</SectionHeading>
       <p class="text-muted-foreground text-sm text-pretty">
         Registration, add/drop and what each part of the semester is like.
       </p>

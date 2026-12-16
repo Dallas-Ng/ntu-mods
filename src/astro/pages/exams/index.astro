@@ -15,7 +15,7 @@ import ExamsList, {
   packExams,
   type ListedExam
 } from "@/components/exams/exams-list"
-import Header from "@/components/header"
+import Header, { SectionHeading } from "@/components/header"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -112,7 +112,7 @@ const facts = parts.map((p) => ({
       "flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
     ]}>
     <div class="min-w-0 space-y-1">
-      <p class="text-xl font-bold tracking-tight">Find your exam dates</p>
+      <SectionHeading>Find your exam dates</SectionHeading>
       <p class="text-muted-foreground text-sm text-pretty">
         Check when you sit each paper, and what to bring on the day.
       </p>

@@ -54,11 +54,22 @@ const toArticle = (entry: CollectionEntry<"articles">): Article => {
   }
 }
 
-export const getAllArticles = async (): Promise<Article[]> => {
+const loadArticles = async (): Promise<Article[]> => {
   const entries = await getCollection("articles")
   return entries
     .map(toArticle)
     .sort((a: Article, b: Article) => Date.parse(b.date) - Date.parse(a.date))
+}
+
+// Articles cannot change during a build or within a deployed isolate, and
+// deriving headings and reading time for every article cost ~8 ms on each of
+// the thousands of module pages that link a guide. Dev reloads content
+// between requests, so it is not cached there. Callers get their own array.
+let articlesCache: Promise<Article[]> | undefined
+export const getAllArticles = async (): Promise<Article[]> => {
+  if (import.meta.env.DEV) return loadArticles()
+  articlesCache ??= loadArticles()
+  return (await articlesCache).slice()
 }
 
 export const getArticleBySlug = async (slug: string) => {

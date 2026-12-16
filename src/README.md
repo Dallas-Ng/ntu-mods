@@ -29,11 +29,12 @@ Cloudflare Workers has no filesystem, so every route is prerendered at build tim
 
 | Route                         | Why on-demand                                             |
 | ----------------------------- | --------------------------------------------------------- |
-| `/mods/:code/:year/:semester` | ~28k combinations; prerendering dominated build time      |
 | `/api/feedback`               | Sends mail through Resend at request time                 |
 | `/api/vacancies`              | Reads the cron sweep's results from D1 (docs/vacancies.md) |
 | `/mcp`                        | MCP server (POST only); see [docs/mcp.md](../docs/mcp.md) |
 | `/ingest/*`                   | PostHog reverse proxy                                     |
+
+Every module page, `/mods/:code` and `/mods/:code/:year/:semester`, is prerendered (about 34k pages; how the build stays fast is in [docs/architecture.md](../docs/architecture.md#build)). A module page the build left out, as in CI's `PRERENDER_MODULE_LIMIT` sample, misses the asset bundle and is rendered by `404.astro` from D1 with the same components (`ModsModulePage.astro`, `ModsOfferingPage.astro`); middleware turns its status into a 200.
 
 The Worker entry is `src/worker.ts` (`main` in `wrangler.jsonc`): Astro's handler for requests, plus a `scheduled` handler for the vacancy sweep.
 

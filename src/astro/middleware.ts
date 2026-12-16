@@ -45,6 +45,18 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
 
   const response = await next()
 
+  // Build time only: split each prerendered page's inlined stylesheet into
+  // critical CSS and a deferred shared sheet as the page is written
+  // (src/astro/lib/critical-css.ts). PRERENDERING is false in the Worker
+  // bundle, so the import is dropped there.
+  if (
+    import.meta.env.PRERENDERING &&
+    response.headers.get("content-type")?.startsWith("text/html")
+  ) {
+    const { splitCriticalCss } = await import("@/astro/lib/critical-css")
+    return new Response(splitCriticalCss(await response.text()), response)
+  }
+
   // 404.astro renders real module pages on demand, but Astro forces a 404
   // status on that route no matter what the page sets. It flags those
   // responses with this header so the status can be corrected here.

@@ -53,6 +53,12 @@
   // Web ReadableStream — Response can't accept that, and silently
   // stringifies it to the literal text "[object Object]".
   "compatibility_flags": ["nodejs_compat", "disable_nodejs_process_v2"],
+  // Proxy historical offering HTML/Markdown and fallback /_astro/* assets to
+  // the ntu-mods-archive worker when it has them, saving D1/Astro SSR work.
+  // Deploy ntu-mods-archive once (see docs/deployment.md) before the first
+  // production deploy that references it here. Deliberately not in "previews":
+  // previews must deploy without depending on the archive worker.
+  "services": [{ "binding": "ARCHIVE", "service": "ntu-mods-archive" }],
   // Source of truth for all module data. The on-demand snapshot route
   // (src/lib/server/edge/get-module-snapshot.ts) queries it at request time
   // through this binding; prerendered routes query the same schema at build

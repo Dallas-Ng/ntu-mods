@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process"
+import { availableParallelism } from "node:os"
 import { fileURLToPath } from "node:url"
 import cloudflare from "@astrojs/cloudflare"
 import { satteri } from "@astrojs/markdown-satteri"
@@ -28,6 +29,24 @@ const revalidateDevDeps = () => ({
   }
 })
 
+// `import.meta.env.PRERENDERING` is true only while `astro build` prerenders
+// pages, in the Vite environment that runs them in plain Node
+// (`prerenderEnvironment: "node"` below). Build-only code behind it, such as
+// the critical-CSS split in src/astro/middleware.ts, is dropped from the
+// Worker bundle and never runs in dev.
+const prerenderingFlag = () => ({
+  name: "prerendering-flag",
+  configEnvironment(name, _config, { command }) {
+    return {
+      define: {
+        "import.meta.env.PRERENDERING": JSON.stringify(
+          name === "prerender" && command === "build"
+        )
+      }
+    }
+  }
+})
+
 // Claude Code worktrees (.claude/worktrees/*) symlink node_modules back to the
 // main checkout instead of a duplicate install — Vite's dev server otherwise
 // refuses to serve files outside its project root, which the symlink target
@@ -43,6 +62,17 @@ const WORKTREE_ROOTS = (() => {
   } catch {
     return []
   }
+})()
+
+// Prerender worker count: override with ASTRO_PRERENDER_WORKERS (positive int)
+// to tune saturation on a specific machine, otherwise use every core.
+const PRERENDER_WORKERS = (() => {
+  const raw = process.env.ASTRO_PRERENDER_WORKERS?.trim()
+  if (raw && /^\d+$/.test(raw)) {
+    const n = Number(raw)
+    if (n > 0) return n
+  }
+  return availableParallelism()
 })()
 
 // Distinguish Cloudflare CI builds from local builds.
@@ -131,6 +161,12 @@ export default defineConfig({
   // Astro's built-in prefetch is off: its <link rel="prefetch"> requests get a
   // 503 from Cloudflare. src/astro/lib/hover-prefetch.ts does it with fetch().
   prefetch: false,
+  // Prerender on every core. ~34,000 module pages make the build CPU-bound,
+  // and the main thread only hands out pages, so it gets no core of its own
+  // (Astro's default is one fewer). See docs/architecture.md, "Build".
+  experimental: {
+    parallelPrerender: { workers: PRERENDER_WORKERS }
+  },
   // "ignore", not "never": with "never" Astro 308-redirects every request that
   // ends in "/", including PostHog's POSTs to /ingest/e/, so each analytics
   // event cost two Worker invocations. src/astro/middleware.ts now redirects
@@ -140,7 +176,11 @@ export default defineConfig({
   // serves a directory-style build at /faq/ and 307s /faq to it — so with the
   // default format every canonical, sitemap and internal URL (all slashless)
   // would cost a redirect hop before rendering. "file" serves them directly.
-  build: { format: "file", inlineStylesheets: "always" },
+  build: {
+    format: "file",
+    inlineStylesheets: "always",
+    concurrency: 4
+  },
   // 301, not Astro's shorthand default of 302 — these were `permanent: true`
   // redirects under Next, and demoting them would drop the accumulated link
   // equity on /stars in particular.
@@ -181,7 +221,7 @@ export default defineConfig({
     define: {
       "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV)
     },
-    plugins: [tailwindcss(), revalidateDevDeps()],
+    plugins: [tailwindcss(), revalidateDevDeps(), prerenderingFlag()],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url))

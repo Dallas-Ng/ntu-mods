@@ -226,9 +226,8 @@ export function getModuleSemesters(code: string): SemesterEntry[] {
 }
 
 /**
- * Codes offered in the active/latest semester only — the getStaticPaths subset
- * for the /mods/[module] build. Everything else (~3,200 of the 4,300 codes ever
- * offered) renders on demand instead; see src/astro/pages/404.astro.
+ * Codes offered in the active/latest semester only (~1,100 of the ~4,400 ever
+ * offered). The e2e suite uses it to tell current modules from past-only ones.
  */
 export function activeOfferingCodes(): string[] {
   const [latest] = semestersWithOfferings()
@@ -263,6 +262,28 @@ export function latestOfferings(): LatestOffering[] {
   result.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
   latestOfferingsCache = result
   return latestOfferingsCache
+}
+
+/**
+ * Every offering of every module, sorted by semester newest first then code —
+ * the getStaticPaths set for /mods/[module]/[year]/[semester]. Grouping by
+ * semester keeps parallel prerender workers on contiguous blocks of the same
+ * semester JSON, instead of every worker walking all 46 semesters.
+ */
+export function allOfferings() {
+  const offerings = [...moduleSemestersIndex()].flatMap(([code, semesters]) =>
+    semesters.map(({ year, semester, sortKey }) => ({
+      code,
+      year,
+      semester,
+      sortKey
+    }))
+  )
+  offerings.sort(
+    (a, b) =>
+      b.sortKey - a.sortKey || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0)
+  )
+  return offerings.map(({ code, year, semester }) => ({ code, year, semester }))
 }
 
 /**
@@ -331,13 +352,13 @@ export function getModuleMetadata(
   year: string,
   semester: string
 ): DbModule | null {
-  const raw = readMetadata(`${year}_${semester}`)[code]
-  return raw ? shapeModule(raw) : null
+  return getAllModuleMetadata(year, semester)[code] ?? null
 }
 
 // Memoised: every prerendered /mods/[module] page asks for the whole
 // semester, and re-deriving faculty/categories for ~4k modules per page was
-// ~a third of build time. Callers treat the result as read-only.
+// ~a third of build time. Single-module lookups reuse these same shaped objects
+// instead of calling shapeModule again. Callers treat the result as read-only.
 const allModuleMetadataCache = new Map<string, Record<string, DbModule>>()
 export function getAllModuleMetadata(
   year: string,

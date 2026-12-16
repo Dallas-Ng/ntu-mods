@@ -31,8 +31,9 @@ import type {
 import { snapshotFingerprint } from "@/lib/sitemap-policy"
 
 /**
- * Request-time counterpart to src/lib/server/db/repo.ts, for the one route that
- * renders historic module snapshots on-demand rather than prerendering them.
+ * Request-time counterpart to src/lib/server/db/repo.ts, for what renders
+ * module data on demand rather than at build time: module pages a build left
+ * out (404.astro), their Markdown, the module JSON API and the MCP server.
  * repo.ts uses `node:sqlite` against a local file, which Cloudflare Workers
  * cannot load; this one runs the same SQL from src/lib/server/db/queries.ts
  * through the D1 binding.

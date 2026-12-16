@@ -3,7 +3,7 @@
  *
  * Pure and framework-free so `/mods`, the MCP server and the landing pages can
  * share one ranking. Descriptions come from the lazy search file built by
- * `scripts/build-search-index.mts`; without it only codes and titles are
+ * `scripts/build-static-data.mts`; without it only codes and titles are
  * searched, which is what the in-memory MCP list has.
  */
 

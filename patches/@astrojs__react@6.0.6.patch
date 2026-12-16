@@ -1,0 +1,75 @@
+diff --git a/dist/server.js b/dist/server.js
+index f11a7582def39336f32f2e6c58c361a6340ea3cc..bfcc7bcc7279a1cc261265aec94f6ba633b52d1c 100644
+--- a/dist/server.js
++++ b/dist/server.js
+@@ -8,7 +8,20 @@ const slotName = (str) => str.trim().replace(/[-_]([a-z])/g, (_, w) => w.toUpper
+ const reactTypeof = /* @__PURE__ */ Symbol.for("react.element");
+ const reactTransitionalTypeof = /* @__PURE__ */ Symbol.for("react.transitional.element");
+ const filter = opts?.include || opts?.exclude ? createFilter(opts.include, opts.exclude) : null;
++// ntu-mods patch: Astro calls check() for every React island to learn which
++// renderer owns it, and the answer only depends on the component. Without
++// this, each island was rendered twice on every page.
++const checkCache = /* @__PURE__ */ new WeakMap();
+ async function check(Component, props, children, metadata) {
++  if (!Component || typeof Component !== "function" && typeof Component !== "object") {
++    return checkUncached.call(this, Component, props, children, metadata);
++  }
++  if (!checkCache.has(Component)) {
++    checkCache.set(Component, await checkUncached.call(this, Component, props, children, metadata));
++  }
++  return checkCache.get(Component);
++}
++async function checkUncached(Component, props, children, metadata) {
+   if (typeof Component === "object") {
+     return Component["$$typeof"]?.toString().slice("Symbol(".length).startsWith("react") ?? false;
+   }
+@@ -47,11 +60,37 @@ async function getNodeWritable() {
+ function needsHydration(metadata) {
+   return metadata?.astroStaticSlot ? !!metadata.hydrate : true;
+ }
++// ntu-mods patch: while prerendering (ASTRO_REACT_SSR_CACHE=1, set by
++// `pnpm build`), reuse the HTML of a component rendered earlier with the same
++// props and the same island prefix. The prefix is part of the key, so a hit is
++// exactly what React would render again; only components without children or
++// slots are cached. The navbar and footer islands are identical on every page,
++// and rendering them was most of the cost of a page.
++const ssrCacheEnabled = typeof process !== "undefined" && process.env?.ASTRO_REACT_SSR_CACHE === "1";
++const SSR_CACHE_MAX_KEY = 2048;
++const SSR_CACHE_MAX_ENTRIES = 256;
++const ssrCache = /* @__PURE__ */ new WeakMap();
++function ssrCacheKey(Component, props, children, slotted, prefix) {
++  if (!ssrCacheEnabled || !prefix || children != null || props.children != null || Object.keys(slotted).length > 0) return;
++  if (!Component || typeof Component !== "function" && typeof Component !== "object") return;
++  let json;
++  try {
++    const { class: _ignored, ...rest } = props;
++    json = JSON.stringify(rest);
++  } catch {
++    return;
++  }
++  if (json === undefined || json.length > SSR_CACHE_MAX_KEY) return;
++  return `${prefix}\0${json}`;
++}
+ async function renderToStaticMarkup(Component, props, { default: children, ...slotted }, metadata) {
+   let prefix;
+   if (this && this.result) {
+     prefix = incrementId(this.result);
+   }
++  const cacheKey = ssrCacheKey(Component, props, children, slotted, prefix);
++  const cached = cacheKey && ssrCache.get(Component)?.get(cacheKey);
++  if (cached !== undefined) return { html: cached, attrs: { prefix } };
+   const attrs = { prefix };
+   delete props["class"];
+   const slots = {};
+@@ -101,6 +140,11 @@ async function renderToStaticMarkup(Component, props, { default: children, ...sl
+     /<link\s[^>]*rel="(?:preload|modulepreload|stylesheet|preconnect|dns-prefetch)"[^>]*>/g,
+     ""
+   );
++  if (cacheKey && !formState) {
++    let entries = ssrCache.get(Component);
++    if (!entries) ssrCache.set(Component, entries = /* @__PURE__ */ new Map());
++    if (entries.size < SSR_CACHE_MAX_ENTRIES) entries.set(cacheKey, html);
++  }
+   return { html, attrs };
+ }
+ async function getFormState({

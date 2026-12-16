@@ -4,9 +4,25 @@ import { runVacancySweep } from "@/lib/server/vacancy/sweep"
 
 /**
  * The Worker entry (`main` in wrangler.jsonc). Astro's adapter handles every
- * request; this file only adds the cron trigger, which runs one slice of the
- * vacancy sweep a minute while NTU's vacancy page is open (docs/vacancies.md).
+ * request, except historical offering HTML/Markdown and fallback `/_astro/*`
+ * assets, which are proxied to the `ntu-mods-archive` worker via the ARCHIVE
+ * service binding when present. This file also adds the cron trigger, which
+ * runs one slice of the vacancy sweep a minute while NTU's vacancy page is open
+ * (docs/vacancies.md).
  */
+
+const ARCHIVE_OFFERING_PATH = /^\/mods\/[A-Z0-9]+\/\d{4}\/(?:1|2|S|T)(?:\.md)?$/
+const ARCHIVE_ASSET_PATH = /^\/_astro\//
+
+export function shouldProxyToArchive(
+  method: string,
+  pathname: string
+): boolean {
+  if (method !== "GET" && method !== "HEAD") return false
+  return (
+    ARCHIVE_OFFERING_PATH.test(pathname) || ARCHIVE_ASSET_PATH.test(pathname)
+  )
+}
 
 interface ScheduledController {
   scheduledTime: number
@@ -18,7 +34,59 @@ interface ExecutionContext {
 }
 
 export default {
-  fetch: astro.fetch,
+  async fetch(
+    request: Request,
+    env: WorkerEnv,
+    ctx: ExecutionContext
+  ): Promise<Response> {
+    const pathname = new URL(request.url).pathname
+    const isOfferingPath = ARCHIVE_OFFERING_PATH.test(pathname)
+    let archiveFallback = false
+    if (env.ARCHIVE && shouldProxyToArchive(request.method, pathname)) {
+      let res: Response | undefined
+      let err: unknown
+      try {
+        res = await env.ARCHIVE.fetch(request)
+        if (res.ok || res.status === 304) {
+          const headers = new Headers(res.headers)
+          headers.set("X-Archive-Hit", "1")
+          return new Response(res.status === 304 ? null : res.body, {
+            status: res.status,
+            statusText: res.statusText,
+            headers
+          })
+        }
+      } catch (error) {
+        err = error
+      }
+      void res?.body?.cancel?.()
+      archiveFallback = true
+      if (isOfferingPath) {
+        const log =
+          err || (res && res.status >= 500) ? console.error : console.warn
+        log(
+          JSON.stringify({
+            archiveFallback: true,
+            pathname,
+            status: res?.status ?? "error",
+            error: err ? String(err) : undefined
+          })
+        )
+      }
+      // Fall through to Astro/D1 below.
+    }
+    const response = await astro.fetch(request, env, ctx)
+    if (archiveFallback && isOfferingPath) {
+      const headers = new Headers(response.headers)
+      headers.set("X-Archive-Fallback", "1")
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      })
+    }
+    return response
+  },
 
   async scheduled(
     controller: ScheduledController,

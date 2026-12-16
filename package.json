@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "pnpm data && astro build && node scripts/split-critical-css.mjs && node scripts/upload-sourcemaps.mjs && tsx scripts/build-sitemap.mts && tsx scripts/build-markdown.mjs",
-    "data": "tsx scripts/build-static-data.mts && tsx scripts/build-search-index.mts",
+    "build": "pnpm data && ASTRO_REACT_SSR_CACHE=1 astro build --silent && node scripts/build-post.mjs",
+    "build:archive": "node scripts/build-archive.mjs",
+    "data": "tsx scripts/build-static-data.mts",
     "db:build": "node scripts/db/sync-db.mjs --from json",
     "db:dump": "node scripts/db/reseed-d1.mjs",
     "db:load": "node scripts/db/load-semester.mjs",
@@ -13,6 +14,7 @@
     "db:seed-walks": "npx tsx scripts/db/seed-walks.mts",
     "db:verify": "node scripts/db/verify-parity.mjs && npx tsx scripts/db/verify-readers.mts",
     "deploy": "node scripts/deploy.mjs",
+    "deploy:archive": "wrangler deploy --config archive/wrangler.jsonc",
     "dev": "pnpm data && astro dev --port ${PORT:-4321}",
     "format:check": "prettier --check \"**/*.{ts,tsx,mdx,astro}\" package.json --cache",
     "format:staged": "git diff --cached --name-only --diff-filter=ACMR -z -- '*.ts' '*.tsx' '*.mdx' '*.astro' 'package.json' | xargs -0 -r prettier --write --ignore-unknown",
@@ -24,7 +26,8 @@
     "preview:build": "pnpm build && wrangler dev --local --config dist/server/wrangler.json --port ${PORT:-8787}",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "verify:archive": "node scripts/verify-archive.mjs"
   },
   "browserslist": {
     "production": [

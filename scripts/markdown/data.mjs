@@ -1,42 +1,12 @@
 import { getApiGroups } from "../../src/lib/developers/api-groups.ts"
 import { parseDisplayDateUtc } from "../../src/lib/format.ts"
 import { markdownTable, escapeMarkdown } from "../../src/lib/markdown/format.ts"
-import { renderModuleMarkdown } from "../../src/lib/markdown/module.ts"
 import { getExamModuleUrl } from "../../src/lib/module-url.ts"
 import {
   getCurrentYearExamSemesters,
-  getLatestSemester,
-  getModuleMetadata,
-  getModuleExamData,
-  getModuleIndexesData,
-  getModuleSemesters,
   getSemesterExamsData
 } from "../../src/lib/server/db/repo.ts"
 import { discardIslands } from "./html.mjs"
-
-export async function modulePage({ page, url }) {
-  const code = page.split("/").at(-1)
-  const { year, semester } = await getLatestSemester()
-  const [moduleData, indexes, exam, offerings] = await Promise.all([
-    getModuleMetadata(code, year, semester),
-    getModuleIndexesData(code, year, semester),
-    getModuleExamData(code, year, semester),
-    getModuleSemesters(code)
-  ])
-  if (!moduleData) throw new Error(`Missing module data for ${page}`)
-  return renderModuleMarkdown({
-    moduleData,
-    indexes,
-    exam,
-    isCurrentOffering: true,
-    year,
-    semester,
-    otherSemesters: offerings.filter(
-      (offering) => offering.year !== year || offering.semester !== semester
-    ),
-    origin: url.origin
-  })
-}
 
 export async function exams(context) {
   discardIslands(context, ["exams-list"])

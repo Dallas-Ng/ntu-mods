@@ -1,5 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
+import { availableParallelism } from "node:os"
 import { join, relative } from "node:path"
+import { Worker } from "node:worker_threads"
 import { createDocument } from "@mixmark-io/domino"
 
 import { NAV_MENUS } from "../src/components/nav/menus.ts"
@@ -12,19 +14,19 @@ import {
   searchShard,
   searchTerms
 } from "../src/lib/agent-search.ts"
-import { MARKDOWN_FOOTER } from "../src/lib/markdown-footer.ts"
-import {
-  markdownFrontmatter,
-  markdownPath
-} from "../src/lib/markdown/metadata.ts"
 import {
   getModuleMetadata,
-  latestOfferings
+  getModuleSemesters,
+  latestOfferings,
+  semestersWithOfferings
 } from "../src/lib/server/db/json-source.ts"
+import { snapshotFingerprint } from "../src/lib/sitemap-policy.ts"
 
 import { prepareDocument, renderDocument } from "./markdown/document.mjs"
+import { MODULE_PAGE_PATH } from "../src/lib/module-url.ts"
 import { renderPage } from "./markdown/pages.mjs"
 import { normaliseMarkdown } from "./markdown/normalise.mjs"
+import { markdownDocument, markdownFile, readHead } from "./markdown/output.mjs"
 
 const assets = "dist/client"
 const site = new URL(process.env.SITE_URL || siteConfig.url)
@@ -100,50 +102,167 @@ function indexPage({ url, title, description, text }) {
   }
 }
 
+// Module pages are nearly all of the site and are rendered from data, so they
+// skip the DOM below and are written by worker threads (one per core), which
+// start first and run alongside the other pages. They are searchable through
+// the sitemap loop further down, by title and description: the full text of
+// every offering would make the index too large to serve.
+const latestModules = new Map(
+  latestOfferings().map((entry) => [entry.code, entry])
+)
+const [newestSemester] = semestersWithOfferings()
+const latestSemester = {
+  year: newestSemester.year,
+  semester: newestSemester.semester
+}
+// Each code's newest offering, with the fingerprint repo.getModuleOffering
+// compares, computed here so workers never have to load every semester.
+const moduleLatest = new Map(
+  [...latestModules].map(([code, entry]) => [
+    code,
+    {
+      year: entry.year,
+      semester: entry.semester,
+      fingerprint: snapshotFingerprint(entry.raw)
+    }
+  ])
+)
+const modulePages = []
+const otherPages = []
 for (const [page, source] of pageSources) {
+  const match = MODULE_PAGE_PATH.exec(page)
+  if (match) {
+    // Offering pages (/mods/CODE/YEAR/SEM) are written with their HTML by
+    // scripts/build-offering-pages.mjs. /mods/CODE stays here.
+    if (match[2]) continue
+    modulePages.push([page, lastUpdated.get(page)])
+  } else if (
+    page === "/_offering-shell" ||
+    page === "/offering-shell" ||
+    page === "/mods/offering-shell"
+  ) {
+    // The offering shell is consumed and deleted by build-offering-pages.mjs.
+    continue
+  } else {
+    otherPages.push([page, source])
+  }
+}
+
+// Group module pages by the semester whose JSON they read (/mods/CODE uses
+// the module's newest offering), then give whole semesters to workers,
+// balancing total pages per worker. Each semester's files are parsed by one
+// worker instead of every worker.
+const semesterShards = new Map()
+const moduleOtherSemesters = new Map()
+for (const entry of modulePages) {
+  const [page] = entry
+  const [, code, year, semester] = MODULE_PAGE_PATH.exec(page)
+  const latest = moduleLatest.get(code)
+  const key = year
+    ? `${year}_${semester}`
+    : latest
+      ? `${latest.year}_${latest.semester}`
+      : ""
+  let shard = semesterShards.get(key)
+  if (!shard) semesterShards.set(key, (shard = []))
+  shard.push(entry)
+  if (year || moduleOtherSemesters.has(code)) continue
+  moduleOtherSemesters.set(
+    code,
+    latest
+      ? getModuleSemesters(code)
+          .map(({ year: y, semester: s }) => ({ year: y, semester: s }))
+          .filter(
+            (s) => s.year !== latest.year || s.semester !== latest.semester
+          )
+      : []
+  )
+}
+
+const requestedWorkers = (() => {
+  const raw = process.env.ASTRO_PRERENDER_WORKERS?.trim()
+  if (raw && /^\d+$/.test(raw)) {
+    const n = Number(raw)
+    if (n > 0) return n
+  }
+  return null
+})()
+const workerCount =
+  requestedWorkers ??
+  Math.min(
+    availableParallelism(),
+    Math.max(1, Math.ceil(modulePages.length / 250))
+  )
+const workerPages = Array.from({ length: workerCount }, () => [])
+const workerLoads = Array.from({ length: workerCount }, () => 0)
+for (const pages of [...semesterShards.values()].sort(
+  (a, b) => b.length - a.length
+)) {
+  let target = 0
+  for (let i = 1; i < workerCount; i++)
+    if (workerLoads[i] < workerLoads[target]) target = i
+  for (const page of pages) workerPages[target].push(page)
+  workerLoads[target] += pages.length
+}
+
+/** Writes `pages`' Markdown on a worker thread; resolves to how many. */
+function runModuleWorker(pages) {
+  const latestByCode = new Map()
+  const otherSemestersByCode = new Map()
+  for (const [page] of pages) {
+    const [, code, year] = MODULE_PAGE_PATH.exec(page)
+    if (!latestByCode.has(code))
+      latestByCode.set(code, moduleLatest.get(code) ?? null)
+    if (!year && moduleOtherSemesters.has(code))
+      otherSemestersByCode.set(code, moduleOtherSemesters.get(code))
+  }
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(
+      new URL("./markdown/module-worker.mjs", import.meta.url),
+      {
+        workerData: {
+          pages,
+          site: site.href,
+          latestSemester,
+          latestByCode,
+          otherSemestersByCode
+        }
+      }
+    )
+    worker.once("message", resolve)
+    worker.once("error", reject)
+    worker.once("exit", (code) => {
+      if (code !== 0)
+        reject(new Error(`Markdown worker exited with code ${code}`))
+    })
+  })
+}
+
+const moduleWorkers = Promise.all(workerPages.map(runModuleWorker))
+
+for (const [page, source] of otherPages) {
   const url = new URL(page, site)
   const document = createDocument(await readFile(source, "utf8"))
   // Astro emits HTML stubs for redirects. Preserve the ordinary redirect path.
   if (document.querySelector('meta[http-equiv="refresh"]')) continue
 
   const content = document.querySelector("main") ?? document.body
-  const canonical =
-    document
-      .querySelector('head link[rel="canonical"]')
-      ?.getAttribute("href") ?? url.href
+  const head = readHead(document, page, url)
   const title =
     content.querySelector("h1")?.textContent.trim() || document.title.trim()
-  const description =
-    document
-      .querySelector('head meta[name="description"]')
-      ?.getAttribute("content") ?? ""
-  const alternate = document
-    .querySelector('head link[rel="alternate"][type="text/markdown"]')
-    ?.getAttribute("href")
-  if (alternate !== markdownPath(page))
-    throw new Error("Missing Markdown alternate for " + page)
-  const metadata = markdownFrontmatter({
-    title,
-    description,
-    url: canonical,
-    lastUpdated:
-      document
-        .querySelector('head meta[property="article:modified_time"]')
-        ?.getAttribute("content") ?? lastUpdated.get(page)
-  })
   const structuredData = Array.from(
     document.querySelectorAll('script[type="application/ld+json"]'),
     (script) => JSON.parse(script.textContent)
   )
   prepareDocument(content)
   if (
-    new URL(canonical, site).href === url.href &&
+    new URL(head.canonical, site).href === url.href &&
     !document.querySelector('head meta[name="robots"][content*="noindex"]')
   ) {
     indexPage({
-      url: canonical,
+      url: head.canonical,
       title,
-      description,
+      description: head.description,
       text: content.textContent.replace(/\s+/g, " ").trim()
     })
   }
@@ -156,32 +275,28 @@ for (const [page, source] of pageSources) {
   const body = normaliseMarkdown(
     [...sections, ...append].filter(Boolean).join("\n\n")
   )
-  const jsonLd = structuredData.length
-    ? "```json\n" +
-      JSON.stringify(
-        structuredData.length === 1 ? structuredData[0] : structuredData,
-        null,
-        2
-      ) +
-      "\n```"
-    : ""
-  const markdown = [metadata, body, jsonLd, "---\n\n" + MARKDOWN_FOOTER]
-    .filter(Boolean)
-    .join("\n\n")
-  const target = join(assets, markdownPath(page).slice(1))
-  await writeFile(target, `${markdown}\n`, { flag: "wx" })
+  const markdown = markdownDocument({
+    frontmatter: {
+      title,
+      description: head.description,
+      url: head.canonical,
+      lastUpdated: head.modifiedTime ?? lastUpdated.get(page)
+    },
+    body,
+    structuredData
+  })
+  await writeFile(markdownFile(page), markdown, { flag: "wx" })
   pages++
 }
+
+for (const written of await moduleWorkers) pages += written
 
 if (!pages)
   throw new Error("No prerendered pages found for Markdown generation")
 
-const latestModules = new Map(
-  latestOfferings().map((entry) => [entry.code, entry])
-)
+// Module pages, which the loop above skips, are indexed here from data.
 for (const url of sitemapUrls) {
   const { pathname } = new URL(url)
-  if (pageSources.has(pathname)) continue
   const module = /^\/mods\/([A-Z0-9]+)(?:\/(\d{4})\/(\d+))?$/.exec(pathname)
   if (!module) continue
   const [, code, year, semester] = module
@@ -210,4 +325,6 @@ await Promise.all([
     writeFile(join(searchDir, `${id}.json`), JSON.stringify(shard))
   )
 ])
-console.log(`[Markdown] Generated ${pages} static pages`)
+console.log(
+  `[Markdown] Generated ${pages} static pages (${modulePages.length} module pages on ${workerCount} threads)`
+)

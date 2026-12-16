@@ -29,8 +29,10 @@ jobs:
     runs-on: ubuntu-24.04 # pinned: ubuntu-latest is migrating to 26, move deliberately
     timeout-minutes: 20
     env:
-      # Prerender an evenly spread subset of /mods/CODE pages; the rest render
-      # on demand from the seeded D1, as in production. The tests sample anyway.
+      # Prerender an evenly spread subset of module pages (60 codes and 60
+      # offerings); the rest render on demand from the seeded D1 through
+      # 404.astro, the path production keeps for any page a build left out.
+      # The tests sample anyway.
       PRERENDER_MODULE_LIMIT: 60
       # Small fixed sample, so a failing run reproduces locally.
       SEO_SAMPLE: 10

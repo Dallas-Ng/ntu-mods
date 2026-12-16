@@ -2,20 +2,19 @@
 import "@/styles/globals.css"
 
 import { Font } from "astro:assets"
-import { X } from "lucide-react"
 
 import { CHANGELOG_IDS } from "@/config/changelog-data"
 import { siteConfig } from "@/config/site"
 import { BUILD_ENV, IS_PROD } from "@/lib/constants"
 import { markdownPath } from "@/lib/markdown/metadata"
-import { Banner, BANNER_ID } from "@/components/banner"
-import Container from "@/components/container"
+import { cn } from "@/lib/utils"
+import { BANNER_ID } from "@/components/banner"
 import FeedbackSection from "@/components/feedback-section"
-import Footer from "@/components/footer"
 import Analytics from "@/astro/components/Analytics.astro"
 import AgentSearchMetadata from "@/astro/components/AgentSearchMetadata.astro"
 import ConsentBanner from "@/astro/components/ConsentBanner.astro"
 import FontPreload from "@/astro/components/FontPreload.astro"
+import FooterStatic from "@/astro/components/FooterStatic.astro"
 import Navbar from "@/astro/components/Navbar.astro"
 import StaleChunkReload from "@/astro/components/StaleChunkReload.astro"
 import TranslationGuard from "@/astro/components/TranslationGuard.astro"
@@ -84,8 +83,32 @@ const canonicalUrl = canonical
 const resolvedTitle =
   canonical === "/" || noTitleSuffix ? title : `${title} - ${siteConfig.name}`
 
-const keywords = defaults.keywords.join(", ")
-const author = defaults.authors.map(({ name }) => name).join(", ")
+export const SIZE_CLASSES = {
+  full: "container",
+  md: "mx-auto max-w-[66rem]",
+  sm: "mx-auto max-w-3xl"
+} as const
+export const DEFAULT_CONTAINER_CLASSES = {
+  full: cn(SIZE_CLASSES.full, "px-0 md:px-[initial]"),
+  md: cn(SIZE_CLASSES.md, "px-0 md:px-[initial]"),
+  sm: cn(SIZE_CLASSES.sm, "px-0 md:px-[initial]")
+} as const
+export const DEFAULT_KEYWORDS = siteConfig.metatags.default.keywords.join(", ")
+export const DEFAULT_AUTHOR = siteConfig.metatags.default.authors
+  .map(({ name }) => name)
+  .join(", ")
+export const CHANGELOG_IDS_JSON = JSON.stringify(CHANGELOG_IDS)
+
+const keywords = DEFAULT_KEYWORDS
+const author = DEFAULT_AUTHOR
+const changelogIds = CHANGELOG_IDS_JSON
+const containerClassNameValue = containerClassName
+  ? cn(SIZE_CLASSES[size], `${containerClassName} px-0 md:px-[initial]`)
+  : DEFAULT_CONTAINER_CLASSES[size]
+// LinkArrow's base classes plus the Banner's own, in the same order as
+// src/components/ui/text-link.tsx so the rendered HTML matches.
+const bannerArrowClass =
+  "lucide lucide-arrow-right size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none ml-1 inline align-[-3px]"
 ---
 
 <html lang="en" data-scroll-behavior="smooth">
@@ -163,7 +186,7 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
     <script
       type="application/json"
       id="changelog-ids"
-      set:html={JSON.stringify(CHANGELOG_IDS)}
+      set:html={changelogIds}
     />
     {
       /* Per-page head tags. Do not preload an island's data files here: on a
@@ -219,13 +242,50 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
     {/* Tints the iOS status bar; see .toolbar-edge in globals.css. */}
     <div aria-hidden="true" class="toolbar-edge"></div>
     <div id="announcement" class="relative [&_p]:px-6">
-      <Banner />
+      <a href="/changelog" class="group">
+        <div
+          data-nosnippet="true"
+          class="bg-primary relative z-10 flex items-center justify-center px-2 py-1.5 md:p-1">
+          <p
+            class="text-primary-foreground text-center text-sm leading-[1.2] font-medium text-balance md:leading-5">
+            New: index vacancies, BDE pages and a faster site<svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class={bannerArrowClass}
+              aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="m12 5 7 7-7 7"></path>
+            </svg>
+          </p>
+        </div>
+      </a>
       <button
         type="button"
         aria-label="Dismiss announcement"
-        class="text-primary-foreground hover:bg-primary-foreground/15 absolute top-1/2 right-1.5 z-10 flex size-6 -translate-y-1/2 items-center justify-center rounded-md transition-colors">
-        <X className="size-4" aria-hidden="true" />
-      </button>
+        class="text-primary-foreground hover:bg-primary-foreground/15 absolute top-1/2 right-1.5 z-10 flex size-6 -translate-y-1/2 items-center justify-center rounded-md transition-colors"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-x size-4"
+          aria-hidden="true">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg></button
+      >
     </div>
     <script is:inline define:vars={{ key: `dismissed-banner:${BANNER_ID}` }}>
       // Inline so a dismissed banner is gone before first paint
@@ -245,14 +305,12 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
       class={`bg-background flex min-h-screen flex-col ${outerClassName ?? ""}`}>
       <Navbar />
       <main class="relative flex-1 px-3 py-4 sm:py-6 lg:px-5">
-        <Container
-          size={size}
-          className={`${containerClassName ?? ""} px-0 md:px-[initial]`}>
+        <div class={containerClassNameValue}>
           <slot />
-        </Container>
+        </div>
       </main>
       {showFeedback && <FeedbackSection client:interaction />}
-      <Footer />
+      <FooterStatic />
     </div>
     <ConsentBanner />
     {IS_PROD && <Analytics />}

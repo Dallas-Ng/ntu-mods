@@ -15,7 +15,7 @@ import {
   getLandingModules
 } from "../../src/lib/server/landing-data.ts"
 import { calendar, changelog, modules } from "./catalogues.mjs"
-import { apiReference, exams, modulePage } from "./data.mjs"
+import { apiReference, exams } from "./data.mjs"
 import {
   discardIslands,
   island,
@@ -299,9 +299,7 @@ const pages = new Map([
 export function renderPage(context) {
   const { page } = context
   const render =
-    pages.get(page) ??
-    (/^\/mods\/[^/]+$/.test(page) ? modulePage : undefined) ??
-    (/^\/articles\/[^/]+$/.test(page) ? article : undefined)
+    pages.get(page) ?? (/^\/articles\/[^/]+$/.test(page) ? article : undefined)
   if (!render) throw new Error(`No Markdown renderer for ${page}`)
   return render(context)
 }

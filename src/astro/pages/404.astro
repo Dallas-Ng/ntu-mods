@@ -1,11 +1,15 @@
 ---
 import { ON_DEMAND_CACHE_CONTROL } from "@/lib/edge-cache"
 import { buildModuleMeta, buildRelatedArticles } from "@/lib/module-meta"
-import { getModuleUrl } from "@/lib/module-url"
-import { getLatestModuleSnapshot } from "@/lib/server/edge/get-module-snapshot"
+import { getModuleUrl, MODULE_PAGE_PATH } from "@/lib/module-url"
+import {
+  getLatestModuleSnapshot,
+  getModuleSnapshot
+} from "@/lib/server/edge/get-module-snapshot"
 import { TextLink } from "@/components/ui/text-link"
 import Header from "@/components/header"
 import ModsModulePage from "@/astro/components/ModsModulePage.astro"
+import ModsOfferingPage from "@/astro/components/ModsOfferingPage.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 import { SNAPSHOT_HEADER } from "@/astro/middleware"
 
@@ -15,23 +19,26 @@ import { SNAPSHOT_HEADER } from "@/astro/middleware"
 // which is exactly where the /mods/:code case-normalising redirect lives.
 export const prerender = false
 
-// /mods/[module] only statically builds the active semester's codes (see its
-// getStaticPaths); every other module code misses the asset bundle and
-// worker route table entirely, and lands here — the same fall-through the
-// case-normalising redirect above relies on. If the code turns out to be
-// real, render its current-offering page on demand instead of a real 404.
-// This is deliberately narrower than middleware's MODULE_PATH: only a bare
-// /mods/CODE, not the already-SSR'd /mods/CODE/YEAR/SEM.
-const MODULE_ONLY_PATH = /^\/mods\/([A-Z0-9]+)$/
-const match = MODULE_ONLY_PATH.exec(Astro.url.pathname)
-const moduleKey = match?.[1] ?? ""
-const snapshot = match ? await getLatestModuleSnapshot(moduleKey) : null
+// The build prerenders every module and offering, but a module page it left
+// out (CI builds a sample, PRERENDER_MODULE_LIMIT) misses the asset bundle
+// and the worker route table entirely, and lands here — the same
+// fall-through the case-normalising redirect above relies on. If the code
+// (and offering) turn out to be real, render the page on demand from D1
+// instead of a real 404.
+const [, moduleKey = "", year, semester] =
+  MODULE_PAGE_PATH.exec(Astro.url.pathname) ?? []
+const snapshot =
+  moduleKey && !year ? await getLatestModuleSnapshot(moduleKey) : null
+const offering =
+  year && semester
+    ? await getModuleSnapshot(moduleKey, year, semester, false)
+    : null
 
 // Astro serves this file with a 404 status by filename convention alone and
 // ignores Astro.response.status here, so a real module page flags itself with
 // a header and src/astro/middleware.ts rewrites the status to 200.
 const meta = snapshot ? buildModuleMeta(moduleKey, snapshot.moduleData) : null
-if (snapshot) {
+if (snapshot || offering) {
   Astro.response.headers.set(SNAPSHOT_HEADER, "1")
   Astro.response.headers.set("Cache-Control", ON_DEMAND_CACHE_CONTROL)
 } else {
@@ -45,7 +52,14 @@ if (snapshot) {
 ---
 
 {
-  snapshot && meta ? (
+  offering && year && semester ? (
+    <ModsOfferingPage
+      code={moduleKey}
+      year={year}
+      semester={semester}
+      {...offering}
+    />
+  ) : snapshot && meta ? (
     <BaseLayout
       title={meta.title}
       description={meta.description}

@@ -55,6 +55,11 @@ interface WorkerEnv {
   // MCP_DISABLED, so deploys keep it.
   VACANCY_SWEEP_DISABLED?: string
   PUBLIC_POSTHOG_TOKEN?: string
+  // Service binding to the ntu-mods-archive worker. Absent in previews and
+  // local dev, in which case requests fall through to Astro/D1.
+  ARCHIVE?: {
+    fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+  }
 }
 
 // The Workers edge cache; lib.dom's CacheStorage has no `default`.
@@ -69,6 +74,8 @@ declare module "cloudflare:workers" {
 
 interface ImportMetaEnv {
   readonly PUBLIC_POSTHOG_TOKEN: string
+  /** True only while `astro build` prerenders pages; see astro.config.mjs. */
+  readonly PRERENDERING: boolean
 }
 
 interface ImportMeta {

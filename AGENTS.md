@@ -50,6 +50,7 @@ pnpm -C .. db:verify                           # D1 matches src/data/api exactly
 
 Commit and push `src/data/api` (and `scraper/data/exams/*.csv` if it changed).
 The push is what makes the site show the new data; `--load` alone does not.
+If `ntu-mods-archive` is not connected to Git, also run `pnpm build:archive && pnpm deploy:archive` so historical offering snapshots stay in sync, then verify with `pnpm verify:archive`.
 
 ```bash
 git add src/data/api scraper/data/exams

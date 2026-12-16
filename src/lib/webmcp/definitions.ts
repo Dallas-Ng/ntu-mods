@@ -270,7 +270,7 @@ export const WEBMCP_TOOLS = [
     name: "get_module_indexes",
     title: "Get class indexes",
     description:
-      "Every class index of a module with its timeslots (type, group, day, time, venue, remarks). An index is a class group; pick one per module for a timetable.",
+      "Every class index of a module with its timeslots (type, group, day, time, venue, remarks). Defaults to the latest semester. An index is a class group; pick one per module for a timetable.",
     inputSchema: object({ code: CODE, ...SEMESTER_PROPS }, ["code"]),
     readOnly: true
   },
@@ -294,7 +294,7 @@ export const WEBMCP_TOOLS = [
     name: "get_exam",
     title: "Get exam",
     description:
-      "Exam date, start and end time and duration for one module. Venues are not published in this data.",
+      "Exam date, start and end time and duration for one module. Defaults to the latest semester. Returns hasExam: false when no exam is listed. Venues are not published in this data.",
     inputSchema: object({ code: CODE, ...SEMESTER_PROPS }, ["code"]),
     readOnly: true
   },

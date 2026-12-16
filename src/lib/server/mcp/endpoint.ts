@@ -19,6 +19,7 @@ const reply = (status: number, error: string, extra: HeadersInit = {}) =>
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
       ...extra
     }
   })
@@ -104,6 +105,7 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     const response = await mcp.fetch(request, { parsedBody: body })
     const headers = new Headers(response.headers)
     headers.set("Cache-Control", "no-store")
+    headers.set("X-Content-Type-Options", "nosniff")
     headers.delete("Access-Control-Allow-Origin")
     return new Response(response.body, { status: response.status, headers })
   }

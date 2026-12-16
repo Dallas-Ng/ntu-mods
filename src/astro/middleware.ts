@@ -43,7 +43,7 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
     }
   }
 
-  const response = await next()
+  let response = await next()
 
   // Build time only: split each prerendered page's inlined stylesheet into
   // critical CSS and a deferred shared sheet as the page is written
@@ -63,7 +63,17 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
   if (response.status === 404 && response.headers.has(SNAPSHOT_HEADER)) {
     const headers = new Headers(response.headers)
     headers.delete(SNAPSHOT_HEADER)
-    return new Response(response.body, { status: 200, headers })
+    response = new Response(response.body, { status: 200, headers })
+  }
+
+  // Dynamic responses only; prerendered assets are served from the build.
+  if (
+    !import.meta.env.PRERENDERING &&
+    !response.headers.has("X-Content-Type-Options")
+  ) {
+    const headers = new Headers(response.headers)
+    headers.set("X-Content-Type-Options", "nosniff")
+    response = new Response(response.body, { status: response.status, headers })
   }
 
   return response

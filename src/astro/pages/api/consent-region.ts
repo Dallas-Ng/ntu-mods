@@ -15,6 +15,7 @@ export const GET: APIRoute = ({ request }) => {
     {
       headers: {
         "Content-Type": "application/json",
+        "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, max-age=43200"
       }
     }

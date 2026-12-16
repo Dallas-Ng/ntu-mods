@@ -195,7 +195,9 @@ describe("request checks", () => {
 
 describe("protocol", () => {
   it("serves the seven tools to a 2026 client", async () => {
-    const msg = await message(await handle()(modern("tools/list")))
+    const res = await handle()(modern("tools/list"))
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff")
+    const msg = await message(res)
     expect(msg.result.tools.map((t: { name: string }) => t.name)).toEqual([
       "list_semesters",
       "search_modules",

@@ -2,6 +2,7 @@
 // Astro-rendered offering shell, in parallel worker threads. Runs after Astro
 // has built the shell and the sitemap has been written; see
 // scripts/build-post.mjs and scripts/offering-worker.mjs.
+import { execFileSync } from "node:child_process"
 import {
   cpSync,
   existsSync,
@@ -9,7 +10,8 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  unlinkSync
+  unlinkSync,
+  writeFileSync
 } from "node:fs"
 import { availableParallelism } from "node:os"
 import { join, resolve } from "node:path"
@@ -270,3 +272,38 @@ const written = counts.reduce((total, count) => total + count, 0)
 console.log(
   `[Offering pages] Generated ${written} offering pages (HTML + Markdown) on ${workerCount} threads`
 )
+
+if (customOutDir) {
+  const commit =
+    process.env.WORKERS_CI_COMMIT_SHA ||
+    (() => {
+      try {
+        return execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+          encoding: "utf8"
+        }).trim()
+      } catch {
+        return null
+      }
+    })()
+  const offeringPath = (offering) =>
+    `/mods/${offering.code}/${offering.year}/${offering.semester}`
+  const sampleOffering =
+    offerings.find(
+      (offering) =>
+        offering.year !== latestSemester.year ||
+        offering.semester !== latestSemester.semester
+    ) ?? offerings[0]
+  const cssHref = shell.match(/\/_astro\/app\.[0-9a-f]+\.css/)?.[0] ?? null
+  const manifest = {
+    commit: commit || null,
+    builtAt: new Date().toISOString(),
+    latestSemester: `${latestSemester.year}_${latestSemester.semester}`,
+    offeringCount: offerings.length,
+    samplePath: sampleOffering ? offeringPath(sampleOffering) : null,
+    cssHref
+  }
+  writeFileSync(
+    join(outDir, "_archive-manifest.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`
+  )
+}

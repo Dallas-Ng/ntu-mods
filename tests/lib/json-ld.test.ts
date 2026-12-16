@@ -131,7 +131,7 @@ describe("organizationJsonLd", () => {
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",
-        url: "https://ntumods.com/contact"
+        url: "https://ntumods.com/feedback"
       },
       address: { "@type": "PostalAddress", addressCountry: "SG" }
     })

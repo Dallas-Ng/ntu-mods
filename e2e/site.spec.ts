@@ -174,20 +174,6 @@ test.describe("machine-readable files", () => {
 })
 
 test.describe("agent readiness", () => {
-  for (const p of ["/about", "/contact"]) {
-    test(`${p} has 500+ characters of raw HTML text and a Markdown copy`, async ({
-      request
-    }) => {
-      const main = (await (await request.get(p)).text()).match(
-        /<main\b[\s\S]*<\/main>/
-      )![0]
-      const text = main.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")
-      expect(text.length).toBeGreaterThan(500)
-      const md = await request.get(`${p}.md`)
-      expect(md.headers()["content-type"]).toMatch(/^text\/markdown/)
-    })
-  }
-
   test("agent skills index matches the published SKILL.md", async ({
     request
   }) => {

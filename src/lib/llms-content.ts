@@ -57,8 +57,6 @@ ${landingLines(url)}
 - [Articles](${url}/articles.md): Guides to NTU registration, tools and student services.
 - [Student tools](${url}/tools.md): CGPA planning, FGO optimisation and timetable exports.
 - [FAQ](${url}/faq.md): Common questions about the site.
-- [About](${url}/about.md): Who runs NTUMods and where the data comes from.
-- [Contact](${url}/contact.md): Feedback, bug reports and security issues.
 - [Privacy](${url}/privacy.md): Data handling, browser storage and analytics.
 `
 }

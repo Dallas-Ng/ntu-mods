@@ -42,11 +42,11 @@ export const organizationJsonLd = (): JsonLd => ({
   description:
     "Free, independent timetable planner and module browser for Nanyang Technological University students. Not affiliated with NTU.",
   sameAs: [siteConfig.links.repo],
-  // The site publishes no mailbox, so contact is the public contact page.
+  // The site publishes no mailbox, so contact is the feedback form.
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "customer support",
-    url: absoluteUrl("/contact")
+    url: absoluteUrl("/feedback")
   },
   address: {
     "@type": "PostalAddress",

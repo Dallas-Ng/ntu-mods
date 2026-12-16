@@ -7,7 +7,14 @@ import { useUpdatedLabel } from "@/components/nav/data-status"
  * date. Empty until mounted, so the server render and first client render
  * match.
  */
-export const UpdatedRelative = ({ isoDate }: { isoDate: string }) => {
+export const UpdatedRelative = ({
+  isoDate,
+  parenthesized = false
+}: {
+  isoDate: string
+  parenthesized?: boolean
+}) => {
   const label = useUpdatedLabel(isoDate)
-  return <>{label}</>
+  if (!label) return null
+  return <>{parenthesized ? ` (${label})` : label}</>
 }

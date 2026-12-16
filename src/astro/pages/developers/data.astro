@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import { dataCatalogJsonLd } from "@/lib/json-ld"
+import { formatSemesterLong } from "@/lib/semesters"
 import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
 import { TextLink } from "@/components/ui/text-link"
 import { Code } from "@/components/developers/code"
@@ -41,9 +42,6 @@ const [classes, exams] = await Promise.all([
   getLatestSemester(),
   getLatestExamSemester()
 ])
-const academicTerm = ({ year, semester }: { year: string; semester: string }) =>
-  `AY${year} ${semester === "S" || semester === "T" ? "Special Term" : `Semester ${semester}`}`
-
 const catalogue = [
   {
     id: "module-summaries",
@@ -53,7 +51,7 @@ const catalogue = [
   },
   {
     id: "class-indexes",
-    name: `NTU class indexes for ${academicTerm(classes)}`,
+    name: `NTU class indexes for ${formatSemesterLong(classes.year, classes.semester)}`,
     description:
       "Class indexes for one semester, keyed by module code and index number, with the times and venues for each class slot.",
     url: `/data/api/indexes/${classes.year}_${classes.semester}.json`
@@ -62,7 +60,7 @@ const catalogue = [
     ? [
         {
           id: "exam-timetable",
-          name: `NTU exam timetable for ${academicTerm(exams)}`,
+          name: `NTU exam timetable for ${formatSemesterLong(exams.year, exams.semester)}`,
           description:
             "Exam dates, times and durations for one semester, keyed by module code.",
           url: `/data/api/exams/${exams.year}_${exams.semester}.json`

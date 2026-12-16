@@ -220,7 +220,7 @@ export const LINK_CATEGORIES: LinkCategory[] = [
       {
         name: "Exam Schedule",
         href: "/exams",
-        desc: "Browse the AY 2026/2027 Sem 1 exam timetable by date or module"
+        desc: "Browse the exam timetable by date or module"
       },
       {
         name: "Academic calendar",

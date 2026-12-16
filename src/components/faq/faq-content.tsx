@@ -1,5 +1,6 @@
 import { siteConfig } from "@/config/site"
 import { LATEST_SEMESTER_LABEL } from "@/lib/semesters"
+import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import type { ArticleHeading } from "@/lib/server/articles"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -70,8 +71,7 @@ const FAQ_CONFIG: FaqConfig[] = [
     id: "live-vacancies",
     group: "about",
     question: "Can you show vacancies for indexes?",
-    answer:
-      "Yes, for the semester NTU is registering. Module pages and the timetable's index picker show each index's vacancies and waitlist from NTU's public vacancy page. They refresh every 10 minutes during registration and add/drop, and hourly during the semester, so they can be a few minutes behind. STARS has the final say when you register."
+    answer: `Yes, for the semester NTU is registering. Module pages and the timetable's index picker show each index's vacancies and waitlist from NTU's public vacancy page. ${VACANCY_CADENCE_SHORT} They can be a few minutes behind, so STARS has the final say when you register.`
   },
   {
     id: "plan-timetable",

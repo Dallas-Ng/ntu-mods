@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest"
 import { getIcs } from "@/lib/get-ics"
 
 // Pin the semester so the expected dates do not move when new data ships.
-vi.mock("@/lib/semesters", () => ({
+vi.mock("@/lib/semesters", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/semesters")>()),
   latestYear: "2026",
   latestSemester: "2"
 }))

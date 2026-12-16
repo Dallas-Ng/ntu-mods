@@ -2,6 +2,7 @@
 import { siteConfig } from "@/config/site"
 import HeadingAnchor from "@/components/heading-anchor"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+import { ON_DEMAND_CACHE_COPY } from "@/lib/edge-cache"
 
 export const prerender = true
 
@@ -135,8 +136,9 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
     </h2>
     <ul>
       <li>
-        Module API responses are cached for an hour in the browser and up to a
-        week at the edge. Data files are cached for a day.
+        Module API responses are cached for {ON_DEMAND_CACHE_COPY.browser} in the
+        browser and {ON_DEMAND_CACHE_COPY.edge} at the edge. Data files are cached
+        for a day.
       </li>
       <li>
         The module API and the data files send <code

@@ -75,6 +75,15 @@ const FAQ = [
       "No. It is an unofficial NTUMods tool and is not affiliated with NTU. Confirm your final list against the official FGO portal. Declarations cannot be undone."
   }
 ]
+
+const breadcrumbs = [
+  { href: "/tools", label: "Tools", name: "Tools" },
+  {
+    href: "/tools/fgo-optimiser",
+    label: "FGO Optimiser",
+    name: "FGO Optimiser"
+  }
+]
 ---
 
 <BaseLayout
@@ -97,20 +106,12 @@ const FAQ = [
           "Compare eligible module combinations within your remaining quota"
         ]
       }),
-      breadcrumbListJsonLd([
-        { name: "Tools", href: "/tools" },
-        { name: "FGO Optimiser", href: "/tools/fgo-optimiser" }
-      ])
+      breadcrumbListJsonLd(breadcrumbs)
     ]}
   />
 
   <div class="space-y-3">
-    <Breadcrumbs
-      breadcrumbs={[
-        { href: "/tools", label: "Tools" },
-        { href: "/tools/fgo-optimiser", label: "FGO Optimiser" }
-      ]}
-    />
+    <Breadcrumbs breadcrumbs={breadcrumbs} />
     <Header
       title="NTU FGO Optimiser"
       subtitle="Upload your transcript and find the modules to Flexible-Grade for the highest CGPA."

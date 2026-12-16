@@ -2,12 +2,14 @@
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { TextLink } from "@/components/ui/text-link"
-import { LATEST_SEMESTER_LABEL, latestYear } from "@/lib/semesters"
+import { formatUpdatedTooltip } from "@/lib/freshness"
+import {
+  LATEST_SEMESTER_LABEL,
+  latestYear,
+  termNameShort
+} from "@/lib/semesters"
 
 import { formatCount, useDataStatus, useUpdatedLabel } from "./data-status"
-
-const termName = (semester: string) =>
-  semester === "S" || semester === "T" ? "Special Term" : `S${semester}`
 
 /** A skeleton holding the line box of `text`, which stays invisible. */
 const Pending = ({ text }: { text: string }) => (
@@ -59,7 +61,7 @@ export const StatusCard = () => {
       : "Not out yet"
   const examsDetail =
     exams.length > 0
-      ? `AY${exams[0].year} ${exams.map((e) => termName(e.semester)).join(" and ")}`
+      ? `AY${exams[0].year} ${exams.map((e) => termNameShort(e.semester)).join(" and ")}`
       : undefined
 
   return (
@@ -100,7 +102,7 @@ export const StatusCard = () => {
           variant="subtle"
           className="text-muted-foreground"
           title={
-            status?.updated ? `Data last changed ${status.updated}` : undefined
+            status?.updated ? formatUpdatedTooltip(status.updated) : undefined
           }>
           {updated ?? "How fresh is the data?"}
         </TextLink>

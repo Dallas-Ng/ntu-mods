@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import { webmcpToolCount } from "@/lib/developers/webmcp-docs"
+import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import HeadingAnchor from "@/components/heading-anchor"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
@@ -139,11 +140,11 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
     </h2>
     <p>
       NTUMods does not register you for modules. STARS does that. Index
-      vacancies from the tools can be up to 10 minutes old during registration,
-      and the data has no exam venues. Treat any plan an assistant builds as a
-      draft, and check it against STARS before registration opens. Assistants
-      can misread a request, so look at the plan on screen before you rely on
-      it.
+      vacancies from the tools come from NTU's public vacancy page.
+      {VACANCY_CADENCE_SHORT} They can lag STARS, and the data has no exam venues.
+      Treat any plan an assistant builds as a draft, and check it against STARS before
+      registration opens. Assistants can misread a request, so look at the plan on
+      screen before you rely on it.
     </p>
 
     <h2 id="why">

@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site"
 import type { ModuleFullSnapshot } from "@/lib/server/edge/get-module-snapshot"
 
 /**
@@ -43,6 +44,6 @@ export function toModuleJson({
     },
     otherSemesters,
     exam,
-    url: `https://ntumods.com/mods/${moduleData.code}`
+    url: `${siteConfig.url}/mods/${moduleData.code}`
   }
 }

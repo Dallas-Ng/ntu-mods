@@ -9,6 +9,11 @@ import DataUpdates from "@/components/developers/data-updates"
 import HeadingAnchor from "@/components/heading-anchor"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import { getSiteFacts } from "@/astro/lib/site-facts"
+import { formatUpdatedDate } from "@/lib/freshness"
+import { formatSemesterLong } from "@/lib/semesters"
+import { ON_DEMAND_CACHE_COPY } from "@/lib/edge-cache"
+import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
+import { UpdatedRelative } from "@/components/developers/updated-relative"
 
 export const prerender = true
 
@@ -16,8 +21,6 @@ const facts = await getSiteFacts()
 const { year, semester } = await getLatestSemester()
 const sem = `${year}_${semester}`
 const n = (value: number) => value.toLocaleString("en-US")
-const termName = (s: string) =>
-  s === "S" || s === "T" ? "Special Term" : `Semester ${s}`
 
 // Exams of the newest academic year with any, so Semester 1 stays listed
 // while it is still being sat after Semester 2 is out.
@@ -30,14 +33,6 @@ const examSemesters = await Promise.all(
 )
 
 const updated = getLastDataUpdate()
-const updatedLabel = updated
-  ? new Date(`${updated}T00:00:00Z`).toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC"
-    })
-  : null
 
 const snapshot: [string, string, string][] = [
   [
@@ -48,7 +43,7 @@ const snapshot: [string, string, string][] = [
   ["Class indexes", `${facts.semesterLabel} (\`${sem}\`)`, n(facts.indexes)],
   ...examSemesters.map((e): [string, string, string] => [
     "Exams",
-    `AY${e.year} ${termName(e.semester)} (\`${e.file}\`)`,
+    `${formatSemesterLong(e.year, e.semester)} (\`${e.file}\`)`,
     n(e.count)
   ])
 ]
@@ -63,7 +58,7 @@ const delivery = [
   [
     "Module API, `/api/modules/{code}`",
     "Read from the database, which is updated with the files.",
-    "Browsers keep it for an hour. The edge keeps it for up to a week, and the copy is cleared after each refresh."
+    `Browsers keep it for ${ON_DEMAND_CACHE_COPY.browser}. The edge keeps it for ${ON_DEMAND_CACHE_COPY.edge}, serving a stale copy for ${ON_DEMAND_CACHE_COPY.stale} while it refreshes, and the copy is cleared after each refresh.`
   ],
   [
     "MCP server",
@@ -86,10 +81,14 @@ const delivery = [
     </h2>
     <p>
       {
-        updatedLabel ? (
+        updated ? (
           <>
-            The data last changed on <strong>{updatedLabel}</strong>. This is
-            what this build of the site holds:
+            The data last changed on{" "}
+            <>
+              <strong>{formatUpdatedDate(updated)}</strong>
+              <UpdatedRelative client:idle isoDate={updated} parenthesized />
+            </>
+            . This is what this build of the site holds:
           </>
         ) : (
           "This is what this build of the site holds:"
@@ -231,7 +230,7 @@ const delivery = [
         Index vacancies and waitlists in the open data files. They change every
         few minutes during registration, so they are served by GET
         /api/vacancies and the get_vacancies tool instead, read from NTU's
-        vacancy page every 10 minutes during registration.
+        vacancy page. {VACANCY_CADENCE_SHORT}
       </li>
       <li>Bidding results. Those live in STARS.</li>
       <li>Exam venues and seats.</li>

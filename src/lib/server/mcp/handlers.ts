@@ -4,6 +4,7 @@
 
 import SEMESTERS from "@/data/api/semesters.json"
 
+import { siteConfig } from "@/config/site"
 import type { AllModule } from "@/types/mods"
 import {
   describeSlot,
@@ -46,7 +47,7 @@ export interface McpDeps {
   }
 }
 
-const SITE = "https://ntumods.com"
+const SITE = siteConfig.url
 const UNAVAILABLE = "The module service is unavailable. Try again shortly."
 const NEGATIVE_CACHE_CONTROL = "public, max-age=3600, s-maxage=3600"
 const NEGATIVE_TTL_MS = 60 * 60_000

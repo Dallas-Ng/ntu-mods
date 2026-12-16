@@ -95,7 +95,7 @@ export const MODULE_FACULTY = {
   BUS: "Business",
   CBE: "Chemical & Biomolecular Engineering",
   CE: "Computer Engineering",
-  CEE: "Civil Engineering",
+  CEE: "Civil & Environmental Engineering",
   CHEM: "Chemistry and Biological Chemistry",
   CHIN: "Chinese",
   CS: "Communication Studies",
@@ -116,12 +116,30 @@ export const MODULE_FACULTY = {
   NTC: "Nanyang Technopreneurship Centre",
   PHIL: "Philosophy",
   PHY: "Physics and Applied Physics",
-  PPGA: "Public Policy And Global Affairs",
+  PPGA: "Public Policy & Global Affairs",
   PSY: "Psychology",
   SOC: "Sociology",
   SOH: "Humanities",
   SPS: "Physical and Mathematical Sciences",
-  SSM: "Sport Science And Management",
+  SSM: "Sport Science & Management",
   SSS: "Social Sciences",
   OTHERS: "Others"
 } as const
+
+/**
+ * School labels for exam module prefixes. Shared prefixes reuse MODULE_FACULTY
+ * so /mods and /exams never call the same school two different names; legacy
+ * exam-only prefixes map to the same labels as their current prefix.
+ */
+export const EXAM_FACULTY_LABELS: Record<string, string> = {
+  ...MODULE_FACULTY,
+  BG: MODULE_FACULTY.BS,
+  CV: MODULE_FACULTY.CEE,
+  EE: MODULE_FACULTY.EEE,
+  ES: "Earth Sciences",
+  MA: "Mechanical & Aerospace Engineering",
+  MH: MODULE_FACULTY.MATH,
+  MT: MODULE_FACULTY.MS,
+  PH: MODULE_FACULTY.PHY,
+  RE: "Real Estate"
+}

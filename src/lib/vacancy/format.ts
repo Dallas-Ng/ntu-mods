@@ -18,6 +18,9 @@ export function updatedLabel(at: number, now: number): string {
 /** The (i) beside "Updated": where the numbers come from and how fresh they are. */
 export const VACANCY_INFO = `From NTU's public vacancy page. Refreshed every ${VACANCY_INTERVAL_MINUTES.registration} minutes during registration and add/drop, hourly during the semester, and paused outside term. NTU's page is only open 9am to 10pm, so overnight these are the numbers from 10pm. STARS has the final say.`
 
+/** One-sentence refresh cadence for compact UI and machine-facing copy. */
+export const VACANCY_CADENCE_SHORT = `Refreshed every ${VACANCY_INTERVAL_MINUTES.registration} minutes during registration and add/drop, ${VACANCY_INTERVAL_MINUTES.term === 60 ? "hourly" : `every ${VACANCY_INTERVAL_MINUTES.term} minutes`} during the semester, and paused outside term.`
+
 /** "22 left" or "Full". */
 export const vacancyLabel = ([vacancies]: VacancyCounts) =>
   vacancies > 0 ? `${vacancies} left` : "Full"

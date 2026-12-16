@@ -67,6 +67,15 @@ const FAQ = [
       "No. It is an unofficial NTUMods tool and is not affiliated with NTU. Your official CGPA and honours class are set by NTU."
   }
 ]
+
+const breadcrumbs = [
+  { href: "/tools", label: "Tools", name: "Tools" },
+  {
+    href: "/tools/cgpa-planner",
+    label: "CGPA Planner",
+    name: "CGPA Planner"
+  }
+]
 ---
 
 <BaseLayout
@@ -89,20 +98,12 @@ const FAQ = [
           "Read an uploaded transcript in your browser"
         ]
       }),
-      breadcrumbListJsonLd([
-        { name: "Tools", href: "/tools" },
-        { name: "CGPA Planner", href: "/tools/cgpa-planner" }
-      ])
+      breadcrumbListJsonLd(breadcrumbs)
     ]}
   />
 
   <div class="space-y-3">
-    <Breadcrumbs
-      breadcrumbs={[
-        { href: "/tools", label: "Tools" },
-        { href: "/tools/cgpa-planner", label: "CGPA Planner" }
-      ]}
-    />
+    <Breadcrumbs breadcrumbs={breadcrumbs} />
     <Header
       title="NTU CGPA Planner"
       subtitle="Find the average grade you need over your remaining AU to reach each honours class."

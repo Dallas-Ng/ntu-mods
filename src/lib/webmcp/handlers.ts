@@ -41,6 +41,7 @@ import {
   encodeTextBundle
 } from "@/lib/timetable-share"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
+import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import { fetchAllModules } from "@/hooks/use-all-modules"
 import { fetchSeasonExams } from "@/hooks/use-season-exams"
 import { fetchSeasonIndexes } from "@/hooks/use-season-indexes"
@@ -506,7 +507,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
       currentSemester: LATEST_SEMESTER_LABEL,
       modulesThisSemester: modules.filter((m) => m.isCurrentSemester).length,
       limits: [
-        "Index vacancies (get_vacancies) refresh every 10 minutes during registration and can lag STARS. No registration: students still register on STARS.",
+        `Index vacancies (get_vacancies) come from NTU's public vacancy page. ${VACANCY_CADENCE_SHORT} They can lag STARS. No registration: students still register on STARS.`,
         "Exam data has dates and times but no venues.",
         "Prerequisites are as scraped from NTU and may be free text."
       ],

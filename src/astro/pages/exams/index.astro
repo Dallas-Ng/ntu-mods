@@ -4,6 +4,11 @@ import { formatDisplayDateShort, parseDisplayDateUtc } from "@/lib/format"
 import { datasetJsonLd } from "@/lib/json-ld"
 import { getExamModuleUrl } from "@/lib/module-url"
 import {
+  formatAcademicYear,
+  termNameLong,
+  termNameShort
+} from "@/lib/semesters"
+import {
   getAllModuleCodes,
   getCurrentYearExamSemesters,
   getSemesterExamsData
@@ -15,7 +20,7 @@ import ExamsList, {
   packExams,
   type ListedExam
 } from "@/components/exams/exams-list"
-import Header from "@/components/header"
+import Header, { SectionHeading } from "@/components/header"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -30,9 +35,7 @@ const pageUrls = new Set((await getAllModuleCodes()).map((c) => `/mods/${c}`))
 const semesters = await getCurrentYearExamSemesters()
 const parts = await Promise.all(
   semesters.map(async ({ year, semester }) => {
-    const short =
-      semester === "1" || semester === "2" ? `S${semester}` : semester
-    const label = `AY${year} ${short}`
+    const label = `${formatAcademicYear(year)} ${termNameShort(semester)}`
     const exams = Object.values(await getSemesterExamsData(year, semester))
     return { year, semester, label, exams }
   })
@@ -54,12 +57,10 @@ const downloads = parts.map(({ year, semester, label }) => ({
   url: `/data/api/exams/${year}_${semester}.json`
 }))
 
-const termName = (semester: string) =>
-  semester === "S" || semester === "T" ? "Special Term" : `Semester ${semester}`
 const label =
   parts.length === 0
     ? ""
-    : `AY${parts[0].year} ${parts.map((p) => termName(p.semester)).join(" and ")}`
+    : `AY${parts[0].year} ${parts.map((p) => termNameLong(p.semester)).join(" and ")}`
 
 // Exam dates are "23 November 2026" strings, so sort them as dates.
 const sortDates = (list: { date: string }[]) =>
@@ -112,7 +113,7 @@ const facts = parts.map((p) => ({
       "flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
     ]}>
     <div class="min-w-0 space-y-1">
-      <p class="text-xl font-bold tracking-tight">Find your exam dates</p>
+      <SectionHeading>Find your exam dates</SectionHeading>
       <p class="text-muted-foreground text-sm text-pretty">
         Check when you sit each paper, and what to bring on the day.
       </p>

@@ -1,6 +1,7 @@
 import { LANDING_PAGES } from "@/config/landing-pages"
 import { siteConfig } from "@/config/site"
 import { formatCount } from "@/lib/format"
+import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import { MODULE_LABELS } from "@/lib/module-labels"
 import { MODULE_TOPICS } from "@/lib/module-topics"
 import type { SiteFacts } from "@/astro/lib/site-facts"
@@ -72,7 +73,7 @@ export function getLlmsContent(facts: SiteFacts): string {
 
 NTUMods is not affiliated with or endorsed by Nanyang Technological University. All timetable data is stored in the user's browser (localStorage); nothing is sent to NTUMods servers. Current semester: ${facts.semesterLabel}. Historical data is available from AY2014 Semester 1. Free to use. No account required. The site is built with Astro and hosted on Cloudflare.
 
-NTU terminology used throughout this site: STARS (Student Allocation of Registered Subjects) is NTU's official course registration system. NTUMods helps students plan before STARS opens, but does not perform registration. Module pages show index vacancies and waitlists from NTU's public vacancy page, refreshed every 10 minutes during registration, so they can lag STARS. An index is a specific class group for a module with fixed timeslots and venues. AU (Academic Unit) is NTU's credit system, roughly one contact hour per week per semester. BDE (Broadening and Deepening Elective) is a flexible elective module taken outside a student's core curriculum. CC (Common Core) modules are interdisciplinary courses required for most NTU undergraduates. NUSMods (nusmods.com) is a comparable tool for NUS (National University of Singapore), a separate university and an unrelated project.
+NTU terminology used throughout this site: STARS (Student Allocation of Registered Subjects) is NTU's official course registration system. NTUMods helps students plan before STARS opens, but does not perform registration. Module pages show index vacancies and waitlists from NTU's public vacancy page. ${VACANCY_CADENCE_SHORT} They can lag STARS. An index is a specific class group for a module with fixed timeslots and venues. AU (Academic Unit) is NTU's credit system, roughly one contact hour per week per semester. BDE (Broadening and Deepening Elective) is a flexible elective module taken outside a student's core curriculum. CC (Common Core) modules are interdisciplinary courses required for most NTU undergraduates. NUSMods (nusmods.com) is a comparable tool for NUS (National University of Singapore), a separate university and an unrelated project.
 
 ## Core Tools
 

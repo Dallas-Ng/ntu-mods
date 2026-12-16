@@ -17,6 +17,7 @@ import {
   TRUN_DAY_MAP
 } from "@/lib/module-constants"
 import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
+import { formatAcademicYear, termNameLong } from "@/lib/semesters"
 import type { ModuleOffering } from "@/lib/server/db/repo"
 import { cn } from "@/lib/utils"
 
@@ -58,17 +59,14 @@ export const escapeAttr = (value: unknown): string => {
 const attr = (name: string, value: unknown): string =>
   ` ${name}="${escapeAttr(value)}"`
 
-const semNameFor = (semester: string) =>
-  semester === "S" ? "Special Term" : `Semester ${semester}`
-
 export function getOfferingHeadMeta(
   props: OfferingPageProps
 ): OfferingHeadMeta {
   const { code, year, semester, moduleData, canonicalToLatest } = props
-  const semName = semNameFor(semester)
+  const semName = termNameLong(semester)
   return {
-    title: `${code} ${moduleData.title} | AY${year} ${semName}`,
-    description: `View the AY${year}/${parseInt(year) + 1} ${semName} record for ${code} ${moduleData.title}, including module details, index schedules, class times, venues, and exams.`,
+    title: `${code} ${moduleData.title} | ${formatAcademicYear(year)} ${semName}`,
+    description: `View the ${formatAcademicYear(year, "full")} ${semName} record for ${code} ${moduleData.title}, including module details, index schedules, class times, venues, and exams.`,
     canonical: canonicalToLatest
       ? getModuleUrl(code)
       : getModuleVersionUrl(code, year, semester),
@@ -301,8 +299,8 @@ export function renderOfferingBodyHtml(props: OfferingPageProps): string {
     canonicalToLatest
   } = props
   const categories = moduleData.categories ?? []
-  const semName = semNameFor(semester)
-  const semLabel = `AY${year}/${parseInt(year) + 1} ${semName}`
+  const semName = termNameLong(semester)
+  const semLabel = `${formatAcademicYear(year, "full")} ${semName}`
   const crumbs = [
     { name: "Mods", label: "Mods", href: "/mods" },
     { name: code, label: code, href: getModuleUrl(code) },

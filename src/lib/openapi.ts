@@ -4,6 +4,7 @@
 // exact limits out: the abuse notes stay deliberately vague.
 
 import { siteConfig } from "@/config/site"
+import { VACANCY_INFO } from "@/lib/vacancy/format"
 
 export interface OpenApiInput {
   /** Latest semester with class data, e.g. "2026_2". */
@@ -14,9 +15,9 @@ export interface OpenApiInput {
 
 const SEMESTER = {
   type: "string",
-  pattern: "^[0-9]{4}_(1|2|S)$",
+  pattern: "^[0-9]{4}_(1|2|S|T)$",
   description:
-    "Academic year and semester as `year_semester`, where the semester is `1`, `2` or `S` (special term)."
+    "Academic year and semester as `year_semester`, where the semester is `1`, `2`, `S` or `T` (special terms)."
 }
 
 const SLOW_DOWN = {
@@ -77,7 +78,7 @@ const MODULE_EXAMPLE = {
     { year: "2024", semester: "2" }
   ],
   exam: null,
-  url: "https://ntumods.com/mods/SC1003"
+  url: `${siteConfig.url}/mods/SC1003`
 }
 
 const nullable = (type: string, description: string) => ({
@@ -161,8 +162,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
           operationId: "getVacancies",
           "x-last-updated": UPDATED,
           summary: "Vacancies and waitlists",
-          description:
-            "Vacancies and waitlist length for every class index, by module code, as last read from NTU's public vacancy page. Only the semester the sweep last read is included. The page is read on a schedule, so the numbers can lag STARS, which has the final say.",
+          description: `Vacancies and waitlist length for every class index, by module code. Only the semester the sweep last read is included. ${VACANCY_INFO}`,
           responses: ok("Vacancies by module code.", {
             "application/json": {
               schema: ref("VacancyFeed"),
@@ -310,14 +310,14 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
   "specVersion": "1.0",
   "host": {
     "displayName": "NTUMods",
-    "identifier": "https://ntumods.com",
+    "identifier": "${siteConfig.url}",
     ...
   },
   "entries": [
     {
       "displayName": "Module record API",
       "type": "application/json",
-      "url": "https://ntumods.com/api/modules/SC1003",
+      "url": "${siteConfig.url}/api/modules/SC1003",
       ...
     },
     ...
@@ -340,7 +340,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               schema: { type: "object" },
               "x-example-text": `{
   "name": "NTUMods",
-  "url": "https://ntumods.com",
+  "url": "${siteConfig.url}",
   "tools": [
     {
       "name": "search_modules",
@@ -371,8 +371,8 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
 
 ## Core Tools
 
-- [Timetable Planner](https://ntumods.com/timetable): Visual timetable builder with automatic clash detection ...
-- [Module Browser](https://ntumods.com/mods): Search NTU modules by code or title ...
+- [Timetable Planner](${siteConfig.url}/timetable): Visual timetable builder with automatic clash detection ...
+- [Module Browser](${siteConfig.url}/mods): Search NTU modules by code or title ...
 ...`
             }
           })
@@ -394,7 +394,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
 
 ## Core Tools
 
-- [Timetable Planner](https://ntumods.com/timetable): ...
+- [Timetable Planner](${siteConfig.url}/timetable): ...
 ...`
             }
           })
@@ -412,7 +412,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
           type: "object",
           properties: {
             year: { type: "string", example: "2025" },
-            semester: { type: "string", enum: ["1", "2", "S"] }
+            semester: { type: "string", enum: ["1", "2", "S", "T"] }
           }
         },
         Module: {
@@ -485,7 +485,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
                 },
                 semester: {
                   type: "string",
-                  description: "`1`, `2` or `S` (special term)."
+                  description: "`1`, `2`, `S` or `T` (special terms)."
                 },
                 isCurrentSemester: {
                   type: "boolean",

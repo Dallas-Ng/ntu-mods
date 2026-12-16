@@ -1,5 +1,6 @@
 import { isValidElement, type ReactNode } from "react"
 
+import { formatUpdatedDate } from "@/lib/freshness"
 import { getDataUpdates } from "@/lib/server/data-updates"
 import { TextLink } from "@/components/ui/text-link"
 
@@ -29,7 +30,9 @@ const DataUpdates = ({ limit = 5 }: { limit?: number }) => (
         .map((update) => (
           <li key={update.slug}>
             <strong>
-              <time dateTime={update.date}>{update.label}</time>
+              <time dateTime={update.date}>
+                {formatUpdatedDate(update.date)}
+              </time>
             </strong>
             , {update.title}.{" "}
             {update.items.map((item) => plainText(item.content)).join(" ")}

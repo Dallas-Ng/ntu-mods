@@ -125,3 +125,21 @@ export const MODULE_FACULTY = {
   SSS: "Social Sciences",
   OTHERS: "Others"
 } as const
+
+/**
+ * School labels for exam module prefixes. Shared prefixes reuse MODULE_FACULTY
+ * so /mods and /exams never call the same school two different names; legacy
+ * exam-only prefixes map to the same labels as their current prefix.
+ */
+export const EXAM_FACULTY_LABELS: Record<string, string> = {
+  ...MODULE_FACULTY,
+  BG: MODULE_FACULTY.BS,
+  CV: MODULE_FACULTY.CEE,
+  EE: MODULE_FACULTY.EEE,
+  ES: "Earth Sciences",
+  MA: "Mechanical & Aerospace Engineering",
+  MH: MODULE_FACULTY.MATH,
+  MT: MODULE_FACULTY.MS,
+  PH: MODULE_FACULTY.PHY,
+  RE: "Real Estate"
+}

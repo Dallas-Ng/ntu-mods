@@ -18,6 +18,7 @@ import {
   getModulePrefix,
   parseDisplayDateUtc
 } from "@/lib/format"
+import { EXAM_FACULTY_LABELS } from "@/lib/module-constants"
 import { getExamModuleUrl } from "@/lib/module-url"
 import type { DbExam } from "@/lib/server/db/types"
 import { cn } from "@/lib/utils"
@@ -121,57 +122,10 @@ interface Props {
   initialSemester: string
 }
 
-const EXAM_PREFIX_LABELS: Record<string, string> = {
-  ACC: "Accountancy",
-  ADM: "Art, Design & Media",
-  BG: "Biological Sciences",
-  BMS: "Biomedical Sciences",
-  BS: "Biological Sciences",
-  BUS: "Business",
-  CBE: "Chemical & Biomolecular Engineering",
-  CE: "Computer Engineering",
-  CEE: "Civil & Environmental Engineering",
-  CHEM: "Chemistry & Biological Chemistry",
-  CHIN: "Chinese",
-  CS: "Communication Studies",
-  CSC: "Computer Science",
-  CV: "Civil & Environmental Engineering",
-  ECON: "Economics",
-  EE: "Electrical & Electronic Engineering",
-  EEE: "Electrical & Electronic Engineering",
-  EESS: "Environmental Earth Systems Science",
-  ELH: "English",
-  ES: "Earth Sciences",
-  HIST: "History",
-  ICC: "Interdisciplinary Collaborative Courses",
-  LMS: "Linguistics & Multilingual Studies",
-  MA: "Mechanical & Aerospace Engineering",
-  MAT: "Materials Engineering",
-  MATH: "Mathematical Sciences",
-  ME: "Mechanical Engineering",
-  MED: "Medicine",
-  MH: "Mathematical Sciences",
-  MS: "Maritime Studies",
-  MT: "Maritime Studies",
-  NIE: "NIE",
-  NTC: "Nanyang Technopreneurship Centre",
-  PH: "Physics & Applied Physics",
-  PHY: "Physics & Applied Physics",
-  PHIL: "Philosophy",
-  PPGA: "Public Policy & Global Affairs",
-  PSY: "Psychology",
-  RE: "Real Estate",
-  SOC: "Sociology",
-  SOH: "Humanities",
-  SPS: "Physical & Mathematical Sciences",
-  SSM: "Sport Science & Management",
-  SSS: "Social Sciences"
-}
-
-const KNOWN_SCHOOLS = new Set(Object.values(EXAM_PREFIX_LABELS))
+const KNOWN_SCHOOLS = new Set(Object.values(EXAM_FACULTY_LABELS))
 
 function getPrefixLabel(prefix: string): string {
-  return EXAM_PREFIX_LABELS[prefix] ?? prefix
+  return EXAM_FACULTY_LABELS[prefix] ?? prefix
 }
 
 function parseDateForSort(dateStr: string): number {
@@ -204,8 +158,16 @@ function toMinutes(t: string) {
   return h * 60 + Number(m[2])
 }
 
-function formatDuration(start: string, end: string) {
-  const mins = toMinutes(end) - toMinutes(start)
+function formatDuration(
+  exam: Pick<DbExam, "start_time" | "end_time" | "duration">
+) {
+  if (exam.duration !== undefined) {
+    // Stored in half-hour units.
+    const hours = exam.duration / 2
+    if (!(hours > 0)) return null
+    return `${Number(hours.toFixed(2))} h`
+  }
+  const mins = toMinutes(exam.end_time) - toMinutes(exam.start_time)
   if (!(mins > 0)) return null
   return `${Number((mins / 60).toFixed(2))} h`
 }
@@ -246,28 +208,31 @@ const ExamTable = memo(function ExamTable({ items }: { items: ListedExam[] }) {
         <span className="w-56 shrink-0 text-right">Time</span>
       </div>
       <div className="divide-background divide-y-2">
-        {items.map((exam) => (
-          <Row
-            key={`${exam.semester}-${exam.key}`}
-            href={exam.hasPage ? getExamModuleUrl(exam.key) : undefined}>
-            <span className="w-24 shrink-0 text-sm font-semibold whitespace-nowrap">
-              {exam.key}
-            </span>
-            <span className="min-w-0 flex-1 text-sm text-pretty">
-              {toTitleCase(exam.name)}
-            </span>
-            <span className="text-muted-foreground shrink-0 text-xs tabular-nums md:w-56 md:text-right">
-              <span className="whitespace-nowrap">
-                {exam.start_time} to {exam.end_time}
+        {items.map((exam) => {
+          const duration = formatDuration(exam)
+          return (
+            <Row
+              key={`${exam.semester}-${exam.key}`}
+              href={exam.hasPage ? getExamModuleUrl(exam.key) : undefined}>
+              <span className="w-24 shrink-0 text-sm font-semibold whitespace-nowrap">
+                {exam.key}
               </span>
-              {formatDuration(exam.start_time, exam.end_time) && (
-                <span className="bg-background ml-2 rounded-md px-1.5 py-0.5 whitespace-nowrap">
-                  {formatDuration(exam.start_time, exam.end_time)}
+              <span className="min-w-0 flex-1 text-sm text-pretty">
+                {toTitleCase(exam.name)}
+              </span>
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums md:w-56 md:text-right">
+                <span className="whitespace-nowrap">
+                  {exam.start_time} to {exam.end_time}
                 </span>
-              )}
-            </span>
-          </Row>
-        ))}
+                {duration && (
+                  <span className="bg-background ml-2 rounded-md px-1.5 py-0.5 whitespace-nowrap">
+                    {duration}
+                  </span>
+                )}
+              </span>
+            </Row>
+          )
+        })}
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+import { isBde } from "@/lib/module-labels"
 import {
   getAllModuleMetadata,
   getModuleSemesters,
@@ -26,9 +27,12 @@ export const getSemesterStats = async (
   const history = await Promise.all(codes.map((c) => getModuleSemesters(c)))
   const newModules = history.filter((h) => h.length === 1).length
 
-  // Modules the semester offers as BDEs (the GLOAD tag)
+  // Modules the semester offers as BDEs (the GLOAD tag, minus NTU exclusions)
   const bdeModules = Object.values(metadata).filter((m) =>
-    m.searchKeys.some((k) => k.startsWith("GLOAD"))
+    isBde({
+      categories: m.categories,
+      notOfferedAsBde: m.notOfferedAsBde === "true" ? true : undefined
+    })
   ).length
 
   return { modules, indexes, newModules, bdeModules }

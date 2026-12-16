@@ -70,6 +70,36 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Weekly hours fix on module pages",
+    date: "10 Dec 2026",
+    note: "This fix is based on a bug report from an anonymous student. Thank you!",
+    items: [
+      {
+        category: "Bug Fix",
+        content: (
+          <>
+            The hours per week on each{" "}
+            <ChangelogLink href="/mods">module page</ChangelogLink> no longer
+            double count classes that NTU lists twice, such as a seminar held in
+            a room for most weeks and online in Week 10. Most Semester 2 modules
+            showed twice their real hours, so a 3 AU module with one 3-hour
+            seminar showed 6 hours.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Classes that run only in some teaching weeks now count towards the
+            weekly average for the weeks they run, and the page shows the range
+            when the hours change from week to week.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Index vacancies, BDE pages and a faster site",
     date: "5 Dec 2026",
     items: [

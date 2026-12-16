@@ -10,6 +10,8 @@ export const GET: APIRoute = async () => {
   const name = "ntu-module-lookup"
   const path = `/.well-known/agent-skills/${name}/SKILL.md`
   const artifact = await readFile(`public${path}`)
+  // Repeats the skill's own description, so the two cannot drift.
+  const [, description] = /^description: (.+)$/m.exec(artifact.toString())!
 
   return Response.json({
     $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
@@ -17,8 +19,7 @@ export const GET: APIRoute = async () => {
       {
         name,
         type: "skill-md",
-        description:
-          "Look up NTU modules, class indexes and exam timetables using NTUMods public data.",
+        description,
         url: `${siteConfig.url}${path}`,
         digest: `sha256:${createHash("sha256").update(artifact).digest("hex")}`
       }

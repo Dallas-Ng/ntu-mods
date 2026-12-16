@@ -1,6 +1,6 @@
 ---
 name: ntu-module-lookup
-description: Look up Nanyang Technological University modules, class indexes and exam timetables using NTUMods public data.
+description: Look up Nanyang Technological University (NTU) modules, class indexes and exam timetables using NTUMods public data. Use when a user asks about an NTU module or course code (such as SC1003), what a module covers, its academic units or prerequisites, its class times, venues or indexes, its exam date, or which NTU modules match a subject, school or BDE requirement.
 ---
 
 # Look up NTU modules

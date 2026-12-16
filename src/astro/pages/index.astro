@@ -1,6 +1,10 @@
 ---
 import { siteConfig } from "@/config/site"
-import { organizationJsonLd, websiteJsonLd } from "@/lib/json-ld"
+import {
+  organizationJsonLd,
+  webApplicationJsonLd,
+  websiteJsonLd
+} from "@/lib/json-ld"
 import { LATEST_SEMESTER_LABEL } from "@/lib/semesters"
 import { getLatestSemester } from "@/lib/server/db/repo"
 import { buttonVariants } from "@/components/ui/button"
@@ -74,7 +78,17 @@ const stats = await getSemesterStats(year, semester)
     </div>
   </section>
 
-  <JsonLd data={[websiteJsonLd(), organizationJsonLd()]} />
+  <JsonLd
+    data={[
+      websiteJsonLd(),
+      organizationJsonLd(),
+      webApplicationJsonLd({
+        path: siteConfig.url,
+        name: siteConfig.name,
+        description: siteConfig.metatags.default.desc
+      })
+    ]}
+  />
 </BaseLayout>
 
 <script>

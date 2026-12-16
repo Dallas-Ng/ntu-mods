@@ -104,6 +104,10 @@ const practices: [string, string][] = [
         >, except the MCP server, which takes <code>POST</code>.
       </li>
       <li>
+        No paid tier, keys or sandbox: every endpoint only reads public data, so
+        test against the live API.
+      </li>
+      <li>
         The data is NTU public course data. It can be out of date or wrong, so
         always check STARS before you rely on it.
       </li>

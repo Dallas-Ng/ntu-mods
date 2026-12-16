@@ -4,9 +4,25 @@ import { runVacancySweep } from "@/lib/server/vacancy/sweep"
 
 /**
  * The Worker entry (`main` in wrangler.jsonc). Astro's adapter handles every
- * request; this file only adds the cron trigger, which runs one slice of the
- * vacancy sweep a minute while NTU's vacancy page is open (docs/vacancies.md).
+ * request, except historical offering HTML/Markdown and fallback `/_astro/*`
+ * assets, which are proxied to the `ntu-mods-archive` worker via the ARCHIVE
+ * service binding when present. This file also adds the cron trigger, which
+ * runs one slice of the vacancy sweep a minute while NTU's vacancy page is open
+ * (docs/vacancies.md).
  */
+
+const ARCHIVE_OFFERING_PATH = /^\/mods\/[A-Z0-9]+\/\d{4}\/(?:1|2|S)(?:\.md)?$/
+const ARCHIVE_ASSET_PATH = /^\/_astro\//
+
+export function shouldProxyToArchive(
+  method: string,
+  pathname: string
+): boolean {
+  if (method !== "GET" && method !== "HEAD") return false
+  return (
+    ARCHIVE_OFFERING_PATH.test(pathname) || ARCHIVE_ASSET_PATH.test(pathname)
+  )
+}
 
 interface ScheduledController {
   scheduledTime: number
@@ -18,7 +34,24 @@ interface ExecutionContext {
 }
 
 export default {
-  fetch: astro.fetch,
+  async fetch(
+    request: Request,
+    env: WorkerEnv,
+    ctx: ExecutionContext
+  ): Promise<Response> {
+    if (
+      env.ARCHIVE &&
+      shouldProxyToArchive(request.method, new URL(request.url).pathname)
+    ) {
+      try {
+        const res = await env.ARCHIVE.fetch(request)
+        if (res.ok || res.status === 304) return res
+      } catch {
+        // Fall through to Astro/D1 below.
+      }
+    }
+    return astro.fetch(request, env, ctx)
+  },
 
   async scheduled(
     controller: ScheduledController,

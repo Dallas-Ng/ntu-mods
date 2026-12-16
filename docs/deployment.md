@@ -48,6 +48,16 @@ the live baseline and submit new URLs, changed module and article content, and
 sitemap removals that now redirect or return 404 or 410. Keep the preview command
 as shown above.
 
+## Archive worker
+
+Historical course offerings and older hashed `/_astro/*` assets are served by a separate `ntu-mods-archive` Worker, bound to `ntu-mods` in production through the `ARCHIVE` service binding in `wrangler.jsonc`. Deploy it once before the first production deploy of `ntu-mods` that references the binding:
+
+```bash
+pnpm build:archive && pnpm deploy:archive
+```
+
+Previews do not declare the binding, so they fall back to Astro/D1. Occasionally refresh the archive from a Workers Builds project for `ntu-mods-archive` with watch paths limited to the files it serves, so rebuilds only run when its content changes.
+
 ## Secrets
 
 Set these as Worker secrets (not in `.env`); they are read through `locals.runtime.env`.

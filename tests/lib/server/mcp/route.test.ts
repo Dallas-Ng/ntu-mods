@@ -253,12 +253,28 @@ describe("protocol", () => {
     })
   })
 
-  it("returns tool failures as tool errors, not HTTP errors", async () => {
+  it("returns structured results through the tool call path for unknown modules", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {})
     const res = await handle()(call("get_module", { code: "ZZ9999" }))
+    const msg = await message(res)
+    expect(msg.result.isError).not.toBe(true)
+    expect(JSON.parse(msg.result.content[0].text)).toMatchObject({
+      code: "ZZ9999",
+      found: false
+    })
+    expect(spy).toHaveBeenCalled()
+  })
+
+  it("returns tool failures as tool errors, not HTTP errors", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {})
+    const res = await handle()(
+      call("get_exam", { code: "AB1000", year: "1999", semester: "2" })
+    )
     expect(res.status).toBe(200)
     const msg = await message(res)
     expect(msg.result.isError).toBe(true)
-    expect(msg.result.content[0].text).toMatch(/No module ZZ9999/)
+    expect(msg.result.content[0].text).toMatch(/No data for 1999;2/)
+    expect(spy).toHaveBeenCalled()
   })
 
   it("rejects arguments the schema does not allow", async () => {
@@ -305,7 +321,9 @@ describe("logging", () => {
 
   it("logs failed calls as tool errors", async () => {
     const spy = vi.spyOn(console, "log").mockImplementation(() => {})
-    await handle()(call("get_exam", { code: "AB1002" }))
+    await handle()(
+      call("get_exam", { code: "AB1000", year: "1999", semester: "2" })
+    )
     expect(JSON.parse(lines(spy)[0])).toMatchObject({
       tool: "get_exam",
       status: "tool_error"

@@ -54,6 +54,8 @@ interface WorkerEnv {
   // when either is unset. Secrets, so deploys keep them.
   ADMIN_PASSWORD?: string
   ADMIN_SESSION_SECRET?: string
+  // Optional fine-grained read-only token for the command center's GitHub reads; without it requests are anonymous and share GitHub's 60 an hour limit.
+  GITHUB_READ_TOKEN?: string
   // Any value turns /mcp off (503). A secret, so deploys keep it.
   MCP_DISABLED?: string
   // Any value stops the vacancy sweep (docs/vacancies.md). A secret, like

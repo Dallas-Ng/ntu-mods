@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest"
 
 const ROOT = process.cwd()
 
-// Plan and archive docs belong in a PR description or an issue, not the repo.
-// Top-level `archive/` is the Cloudflare Worker for historical offering
-// snapshots, so it is deliberately not in this list.
-// TODO: add `docs/proposals` once the shipped proposal is pruned.
+// Plan, archive and proposal docs belong in a PR description or an issue, not
+// the repo. Top-level `archive/` is the Cloudflare Worker for historical
+// offering snapshots, so it is deliberately not in this list.
 const BLOCKED_DOC_DIRS = [
   "docs/plans",
   "docs/archive",
+  "docs/proposals",
   "plans",
   ".plans",
   ".claude/plans",

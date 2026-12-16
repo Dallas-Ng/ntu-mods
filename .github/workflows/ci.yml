@@ -41,11 +41,11 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v5
 
-      # Runs before the docs-only skip below so plans and archives cannot slip
-      # in through a docs-only PR either. Top-level archive/ is the Worker.
+      # Runs before the docs-only skip below so plans, archives and proposals
+      # cannot slip in through a docs-only PR either. Top-level archive/ is the Worker.
       - name: Block tracked plan/archive doc folders
         run: |
-          blocked=$(git ls-files | grep -E '^(docs/(plans|archive)|plans|\.plans|\.claude/plans|pr-screenshots)/' || true)
+          blocked=$(git ls-files | grep -E '^(docs/(plans|archive|proposals)|plans|\.plans|\.claude/plans|pr-screenshots)/' || true)
           if [ -n "$blocked" ]; then
             echo "::error::Tracked plan/archive docs are not allowed:"
             echo "$blocked"

@@ -23,7 +23,7 @@
 - [Fonts](docs/fonts.md)
 - [Contributing](#contributing)
 - [Deployment](docs/deployment.md)
-- [Maintenance](docs/maintenance.md)
+- [Scraper](scraper/README.md)
 - [Changelog](https://ntumods.com/changelog)
 - [Developers](https://ntumods.com/developers)
 
@@ -114,7 +114,7 @@ Useful commands:
 | `scraper/`          | Python scrapers that produce the course data     | [scraper/README.md](scraper/README.md) |
 | `db/`               | D1 schema and database tooling                   | [db/README.md](db/README.md)           |
 | `content/articles/` | Markdown articles                                |                                        |
-| `docs/`             | Architecture, deployment, and maintenance guides | [docs/](docs/)                         |
+| `docs/`             | Architecture, deployment, and reference guides   | [docs/](docs/)                         |
 
 ## Contributing
 
@@ -136,7 +136,7 @@ Contributions of every size are welcome, whether that is a typo fix, a bug repor
 
 Setup steps and the full checklist are in [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, see [SECURITY.md](SECURITY.md). Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md). If you get stuck, open an issue or ask in your pull request; questions are welcome.
 
-Maintainers: see [docs/maintenance.md](docs/maintenance.md) for the per-semester checklist and [docs/deployment.md](docs/deployment.md) for releases.
+Maintainers: see [AGENTS.md](AGENTS.md) for the data-refresh runbook, [scraper/README.md](scraper/README.md) for scraper details and [docs/deployment.md](docs/deployment.md) for releases.
 
 ## Support
 

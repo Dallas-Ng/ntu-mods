@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers"
 import {
   bodyTooLarge,
   isCrossSite,
+  isJsonContentType,
   rateLimit,
   readTextLimited
 } from "@/lib/server/guard"
@@ -75,7 +76,7 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     if (request.method !== "POST") {
       return reply(405, "Method not allowed.", { Allow: "POST" })
     }
-    if (!request.headers.get("content-type")?.includes("application/json")) {
+    if (!isJsonContentType(request)) {
       return reply(415, "Send application/json.")
     }
     if (bodyTooLarge(request, MAX_BODY_BYTES)) {

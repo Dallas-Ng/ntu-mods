@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   bodyTooLarge,
   isCrossSite,
+  isJsonContentType,
   rateLimit,
   readBodyLimited,
   readTextLimited
@@ -104,6 +105,34 @@ describe("readTextLimited", () => {
   it("returns null over the limit", async () => {
     const request = new Request(URL_, { method: "POST", body: "hello" })
     expect(await readTextLimited(request, 4)).toBeNull()
+  })
+})
+
+describe("isJsonContentType", () => {
+  it("accepts application/json with or without parameters", () => {
+    expect(
+      isJsonContentType(
+        new Request(URL_, { headers: { "content-type": "application/json" } })
+      )
+    ).toBe(true)
+    expect(
+      isJsonContentType(
+        new Request(URL_, {
+          headers: { "content-type": "Application/JSON; charset=utf-8" }
+        })
+      )
+    ).toBe(true)
+  })
+
+  it("rejects spoofed parameters and missing headers", () => {
+    expect(
+      isJsonContentType(
+        new Request(URL_, {
+          headers: { "content-type": "text/plain; x=application/json" }
+        })
+      )
+    ).toBe(false)
+    expect(isJsonContentType(new Request(URL_))).toBe(false)
   })
 })
 

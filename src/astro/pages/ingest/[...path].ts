@@ -78,6 +78,10 @@ const handler: APIRoute = async ({ params, request, url }) => {
     if (name.startsWith("cf-")) headers.delete(name)
   }
   for (const name of STRIPPED_REQUEST_HEADERS) headers.delete(name)
+  // Forward only Cloudflare's verified client IP for PostHog GeoIP so visitors
+  // cannot spoof X-Forwarded-For while geography breakdowns stay accurate.
+  const clientIp = request.headers.get("cf-connecting-ip")
+  if (clientIp) headers.set("X-Forwarded-For", clientIp)
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD"
   let body: Uint8Array | undefined
@@ -101,6 +105,25 @@ const handler: APIRoute = async ({ params, request, url }) => {
 
   const responseHeaders = new Headers(proxied.headers)
   for (const name of STRIPPED_RESPONSE_HEADERS) responseHeaders.delete(name)
+  const location = responseHeaders.get("location")
+  if (location && proxied.status >= 300 && proxied.status < 400) {
+    try {
+      const resolved = new URL(location, target)
+      if (
+        resolved.origin === ASSETS_ORIGIN ||
+        resolved.origin === INGEST_ORIGIN
+      ) {
+        responseHeaders.set(
+          "location",
+          `/ingest${resolved.pathname}${resolved.search}`
+        )
+      } else {
+        responseHeaders.delete("location")
+      }
+    } catch {
+      responseHeaders.delete("location")
+    }
+  }
   // The SDK bundle and its config are the same for every visitor; let the edge
   // answer them instead of running the Worker and PostHog's origin each time.
   if (

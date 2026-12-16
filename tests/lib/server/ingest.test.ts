@@ -103,14 +103,45 @@ describe("ingest proxy", () => {
     for (const name of [
       "cookie",
       "authorization",
-      "x-forwarded-for",
       "x-real-ip",
       "cf-connecting-ip",
       "cf-ipcountry"
     ]) {
       expect(headers.get(name)).toBeNull()
     }
+    expect(headers.get("x-forwarded-for")).toBe("203.0.113.9")
     expect(headers.get("user-agent")).toBe("test-agent")
+  })
+
+  it("rewrites PostHog 3xx Location headers to /ingest and drops external redirects", async () => {
+    upstream({
+      status: 302,
+      headers: {
+        location: "https://us-assets.i.posthog.com/static/v2/app.js?v=1"
+      }
+    })
+    const sameHost = await invoke(
+      GET,
+      "static/app.js",
+      new Request("https://ntumods.com/ingest/static/app.js")
+    )
+    expect(sameHost.status).toBe(302)
+    expect(sameHost.headers.get("location")).toBe(
+      "/ingest/static/v2/app.js?v=1"
+    )
+
+    vi.restoreAllMocks()
+    upstream({
+      status: 302,
+      headers: { location: "https://evil.example/phish" }
+    })
+    const external = await invoke(
+      GET,
+      "static/app.js",
+      new Request("https://ntumods.com/ingest/static/app.js")
+    )
+    expect(external.status).toBe(302)
+    expect(external.headers.get("location")).toBeNull()
   })
 
   it("strips set-cookie and credentials from the upstream response", async () => {

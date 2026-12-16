@@ -6,6 +6,7 @@ import { createPostHogClient, reportServerError } from "@/lib/posthog-server"
 import {
   bodyTooLarge,
   isCrossSite,
+  isJsonContentType,
   rateLimit,
   readTextLimited
 } from "@/lib/server/guard"
@@ -24,7 +25,7 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
   // repeated posts before doing any work.
   if (isCrossSite(request, requestUrl.origin))
     return json({ success: false, error: "Forbidden" }, 403)
-  if (!request.headers.get("content-type")?.includes("application/json")) {
+  if (!isJsonContentType(request)) {
     return json({ success: false, error: "Send application/json." }, 415)
   }
   if (bodyTooLarge(request, MAX_BODY_BYTES)) {

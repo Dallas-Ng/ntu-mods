@@ -5,6 +5,7 @@ import { reportServerError } from "@/lib/posthog-server"
 import {
   bodyTooLarge,
   isCrossSite,
+  isJsonContentType,
   rateLimit,
   readTextLimited
 } from "@/lib/server/guard"
@@ -63,7 +64,7 @@ export const GET: APIRoute = async ({ url }) => {
 // including the baseline from before the counter existed.
 export const POST: APIRoute = async ({ request, url }) => {
   if (isCrossSite(request, url.origin)) return json({ error: "Forbidden" }, 403)
-  if (!request.headers.get("content-type")?.includes("application/json")) {
+  if (!isJsonContentType(request)) {
     return json({ error: "Send application/json." }, 415)
   }
   if (bodyTooLarge(request, MAX_BODY_BYTES)) {

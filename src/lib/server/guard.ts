@@ -50,6 +50,19 @@ export const bodyTooLarge = (request: Request, max: number): boolean =>
   Number(request.headers.get("content-length") ?? 0) > max
 
 /**
+ * True when the Content-Type media type is exactly `application/json` (ignoring
+ * parameters like `; charset=utf-8`), so `text/plain; x=application/json`
+ * cannot slip past.
+ */
+export function isJsonContentType(request: Request): boolean {
+  const ct = request.headers.get("content-type")
+  return (
+    ct !== null &&
+    ct.split(";", 1)[0].trim().toLowerCase() === "application/json"
+  )
+}
+
+/**
  * The request body bytes, or null as soon as the cumulative bytes read exceed
  * `max` (declared or streamed, so a missing or chunked Content-Length cannot
  * bypass the cap). Reads chunk by chunk so an over-limit body is never fully

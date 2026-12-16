@@ -1,7 +1,12 @@
 import { createMcpHandler } from "@modelcontextprotocol/server"
 import { env } from "cloudflare:workers"
 
-import { bodyTooLarge, isCrossSite, rateLimit } from "@/lib/server/guard"
+import {
+  bodyTooLarge,
+  isCrossSite,
+  rateLimit,
+  readTextLimited
+} from "@/lib/server/guard"
 
 import type { McpHandlers } from "./handlers"
 import { createMcpServer } from "./server"
@@ -17,31 +22,6 @@ const reply = (status: number, error: string, extra: HeadersInit = {}) =>
       ...extra
     }
   })
-
-/** The body as text, or null once it passes `max` bytes (declared or not). */
-async function readLimited(request: Request, max: number) {
-  const reader = request.body?.getReader()
-  if (!reader) return ""
-  const chunks: Uint8Array[] = []
-  let size = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    size += value.byteLength
-    if (size > max) {
-      void reader.cancel()
-      return null
-    }
-    chunks.push(value)
-  }
-  const bytes = new Uint8Array(size)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  return new TextDecoder().decode(bytes)
-}
 
 // The SDK warns on every createMcpHandler call with responseMode "json" that
 // mid-call notifications are dropped. No tool here sends any (each returns
@@ -108,7 +88,7 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     const limited = await rateLimit("MCP_LIMITER", request)
     if (limited) return limited
 
-    const raw = await readLimited(request, MAX_BODY_BYTES)
+    const raw = await readTextLimited(request, MAX_BODY_BYTES)
     if (raw === null) return reply(413, "Request body too large.")
     let body: unknown
     try {

@@ -38,7 +38,7 @@
 
 /data/api/*
   ! Cache-Control
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=300, stale-while-revalidate=604800
   Access-Control-Allow-Origin: *
   X-Robots-Tag: noindex
 

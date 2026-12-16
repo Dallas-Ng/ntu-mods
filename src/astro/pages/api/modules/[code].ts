@@ -20,7 +20,7 @@ const CODE = /^[A-Z0-9]{2,12}$/
 
 // A miss is one cheap D1 query, but every distinct code is a cache miss, so
 // unknown codes are cached too.
-const MISS_CACHE = "public, max-age=300, s-maxage=86400"
+const MISS_CACHE = "public, max-age=300, s-maxage=3600"
 
 const reply = (body: unknown, status: number, extra: HeadersInit = {}) =>
   new Response(JSON.stringify(body), {

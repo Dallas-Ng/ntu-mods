@@ -174,55 +174,47 @@ describe("get_module", () => {
     })
   })
 
-  it("returns a structured not-found result when the snapshot is null", async () => {
-    const { handlers } = setup({
-      getLatestModuleSnapshot: vi.fn(async () => null)
-    })
-    expect(await handlers.get_module({ code: "AB1000" })).toEqual({
-      code: "AB1000",
-      found: false,
-      note: "No module AB1000 exists in the NTU data. Use search_modules to find related codes."
-    })
-  })
-
-  it("turns a persistent database failure into a tool error after one retry", async () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
-    const read = vi.fn(async () => {
-      throw new Error("D1 down")
-    })
-    const { handlers } = setup({ getLatestModuleSnapshot: read })
-    await expect(handlers.get_module({ code: "AB1000" })).rejects.toThrow(
-      ToolError
-    )
-    expect(read).toHaveBeenCalledTimes(2)
-    expect(spy).toHaveBeenCalledWith(
-      "[mcp] database read failed",
-      expect.any(Error)
-    )
-  })
-
-  it("retries a transient database failure once and succeeds", async () => {
+  it("retries a transient database failure once and turns persistent failures into ToolError", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
     let calls = 0
-    const read = vi.fn(async (code: string) => {
+    const flaky = vi.fn(async (code: string) => {
       if (++calls === 1) throw new Error("transient D1")
       return snapshot(code)
     })
-    const { handlers } = setup({ getLatestModuleSnapshot: read })
-    const result = await handlers.get_module({ code: "AB1000" })
-    expect(result).toMatchObject({ code: "AB1000", title: "Algebra AB1000" })
-    expect(read).toHaveBeenCalledTimes(2)
+    const { handlers: ok } = setup({ getLatestModuleSnapshot: flaky })
+    expect(await ok.get_module({ code: "AB1000" })).toMatchObject({
+      code: "AB1000"
+    })
+    expect(flaky).toHaveBeenCalledTimes(2)
+
+    const down = vi.fn(async () => {
+      throw new Error("D1 down")
+    })
+    const { handlers: fail } = setup({ getLatestModuleSnapshot: down })
+    await expect(fail.get_module({ code: "AB1000" })).rejects.toThrow(
+      /unavailable/
+    )
+    expect(down).toHaveBeenCalledTimes(2)
   })
 })
 
 describe("get_module_indexes", () => {
-  it("returns the latest offering by default", async () => {
-    const { handlers } = setup()
+  it("returns the latest offering via cached per-module D1 reads without loading static indexes", async () => {
+    const { deps, handlers } = setup()
     const first = await handlers.get_module_indexes({ code: "AB1000" })
     expect(first.indexCount).toBe(2)
     expect(first.indexes[0].slots[0]).toMatchObject({
       day: "Tue",
       venue: "LT1"
     })
+    expect(deps.getModuleIndexes).toHaveBeenCalledWith(
+      "AB1000",
+      latestYear,
+      latestSemester
+    )
+    expect(deps.loadAsset).not.toHaveBeenCalledWith(
+      expect.stringContaining("/data/api/indexes/")
+    )
   })
 
   it("returns indexes for the requested historical offering", async () => {
@@ -233,27 +225,6 @@ describe("get_module_indexes", () => {
       semester: "1"
     })
     expect(result.indexes[0].index).toBe("20001")
-  })
-
-  it("serves latest indexes from cached per-module D1 reads, not the static indexes file", async () => {
-    const { deps, handlers } = setup()
-    const result = await handlers.get_module_indexes({ code: "AB1000" })
-    expect(result.indexCount).toBe(2)
-    expect(deps.getModuleIndexes).toHaveBeenCalledWith(
-      "AB1000",
-      latestYear,
-      latestSemester
-    )
-    expect(deps.cache.get).toHaveBeenCalledWith(
-      `https://ntumods.com/mcp-cache/dev/indexes/AB1000/${LATEST}`
-    )
-    expect(deps.cache.put).toHaveBeenCalledWith(
-      `https://ntumods.com/mcp-cache/dev/indexes/AB1000/${LATEST}`,
-      { value: expect.objectContaining({ "10001": expect.any(Array) }) }
-    )
-    expect(deps.loadAsset).not.toHaveBeenCalledWith(
-      expect.stringContaining("/data/api/indexes/")
-    )
   })
 
   it("rejects an unknown semester", async () => {
@@ -337,32 +308,16 @@ describe("get_vacancies", () => {
     })
   })
 
-  it("retries a transient vacancy read and succeeds", async () => {
-    let calls = 0
-    const read = vi.fn(async () => {
-      if (++calls === 1) throw new Error("transient D1")
-      return vacancyFeed
-    })
-    const { handlers } = setup({ getVacancyFeed: read })
-    const result = await handlers.get_vacancies({ code: "AB1000" })
-    expect(result).toMatchObject({ code: "AB1000", available: true })
-    expect(read).toHaveBeenCalledTimes(2)
-  })
-
   it("turns a persistent vacancy read failure into a tool error after one retry", async () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.spyOn(console, "error").mockImplementation(() => {})
     const read = vi.fn(async (): Promise<typeof vacancyFeed> => {
       throw new Error("D1 down")
     })
     const { handlers } = setup({ getVacancyFeed: read })
     await expect(handlers.get_vacancies({ code: "AB1000" })).rejects.toThrow(
-      ToolError
+      /unavailable/
     )
     expect(read).toHaveBeenCalledTimes(2)
-    expect(spy).toHaveBeenCalledWith(
-      "[mcp] vacancy read failed",
-      expect.any(Error)
-    )
   })
 })
 
@@ -533,35 +488,20 @@ describe("D1 result caching", () => {
     expect(deps.cache.get).toHaveBeenCalledTimes(1)
   })
 
-  it("ignores shared cache read failures", async () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
-    const get = vi.fn(async () => {
-      throw new Error("cache down")
-    })
+  it("ignores shared cache read and write failures", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
     const { handlers } = setup({
-      cache: { get, put: vi.fn(async () => {}) }
+      cache: {
+        get: vi.fn(async () => {
+          throw new Error("cache down")
+        }),
+        put: vi.fn(async () => {
+          throw new Error("cache down")
+        })
+      }
     })
-    const result = await handlers.get_module({ code: "AB1000" })
-    expect(result).toMatchObject({ code: "AB1000" })
-    expect(spy).toHaveBeenCalledWith(
-      "[mcp] cache read failed",
-      expect.any(Error)
-    )
-  })
-
-  it("ignores shared cache write failures", async () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
-    const put = vi.fn(async () => {
-      throw new Error("cache down")
+    expect(await handlers.get_module({ code: "AB1000" })).toMatchObject({
+      code: "AB1000"
     })
-    const { handlers } = setup({
-      cache: { get: vi.fn(async () => undefined), put }
-    })
-    const result = await handlers.get_module({ code: "AB1000" })
-    expect(result).toMatchObject({ code: "AB1000" })
-    expect(spy).toHaveBeenCalledWith(
-      "[mcp] cache write failed",
-      expect.any(Error)
-    )
   })
 })

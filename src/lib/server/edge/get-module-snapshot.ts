@@ -18,7 +18,8 @@ import {
   OFFERING_INDEX_KEYS_SQL,
   OFFERING_PREREQUISITES_SQL,
   OFFERING_SLOTS_SQL,
-  OFFERING_SQL
+  OFFERING_SQL,
+  readSession
 } from "@/lib/server/db/queries"
 import { toDbExam, toDbModule, toIndexes } from "@/lib/server/db/shape"
 import type {
@@ -56,20 +57,6 @@ const SEMESTER = /^[12ST]$/ // e.g. "1", "2", "S" or "T"
 const CODE = /^[A-Z0-9]{2,12}$/ // e.g. "SC1001"
 
 /**
- * Route read-only queries to D1's read replicas through an unconstrained
- * session when the binding supports it. Test mocks and older local bindings
- * lack withSession, so fall back to the database itself.
- */
-function readSession(db: D1Database): D1Database {
-  const candidate = db as D1Database & {
-    withSession?: (constraint: string) => D1Database
-  }
-  return typeof candidate.withSession === "function"
-    ? candidate.withSession("first-unconstrained")
-    : db
-}
-
-/**
  * Run a group of independent reads in one D1 round trip. Local test mocks do
  * not always implement batch(), so fall back to parallel all() calls.
  */
@@ -77,8 +64,9 @@ async function runBatch(
   db: D1Database,
   stmts: D1PreparedStatement[]
 ): Promise<D1Result<unknown>[]> {
-  if (typeof db.batch === "function") return db.batch(stmts)
-  return Promise.all(stmts.map((stmt) => stmt.all()))
+  return typeof db.batch === "function"
+    ? db.batch(stmts)
+    : Promise.all(stmts.map((stmt) => stmt.all()))
 }
 
 export interface ModuleSnapshot {

@@ -1,3 +1,4 @@
+import { readSession } from "@/lib/server/db/queries"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
 import type { VacancyCounts } from "@/lib/vacancy/parse"
 import { VACANCY_INTERVAL_MINUTES, vacancyMode } from "@/lib/vacancy/schedule"
@@ -11,15 +12,6 @@ const emptyFeed = (): VacancyFeed => ({
   intervalMinutes: 0,
   courses: {}
 })
-
-function readSession(db: D1Database): D1Database {
-  const candidate = db as D1Database & {
-    withSession?: (constraint: string) => D1Database
-  }
-  return typeof candidate.withSession === "function"
-    ? candidate.withSession("first-unconstrained")
-    : db
-}
 
 /** Every course's newest reading for the semester the sweep last read. */
 export async function readVacancyFeed(

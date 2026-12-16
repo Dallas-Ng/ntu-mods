@@ -135,95 +135,76 @@ export function createMcpHandlers(deps: McpDeps) {
     return dataVersion
   }
 
-  // Bounded in-isolate cache in front of the shared edge cache. Values keep
-  // their expiresAt policy; insertion refreshes recency and evicts the oldest.
+  // Bounded in-isolate LRU cache in front of the shared edge cache.
   const l1 = new Map<string, { value: unknown; expiresAt?: number }>()
+  const isExpired = (e: { expiresAt?: number }) =>
+    e.expiresAt !== undefined && Date.now() >= e.expiresAt
+
   const l1Get = (key: string) => {
     const entry = l1.get(key)
     if (!entry) return undefined
-    if (entry.expiresAt !== undefined && Date.now() >= entry.expiresAt) {
-      l1.delete(key)
-      return undefined
-    }
     l1.delete(key)
+    if (isExpired(entry)) return undefined
     l1.set(key, entry)
     return entry
   }
+
   const l1Set = (
     key: string,
     entry: { value: unknown; expiresAt?: number }
   ) => {
     l1.delete(key)
     l1.set(key, entry)
-    while (l1.size > L1_MAX_ENTRIES) {
-      const oldest = l1.keys().next().value
-      if (oldest === undefined) break
-      l1.delete(oldest)
-    }
+    if (l1.size > L1_MAX_ENTRIES) l1.delete(l1.keys().next().value!)
   }
 
-  const readVacancyFeed = async (): Promise<VacancyFeed> => {
+  const retryOnce = async <T>(fn: () => Promise<T>, label: string) => {
     try {
-      return await deps.getVacancyFeed()
+      return await fn()
     } catch {
       try {
-        return await deps.getVacancyFeed()
+        return await fn()
       } catch (error) {
-        console.error("[mcp] vacancy read failed", error)
+        console.error(`[mcp] ${label} failed`, error)
         throw new ToolError(UNAVAILABLE)
       }
     }
   }
 
-  /**
-   * Read through the L1 and edge caches. Absent results are cached for an hour
-   * too.
-   */
+  const readVacancyFeed = () => retryOnce(deps.getVacancyFeed, "vacancy read")
+
+  /** Read through the L1 and edge caches. Absent results are cached for an hour. */
   async function cached<T>(key: string, load: () => Promise<T | null>) {
     const cacheKey = `${SITE}/mcp-cache/${await getDataVersion()}/${key}`
     const l1Hit = l1Get(cacheKey)
     if (l1Hit) return l1Hit.value as T | null
     let hit: { value: T | null; expiresAt?: number } | undefined
     try {
-      hit = (await deps.cache.get(cacheKey)) as
-        { value: T | null; expiresAt?: number } | undefined
+      hit = (await deps.cache.get(cacheKey)) as typeof hit
     } catch (error) {
       console.error("[mcp] cache read failed", error)
     }
-    if (hit && !(hit.expiresAt !== undefined && Date.now() >= hit.expiresAt)) {
-      const entry =
+    if (hit && !isExpired(hit)) {
+      l1Set(
+        cacheKey,
         hit.expiresAt !== undefined
           ? { value: hit.value, expiresAt: hit.expiresAt }
           : { value: hit.value }
-      l1Set(cacheKey, entry)
+      )
       return hit.value
     }
-    let value: T | null
+    const value = await retryOnce(load, "database read")
+    const entry =
+      value === null
+        ? { value: null, expiresAt: Date.now() + NEGATIVE_TTL_MS }
+        : { value }
+    l1Set(cacheKey, entry)
     try {
-      value = await load()
-    } catch {
-      try {
-        value = await load()
-      } catch (error) {
-        console.error("[mcp] database read failed", error)
-        throw new ToolError(UNAVAILABLE)
-      }
-    }
-    if (value === null) {
-      const entry = { value: null, expiresAt: Date.now() + NEGATIVE_TTL_MS }
-      l1Set(cacheKey, entry)
-      try {
-        await deps.cache.put(cacheKey, entry, NEGATIVE_CACHE_CONTROL)
-      } catch (error) {
-        console.error("[mcp] cache write failed", error)
-      }
-    } else {
-      l1Set(cacheKey, { value })
-      try {
-        await deps.cache.put(cacheKey, { value })
-      } catch (error) {
-        console.error("[mcp] cache write failed", error)
-      }
+      await (value === null
+        ? deps.cache.put(cacheKey, entry, NEGATIVE_CACHE_CONTROL)
+        : deps.cache.put(cacheKey, entry))
+    } catch (error) {
+      console.error("[mcp] cache write failed", error)
     }
     return value
   }

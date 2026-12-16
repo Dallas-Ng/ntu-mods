@@ -28,10 +28,33 @@ export function setAnalyticsClient(ph: PostHog | null) {
   resolveReady(ph)
 }
 
+// Key conversion and marketing events that are also mirrored to GA4.
+export const GA4_FORWARDED_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
+  "article_viewed",
+  "calendar_downloaded",
+  "feedback_submitted",
+  "landing_link_clicked",
+  "landing_page_module_added",
+  "landing_page_module_clicked",
+  "make_my_timetable_clicked",
+  "mod_searched",
+  "module_added",
+  "module_viewed",
+  "timetable_copied",
+  "timetable_generation_completed",
+  "timetable_screenshot_clicked",
+  "timetable_shared",
+  "tool_opened"
+])
+
 // The one place the client calls posthog.capture (oxlint enforces it), so
 // every event name is checked against ANALYTICS_EVENTS.
 export function track(event: AnalyticsEvent, properties?: Properties) {
   if (!hasAnalyticsConsent()) return
+  if (GA4_FORWARDED_EVENTS.has(event) && typeof window !== "undefined") {
+    const gtag = (window as unknown as { gtag?: unknown }).gtag
+    if (typeof gtag === "function") gtag("event", event, properties)
+  }
   if (client) client.capture(event, properties)
   else queue?.push((ph) => ph.capture(event, properties))
 }

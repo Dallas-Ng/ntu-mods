@@ -27,8 +27,6 @@ import { VACANCY_INFO } from "@/lib/vacancy/format"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
 import { ToolError } from "@/lib/webmcp/core"
 
-type SeasonIndexes = Record<string, Record<string, Index[]>>
-
 export interface McpDeps {
   /** Parsed JSON of a static file under /data/api, or null if it does not exist. */
   loadAsset(path: string): Promise<unknown | null>
@@ -59,8 +57,8 @@ const MODULE_NOT_FOUND_NOTE = (code: string) =>
 export function createMcpHandlers(deps: McpDeps) {
   // One promise per file. A failed load is dropped so the next call retries.
   // Required assets also drop a resolved null instead of sticking at null.
-  // Only the files in the plan are kept: older semesters' indexes (about 1.2 MB
-  // each) are never held, they come from D1 instead.
+  // Only the files in the plan are kept: semester indexes (about 1.2 MB each)
+  // are never held, they come from D1 per module instead.
   const files = new Map<string, Promise<unknown>>()
   const memo = <T>(path: string, cacheNull = true): Promise<T> => {
     let hit = files.get(path)
@@ -295,16 +293,11 @@ export function createMcpHandlers(deps: McpDeps) {
 
     get_module_indexes: async (args: Args) => {
       const code = moduleCode(args)
-      const { year, semester, isLatest } = semesterOf(args)
+      const { year, semester } = semesterOf(args)
       const semesterLabel = `${year};${semester}`
-      const [known, latestIndexes] = await Promise.all([
+      const [known] = await Promise.all([
         deps.getKnownCodes(),
-        isLatest
-          ? memo<SeasonIndexes | null>(
-              `/data/api/indexes/${year}_${semester}.json`,
-              false
-            )
-          : Promise.resolve(null)
+        getDataVersion()
       ])
       if (known && !known.has(code)) {
         return {
@@ -316,11 +309,10 @@ export function createMcpHandlers(deps: McpDeps) {
           note: MODULE_NOT_FOUND_NOTE(code)
         }
       }
-      const moduleIndexes = isLatest
-        ? latestIndexes?.[code]
-        : await cached(`indexes/${code}/${year}_${semester}`, async () => {
-            return deps.getModuleIndexes(code, year, semester)
-          })
+      const moduleIndexes = await cached(
+        `indexes/${code}/${year}_${semester}`,
+        () => deps.getModuleIndexes(code, year, semester)
+      )
       if (!moduleIndexes || Object.keys(moduleIndexes).length === 0) {
         return {
           code,

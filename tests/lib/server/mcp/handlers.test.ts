@@ -235,6 +235,27 @@ describe("get_module_indexes", () => {
     expect(result.indexes[0].index).toBe("20001")
   })
 
+  it("serves latest indexes from cached per-module D1 reads, not the static indexes file", async () => {
+    const { deps, handlers } = setup()
+    const result = await handlers.get_module_indexes({ code: "AB1000" })
+    expect(result.indexCount).toBe(2)
+    expect(deps.getModuleIndexes).toHaveBeenCalledWith(
+      "AB1000",
+      latestYear,
+      latestSemester
+    )
+    expect(deps.cache.get).toHaveBeenCalledWith(
+      `https://ntumods.com/mcp-cache/dev/indexes/AB1000/${LATEST}`
+    )
+    expect(deps.cache.put).toHaveBeenCalledWith(
+      `https://ntumods.com/mcp-cache/dev/indexes/AB1000/${LATEST}`,
+      { value: expect.objectContaining({ "10001": expect.any(Array) }) }
+    )
+    expect(deps.loadAsset).not.toHaveBeenCalledWith(
+      expect.stringContaining("/data/api/indexes/")
+    )
+  })
+
   it("rejects an unknown semester", async () => {
     const { handlers } = setup()
     await expect(

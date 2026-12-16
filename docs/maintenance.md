@@ -4,6 +4,8 @@ Part of [NTUMods](../README.md). Data publishing is in [scraper/README.md](../sc
 
 Manual tasks at the start of each semester.
 
+A daily GitHub workflow (`.github/workflows/data-refresh.yml`) scrapes NTU data at 03:00 SGT and opens a `data/auto-refresh` PR when anything changed; publish from it as in [AGENTS.md](../AGENTS.md#automated-daily-pr).
+
 ## Each semester
 
 1. **Scrape and publish the data.** See [scraper/README.md § Maintenance](../scraper/README.md#maintenance): run the pipeline, publish to D1 and `src/data/api`, add the exam timetable once released.

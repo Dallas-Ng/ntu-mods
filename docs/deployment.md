@@ -105,3 +105,16 @@ A WAF rate rule is optional and no better than `MCP_LIMITER`: it counts per IP p
 curl -s -o /dev/null -w "%{http_code}\n" -A "Claude-User/1.0" https://ntumods.com/
 curl -sI -H 'Accept: text/markdown' https://ntumods.com/  # text/markdown, vary: Accept
 ```
+
+## Cache purge
+
+Before deploying, `scripts/deploy.mjs` writes `dist/client/data-version.json`, a SHA-256 hash of every file under `src/data/api` (`scripts/write-data-version.mjs`), so only production deploys carry it. It then reads the live `https://ntumods.com/data-version.json`; after a successful deploy it calls Cloudflare's purge-everything endpoint only when the live version is missing or differs. Code-only deploys log `data unchanged, cache kept` and leave the cache intact. Edge lifetimes are capped at one day as a safety net.
+
+Set these as Workers Builds production build variables (not secrets in the repository):
+
+| Variable                 | Notes                                      |
+| ------------------------ | ------------------------------------------ |
+| `CLOUDFLARE_ZONE_ID`     | The zone for `ntumods.com`                 |
+| `CLOUDFLARE_PURGE_TOKEN` | API token with Zone > Cache Purge permission |
+
+If either variable is missing or the purge call fails, the deploy logs a warning and still succeeds; the stale data expires on the normal edge lifetime instead.

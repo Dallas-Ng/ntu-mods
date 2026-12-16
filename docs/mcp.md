@@ -55,7 +55,7 @@ A Workers isolate has 128 MB, and parsed JSON takes several times its file size.
 | Older `indexes/{sem}.json`  | About 1.2 MB each, 46 files | Never                       | A caller cycling semesters would force a parse per call. They read D1 instead. |
 | `exams/{sem}.json`          | 16 to 60 KB, 252 KB for all | Each on first use           | Small enough to keep every semester.                                           |
 
-The handlers are created once per isolate and memoise one promise per file. A failed load is dropped so the next call retries. D1 results (`get_module`, older indexes) go through `caches.default` under a synthetic key with `ON_DEMAND_CACHE_CONTROL`, and a missing offering is cached too.
+The handlers are created once per isolate and memoise one promise per file. A failed load is dropped so the next call retries. D1 results (`get_module`, older indexes) go through `caches.default` under a synthetic key prefixed with the data version from `/data-version.json` (`dev` when the file is missing or unreadable), so a data refresh misses old entries while a code-only deploy keeps them. Found results use `ON_DEMAND_CACHE_CONTROL`; a missing offering is cached too, for an hour (`public, max-age=3600, s-maxage=3600`).
 
 ## Abuse and cost
 
@@ -102,6 +102,6 @@ A Cloudflare WAF rule is not a better switch here. WAF rate rules count per data
 - **No per-user limit.** A determined caller can use up to 3000 calls a minute per IP per location. Cost per call is bounded, so this is a billing risk, not an outage risk. The kill switch and billing alerts are the backstop.
 - **Shared vendor IPs.** If one vendor sends most traffic through few IPs, the ceiling could throttle real students. Watch 429s by `client` and raise the limit if needed.
 - **Campus NAT on the existing site.** `MODULE_API_LIMITER` and `WALK_LIMITER` allow 60 requests a minute per IP, so many students behind NTU's NAT share that budget. Check the logs for 429s from `155.69.0.0/16`.
-- **Data freshness.** `DB` and `src/data/api` are published separately, so `get_module` and older-semester indexes can briefly disagree with the static tools after a data refresh. Each response carries its semester.
+- **Data freshness.** `DB` and `src/data/api` are published separately, so `get_module` and older-semester indexes can briefly disagree with the static tools after a data refresh. Each response carries its semester. The D1 cache is keyed by the data version, and the latest-semester lookup is re-read at most every 10 minutes.
 - **Client support churn.** Support for ChatGPT plans is unclear (OpenAI's help page lists Business and Enterprise/Edu; Plus and Pro are inconsistently documented), and some clients may still speak only the 2025 protocol. The docs tell people to check their plan.
 - **Not verified:** that all campus traffic leaves from `155.69.0.0/16`, and real-client behaviour in Claude (Free and Pro), ChatGPT developer mode, Claude Code and Cursor. Test each before announcing changes.

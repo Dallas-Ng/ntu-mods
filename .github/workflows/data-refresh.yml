@@ -1,0 +1,145 @@
+name: Data refresh
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 03:00 SGT, quiet time for NTU
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scraper/requirements.txt
+
+      - name: Install scraper dependencies
+        run: pip install -r scraper/requirements.txt
+
+      - name: Scrape and check
+        shell: bash
+        run: |
+          set -o pipefail
+          cd scraper
+          python3 main.py --refetch --workers 2 2>&1 | tee ../scrape-report.txt
+
+      # Without --refetch this reuses 02_courses / 02b_content / exams CSV from
+      # the step above, reruns conversion and the check, then copies 03/04/05
+      # into src/data/api.
+      - name: Sync into src/data/api
+        run: |
+          cd scraper
+          python3 main.py --upsync
+
+      - name: Detect data changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$(git status --porcelain src/data/api scraper/data/exams)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No changes to publish."
+            # main already matches NTU, so an open refresh PR is out of date.
+            number=$(gh pr list --head data/auto-refresh --base main --state open --json number --jq '.[0].number')
+            if [ -n "$number" ]; then
+              gh pr close "$number" --delete-branch --comment "Closed automatically: main already matches NTU's data."
+            fi
+          fi
+
+      - name: Upload scrape artifact
+        if: steps.changes.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scrape
+          path: |
+            scraper/data/*.json
+            scraper/data/exams
+          retention-days: 7
+
+      - name: Open or update pull request
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          semester=$(python3 -c 'import json; code = json.load(open("scraper/data/01_semesters.json"))[0]["code"]; year, sem = code.split(";"); print(f"AY{year} Special Term" if sem in ("S", "T") else f"AY{year} S{sem}")')
+          title="chore(data): refresh ${semester} course data (automated)"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B data/auto-refresh
+          git add src/data/api scraper/data/exams
+          git commit -m "$title"
+
+          # Only rewrite the branch when the data differs from what the PR
+          # already holds, so commits added by hand (the changelog item, an
+          # empty commit to run CI) survive days where NTU changed nothing new.
+          if git fetch --quiet origin data/auto-refresh 2>/dev/null &&
+            [ "$(git rev-parse HEAD:src/data/api)" = "$(git rev-parse FETCH_HEAD:src/data/api)" ] &&
+            [ "$(git rev-parse HEAD:scraper/data/exams)" = "$(git rev-parse FETCH_HEAD:scraper/data/exams)" ]; then
+            # Still refresh the body below: it points at this run's artifact,
+            # and older artifacts expire after 7 days.
+            echo "The open refresh PR already has this data. Keeping its commits."
+          else
+            git push --force origin data/auto-refresh
+          fi
+
+          {
+            cat <<'EOF'
+          Automated daily refresh of NTU course data. The check passed.
+
+          ```
+          EOF
+            cat scrape-report.txt
+            cat <<'EOF'
+          ```
+
+          ### Publish before merging
+
+          Check out this PR, load production D1 from this run's scrape, and verify:
+
+          ```bash
+          gh pr checkout data/auto-refresh
+          gh run download ${{ github.run_id }} -n scrape -D scraper/data
+          NTU_MODS_D1=ntu-mods pnpm db:pull
+          (cd scraper && python3 main.py --load)
+          pnpm db:verify
+          ```
+
+          If `ntu-mods-archive` is not connected to Git, refresh it from the same checkout before merging, so pages for the semester that just became historical are served from the archive:
+
+          ```bash
+          pnpm build:archive && pnpm deploy:archive && pnpm verify:archive
+          ```
+
+          Last, add a "Data" item to `CHANGELOG` in `src/config/changelog-data.tsx` on this branch, then merge. The merge deploys `src/data/api`, and the deploy purges the Cloudflare cache because the data changed.
+
+          **CI note:** PRs opened with `GITHUB_TOKEN` do not trigger the CI workflow. Close and reopen this PR (or push a commit) to run CI.
+
+          🤖 Generated with [Claude Code](https://claude.com/claude-code)
+          EOF
+          } > pr-body.md
+
+          number=$(gh pr list --head data/auto-refresh --base main --state open --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body-file pr-body.md
+          else
+            gh pr create --base main --head data/auto-refresh --title "$title" --body-file pr-body.md
+          fi

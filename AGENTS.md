@@ -57,6 +57,47 @@ git add src/data/api scraper/data/exams
 git commit -m "chore(data): refresh AY2026 S2 course data"
 ```
 
+### Automated daily PR
+
+`.github/workflows/data-refresh.yml` scrapes the newest semester at 03:00 SGT
+(19:00 UTC) with `python3 main.py --refetch --workers 2`, then runs
+`python3 main.py --upsync` (which reuses that scrape). A failed check fails the
+workflow and opens no PR. When `src/data/api` or `scraper/data/exams` changed
+it uploads a `scrape` artifact and opens or updates one PR from
+`data/auto-refresh` to main. It only rewrites that branch when the data differs
+from what the PR holds, and closes the PR when main already matches NTU. PRs
+opened with `GITHUB_TOKEN` do not trigger CI: close and reopen the PR (or push
+a commit) to run CI.
+
+Publish from that PR before merging (CI has no Cloudflare secrets). The PR body
+has the exact run id:
+
+```bash
+gh pr checkout data/auto-refresh                 # db:verify compares against this src/data/api
+gh run download <run id> -n scrape -D scraper/data
+NTU_MODS_D1=ntu-mods pnpm db:pull
+(cd scraper && python3 main.py --load)
+pnpm db:verify
+```
+
+If `ntu-mods-archive` is not connected to Git, run
+`pnpm build:archive && pnpm deploy:archive && pnpm verify:archive` from the same
+checkout. Add the changelog "Data" item (below) on the branch last, then merge.
+The merge deploys `src/data/api`, and the deploy purges the Cloudflare cache
+because the data changed ([deployment.md](docs/deployment.md) "Cache purge").
+
+## Other datasets
+
+- **Venues and terrain:** `scraper/venues.py` rebuilds `src/data/venues/` and
+  `scraper/terrain.py` refreshes the OpenStreetMap terrain; see
+  [scraper/README.md](scraper/README.md). After venue changes, follow its
+  walking-routes steps and rerun `pnpm db:seed-walks`.
+- **Academic calendar:** once a year, see below.
+- **Changelog:** after a data refresh add a "Data" item to `CHANGELOG` in
+  `src/config/changelog-data.tsx`; `/developers/freshness` and the navbar's
+  "Updated" date read the newest one ([docs/design.md](docs/design.md) line 151,
+  [data-updates.ts](src/lib/server/data-updates.ts)).
+
 Details: [scraper/README.md](scraper/README.md).
 
 ## Refresh the academic calendar (once a year)

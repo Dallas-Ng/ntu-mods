@@ -521,6 +521,7 @@ export function filterCssForClasses(css, classes) {
 // ---------------------------------------------------------------- HTML scan
 
 function decodeEntities(value) {
+  if (!value.includes("&")) return value
   return value.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, code) => {
     const lower = code.toLowerCase()
     if (lower.startsWith("#x")) return String.fromCodePoint(parseInt(lower.slice(2), 16))
@@ -542,6 +543,31 @@ function decodeEntities(value) {
   })
 }
 
+// Case-insensitive regexes find the open and close tags without copying the
+// page into lowercase: five times faster on a module page, which matters when
+// every page goes through this during prerender. Compile them once per tag set
+// instead of rebuilding three regexes and a Map on every page.
+const RAW_TEXT_BOUNDARY = "(?=[>/ \\t\\n\\r\\f])"
+const rawTextRegexCache = new Map()
+
+function getRawTextRegexes(tagNames) {
+  const key = JSON.stringify(tagNames)
+  let regexes = rawTextRegexCache.get(key)
+  if (!regexes) {
+    regexes = {
+      openRe: new RegExp(`<(${tagNames.join("|")})${RAW_TEXT_BOUNDARY}`, "gi"),
+      closeRes: new Map(
+        tagNames.map((tag) => [
+          tag,
+          new RegExp(`</${tag}${RAW_TEXT_BOUNDARY}`, "gi")
+        ])
+      )
+    }
+    rawTextRegexCache.set(key, regexes)
+  }
+  return regexes
+}
+
 /**
  * Locate raw-text HTML elements (`<style>` / `<script>`) with a single linear
  * scan rather than a tag-stripping regex. Handles arbitrary whitespace or
@@ -559,14 +585,8 @@ function decodeEntities(value) {
  */
 function findRawTextElements(html, tagNames) {
   const ranges = []
-  // Case-insensitive regexes find the open and close tags without copying
-  // the page into lowercase: five times faster on a module page, which
-  // matters when every page goes through this during prerender.
-  const boundary = "(?=[>/ \\t\\n\\r\\f])"
-  const openRe = new RegExp(`<(${tagNames.join("|")})${boundary}`, "gi")
-  const closeRes = new Map(
-    tagNames.map((tag) => [tag, new RegExp(`</${tag}${boundary}`, "gi")])
-  )
+  const { openRe, closeRes } = getRawTextRegexes(tagNames)
+  openRe.lastIndex = 0
 
   let open
   while ((open = openRe.exec(html))) {
@@ -612,6 +632,47 @@ function findRawTextElements(html, tagNames) {
   return ranges
 }
 
+const CLASS_ATTR_RE = /(?:^|[\s"'/])class\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
+const CLASS_ATTR_AT_START_RE = /class\s*=\s*(?:"([^"]*)"|'([^']*)')/iy
+// Whitespace matched by `/\s/` other than U+0020 SPACE.
+const NON_SPACE_WS_RE =
+  /[\t\n\v\f\r\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/
+const tokenCache = new Map()
+const TOKEN_CACHE_LIMIT = 4096
+
+function tokenizeClassValue(value) {
+  if (!NON_SPACE_WS_RE.test(value)) {
+    if (value.indexOf(" ") === -1) return [value]
+    const tokens = []
+    let start = 0
+    for (let i = 0; i < value.length; i++) {
+      if (value.charCodeAt(i) === 32) {
+        if (i > start) tokens.push(value.slice(start, i))
+        start = i + 1
+      }
+    }
+    if (start < value.length) tokens.push(value.slice(start))
+    return tokens
+  }
+  const parts = value.split(/\s+/)
+  const tokens = []
+  for (const part of parts) {
+    if (part) tokens.push(part)
+  }
+  return tokens
+}
+
+function addClassTokens(value, classes) {
+  if (!value) return
+  let tokens = tokenCache.get(value)
+  if (tokens === undefined) {
+    tokens = tokenizeClassValue(value)
+    if (tokenCache.size >= TOKEN_CACHE_LIMIT) tokenCache.clear()
+    tokenCache.set(value, tokens)
+  }
+  for (let i = 0; i < tokens.length; i++) classes.add(tokens[i])
+}
+
 /**
  * Collect every class token from `class="..."` / `class='...'` attributes in
  * the initial HTML, skipping `<style>` and `<script>` contents (a stylesheet is
@@ -624,26 +685,48 @@ export function extractHtmlClasses(
   html,
   skipped = findRawTextElements(html, ["style", "script"])
 ) {
-  const chunks = []
-  let pos = 0
-  for (const range of skipped) {
-    if (range.start > pos) chunks.push(html.slice(pos, range.start))
-    pos = range.end
-  }
-  if (pos < html.length) chunks.push(html.slice(pos))
-
   const classes = new Set()
-  const attr = /(?:^|[\s"'/])class\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
-  for (const chunk of chunks) {
-    attr.lastIndex = 0
+  const seenValues = new Set()
+
+  const handleMatch = (match) => {
+    const raw = match[1] ?? match[2] ?? ""
+    if (seenValues.has(raw)) return
+    seenValues.add(raw)
+    if (!raw) return
+    addClassTokens(decodeEntities(raw), classes)
+  }
+
+  const scanSpan = (spanStart, spanEnd) => {
+    let searchFrom = spanStart
+
+    // `^` in the original per-chunk regex means the start of each span.
+    CLASS_ATTR_AT_START_RE.lastIndex = spanStart
+    const first = CLASS_ATTR_AT_START_RE.exec(html)
+    if (first && CLASS_ATTR_AT_START_RE.lastIndex <= spanEnd) {
+      handleMatch(first)
+      searchFrom = CLASS_ATTR_AT_START_RE.lastIndex
+    }
+
+    CLASS_ATTR_RE.lastIndex = searchFrom
     let match
-    while ((match = attr.exec(chunk))) {
-      const value = decodeEntities(match[1] ?? match[2] ?? "")
-      for (const token of value.split(/\s+/)) {
-        if (token) classes.add(token)
+    while ((match = CLASS_ATTR_RE.exec(html))) {
+      if (match.index >= spanEnd) break
+      if (CLASS_ATTR_RE.lastIndex > spanEnd) {
+        // The full string would complete this match past the span; in the
+        // span-limited slice it fails and the engine resumes one char later.
+        CLASS_ATTR_RE.lastIndex = match.index + 1
+        continue
       }
+      handleMatch(match)
     }
   }
+
+  let pos = 0
+  for (const range of skipped) {
+    if (range.start > pos) scanSpan(pos, range.start)
+    pos = range.end
+  }
+  if (pos < html.length) scanSpan(pos, html.length)
   return classes
 }
 
@@ -651,6 +734,18 @@ export function extractHtmlClasses(
 
 function shortHash(css) {
   return createHash("sha256").update(css).digest("hex").slice(0, 8)
+}
+
+function sameSheetText(html, start, end, css) {
+  const n = Math.min(32, css.length)
+  for (let i = 0; i < n; i++) {
+    if (html.charCodeAt(start + i) !== css.charCodeAt(i)) return false
+  }
+  for (let i = 1; i <= n; i++) {
+    if (html.charCodeAt(end - i) !== css.charCodeAt(css.length - i))
+      return false
+  }
+  return html.startsWith(css, start)
 }
 
 /**
@@ -675,6 +770,7 @@ export function createPageSplitter({
 } = {}) {
   const sheetCache = new Map()
   const criticalCache = new Map()
+  let lastSheet = null
 
   return function splitPage(original) {
     // One scan serves both the split (style) and the class scan, which
@@ -687,21 +783,36 @@ export function createPageSplitter({
 
     for (const range of rawText) {
       if (range.tag !== "style") continue
-      const inner = original.slice(range.innerStart, range.innerEnd)
-      if (inner.length <= minSharedBytes || !inner.includes("tailwindcss"))
-        continue
+      const start = range.innerStart
+      const end = range.innerEnd
+      if (end - start <= minSharedBytes) continue
 
-      let sheet = sheetCache.get(inner)
-      if (!sheet) {
-        const hash = shortHash(inner)
-        sheet = {
-          hash,
-          href: `${ASSET_URL_PREFIX}/app.${hash}.css`,
-          tree: parseCssNodes(inner)
+      let sheet
+      if (
+        lastSheet &&
+        end - start === lastSheet.len &&
+        sameSheetText(original, start, end, lastSheet.css)
+      ) {
+        sheet = lastSheet
+      } else {
+        const tailwindAt = original.indexOf("tailwindcss", start)
+        if (tailwindAt === -1 || tailwindAt + 11 > end) continue
+        const inner = original.slice(start, end)
+        sheet = sheetCache.get(inner)
+        if (!sheet) {
+          const hash = shortHash(inner)
+          sheet = {
+            hash,
+            href: `${ASSET_URL_PREFIX}/app.${hash}.css`,
+            tree: parseCssNodes(inner),
+            css: inner,
+            len: inner.length
+          }
+          sheetCache.set(inner, sheet)
         }
-        sheetCache.set(inner, sheet)
+        lastSheet = sheet
       }
-      sheets.push({ href: sheet.href, css: inner })
+      sheets.push({ href: sheet.href, css: sheet.css })
 
       classKey ??= [...extractHtmlClasses(original, rawText)].sort().join(" ")
       const cacheKey = `${sheet.hash} ${classKey}`

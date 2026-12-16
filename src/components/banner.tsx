@@ -1,7 +1,8 @@
 import { LinkArrow } from "@/components/ui/text-link"
 
 const BANNER_TEXT = "New: index vacancies, BDE pages and a faster site"
-const BANNER_HREF = "/changelog"
+const BANNER_HREF =
+  "/changelog#index-vacancies-bde-pages-and-a-faster-site-2026-12-05"
 
 /**
  * Derived from the text, so editing the banner re-shows it to people who closed

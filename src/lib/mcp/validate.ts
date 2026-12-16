@@ -1,6 +1,6 @@
-// Input checks for the /mcp tools. The JSON Schema in definitions.ts is only
-// advertised to clients; these run on the server, before any asset path or
-// query is built from caller input.
+// Input checks and normalisation for the /mcp tools. The MCP SDK validates
+// against definitions.ts first; these also guard direct callers and normalise
+// accepted values (such as trimming codes and mapping BDE -> GLOAD).
 
 import SEMESTERS from "@/data/api/semesters.json"
 

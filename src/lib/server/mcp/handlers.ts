@@ -292,7 +292,10 @@ export function createMcpHandlers(deps: McpDeps) {
       }
       const moduleIndexes = await cached(
         `indexes/${code}/${year}_${semester}`,
-        () => deps.getModuleIndexes(code, year, semester)
+        async () => {
+          const r = await deps.getModuleIndexes(code, year, semester)
+          return r && Object.keys(r).length > 0 ? r : null
+        }
       )
       if (!moduleIndexes || Object.keys(moduleIndexes).length === 0) {
         return {

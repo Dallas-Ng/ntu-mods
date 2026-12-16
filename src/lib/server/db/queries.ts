@@ -116,8 +116,13 @@ export const LATEST_SEM_SUBQUERY = `
    WHERE o.code = ? ORDER BY s.sort_key DESC LIMIT 1
 `
 
-const atLatestSem = (sql: string) =>
-  sql.replace("sem = ?", `sem = (${LATEST_SEM_SUBQUERY})`)
+const atLatestSem = (sql: string) => {
+  const replaced = sql.replace("sem = ?", `sem = (${LATEST_SEM_SUBQUERY})`)
+  if (replaced === sql) {
+    throw new Error(`Expected "sem = ?" placeholder in SQL:\n${sql}`)
+  }
+  return replaced
+}
 
 export const LATEST_OFFERING_SQL = atLatestSem(OFFERING_SQL)
 export const LATEST_PREREQUISITES_SQL = atLatestSem(OFFERING_PREREQUISITES_SQL)

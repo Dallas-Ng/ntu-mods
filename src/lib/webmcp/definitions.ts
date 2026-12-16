@@ -212,9 +212,9 @@ export const WEBMCP_TOOLS = [
       },
       category: {
         type: "string",
-        enum: ["CORE", "GLOAD", "MLOAD", "GERP", "CNY", "USP"],
+        enum: ["CORE", "GLOAD", "BDE", "MLOAD", "GERP", "CNY", "USP"],
         description:
-          "CORE = programme core, GLOAD = BDE (a module NTU tags GLOAD and does not mark as not offered as a BDE), MLOAD = minor, GERP = general education."
+          "CORE = programme core, GLOAD (or BDE) = BDE (a module NTU tags GLOAD and does not mark as not offered as a BDE), MLOAD = minor, GERP = general education."
       },
       level: {
         type: "string",

@@ -246,12 +246,17 @@ describe("protocol", () => {
   })
 
   it("runs get_module through the tool call path", async () => {
-    const res = await handle()(call("get_module", { code: "ab1000" }))
+    const res = await handle()(call("get_module", { code: " ab1000 " }))
     expect(res.headers.get("content-type")).toContain("application/json")
     expect(await toolText(res)).toMatchObject({
       code: "AB1000",
       url: "https://ntumods.com/mods/AB1000"
     })
+  })
+
+  it("accepts category BDE through the SDK schema", async () => {
+    const res = await handle()(call("search_modules", { category: "BDE" }))
+    expect((await message(res)).result.isError).toBeFalsy()
   })
 
   it("returns structured results through the tool call path for unknown modules", async () => {

@@ -1,6 +1,5 @@
 import astro from "@astrojs/cloudflare/entrypoints/server"
 
-import { handleMcpRequest } from "@/lib/server/mcp/runtime"
 import { runVacancySweep } from "@/lib/server/vacancy/sweep"
 
 /**
@@ -42,7 +41,10 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url)
     const pathname = url.pathname
-    if (pathname === "/mcp") return handleMcpRequest(request, url.origin)
+    if (pathname === "/mcp") {
+      const { handleMcpRequest } = await import("@/lib/server/mcp/runtime")
+      return handleMcpRequest(request, url.origin)
+    }
     const isOfferingPath = ARCHIVE_OFFERING_PATH.test(pathname)
     let archiveFallback = false
     if (env.ARCHIVE && shouldProxyToArchive(request.method, pathname)) {

@@ -26,6 +26,7 @@ const ModsSearchInput = ({
   const { value, setValue } = useModsSearchParams(paramsValue, "searchTerm")
   const [currSearchTerm, setCurrSearchTerm] = useState<string>(paramsValue)
   const dbSearchTerm = useDebounce(currSearchTerm, 300)
+  const trackedSearchTerm = useDebounce(currSearchTerm, 1000)
   const inputRef = useRef<HTMLInputElement>(null)
   const trackedTerm = useRef<string | null>(null)
 
@@ -33,23 +34,24 @@ const ModsSearchInput = ({
     setValue(dbSearchTerm)
   }, [dbSearchTerm, setValue])
 
-  // One event per debounced term, once its results are known: `value` is the
-  // URL term, so waiting for it to equal the debounced term means the count and
-  // match type belong to what was typed.
+  // One event per tracked term (1000ms pause), once its results are known:
+  // `value` is the URL term, so waiting for it to equal the tracked term means
+  // the count and match type belong to what was typed. Tracking uses its own
+  // slower debounce so the URL/UI search stays at 300ms.
   useEffect(() => {
-    if (!dbSearchTerm) {
+    if (!trackedSearchTerm) {
       trackedTerm.current = null
       return
     }
-    if (value !== dbSearchTerm || !resultsReady) return
-    if (trackedTerm.current === dbSearchTerm) return
-    trackedTerm.current = dbSearchTerm
+    if (value !== trackedSearchTerm || !resultsReady) return
+    if (trackedTerm.current === trackedSearchTerm) return
+    trackedTerm.current = trackedSearchTerm
     track("mod_searched", {
-      search_term: dbSearchTerm,
+      search_term: trackedSearchTerm,
       result_count: resultCount,
       matched_by: matchedBy
     })
-  }, [dbSearchTerm, value, resultsReady, resultCount, matchedBy])
+  }, [trackedSearchTerm, value, resultsReady, resultCount, matchedBy])
 
   useEffect(() => {
     if (document.activeElement !== inputRef.current) {

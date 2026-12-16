@@ -3,12 +3,19 @@
  * that string directly; no date parser is needed for four digits.
  */
 
-/** `0830` -> a Date today at 08:30:00.000, matching the split fields. */
-const toDate = (hhmm: string) => {
-  const date = new Date()
-  date.setHours(Number(hhmm.slice(0, 2)), Number(hhmm.slice(2, 4)), 0, 0)
-  return date
-}
+/** `0830` -> a Date at 08:30:00.000 UTC, matching the split fields. */
+const toDate = (hhmm: string) =>
+  new Date(
+    Date.UTC(
+      1970,
+      0,
+      1,
+      Number(hhmm.slice(0, 2)),
+      Number(hhmm.slice(2, 4)),
+      0,
+      0
+    )
+  )
 
 export const parseTime = (index: Index) => {
   const split = index.time.split("-")

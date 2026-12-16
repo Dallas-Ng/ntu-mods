@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import { LATEST_SEMESTER_LABEL } from "@/lib/semesters"
+import { singaporeYear } from "@/lib/singapore-time"
 
 // Static twin of src/components/footer.tsx, rendered as plain Astro HTML so
 // no React SSR work runs on every page.
@@ -114,7 +115,7 @@ const LEGAL_LINKS = [
   <div
     class="border-border/60 container flex flex-col gap-2 border-t pt-6 pb-24 text-xs sm:flex-row sm:items-center sm:justify-between">
     <p class="text-muted-foreground">
-      &copy; {new Date().getFullYear()} NTUMods.com. Not affiliated with Nanyang Technological
+      &copy; {singaporeYear()} NTUMods.com. Not affiliated with Nanyang Technological
       University.
     </p>
     <ul class="text-muted-foreground flex flex-wrap gap-x-4 gap-y-2">

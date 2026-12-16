@@ -6,7 +6,7 @@ import {
   academicCalendarEvents,
   addDays,
   atTime,
-  parseLocalDate,
+  parseUtcDate,
   semesterSpan,
   toIsoDate
 } from "./academic-calendar-events"
@@ -23,21 +23,24 @@ const SEMESTER_CALENDAR = getSemesterCalendar(SEMESTER_CODE)
 const YEAR_CALENDAR = getAcademicYearCalendar(SEMESTER_CODE)
 
 /** The Monday of the week containing `date`. */
-const startOfWeek = (date: Date) => {
-  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
-  return monday
-}
+const startOfWeek = (date: Date) =>
+  new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate() - ((date.getUTCDay() + 6) % 7)
+    )
+  )
 
 // Without a published calendar, assume the usual shape: Recess Week falls
 // between Teaching Week 7 and Teaching Week 8, so weeks 8-13 shift back by
 // one extra week.
-const FALLBACK_WEEK_1_MONDAY = startOfWeek(parseLocalDate("2026-08-10"))
+const FALLBACK_WEEK_1_MONDAY = startOfWeek(parseUtcDate("2026-08-10"))
 const RECESS_AFTER_WEEK = 7
 
 const teachingWeekMonday = (weekNumber: number) => {
   const published = SEMESTER_CALENDAR?.teachingWeeks[String(weekNumber)]
-  if (published) return parseLocalDate(published)
+  if (published) return parseUtcDate(published)
   const calendarWeekOffset =
     weekNumber <= RECESS_AFTER_WEEK ? weekNumber - 1 : weekNumber
   return addDays(FALLBACK_WEEK_1_MONDAY, calendarWeekOffset * 7)
@@ -178,10 +181,15 @@ export const getIcs = (
         const weekMonday = teachingWeekMonday(weekNumber)
 
         const start = addDays(weekMonday, index.day - 1)
-        start.setHours(startTime.getHours(), startTime.getMinutes())
+        start.setUTCHours(
+          startTime.getUTCHours(),
+          startTime.getUTCMinutes(),
+          0,
+          0
+        )
 
         const end = addDays(weekMonday, index.day - 1)
-        end.setHours(endTime.getHours(), endTime.getMinutes())
+        end.setUTCHours(endTime.getUTCHours(), endTime.getUTCMinutes(), 0, 0)
 
         scheduled = true
         // No class on a public holiday, after an early dismissal, or in a

@@ -13,7 +13,7 @@ export const Migration = () => {
       if (!lastUpdatedDate) {
         // Through the store, so a write it still has queued is cancelled too.
         useBoundState.persist.clearStorage()
-        localStorage.setItem("lastUpdatedDate", new Date().toString())
+        localStorage.setItem("lastUpdatedDate", new Date().toISOString())
       }
     } catch {}
   }, [])

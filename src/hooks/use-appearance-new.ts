@@ -6,8 +6,17 @@ import { APPEARANCE_FEATURE_RELEASED } from "@/config/appearance-settings"
 
 const KEY = "appearance-opened-at"
 
-const isStale = (openedAt: string | null) =>
-  openedAt === null || openedAt < APPEARANCE_FEATURE_RELEASED
+const RELEASED_AT_MS = Date.parse(
+  `${APPEARANCE_FEATURE_RELEASED}T00:00:00+08:00`
+)
+
+export const isStale = (openedAt: string | null) => {
+  if (openedAt === null) return true
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(openedAt)
+    ? Date.parse(`${openedAt}T00:00:00+08:00`)
+    : Date.parse(openedAt)
+  return Number.isNaN(parsed) || parsed < RELEASED_AT_MS
+}
 
 /**
  * True until the student opens Appearance on or after the release of its newest

@@ -1,4 +1,5 @@
 import { agentSearch } from "@/lib/agent-search"
+import { toSingaporeIsoDate } from "@/lib/singapore-time"
 
 export function markdownPath(path: string) {
   return path === "/" ? "/index.md" : `${path}.md`
@@ -19,10 +20,7 @@ export function markdownFrontmatter({
 }: MarkdownMetadata) {
   // JSON-quoted strings are valid YAML and keep scraped text from creating keys.
   const quote = JSON.stringify
-  const date =
-    lastUpdated && !Number.isNaN(Date.parse(lastUpdated))
-      ? new Date(lastUpdated).toISOString().slice(0, 10)
-      : null
+  const date = lastUpdated ? toSingaporeIsoDate(lastUpdated) : null
   return [
     "---",
     "agent:",

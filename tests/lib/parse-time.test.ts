@@ -25,9 +25,9 @@ describe("parseTimeNumber", () => {
 describe("parseTime", () => {
   it("parses HHmm strings into Date objects with matching hours/minutes", () => {
     const { startTime, endTime } = parseTime(idx("0830-0930"))
-    expect(startTime.getHours()).toBe(8)
-    expect(startTime.getMinutes()).toBe(30)
-    expect(endTime.getHours()).toBe(9)
-    expect(endTime.getMinutes()).toBe(30)
+    expect(startTime.getUTCHours()).toBe(8)
+    expect(startTime.getUTCMinutes()).toBe(30)
+    expect(endTime.getUTCHours()).toBe(9)
+    expect(endTime.getUTCMinutes()).toBe(30)
   })
 })

@@ -7,7 +7,7 @@ import { calendarStatus } from "@/lib/academic-calendar-events"
 import { formatDayMonth } from "@/lib/calendar-format"
 import { formatUpdatedRelative } from "@/lib/freshness"
 import { parseSemesterCode, termNameShort } from "@/lib/semesters"
-import { singaporeToday } from "@/components/calendar/singapore-today"
+import { singaporeToday } from "@/lib/singapore-time"
 
 /** Public/data/api/status.json, written by scripts/build-static-data.mts. */
 export interface DataStatus {

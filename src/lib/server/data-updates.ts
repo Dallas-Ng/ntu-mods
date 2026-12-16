@@ -18,6 +18,8 @@ import {
   getReleaseSlug,
   type ChangelogItem
 } from "@/config/changelog-data"
+import { parseDisplayDateUtc } from "@/lib/format"
+import { toSingaporeIsoDate } from "@/lib/singapore-time"
 
 export interface DataUpdate {
   /** YYYY-MM-DD */
@@ -36,17 +38,15 @@ const DATA_DIRS = [
   "src/data/api/exams"
 ]
 
-const isoDate = (date: Date) => date.toISOString().slice(0, 10)
-
 /** Changelog releases that changed the data, newest first. */
 export function getDataUpdates(): DataUpdate[] {
   return CHANGELOG.flatMap((release) => {
     const items = release.items.filter((i) => i.category === "Data")
-    const date = new Date(`${release.date} UTC`)
-    if (items.length === 0 || Number.isNaN(date.getTime())) return []
+    const ms = parseDisplayDateUtc(release.date)
+    if (items.length === 0 || Number.isNaN(ms)) return []
     return [
       {
-        date: isoDate(date),
+        date: new Date(ms).toISOString().slice(0, 10),
         label: release.date,
         title: release.title,
         slug: getReleaseSlug(release),
@@ -69,7 +69,7 @@ function gitDataDate(): string | undefined {
       ["log", "-1", "--format=%cI", "--", ...DATA_DIRS],
       { encoding: "utf8" }
     ).trim()
-    return out ? isoDate(new Date(out)) : undefined
+    return out ? (toSingaporeIsoDate(out) ?? undefined) : undefined
   } catch {
     // No git (a source tarball, or a runtime without child processes).
     return undefined

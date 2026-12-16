@@ -2,12 +2,16 @@
 // resolve and stay indexable; they are just not pushed at crawlers. Shared by
 // scripts/build-sitemap.mts and the e2e suite so they cannot drift apart.
 
+import { singaporeDateParts } from "@/lib/singapore-time"
+
 /**
  * First calendar year of the academic year containing `now` (AY starts in
  * August).
  */
-export const currentAYStart = (now = new Date()) =>
-  now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1
+export const currentAYStart = (now = new Date()) => {
+  const { year, month } = singaporeDateParts(now)
+  return month >= 8 ? year : year - 1
+}
 
 /** Versioned /mods/CODE/Y/S pages: this and the previous AY. */
 export const versionedYearCutoff = (now = new Date()) => currentAYStart(now) - 1

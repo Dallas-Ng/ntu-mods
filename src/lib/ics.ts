@@ -4,7 +4,8 @@
  * timezone database we never used.
  *
  * Times are written as floating local time (no `Z`): a class at 08:30 happens
- * at 08:30 on the reader's clock, wherever they open the calendar.
+ * at 08:30 on the reader's clock, wherever they open the calendar. `Date`
+ * fields are read in UTC so host TZ/DST never shifts floating times.
  */
 
 /** CRLF is required between content lines (RFC 5545 §3.1). */
@@ -32,13 +33,15 @@ const pad = (value: number) => String(value).padStart(2, "0")
 
 /** `20270111T083000`: floating local time, as `DTSTART`/`DTEND` take it. */
 export const formatIcsDate = (date: Date) =>
-  `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T${pad(
-    date.getHours()
-  )}${pad(date.getMinutes())}${pad(date.getSeconds())}`
+  `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(
+    date.getUTCDate()
+  )}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(
+    date.getUTCSeconds()
+  )}`
 
 /** `20270111`: a date with no time, as all-day `DTSTART`/`DTEND` take it. */
 const formatIcsDay = (date: Date) =>
-  `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`
+  `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`
 
 /** `20261106T024632Z`: UTC, as `DTSTAMP` requires. */
 const formatIcsUtc = (date: Date) =>
@@ -139,9 +142,11 @@ export const createIcs = (
               "DTEND;VALUE=DATE",
               formatIcsDay(
                 new Date(
-                  event.end.getFullYear(),
-                  event.end.getMonth(),
-                  event.end.getDate() + 1
+                  Date.UTC(
+                    event.end.getUTCFullYear(),
+                    event.end.getUTCMonth(),
+                    event.end.getUTCDate() + 1
+                  )
                 )
               )
             ),

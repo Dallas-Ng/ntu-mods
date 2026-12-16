@@ -335,4 +335,55 @@ describe("logging", () => {
       status: "tool_error"
     })
   })
+
+  it("handles a non-string client name without breaking the call", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {})
+    const res = await handle()(
+      post(
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name: "list_semesters",
+            arguments: {},
+            _meta: {
+              "io.modelcontextprotocol/clientInfo": { name: 123 }
+            }
+          }
+        },
+        { "user-agent": "fallback-agent/1.2" }
+      )
+    )
+    expect(res.status).toBe(200)
+    const msg = await message(res)
+    expect(msg.error).toBeUndefined()
+    expect(msg.result.isError).not.toBe(true)
+    expect(JSON.parse(lines(spy)[0])).toMatchObject({
+      tool: "list_semesters",
+      status: "ok",
+      client: "fallback-agent"
+    })
+  })
+
+  it("redacts unexpected errors and logs them as errors", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {})
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const res = await createMcpEndpoint(
+      setup({
+        getKnownCodes: vi.fn(async () => {
+          throw new Error("secret-internal-detail")
+        })
+      }).handlers
+    )(call("get_module", { code: "AB1000" }))
+    const msg = await message(res)
+    expect(msg.result.isError).toBe(true)
+    expect(msg.result.content[0].text).toBe("The tool failed unexpectedly.")
+    expect(msg.result.content[0].text).not.toContain("secret-internal-detail")
+    expect(JSON.parse(lines(log)[0])).toMatchObject({
+      tool: "get_module",
+      status: "error"
+    })
+    expect(error).toHaveBeenCalled()
+  })
 })

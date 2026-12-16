@@ -40,7 +40,12 @@ export function logCall(
   client: string | undefined
 ) {
   console.log(
-    JSON.stringify({ tool, status, ms, client: (client ?? "").slice(0, 40) })
+    JSON.stringify({
+      tool,
+      status,
+      ms,
+      client: typeof client === "string" ? client.slice(0, 40) : ""
+    })
   )
 }
 
@@ -67,12 +72,15 @@ export function createMcpServer(handlers: McpHandlers) {
       },
       async (args, ctx) => {
         const started = Date.now()
+        const metaName = (
+          (ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[
+            CLIENT_INFO_META_KEY
+          ] as { name?: unknown } | undefined
+        )?.name
         const client =
-          (
-            (ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[
-              CLIENT_INFO_META_KEY
-            ] as { name?: string } | undefined
-          )?.name ?? ctx.http?.req?.headers.get("user-agent")?.split(/[\s/]/)[0]
+          typeof metaName === "string"
+            ? metaName
+            : ctx.http?.req?.headers.get("user-agent")?.split(/[\s/]/)[0]
         try {
           const result = await run((args ?? {}) as Args)
           logCall(tool.name, "ok", Date.now() - started, client)

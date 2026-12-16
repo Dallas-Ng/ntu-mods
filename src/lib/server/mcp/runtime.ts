@@ -82,9 +82,14 @@ const createVacancyFeedReader = (origin: string) => {
 // interleaved hosts cannot cross-contaminate ASSETS/cache keys, and memoised
 // data files survive between MCP calls.
 const endpoints = new Map<string, ReturnType<typeof createMcpEndpoint>>()
+const MAX_ENDPOINTS = 8
 const getEndpoint = (origin: string) => {
   let hit = endpoints.get(origin)
   if (!hit) {
+    if (endpoints.size >= MAX_ENDPOINTS) {
+      const oldest = endpoints.keys().next().value
+      if (oldest !== undefined) endpoints.delete(oldest)
+    }
     hit = createMcpEndpoint(
       createMcpHandlers({
         async loadAsset(path) {

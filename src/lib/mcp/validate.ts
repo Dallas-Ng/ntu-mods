@@ -17,12 +17,18 @@ export const MAX_QUERY_LENGTH = 100
 const CATEGORIES = ["CORE", "GLOAD", "MLOAD", "GERP", "CNY", "USP"]
 const KNOWN_SEMESTERS = new Set(SEMESTERS.map((s) => s.code))
 
+const MAX_ECHO = 64
+const preview = (raw: unknown, max = MAX_ECHO) => {
+  const text = String(raw)
+  return text.length > max ? `${text.slice(0, max)}…` : text
+}
+
 export function moduleCode(args: Args): string {
   const value = String(args.code ?? "")
     .trim()
     .toUpperCase()
   if (!MODULE_CODE.test(value)) {
-    throw new ToolError(`"${String(args.code)}" is not a valid module code.`)
+    throw new ToolError(`"${preview(args.code)}" is not a valid module code.`)
   }
   return value
 }
@@ -42,7 +48,7 @@ export function semesterOf(args: Args) {
     .toUpperCase()
   if (!KNOWN_SEMESTERS.has(`${year};${semester}`)) {
     throw new ToolError(
-      `No data for ${year};${semester}. Use list_semesters for the semesters that have data.`
+      `No data for ${preview(`${year};${semester}`)}. Use list_semesters for the semesters that have data.`
     )
   }
   return {

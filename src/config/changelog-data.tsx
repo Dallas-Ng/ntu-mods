@@ -70,7 +70,7 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
-    title: "Faster, more reliable MCP server",
+    title: "More filters on BDE and topic pages, and a faster MCP server",
     date: "16 Dec 2026",
     items: [
       {

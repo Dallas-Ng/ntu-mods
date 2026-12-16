@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { webMcpHandlers } from "@/lib/webmcp/handlers"
 
-// The store persists to localStorage, which Node does not have.
+// The store persists to localStorage, which Node does not have. It only sets
+// up persistence when `window` exists; without it zustand warns on every set.
 vi.hoisted(() => {
   const data = new Map<string, string>()
   Object.assign(globalThis, {
+    window: globalThis,
     localStorage: {
       getItem: (k: string) => data.get(k) ?? null,
       setItem: (k: string, v: string) => void data.set(k, v),

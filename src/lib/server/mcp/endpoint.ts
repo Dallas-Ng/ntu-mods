@@ -43,6 +43,27 @@ async function readLimited(request: Request, max: number) {
   return new TextDecoder().decode(bytes)
 }
 
+// The SDK warns on every createMcpHandler call with responseMode "json" that
+// mid-call notifications are dropped. No tool here sends any (each returns
+// one result), so the warning is only noise: once per origin per isolate in
+// Worker logs, and once per test. Construction is synchronous, so only that
+// one line is filtered, and only while the handler is built.
+const JSON_MODE_WARNING = "responseMode: 'json' drops mid-call notifications"
+
+function withoutJsonModeWarning<T>(build: () => T): T {
+  const warn = console.warn
+  console.warn = (...args: unknown[]) => {
+    if (typeof args[0] === "string" && args[0].startsWith(JSON_MODE_WARNING))
+      return
+    warn(...args)
+  }
+  try {
+    return build()
+  } finally {
+    console.warn = warn
+  }
+}
+
 /**
  * POST /mcp. Checks run cheapest first and each rejects before any later work,
  * so a caller without a valid-looking request costs the worker almost nothing.
@@ -50,11 +71,13 @@ async function readLimited(request: Request, max: number) {
  * every tool is cheap by construction (see docs/mcp.md).
  */
 export function createMcpEndpoint(handlers: McpHandlers) {
-  const mcp = createMcpHandler(() => createMcpServer(handlers), {
-    legacy: "stateless",
-    responseMode: "json",
-    onerror: (error) => console.error("[mcp] protocol error", error.message)
-  })
+  const mcp = withoutJsonModeWarning(() =>
+    createMcpHandler(() => createMcpServer(handlers), {
+      legacy: "stateless",
+      responseMode: "json",
+      onerror: (error) => console.error("[mcp] protocol error", error.message)
+    })
+  )
 
   return async function handle(
     request: Request,

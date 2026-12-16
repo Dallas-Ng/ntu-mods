@@ -5,14 +5,15 @@ import { isNoise } from "@/astro/lib/posthog-client-init"
 const exception = (
   value: string,
   frames: { filename?: unknown }[] = [],
-  extraProperties: Record<string, unknown> = {}
+  extraProperties: Record<string, unknown> = {},
+  type = "Error"
 ): { event: string; properties: Record<string, unknown> } => ({
   event: "$exception",
   properties: {
     ...extraProperties,
     $exception_list: [
       {
-        type: "Error",
+        type,
         value,
         ...(frames.length > 0 ? { stacktrace: { frames } } : {})
       }
@@ -163,6 +164,74 @@ describe("PostHog before_send filter", () => {
         event: "$exception",
         properties: { $os: "iOS", $browser: "Chrome iOS", $exception_list: [] }
       })
+    ).toBe(false)
+  })
+
+  it("drops PostHog SDK request timeouts (#412)", () => {
+    expect(
+      isNoise(
+        exception("PostHog request timed out after 10000ms", [], {}, "Error")
+      )
+    ).toBe(true)
+    expect(
+      isNoise(
+        exception(
+          "PostHog request timed out after 10000ms",
+          [],
+          {},
+          "AbortError"
+        )
+      )
+    ).toBe(true)
+  })
+
+  it("drops browser-aborted requests (#434)", () => {
+    expect(isNoise(exception("", [], {}, "AbortError"))).toBe(true)
+    expect(
+      isNoise(exception("The user aborted a request.", [], {}, "Error"))
+    ).toBe(true)
+    expect(
+      isNoise(exception("signal is aborted without reason", [], {}, "Error"))
+    ).toBe(true)
+  })
+
+  it("drops transient browser fetch failures (#413)", () => {
+    expect(isNoise(exception("Failed to fetch", [], {}, "TypeError"))).toBe(
+      true
+    )
+    expect(isNoise(exception("Load failed", [], {}, "TypeError"))).toBe(true)
+    expect(
+      isNoise(
+        exception(
+          "NetworkError when attempting to fetch resource.",
+          [],
+          {},
+          "TypeError"
+        )
+      )
+    ).toBe(true)
+  })
+
+  it("keeps real TypeErrors and DOMExceptions", () => {
+    expect(
+      isNoise(
+        exception(
+          "Cannot read properties of undefined (reading 'x')",
+          [{ filename: "https://ntumods.com/_astro/index-abc123.js" }],
+          {},
+          "TypeError"
+        )
+      )
+    ).toBe(false)
+    expect(
+      isNoise(
+        exception(
+          "QuotaExceededError: The quota has been exceeded.",
+          [{ filename: "https://ntumods.com/_astro/index-abc123.js" }],
+          {},
+          "QuotaExceededError"
+        )
+      )
     ).toBe(false)
   })
 })

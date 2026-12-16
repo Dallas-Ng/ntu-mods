@@ -97,6 +97,7 @@ const INJECTED_SOURCE = new RegExp(
 type ExceptionFrame = { filename?: unknown }
 
 type ExceptionEntry = {
+  type?: unknown
   value?: unknown
   stacktrace?: { frames?: ExceptionFrame[] }
 }
@@ -177,6 +178,33 @@ function isNonErrorException(properties: Record<string, unknown>) {
   })
 }
 
+// Transient browser network noise that says nothing about our code: PostHog's
+// own request timeout (issue #412), requests the browser aborted on navigation
+// or unload (issue #434), and offline/blocked fetch failures (issue #413, the
+// same patterns reportError skips in src/lib/analytics.ts). Real TypeErrors and
+// DOMExceptions carry other messages or types and are kept.
+const POSTHOG_REQUEST_TIMEOUT = /^PostHog request timed out after \d+ms$/
+const ABORTED_REQUEST =
+  /^(AbortError:\s*)?(The user aborted a request\.?|signal is aborted without reason)/i
+const TRANSIENT_FETCH_FAILURE = /^(Failed to fetch|Load failed|NetworkError)/
+
+function isTransientNetworkOrAbortError(properties: Record<string, unknown>) {
+  const list = properties.$exception_list
+  if (!Array.isArray(list) || list.length === 0) return false
+  return (list as ExceptionEntry[]).some((e) => {
+    if (typeof e?.value === "string" && POSTHOG_REQUEST_TIMEOUT.test(e.value))
+      return true
+    if (e?.type === "AbortError") return true
+    if (typeof e?.value === "string" && ABORTED_REQUEST.test(e.value))
+      return true
+    return (
+      e?.type === "TypeError" &&
+      typeof e?.value === "string" &&
+      TRANSIENT_FETCH_FAILURE.test(e.value)
+    )
+  })
+}
+
 /** `before_send`: true drops the event. */
 export function isNoise(event: {
   event: string
@@ -186,7 +214,8 @@ export function isNoise(event: {
   return (
     event.event === "$exception" &&
     !!event.properties &&
-    isNonErrorException(event.properties)
+    (isNonErrorException(event.properties) ||
+      isTransientNetworkOrAbortError(event.properties))
   )
 }
 

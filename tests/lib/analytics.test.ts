@@ -102,6 +102,35 @@ describe("analytics", () => {
     expect(capture).not.toHaveBeenCalled()
   })
 
+  it("reportError drops transient fetch and abort errors", async () => {
+    const a = await load()
+    a.setAnalyticsClient(null)
+    const { ph, captureException } = fakeClient()
+    a.setAnalyticsClient(ph)
+    a.reportError("modules_fetch", new TypeError("Failed to fetch"))
+    const named = new Error("aborted")
+    named.name = "AbortError"
+    a.reportError("modules_fetch", named)
+    a.reportError("modules_fetch", new DOMException("aborted", "AbortError"))
+    expect(captureException).not.toHaveBeenCalled()
+  })
+
+  it("reportError keeps real TypeErrors and DOMExceptions", async () => {
+    const a = await load()
+    const { ph, captureException } = fakeClient()
+    a.setAnalyticsClient(ph)
+    const typeError = new TypeError("Cannot read properties of undefined")
+    const quota = new DOMException("quota exceeded", "QuotaExceededError")
+    a.reportError("modules_fetch", typeError)
+    a.reportError("modules_fetch", quota)
+    expect(captureException).toHaveBeenCalledWith(typeError, {
+      feature: "modules_fetch"
+    })
+    expect(captureException).toHaveBeenCalledWith(quota, {
+      feature: "modules_fetch"
+    })
+  })
+
   it("whenAnalyticsReady waits for the client to become available", async () => {
     vi.useFakeTimers()
     const a = await load()

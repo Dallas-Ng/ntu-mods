@@ -10,3 +10,4 @@ overrides:
 
 patchedDependencies:
   '@astrojs/react@6.0.6': patches/@astrojs__react@6.0.6.patch
+  'astro@7.4.13': patches/astro@7.4.13.patch

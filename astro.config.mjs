@@ -179,7 +179,7 @@ export default defineConfig({
   build: {
     format: "file",
     inlineStylesheets: "always",
-    concurrency: 8
+    concurrency: 4
   },
   // 301, not Astro's shorthand default of 302 — these were `permanent: true`
   // redirects under Next, and demoting them would drop the accumulated link

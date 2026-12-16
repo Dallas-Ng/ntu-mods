@@ -8,7 +8,7 @@ import { siteConfig } from "@/config/site"
 import { BUILD_ENV, IS_PROD } from "@/lib/constants"
 import { markdownPath } from "@/lib/markdown/metadata"
 import { cn } from "@/lib/utils"
-import { BANNER_ID } from "@/components/banner"
+import { BANNER_HREF, BANNER_ID, BANNER_TEXT } from "@/components/banner"
 import FeedbackSection from "@/components/feedback-section"
 import Analytics from "@/astro/components/Analytics.astro"
 import AgentSearchMetadata from "@/astro/components/AgentSearchMetadata.astro"
@@ -242,13 +242,13 @@ const bannerArrowClass =
     {/* Tints the iOS status bar; see .toolbar-edge in globals.css. */}
     <div aria-hidden="true" class="toolbar-edge"></div>
     <div id="announcement" class="relative [&_p]:px-6">
-      <a href="/changelog" class="group">
+      <a href={BANNER_HREF} class="group">
         <div
           data-nosnippet="true"
           class="bg-primary relative z-10 flex items-center justify-center px-2 py-1.5 md:p-1">
           <p
             class="text-primary-foreground text-center text-sm leading-[1.2] font-medium text-balance md:leading-5">
-            New: index vacancies, BDE pages and a faster site<svg
+            {BANNER_TEXT}<svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
               height="24"

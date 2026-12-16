@@ -20,6 +20,8 @@ A public, read-only [MCP](https://modelcontextprotocol.io) server at `https://nt
 | `get_exam`           | Exam date, time and duration for one module in a semester                                                | `/data/api/exams/{sem}.json` via `env.ASSETS`                                                                   | 0                                                       |
 | `list_exams`         | Exams in a semester, filtered by text and date                                                           | `/data/api/exams/{sem}.json` via `env.ASSETS`                                                                   | 0                                                       |
 
+**Empty and not-found lookups are normal results.** `get_module` returns `{ code, found: false, note }` for an unknown module; `get_module_indexes` returns `{ code, semester, offered: false, indexCount: 0, indexes: [], note }` when a module has no indexes that semester; `get_vacancies` returns `{ code, semester, available: false, updatedAt: null, refresh, indexes: [], note }` when there is no reading; and `get_exam` returns `{ code, semester, hasExam: false, venue, note }` when no exam is listed. `isError: true` (`ToolError`) is reserved for invalid arguments and temporary service failures.
+
 **Search intent.** `search_modules` matches codes and titles from `modules.json`, and descriptions from the separate search file. The file is fetched on the first non-code query or topic filter, so a code query never pays for it.
 
 `category: "GLOAD"` means BDE, using the one definition in `src/lib/module-labels.ts`: tagged GLOAD and not marked `notOfferedAsBde`. The `noExam`, `noPrerequisites` and `passFail` inputs and the `labels` in the output are objective facts from NTU's own data, and `isBde` says whether the BDE definition applies.
@@ -55,7 +57,7 @@ A Workers isolate has 128 MB, and parsed JSON takes several times its file size.
 | Older `indexes/{sem}.json`  | About 1.2 MB each, 46 files | Never                       | A caller cycling semesters would force a parse per call. They read D1 instead. |
 | `exams/{sem}.json`          | 16 to 60 KB, 252 KB for all | Each on first use           | Small enough to keep every semester.                                           |
 
-The handlers are created once per isolate and memoise one promise per file. A failed load is dropped so the next call retries. D1 results (`get_module`, older indexes) go through `caches.default` under a synthetic key prefixed with the data version from `/data-version.json` (`dev` when the file is missing or unreadable), so a data refresh misses old entries while a code-only deploy keeps them. Found results use `ON_DEMAND_CACHE_CONTROL`; a missing offering is cached too, for an hour (`public, max-age=3600, s-maxage=3600`).
+The handlers are created once per isolate and memoise one promise per file. A failed load is dropped so the next call retries. D1 results (`get_module`, older indexes) pass through a bounded in-isolate L1 cache (at most 200 entries) and then `caches.default` under a synthetic key prefixed with the data version from `/data-version.json` (`dev` when the file is missing or unreadable), so a data refresh misses old entries while a code-only deploy keeps them. A failed D1 read is retried once, and cache read or write failures are ignored. Found results use `ON_DEMAND_CACHE_CONTROL`; a missing offering is cached too, for an hour (`public, max-age=3600, s-maxage=3600`).
 
 ## Abuse and cost
 

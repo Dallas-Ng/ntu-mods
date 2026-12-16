@@ -75,26 +75,26 @@ export const mcpToolNotes: Record<
   get_module: {
     ask: "What are the prerequisites for SC2001?",
     returns:
-      "The full module record: description, grade type, prerequisite groups, requires, requiredBy, mutually exclusive modules, restrictions, semesters offered and the exam. It is the same record as the REST API.",
+      "The full module record: description, grade type, prerequisite groups, requires, requiredBy, mutually exclusive modules, restrictions, semesters offered and the exam. It is the same record as the REST API. An unknown code returns { code, found: false, note } as a normal result.",
     tip: "Prerequisites are groups. Every group must be met, and any one module in a group meets it."
   },
   get_module_indexes: {
     ask: "What indexes does SC1004 have, and when are the labs?",
     returns:
-      "{ code, semester, indexCount, indexes[] }. Each index lists its slots with type, group, day name, time, venue and remarks.",
+      "{ code, semester, offered, indexCount, indexes[] }. Each index lists its slots with type, group, day name, time, venue and remarks. A module not offered that semester returns { code, semester, offered: false, indexCount: 0, indexes: [], note } as a normal result; offered is true when indexes are found.",
     tip: "Defaults to the latest semester. Pass year and semester for an older one."
   },
   get_vacancies: {
     ask: "Are there vacancies in SC1004?",
     returns:
-      "{ code, semester, updatedAt, refresh, indexes[] }. Each index has its vacancies and waitlist length. The numbers come from NTU's public vacancy page and can lag STARS.",
-    tip: "STARS has the final say. A module with no reading for the current semester returns a tool error."
+      "{ code, semester, available, updatedAt, refresh, indexes[] }. Each index has its vacancies and waitlist length. The numbers come from NTU's public vacancy page and can lag STARS. With no reading for the current semester it returns { code, semester, available: false, updatedAt: null, refresh, indexes: [], note } as a normal result; available is true when found.",
+    tip: "STARS has the final say. A module with no reading returns a normal result with available: false, not a tool error."
   },
   get_exam: {
     ask: "When is the SC1004 exam?",
     returns:
-      "The exam date, start and end time and duration for one module, with the semester it belongs to. Venue is always reported as not published.",
-    tip: "A module with no exam in that semester returns a tool error, not an empty result."
+      "The exam date, start and end time and duration for one module, with the semester it belongs to and hasExam. Venue is always reported as not published. A module with no exam in that semester returns { code, semester, hasExam: false, venue, note } as a normal result.",
+    tip: "Empty and not-found lookups are normal results, not tool errors."
   },
   list_exams: {
     ask: "What else is on 27 April?",

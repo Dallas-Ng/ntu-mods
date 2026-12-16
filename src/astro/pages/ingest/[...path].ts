@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro"
 
-import { bodyTooLarge } from "@/lib/server/guard"
+import { bodyTooLarge, readBodyLimited } from "@/lib/server/guard"
 
 // PostHog reverse-proxy — replaces the Vercel-only rewrite rules previously
 // in vercel.json. Cloudflare Pages' declarative _redirects can only "proxy"
@@ -9,25 +9,55 @@ import { bodyTooLarge } from "@/lib/server/guard"
 // fs, so it's safe under Cloudflare's workerd runtime.
 export const prerender = false
 
-function targetFor(path: string): string {
-  if (path.startsWith("static/")) {
-    return `https://us-assets.i.posthog.com/${path}`
+const ASSETS_ORIGIN = "https://us-assets.i.posthog.com"
+const INGEST_ORIGIN = "https://us.i.posthog.com"
+
+const isCacheableAsset = (pathname: string) =>
+  pathname.startsWith("/static/") || pathname.startsWith("/array/")
+
+function resolveTarget(path: string, search: string): URL | null {
+  if (!path || path.startsWith("/") || path.includes("\\")) return null
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(path)
+  } catch {
+    return null
   }
-  if (path.startsWith("array/")) {
-    return `https://us-assets.i.posthog.com/${path}`
+  if (decoded.startsWith("/") || decoded.includes("\\")) return null
+  const hasTraversal = [path, decoded].some((candidate) =>
+    candidate.split("/").some((segment) => segment === "..")
+  )
+  if (hasTraversal) return null
+
+  const origin =
+    path.startsWith("static/") || path.startsWith("array/")
+      ? ASSETS_ORIGIN
+      : INGEST_ORIGIN
+  let target: URL
+  try {
+    target = new URL(path, `${origin}/`)
+  } catch {
+    return null
   }
-  return `https://us.i.posthog.com/${path}`
+  target.search = search
+  return target.origin === origin ? target : null
 }
 
-const isCacheableAsset = (path: string) =>
-  path.startsWith("static/") || path.startsWith("array/")
-
 // Headers that describe *this* origin rather than the upstream request, and
-// must not be forwarded verbatim to PostHog.
-const STRIPPED_REQUEST_HEADERS = ["host", "cookie", "cf-connecting-ip"]
-// Upstream must not be able to set cookies on the ntumods.com origin through
-// the proxy.
-const STRIPPED_RESPONSE_HEADERS = ["set-cookie"]
+// must not be forwarded verbatim to PostHog. Any cf-* header is stripped too.
+const STRIPPED_REQUEST_HEADERS = [
+  "host",
+  "cookie",
+  "authorization",
+  "x-forwarded-for",
+  "x-real-ip"
+]
+// Upstream must not be able to set cookies or credentials on the ntumods.com
+// origin through the proxy.
+const STRIPPED_RESPONSE_HEADERS = [
+  "set-cookie",
+  "access-control-allow-credentials"
+]
 
 // PostHog batches (and session recordings) are the only legitimate bodies.
 const MAX_BODY_BYTES = 5_000_000
@@ -37,18 +67,29 @@ const handler: APIRoute = async ({ params, request, url }) => {
     return new Response("Request too large", { status: 413 })
   }
   const path = params.path ?? ""
-  const target = targetFor(path) + url.search
+  const target = resolveTarget(path, url.search)
+  if (!target) return new Response("Invalid path", { status: 400 })
 
   const headers = new Headers(request.headers)
+  for (const name of Array.from(headers.keys())) {
+    if (name.startsWith("cf-")) headers.delete(name)
+  }
   for (const name of STRIPPED_REQUEST_HEADERS) headers.delete(name)
+
+  const hasBody = request.method !== "GET" && request.method !== "HEAD"
+  let body: Uint8Array | undefined
+  if (hasBody) {
+    const bytes = await readBodyLimited(request, MAX_BODY_BYTES)
+    if (bytes === null) {
+      return new Response("Request too large", { status: 413 })
+    }
+    body = bytes
+  }
 
   const proxied = await fetch(target, {
     method: request.method,
     headers,
-    body:
-      request.method === "GET" || request.method === "HEAD"
-        ? undefined
-        : await request.arrayBuffer(),
+    body,
     signal: AbortSignal.timeout(15_000)
   })
 
@@ -56,7 +97,11 @@ const handler: APIRoute = async ({ params, request, url }) => {
   for (const name of STRIPPED_RESPONSE_HEADERS) responseHeaders.delete(name)
   // The SDK bundle and its config are the same for every visitor; let the edge
   // answer them instead of running the Worker and PostHog's origin each time.
-  if (request.method === "GET" && proxied.ok && isCacheableAsset(path)) {
+  if (
+    request.method === "GET" &&
+    proxied.ok &&
+    isCacheableAsset(target.pathname)
+  ) {
     responseHeaders.set(
       "Cache-Control",
       "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"

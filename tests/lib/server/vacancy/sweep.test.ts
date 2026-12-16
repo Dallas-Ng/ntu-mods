@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { DatabaseSync } from "node:sqlite"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { readVacancyFeed } from "@/lib/server/vacancy/feed"
 import {
@@ -131,6 +131,26 @@ describe("runVacancySweep", () => {
       at: NOW + 20 * 60_000,
       indexes: { "10001": [4, 0] }
     })
+  })
+
+  it("skips a malformed feed row while returning the valid rows", async () => {
+    sqlite.exec(
+      `INSERT INTO vacancy_latest VALUES ('2026_2', 'XX1000', ${NOW}, '{"10001":[5,0]}')`
+    )
+    sqlite.exec(
+      `INSERT INTO vacancy_latest VALUES ('2026_2', 'XX1001', ${NOW}, '{not json')`
+    )
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const feed = await readVacancyFeed(db, NOW)
+      expect(feed.semester).toBe("2026_2")
+      expect(feed.courses).toEqual({
+        XX1000: { at: NOW, indexes: { "10001": [5, 0] } }
+      })
+      expect(error).toHaveBeenCalled()
+    } finally {
+      error.mockRestore()
+    }
   })
 
   it("stops at the first error and trips the breaker after three", async () => {

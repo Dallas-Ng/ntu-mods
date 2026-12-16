@@ -22,15 +22,30 @@ let origin = "https://ntumods.com"
 // it per isolate for a minute, as /api/vacancies does at the edge. The sweep
 // only changes a course every 10 minutes at most.
 const FEED_TTL_MS = 60_000
-let feed: { at: number; value: ReturnType<typeof readVacancyFeed> } | null =
-  null
+// An empty feed may simply precede the semester's first sweep or data load;
+// keep it only briefly so the next call can pick up a real feed.
+const EMPTY_FEED_TTL_MS = 10_000
+let feed: {
+  at: number
+  value: ReturnType<typeof readVacancyFeed>
+  ttl: number
+} | null = null
 const getVacancyFeed = () => {
   const now = Date.now()
-  if (!feed || now - feed.at > FEED_TTL_MS) {
+  if (!feed || now - feed.at > feed.ttl) {
     const value = readVacancyFeed(env.DB, now)
-    // A failed read is not kept, so the next call tries again.
-    value.catch(() => (feed = null))
-    feed = { at: now, value }
+    const entry = { at: now, value, ttl: FEED_TTL_MS }
+    value.then(
+      (resolved) => {
+        if (resolved.semester === null) entry.ttl = EMPTY_FEED_TTL_MS
+      },
+      () => {
+        // A failed read is not kept, so the next call tries again. Only clear
+        // the cache if another call has not already replaced this entry.
+        if (feed === entry) feed = null
+      }
+    )
+    feed = entry
   }
   return feed.value
 }
@@ -50,17 +65,26 @@ const endpoint = createMcpEndpoint(
     getVacancyFeed,
     cache: {
       async get(key) {
-        const hit = await caches.default.match(key)
-        return hit ? hit.json() : undefined
+        try {
+          const hit = await caches.default.match(key)
+          return hit ? await hit.json() : undefined
+        } catch (error) {
+          console.error("[mcp] cache read failed", error)
+          return undefined
+        }
       },
       async put(key, value, cacheControl = ON_DEMAND_CACHE_CONTROL) {
         waitUntil(
-          caches.default.put(
-            key,
-            new Response(JSON.stringify(value), {
-              headers: { "Cache-Control": cacheControl }
+          caches.default
+            .put(
+              key,
+              new Response(JSON.stringify(value), {
+                headers: { "Cache-Control": cacheControl }
+              })
+            )
+            .catch((error) => {
+              console.error("[mcp] cache write failed", error)
             })
-          )
         )
       }
     }

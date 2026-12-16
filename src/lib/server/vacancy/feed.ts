@@ -25,11 +25,16 @@ export async function readVacancyFeed(
     .all<{ code: string; at: number; data: string }>()
   const mode = vacancyMode(now, newest.sem)
   const courses: VacancyFeed["courses"] = {}
-  for (const row of results)
-    courses[row.code] = {
-      at: row.at,
-      indexes: JSON.parse(row.data) as Record<string, VacancyCounts>
+  for (const row of results) {
+    try {
+      courses[row.code] = {
+        at: row.at,
+        indexes: JSON.parse(row.data) as Record<string, VacancyCounts>
+      }
+    } catch (error) {
+      console.error(`[vacancy] skipping malformed feed row ${row.code}`, error)
     }
+  }
   return {
     semester: newest.sem,
     mode,

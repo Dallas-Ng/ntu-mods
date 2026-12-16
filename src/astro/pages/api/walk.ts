@@ -56,9 +56,13 @@ export const GET: APIRoute = async ({ url, request }) => {
     .first<{ route: string }>()
     .catch(() => null)
   if (saved) {
-    const route = JSON.parse(saved.route) as WalkResult
-    waitUntil(edge().put(cacheKey, json(route, 200, headers)))
-    return reply(route)
+    try {
+      const route = JSON.parse(saved.route) as WalkResult
+      waitUntil(edge().put(cacheKey, json(route, 200, headers)))
+      return reply(route)
+    } catch {
+      // Malformed cached copy: fall through and recompute from upstream.
+    }
   }
 
   const limited = await rateLimit("WALK_LIMITER", request)

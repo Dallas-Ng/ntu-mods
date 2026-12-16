@@ -38,6 +38,12 @@ interface ArchiveHealth {
 const ARCHIVE_ORIGIN = "https://archive"
 const MANIFEST_URL = `${ARCHIVE_ORIGIN}/_archive-manifest.json`
 
+function isRelativePath(path: unknown): path is string {
+  return (
+    typeof path === "string" && path.startsWith("/") && !path.startsWith("//")
+  )
+}
+
 async function fetchFromArchive(
   archive: NonNullable<WorkerEnv["ARCHIVE"]>,
   url: string
@@ -45,7 +51,8 @@ async function fetchFromArchive(
   try {
     return { response: await archive.fetch(url), error: null }
   } catch (error) {
-    return { response: null, error: String(error) }
+    console.error("[api/archive-health] fetch failed", error)
+    return { response: null, error: "archive fetch failed" }
   }
 }
 
@@ -99,10 +106,11 @@ export async function checkArchiveHealth(
       throw new Error("manifest is not an object")
     manifest = parsed as ArchiveManifest
   } catch (error) {
+    console.error("[api/archive-health] manifest parse failed", error)
     return {
       ok: false,
       status: 503,
-      issues: [`manifest_invalid: ${String(error)}`],
+      issues: ["manifest_invalid: invalid JSON"],
       main,
       archive: null,
       probes: emptyProbes
@@ -115,9 +123,13 @@ export async function checkArchiveHealth(
     )
   }
 
-  const samplePath = manifest.samplePath
+  const rawSamplePath = manifest.samplePath
+  const rawCssHref = manifest.cssHref
+  const samplePath = isRelativePath(rawSamplePath) ? rawSamplePath : null
+  const invalidSamplePath = !!rawSamplePath && !samplePath
   const markdownPath = samplePath ? `${samplePath}.md` : null
-  const cssHref = manifest.cssHref
+  const cssHref = isRelativePath(rawCssHref) ? rawCssHref : null
+  const invalidCssHref = !!rawCssHref && !cssHref
 
   const [htmlResult, markdownResult, cssResult] = await Promise.all([
     samplePath
@@ -133,7 +145,11 @@ export async function checkArchiveHealth(
 
   let htmlProbe: Probe | null = null
   if (!samplePath) {
-    issues.push("html_probe: manifest is missing samplePath")
+    issues.push(
+      invalidSamplePath
+        ? `html_probe: ${String(rawSamplePath)} is not a relative path`
+        : "html_probe: manifest is missing samplePath"
+    )
   } else if (!htmlResult.response || htmlResult.error) {
     issues.push(
       `html_probe: ${samplePath} failed (${htmlResult.error ?? "no response"})`
@@ -175,7 +191,9 @@ export async function checkArchiveHealth(
   }
 
   let cssProbe: Probe | null = null
-  if (cssHref) {
+  if (invalidCssHref) {
+    issues.push(`css_probe: ${String(rawCssHref)} is not a relative path`)
+  } else if (cssHref) {
     if (!cssResult.response || cssResult.error) {
       issues.push(
         `css_probe: ${cssHref} failed (${cssResult.error ?? "no response"})`

@@ -2,7 +2,13 @@ import type { APIRoute } from "astro"
 import { env, waitUntil } from "cloudflare:workers"
 
 import { reportServerError } from "@/lib/posthog-server"
-import { isCrossSite, rateLimit } from "@/lib/server/guard"
+import {
+  bodyTooLarge,
+  isCrossSite,
+  isJsonContentType,
+  rateLimit,
+  readTextLimited
+} from "@/lib/server/guard"
 import { json } from "@/lib/server/json"
 import { getAllArticles } from "@/astro/lib/articles"
 
@@ -10,6 +16,7 @@ export const prerender = false
 
 const SLUG = /^[a-z0-9-]{1,100}$/
 const VISITOR = /^[A-Za-z0-9_-]{8,64}$/
+const MAX_BODY_BYTES = 4_096
 
 // All counts at once, for the articles list. Briefly cached: a stale list
 // count is harmless and this scans the whole table.
@@ -57,13 +64,28 @@ export const GET: APIRoute = async ({ url }) => {
 // including the baseline from before the counter existed.
 export const POST: APIRoute = async ({ request, url }) => {
   if (isCrossSite(request, url.origin)) return json({ error: "Forbidden" }, 403)
+  if (!isJsonContentType(request)) {
+    return json({ error: "Send application/json." }, 415)
+  }
+  if (bodyTooLarge(request, MAX_BODY_BYTES)) {
+    return json({ error: "Request too large" }, 413)
+  }
   const limited = await rateLimit("VIEWS_LIMITER", request)
   if (limited) return limited
+
+  const raw = await readTextLimited(request, MAX_BODY_BYTES)
+  if (raw === null) return json({ error: "Request too large" }, 413)
 
   const { DB } = env
   if (!DB) return json({ error: "DB not bound" }, 500)
 
-  const { slug, visitorId } = (await request.json().catch(() => ({}))) as {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    parsed = {}
+  }
+  const { slug, visitorId } = (parsed ?? {}) as {
     slug?: unknown
     visitorId?: unknown
   }

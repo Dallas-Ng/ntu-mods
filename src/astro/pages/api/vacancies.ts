@@ -18,10 +18,21 @@ export const GET: APIRoute = async ({ url }) => {
   const hit = await caches.default.match(cacheKey)
   if (hit) return hit
 
-  const feed = await readVacancyFeed(env.DB, Date.now())
+  let feed: Awaited<ReturnType<typeof readVacancyFeed>>
+  try {
+    feed = await readVacancyFeed(env.DB, Date.now())
+  } catch (error) {
+    console.error("[api/vacancies] read failed", error)
+    return json({ error: "Temporarily unavailable" }, 503, {
+      "Cache-Control": "no-store",
+      "Retry-After": "30"
+    })
+  }
   const response = json(feed, 200, {
     "Cache-Control": `public, max-age=${MAX_AGE}, s-maxage=${MAX_AGE}`
   })
-  waitUntil(caches.default.put(cacheKey, response.clone()))
+  if (feed.semester !== null) {
+    waitUntil(caches.default.put(cacheKey, response.clone()))
+  }
   return response
 }

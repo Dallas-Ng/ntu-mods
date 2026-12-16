@@ -77,9 +77,12 @@ export const GET: APIRoute = async ({ url }) => {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10)
     .map(([id]) => {
-      const { title, url, description } = pages[id]
+      const page = pages[id]
+      if (!page) return null
+      const { title, url, description } = page
       const summary = description.replace(/\s+/g, " ").trim()
       return `## [${escapeMarkdown(title)}](<${url}>)\n\n${escapeMarkdown(summary)}`
     })
+    .filter((entry): entry is string => entry !== null)
   return markdown(heading + entries.join("\n\n") + "\n")
 }

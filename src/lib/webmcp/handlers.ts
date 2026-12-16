@@ -26,7 +26,13 @@ import {
   searchModuleList,
   vacancyResult
 } from "@/lib/mcp/shared"
-import { moduleCode, flagOf, topicOf, type Args } from "@/lib/mcp/validate"
+import {
+  moduleCode,
+  flagOf,
+  limitOf,
+  topicOf,
+  type Args
+} from "@/lib/mcp/validate"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { hhmmToMinutes } from "@/lib/parse-time"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
@@ -552,7 +558,9 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
   }),
 
   search_modules: async (args) => {
-    const query = String(args.query ?? "").trim()
+    const query = String(args.query ?? "")
+      .trim()
+      .slice(0, 200)
     const topic = topicOf(args.topic)
     const descriptions =
       topic !== undefined || (query !== "" && !CODE_QUERY_RE.test(query))
@@ -571,7 +579,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
         passFail: flagOf(args.passFail, "passFail"),
         topic,
         currentOnly: args.currentSemesterOnly !== false,
-        limit: Math.min(Number(args.limit) || 25, 100)
+        limit: limitOf(args.limit, 25, 100)
       },
       "",
       descriptions

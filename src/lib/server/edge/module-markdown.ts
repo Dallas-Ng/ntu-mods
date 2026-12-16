@@ -12,6 +12,7 @@ import {
   getLatestModuleSnapshot,
   getModuleSnapshot
 } from "@/lib/server/edge/get-module-snapshot"
+import { getKnownCodes } from "@/lib/server/edge/known-codes"
 
 function markdownResponse(
   metadata: MarkdownMetadata,
@@ -24,7 +25,10 @@ function markdownResponse(
       status,
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
-        "Cache-Control": status === 200 ? ON_DEMAND_CACHE_CONTROL : "no-store",
+        "Cache-Control":
+          status === 200
+            ? ON_DEMAND_CACHE_CONTROL
+            : "public, max-age=300, s-maxage=3600",
         "X-Content-Type-Options": "nosniff",
         "Content-Signal": "search=yes, ai-input=yes, ai-train=no",
         "X-Robots-Tag": "noindex"
@@ -36,12 +40,23 @@ function markdownResponse(
 export const getModuleMarkdown: APIRoute = async ({ params, url, site }) => {
   const code = params.module?.toUpperCase() ?? ""
   const { year, semester } = params
+  const known = await getKnownCodes(url.origin)
+  const origin = site ?? url.origin
+  if (known && !known.has(code))
+    return markdownResponse(
+      {
+        title: "Module not found",
+        description: "The requested NTU module offering could not be found.",
+        url: new URL(url.pathname.slice(0, -3), origin).href
+      },
+      "# Module not found",
+      404
+    )
   const latest = year ? null : await getLatestModuleSnapshot(code)
   const snapshot =
     year && semester ? await getModuleSnapshot(code, year, semester) : latest
   const offeringYear = year ?? latest?.year
   const offeringSemester = semester ?? latest?.semester
-  const origin = site ?? url.origin
   if (!snapshot || !offeringYear || !offeringSemester)
     return markdownResponse(
       {

@@ -70,6 +70,7 @@ function getRelatedModules(
 // on demand instead (404.astro + getLatestModuleSnapshot), and the e2e suite
 // exercises both paths.
 export async function getStaticPaths() {
+  if (process.env.PRERENDER_ARCHIVE_SHELL_ONLY === "1") return []
   return prerenderSample(await getAllModuleCodes()).map((code) => ({
     params: { module: code }
   }))

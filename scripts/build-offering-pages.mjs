@@ -2,9 +2,17 @@
 // Astro-rendered offering shell, in parallel worker threads. Runs after Astro
 // has built the shell and the sitemap has been written; see
 // scripts/build-post.mjs and scripts/offering-worker.mjs.
-import { existsSync, readdirSync, readFileSync, unlinkSync } from "node:fs"
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  unlinkSync
+} from "node:fs"
 import { availableParallelism } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { Worker } from "node:worker_threads"
 
 import { prerenderSample } from "../src/astro/lib/prerender-sample.ts"
@@ -19,6 +27,29 @@ import { snapshotFingerprint } from "../src/lib/sitemap-policy.ts"
 
 const assets = "dist/client"
 const site = new URL(process.env.SITE_URL || siteConfig.url)
+
+function parseArgs(argv) {
+  let scope = "current"
+  let outDir = assets
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    const [flag, inline] = arg.includes("=") ? arg.split(/=(.*)/s, 2) : [arg]
+    const value = () => {
+      if (inline !== undefined) return inline
+      if (i + 1 >= argv.length) throw new Error(`Missing value for ${flag}`)
+      return argv[++i]
+    }
+    if (flag === "--scope") scope = value()
+    else if (flag === "--out") outDir = value()
+    else throw new Error(`Unknown argument: ${arg}`)
+  }
+  if (scope !== "current" && scope !== "all")
+    throw new Error(`Invalid --scope ${scope}; expected current or all`)
+  return { scope, outDir }
+}
+
+const { scope, outDir } = parseArgs(process.argv.slice(2))
+const customOutDir = resolve(outDir) !== resolve(assets)
 
 const parsePositiveInt = (raw) => {
   const value = raw?.trim()
@@ -156,7 +187,24 @@ const moduleLatest = new Map(
   ])
 )
 
-const offerings = prerenderSample(allOfferings())
+const offerings =
+  process.env.PRERENDER_MODULE_LIMIT !== undefined
+    ? prerenderSample(allOfferings())
+    : scope === "current"
+      ? allOfferings().filter(
+          (offering) =>
+            offering.year === latestSemester.year &&
+            offering.semester === latestSemester.semester
+        )
+      : allOfferings()
+
+if (customOutDir) {
+  rmSync(outDir, { recursive: true, force: true })
+  mkdirSync(outDir, { recursive: true })
+  cpSync(join(assets, "_astro"), join(outDir, "_astro"), { recursive: true })
+  cpSync("public/_headers", join(outDir, "_headers"))
+}
+
 const semesterShards = new Map()
 for (const offering of offerings) {
   const key = `${offering.year}_${offering.semester}`
@@ -197,6 +245,7 @@ function runOfferingWorker(shards) {
       {
         workerData: {
           shards,
+          outDir,
           site: site.href,
           htmlOrigin: siteConfig.url,
           lastUpdated,

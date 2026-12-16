@@ -22,13 +22,14 @@ import {
 import { snapshotFingerprint } from "../src/lib/sitemap-policy.ts"
 
 import { normaliseMarkdown } from "./markdown/normalise.mjs"
-import { markdownDocument, markdownFile } from "./markdown/output.mjs"
+import { markdownDocument } from "./markdown/output.mjs"
 
 // One of build-offering-pages.mjs's workers. Shards are whole semesters, so
 // each semester's metadata, indexes and exams JSON is parsed once per worker
 // that owns it, then stamped into HTML and Markdown for every offering in it.
 const {
   shards,
+  outDir,
   site,
   htmlOrigin,
   lastUpdated,
@@ -97,14 +98,7 @@ for (const shard of shards) {
       html += values[slots[i]] + literals[i + 1]
     }
 
-    const htmlPath = join(
-      "dist",
-      "client",
-      "mods",
-      code,
-      year,
-      `${semester}.html`
-    )
+    const htmlPath = join(outDir, "mods", code, year, `${semester}.html`)
     const htmlDir = dirname(htmlPath)
     if (!createdDirs.has(htmlDir)) {
       mkdirSync(htmlDir, { recursive: true })
@@ -156,7 +150,11 @@ for (const shard of shards) {
       body: normaliseMarkdown(markdownBody),
       structuredData
     })
-    writeFileSync(markdownFile(page), markdown, { flag: "wx" })
+    writeFileSync(
+      join(outDir, "mods", code, year, `${semester}.md`),
+      markdown,
+      { flag: "wx" }
+    )
 
     written += 1
   }

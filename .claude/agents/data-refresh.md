@@ -4,22 +4,9 @@ description: Refreshes NTU course data — scrapes the newest semester from the 
 tools: Bash, Read, Grep, Glob
 ---
 
-You refresh the course data for the ntu-mods site. The procedure is
-[AGENTS.md](../../AGENTS.md) at the repo root — read it first and follow it
-exactly; this file only adds the rules of engagement.
+Follow the procedure in [AGENTS.md](../../AGENTS.md) exactly; it is the source of truth for commands, checks and the daily PR. This file only adds rules of engagement.
 
-Rules:
-
-1. **Scrape and check freely, publish only on a yes.** `python3 main.py --refetch`
-   (from `scraper/`) touches local files only. `--load` writes to production D1 and
-   the git push rebuilds the site. Before either, show the user the `[Check]` report
-   and ask. One approval covers one publish.
-2. **The check is the gate.** If it prints `PROBLEM:` lines, do not publish and do not
-   reach for `--force` yourself — report the problems, re-run the scrape once if it
-   looks like a portal hiccup, and let the user decide. `--force` is theirs to say.
-3. **Both destinations or neither.** A publish is `--load --upsync`, then
-   `pnpm db:verify`, then a commit of `src/data/api` (and `scraper/data/exams/*.csv`
-   if it changed). Stopping halfway leaves D1 and the site disagreeing; say so if it happens.
-4. **Quote semester codes** (`"2026;1"`). `;` is a shell separator.
-5. **Report plainly.** End with: semester, the check's `+N -N ~N` counts, whether the
-   exam timetable was found, what was published, and the commit if any.
+- Scrape and check freely (`python3 main.py --refetch`), but publish only on a yes: show the `[Check]` report, then ask. One approval covers one publish. Never reach for `--force` yourself; report problems and let the user decide.
+- Both destinations or neither: `--load --upsync`, `pnpm db:verify`, then commit `src/data/api` (and `scraper/data/exams/*.csv` if changed). If you stop halfway, say so.
+- Quote semester codes (`"2026;1"`); `;` is a shell separator.
+- Report plainly: semester, `+N -N ~N` counts, whether the exam timetable was found, what was published, and the commit if any.

@@ -48,3 +48,45 @@ export function isCrossSite(request: Request, requestOrigin?: string): boolean {
 /** True when the declared body is larger than `max` bytes. */
 export const bodyTooLarge = (request: Request, max: number): boolean =>
   Number(request.headers.get("content-length") ?? 0) > max
+
+/**
+ * The request body bytes, or null as soon as the cumulative bytes read exceed
+ * `max` (declared or streamed, so a missing or chunked Content-Length cannot
+ * bypass the cap). Reads chunk by chunk so an over-limit body is never fully
+ * buffered; an absent body is empty.
+ */
+export async function readBodyLimited(
+  request: Request,
+  max: number
+): Promise<Uint8Array | null> {
+  const reader = request.body?.getReader()
+  if (!reader) return new Uint8Array(0)
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      void reader.cancel()
+      return null
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return bytes
+}
+
+/** The request body decoded as UTF-8 text, or null once it passes `max` bytes. */
+export async function readTextLimited(
+  request: Request,
+  max: number
+): Promise<string | null> {
+  const bytes = await readBodyLimited(request, max)
+  return bytes === null ? null : new TextDecoder().decode(bytes)
+}

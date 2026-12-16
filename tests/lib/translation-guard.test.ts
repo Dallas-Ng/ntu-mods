@@ -24,10 +24,14 @@ afterAll(() => {
   Node.prototype.insertBefore = insertBefore
 })
 
+// <font> is obsolete, so its typed createElement overload is deprecated;
+// translators still insert it, and the string overload builds the same node.
+const createFont = () => document.createElement("font" as string)
+
 // What Google Translate does: swap a text node for <font><font>…</font></font>.
 function translate(text: Text) {
-  const outer = document.createElement("font")
-  const inner = document.createElement("font")
+  const outer = createFont()
+  const inner = createFont()
   inner.textContent = `translated ${text.data}`
   outer.appendChild(inner)
   text.parentNode!.replaceChild(outer, text)
@@ -46,7 +50,7 @@ describe("TranslationGuard", () => {
   it("removes a node a translator wrapped where it actually is", () => {
     const div = document.createElement("div")
     const span = document.createElement("span")
-    const wrapper = document.createElement("font")
+    const wrapper = createFont()
     div.appendChild(wrapper)
     wrapper.appendChild(span)
     expect(div.removeChild(span)).toBe(span)
@@ -56,7 +60,7 @@ describe("TranslationGuard", () => {
   it("inserts before the wrapper when the reference was wrapped", () => {
     const div = document.createElement("div")
     const ref = document.createElement("span")
-    const wrapper = document.createElement("font")
+    const wrapper = createFont()
     div.append(document.createElement("i"), wrapper)
     wrapper.appendChild(ref)
     const node = document.createElement("b")

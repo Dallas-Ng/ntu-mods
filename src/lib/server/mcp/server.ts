@@ -12,13 +12,16 @@ import { isToolError } from "@/lib/webmcp/core"
 
 import type { McpHandlers } from "./handlers"
 
-// Compiled once per isolate: the schemas never change between requests.
-const schemas = new Map(
-  MCP_TOOLS.map((t) => [
-    t.name,
-    fromJsonSchema(t.inputSchema as JsonSchemaType)
-  ])
-)
+// Compiled once per isolate on the first MCP request, so non-MCP cold starts
+// pay nothing for schema compilation. The schemas never change after that.
+let schemas: Map<string, ReturnType<typeof fromJsonSchema>> | null = null
+const getSchemas = () =>
+  (schemas ??= new Map(
+    MCP_TOOLS.map((t) => [
+      t.name,
+      fromJsonSchema(t.inputSchema as JsonSchemaType)
+    ])
+  ))
 
 const text = (value: string, isError = false) => ({
   content: [{ type: "text" as const, text: value }],
@@ -44,6 +47,7 @@ export function logCall(
 /** A fresh server per request, as stateless serving needs. */
 export function createMcpServer(handlers: McpHandlers) {
   const server = new McpServer({ name: "ntumods", version: "1.0.0" })
+  const schemas = getSchemas()
 
   for (const tool of MCP_TOOLS) {
     const run = handlers[tool.name as McpToolName] as (a: Args) => unknown

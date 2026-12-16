@@ -247,6 +247,7 @@ describe("protocol", () => {
 
   it("runs get_module through the tool call path", async () => {
     const res = await handle()(call("get_module", { code: "ab1000" }))
+    expect(res.headers.get("content-type")).toContain("application/json")
     expect(await toolText(res)).toMatchObject({
       code: "AB1000",
       url: "https://ntumods.com/mods/AB1000"

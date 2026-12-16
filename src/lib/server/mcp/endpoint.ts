@@ -52,7 +52,7 @@ async function readLimited(request: Request, max: number) {
 export function createMcpEndpoint(handlers: McpHandlers) {
   const mcp = createMcpHandler(() => createMcpServer(handlers), {
     legacy: "stateless",
-    responseMode: "auto",
+    responseMode: "json",
     onerror: (error) => console.error("[mcp] protocol error", error.message)
   })
 

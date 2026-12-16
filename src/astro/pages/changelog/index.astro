@@ -36,17 +36,22 @@ const jsonLd = webPageJsonLd({
 </BaseLayout>
 
 <script>
+  import {
+    CHANGELOG_SEEN_EVENT,
+    CHANGELOG_SEEN_KEY,
+    countUnseenChangelog,
+    readChangelogIdsFromDocument,
+    readSeenChangelogId
+  } from "@/lib/changelog-unseen"
+
   // The release notes are a large data module, so /changelog ships as static
   // HTML and the interactions React used to own live here: the category
   // filter and its ?filter= deep link, the back-to-top button, and the "New"
-  // badges plus the seen marker. Same storage key and id order as
-  // @/hooks/use-changelog-unseen.
-  const SEEN_KEY = "changelog-last-seen"
-  const SEEN_EVENT = "ntumods:changelog-seen"
+  // badges plus the seen marker. Unseen-tracking helpers and storage keys come
+  // from @/lib/changelog-unseen.
   // Same name as CHANGELOG_FILTER_EVENT in @/components/changelog/changelog-toc,
   // whose "On this page" islands list only the quarters left visible.
   const FILTER_EVENT = "ntumods:changelog-filter"
-  const IDS_ELEMENT_ID = "changelog-ids"
 
   const classNames = (value: string | undefined) =>
     (value ?? "").split(" ").filter(Boolean)
@@ -154,36 +159,13 @@ const jsonLd = webPageJsonLd({
       window.scrollTo({ top: 0, behavior: "smooth" })
     })
 
-  // The ids are content hashes, newest first, written by BaseLayout. Everything
-  // before the last seen id is new on this visit.
-  const releaseIds = (() => {
-    const element = document.getElementById(IDS_ELEMENT_ID)
-    if (!element?.textContent) return []
-
-    try {
-      const ids: unknown = JSON.parse(element.textContent)
-      return Array.isArray(ids)
-        ? ids.filter((id): id is string => typeof id === "string")
-        : []
-    } catch {
-      return []
-    }
-  })()
-
-  const readSeenId = (): string | null => {
-    try {
-      return localStorage.getItem(SEEN_KEY)
-    } catch {
-      return null
-    }
-  }
-
-  const seenId = readSeenId()
-  const seenIndex = (() => {
-    const index = seenId === null ? -1 : releaseIds.indexOf(seenId)
-    return index === -1 ? releaseIds.length : index
-  })()
-  const unseenIds = new Set(releaseIds.slice(0, seenIndex))
+  // The ids are composite content hashes, newest first, written by BaseLayout.
+  // Everything before the last seen id is new on this visit.
+  const releaseIds = readChangelogIdsFromDocument()
+  const seenId = readSeenChangelogId()
+  const unseenIds = new Set(
+    releaseIds.slice(0, countUnseenChangelog(releaseIds, seenId))
+  )
 
   for (const badge of document.querySelectorAll<HTMLElement>(
     "[data-changelog-new-id]"
@@ -193,7 +175,7 @@ const jsonLd = webPageJsonLd({
 
   // Mark the latest release seen, as the navbar badge's hook did on this route.
   try {
-    if (releaseIds[0]) localStorage.setItem(SEEN_KEY, releaseIds[0])
+    if (releaseIds[0]) localStorage.setItem(CHANGELOG_SEEN_KEY, releaseIds[0])
   } catch {}
-  window.dispatchEvent(new Event(SEEN_EVENT))
+  window.dispatchEvent(new Event(CHANGELOG_SEEN_EVENT))
 </script>

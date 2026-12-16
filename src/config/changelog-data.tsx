@@ -20,14 +20,16 @@ export interface ChangelogRelease {
 
 const hashRelease = ({
   title,
-  date
-}: Pick<ChangelogRelease, "title" | "date">): string => {
+  date,
+  items
+}: Pick<ChangelogRelease, "title" | "date" | "items">): string => {
   const str = `${title}::${date}`
   let hash = 5381
   for (let i = 0; i < str.length; i++) {
     hash = (hash * 33) ^ str.charCodeAt(i)
   }
-  return (hash >>> 0).toString(36)
+  const baseHash = (hash >>> 0).toString(36)
+  return `${baseHash}:${items.length}`
 }
 
 export const ChangelogLink = ({

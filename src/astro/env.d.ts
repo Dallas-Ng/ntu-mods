@@ -49,6 +49,11 @@ interface WorkerEnv {
   WALK_LIMITER?: RateLimiter
   MCP_LIMITER?: RateLimiter
   VACANCY_HISTORY_LIMITER?: RateLimiter
+  ADMIN_LOGIN_LIMITER?: RateLimiter
+  // Password and session HMAC secret for /command-center. Admin is disabled
+  // when either is unset. Secrets, so deploys keep them.
+  ADMIN_PASSWORD?: string
+  ADMIN_SESSION_SECRET?: string
   // Any value turns /mcp off (503). A secret, so deploys keep it.
   MCP_DISABLED?: string
   // Any value stops the vacancy sweep (docs/vacancies.md). A secret, like

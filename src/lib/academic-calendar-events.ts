@@ -3,6 +3,7 @@ import type {
   SemesterCalendar
 } from "./academic-calendar"
 import type { IcsEvent } from "./ics"
+import { parseSemesterCode, termNameLong } from "./semesters"
 
 /**
  * Calendar events built from the academic calendar, shared by the timetable
@@ -34,8 +35,11 @@ export const atTime = (date: Date, hhmm: string) => {
   return at
 }
 
-/** "2026;1" -> "Semester 1". */
-export const semesterName = (code: string) => `Semester ${code.split(";")[1]}`
+/** "2026;1" -> "Semester 1"; "2026;S" -> "Special Term". */
+export const semesterName = (code: string) => {
+  const parsed = parseSemesterCode(code)
+  return termNameLong(parsed?.semester ?? code.split(";")[1])
+}
 
 /** First and last day of a semester: Teaching Week 1 to the end of exams. */
 export const semesterSpan = (semester: SemesterCalendar) => {

@@ -24,6 +24,7 @@ import {
   formatRange,
   weekdayShort
 } from "@/lib/calendar-format"
+import { singaporeToday } from "@/lib/singapore-time"
 import { cn } from "@/lib/utils"
 import { SectionHeading } from "@/components/header"
 import { cardVariants } from "@/components/ui/card"
@@ -33,8 +34,6 @@ import {
   TooltipTrigger,
   TooltipProvider
 } from "@/components/ui/tooltip"
-
-import { singaporeToday } from "./singapore-today"
 
 /**
  * Colours by meaning. An ordinary teaching day is a plain white chip, so the

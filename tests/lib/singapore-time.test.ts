@@ -41,8 +41,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe("Singapore time across LA DST transitions", () => {
-  it("rolls over at SGT midnight around LA spring-forward DST", () => {
+describe("Singapore time boundaries", () => {
+  it("rolls over at SGT midnight in March", () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-03-08T15:59:59Z"))
     expect(singaporeToday()).toBe("2026-03-08")
@@ -55,7 +55,7 @@ describe("Singapore time across LA DST transitions", () => {
     expect(singaporeYear()).toBe(2026)
   })
 
-  it("rolls over at SGT midnight around LA fall-back DST", () => {
+  it("rolls over at SGT midnight in November", () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-11-01T15:59:59Z"))
     expect(singaporeToday()).toBe("2026-11-01")
@@ -100,7 +100,7 @@ describe("Singapore time across LA DST transitions", () => {
 })
 
 describe("parseTime", () => {
-  it("keeps floating timetable hours during LA spring-forward DST", () => {
+  it("keeps floating timetable hours in UTC", () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-03-08T10:00:00Z"))
 
@@ -113,7 +113,7 @@ describe("parseTime", () => {
   })
 })
 
-describe("academic calendar and ICS across LA DST dates", () => {
+describe("academic calendar and ICS UTC dates", () => {
   it("adds calendar days by UTC date across spring-forward and fall-back", () => {
     expect(toIsoDate(addDays(parseUtcDate("2026-03-07"), 1))).toBe("2026-03-08")
     expect(toIsoDate(addDays(parseUtcDate("2026-03-07"), 2))).toBe("2026-03-09")
@@ -121,7 +121,7 @@ describe("academic calendar and ICS across LA DST dates", () => {
     expect(toIsoDate(addDays(parseUtcDate("2026-10-31"), 2))).toBe("2026-11-02")
   })
 
-  it("formats floating times on a DST date without shifting them", () => {
+  it("formats floating times without shifting them", () => {
     expect(formatIcsDate(atTime(parseUtcDate("2026-03-08"), "02:30"))).toBe(
       "20260308T023000"
     )
@@ -152,12 +152,12 @@ describe("academic calendar and ICS across LA DST dates", () => {
     }
   )
 
-  it("finds the Monday of a week containing a DST date", () => {
+  it("finds the Monday of a week", () => {
     expect(mondayOf("2026-03-08")).toBe("2026-03-02")
     expect(mondayOf("2026-11-01")).toBe("2026-10-26")
   })
 
-  it("writes an exclusive all-day DTEND on the day after a DST date", () => {
+  it("writes an exclusive all-day DTEND on the following day", () => {
     const stamp = parseUtcDate("2026-01-01")
     const spring = createIcs(
       [
@@ -254,7 +254,7 @@ describe("countReleasesInLast12Months", () => {
 
 describe("ntuVacancyPageOpen", () => {
   it.each(["2026-03-08", "2026-11-01"])(
-    "uses 9am-10pm Singapore time on %s regardless of LA DST",
+    "uses 9am-10pm Singapore time on %s",
     (date) => {
       expect(ntuVacancyPageOpen(Date.parse(`${date}T00:59:00Z`))).toBe(false)
       expect(ntuVacancyPageOpen(Date.parse(`${date}T01:00:00Z`))).toBe(true)
@@ -266,8 +266,8 @@ describe("ntuVacancyPageOpen", () => {
 
 describe("vacancyModeFor", () => {
   // Week 1 Monday -> registration opens 26 Jan 2026, add/drop ends 23 Mar
-  // 2026, exams start 16 Nov 2026, spanning both LA DST dates.
-  const DST_SPANNING_SEM = {
+  // 2026, exams start 16 Nov 2026.
+  const SAMPLE_SEM = {
     teachingWeeks: { "1": "2026-03-09" },
     revisionAndExams: { start: "2026-11-16", end: "2026-12-04" }
   }
@@ -284,12 +284,12 @@ describe("vacancyModeFor", () => {
     ["2026-11-15T15:59:59Z", "term"],
     ["2026-11-15T16:00:00Z", "off"]
   ] as const)("%s is %s", (iso, mode) => {
-    expect(vacancyModeFor(Date.parse(iso), DST_SPANNING_SEM)).toBe(mode)
+    expect(vacancyModeFor(Date.parse(iso), SAMPLE_SEM)).toBe(mode)
   })
 })
 
 describe("formatUpdatedRelative", () => {
-  it("counts calendar days across LA DST transitions", () => {
+  it("counts calendar days accurately", () => {
     expect(formatUpdatedRelative("2026-03-07", "2026-03-09")).toBe(
       "Updated 2 days ago"
     )

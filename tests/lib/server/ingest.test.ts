@@ -49,6 +49,21 @@ describe("ingest proxy", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("rejects a cross-site Origin with 403 without calling upstream", async () => {
+    const fetchMock = upstream()
+    const res = await invoke(
+      POST,
+      "e",
+      new Request("https://ntumods.com/ingest/e", {
+        method: "POST",
+        headers: { origin: "https://evil.example" },
+        body: "{}"
+      })
+    )
+    expect(res.status).toBe(403)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it.each([
     "static/../../e",
     "%2e%2e/e",

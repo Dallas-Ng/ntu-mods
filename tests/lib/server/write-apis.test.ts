@@ -57,6 +57,42 @@ describe("streaming body caps", () => {
   })
 })
 
+describe("content-type enforcement", () => {
+  it("rejects a non-JSON Content-Type on /api/feedback with 415", async () => {
+    env.RESEND_KEY = "test-key"
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const request = new Request("https://ntumods.com/api/feedback", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ feedback: "Nice site" })
+    })
+    const res = await feedbackPost({
+      request,
+      url: new URL(request.url)
+    } as never)
+    expect(res.status).toBe(415)
+    expect(await res.json()).toEqual({
+      success: false,
+      error: "Send application/json."
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("rejects a non-JSON Content-Type on /api/article-views with 415", async () => {
+    const request = new Request("https://ntumods.com/api/article-views", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ slug: "a", visitorId: "visitor12345" })
+    })
+    const res = await articleViewsPost({
+      request,
+      url: new URL(request.url)
+    } as never)
+    expect(res.status).toBe(415)
+    expect(await res.json()).toEqual({ error: "Send application/json." })
+  })
+})
+
 describe("feedback field caps", () => {
   it("truncates author, distinctId and url before sending to Resend", async () => {
     env.RESEND_KEY = "test-key"
@@ -91,5 +127,29 @@ describe("feedback field caps", () => {
     expect(lines[0]).toBe(`From: ${"a".repeat(200)}`)
     expect(lines[1]).toBe(`PostHog distinct_id: ${"d".repeat(128)}`)
     expect(lines[2]).toBe(`Page: ${"u".repeat(2_000)}`)
+  })
+
+  it("returns 502 JSON when Resend fetch fails", async () => {
+    env.RESEND_KEY = "test-key"
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new TypeError("network down")
+    )
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const request = new Request("https://ntumods.com/api/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ feedback: "Nice site" })
+    })
+    const res = await feedbackPost({
+      request,
+      url: new URL(request.url)
+    } as never)
+    expect(res.status).toBe(502)
+    expect(await res.json()).toEqual({
+      success: false,
+      error: "Failed to send feedback"
+    })
+    expect(errorSpy).toHaveBeenCalled()
   })
 })

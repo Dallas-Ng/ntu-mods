@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro"
 
-import { bodyTooLarge, readBodyLimited } from "@/lib/server/guard"
+import { bodyTooLarge, isCrossSite, readBodyLimited } from "@/lib/server/guard"
 
 // PostHog reverse-proxy — replaces the Vercel-only rewrite rules previously
 // in vercel.json. Cloudflare Pages' declarative _redirects can only "proxy"
@@ -63,6 +63,9 @@ const STRIPPED_RESPONSE_HEADERS = [
 const MAX_BODY_BYTES = 5_000_000
 
 const handler: APIRoute = async ({ params, request, url }) => {
+  if (isCrossSite(request, url.origin)) {
+    return new Response("Forbidden", { status: 403 })
+  }
   if (bodyTooLarge(request, MAX_BODY_BYTES)) {
     return new Response("Request too large", { status: 413 })
   }

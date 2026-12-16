@@ -15,6 +15,18 @@ let queue: ((ph: PostHog) => void)[] | null = []
 let resolveReady: (ph: PostHog | null) => void = () => {}
 const ready = new Promise<PostHog | null>((resolve) => (resolveReady = resolve))
 
+// Extra properties attached to every $pageview for the current page, set by
+// components that know more about what is being viewed than the URL does.
+let pageViewProps: Properties = {}
+
+export function setPageViewProperties(props: Properties) {
+  pageViewProps = { ...pageViewProps, ...props }
+}
+
+export function getPageViewProperties(): Properties {
+  return pageViewProps
+}
+
 export function discardPendingAnalytics() {
   if (queue) queue.length = 0
 }
@@ -28,13 +40,38 @@ export function setAnalyticsClient(ph: PostHog | null) {
   resolveReady(ph)
 }
 
+// Key conversion and marketing events that are also mirrored to GA4.
+export const GA4_FORWARDED_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
+  "calendar_downloaded",
+  "feedback_submitted",
+  "landing_link_clicked",
+  "landing_page_module_clicked",
+  "make_my_timetable_clicked",
+  "mod_searched",
+  "module_added",
+  "timetable_copied",
+  "timetable_generation_completed",
+  "timetable_screenshot_clicked",
+  "timetable_shared",
+  "tool_opened"
+])
+
 // The one place the client calls posthog.capture (oxlint enforces it), so
 // every event name is checked against ANALYTICS_EVENTS.
 export function track(event: AnalyticsEvent, properties?: Properties) {
   if (!hasAnalyticsConsent()) return
+  if (GA4_FORWARDED_EVENTS.has(event) && typeof window !== "undefined") {
+    const gtag = (window as unknown as { gtag?: unknown }).gtag
+    if (typeof gtag === "function") gtag("event", event, properties)
+  }
   if (client) client.capture(event, properties)
   else queue?.push((ph) => ph.capture(event, properties))
 }
+
+// Last report time per feature + message. A repeated failure (e.g. in a loop
+// or on every keystroke) would otherwise send one exception per call.
+const lastReportedError = new Map<string, number>()
+const ERROR_REPORT_INTERVAL_MS = 60_000
 
 // Reports a caught error to PostHog error tracking, tagged with the feature it
 // came from so it can be filtered there (`feature` property). Use it in every
@@ -62,6 +99,10 @@ export function reportError(
   const props = { feature, ...properties }
   if (import.meta.env.DEV) console.error(`[${feature}]`, error, props)
   if (!hasAnalyticsConsent()) return
+  const key = `${feature}:${error instanceof Error ? error.message : String(error)}`
+  const now = Date.now()
+  if (now - (lastReportedError.get(key) ?? 0) < ERROR_REPORT_INTERVAL_MS) return
+  lastReportedError.set(key, now)
   if (client) client.captureException(error, props)
   else queue?.push((ph) => ph.captureException(error, props))
 }

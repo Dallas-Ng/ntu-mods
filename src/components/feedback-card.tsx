@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type SubmitEvent } from "react"
 import { toast } from "@/lib/toast"
 
 import { siteConfig } from "@/config/site"
-import { reportError, track, whenAnalyticsReady } from "@/lib/analytics"
+import { reportError, whenAnalyticsReady } from "@/lib/analytics"
 import {
   describeFeedbackFailure,
   FEEDBACK_SEND_FAILED_MESSAGE,
@@ -110,12 +110,6 @@ const FeedbackCard = ({ divClassName, starter }: Props) => {
           describeFeedbackFailure(res, await res.text())
         )
     }
-
-    track("feedback_submitted", {
-      has_email: !!values.email,
-      feedback_length: values.feedback.length,
-      included_local_data: values.includeLocalData
-    })
 
     try {
       await toast

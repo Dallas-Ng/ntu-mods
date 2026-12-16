@@ -129,6 +129,7 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
       properties: {
         has_email: !!authorLine && authorLine !== "anon",
         feedback_length: feedback.length,
+        included_local_data: Boolean(localDataLine),
         $current_url: pageUrl || undefined
       }
     })

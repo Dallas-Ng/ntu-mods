@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import { ChevronLeftIcon, ChevronRightIcon, SaveIcon } from "lucide-react"
 
 import { track } from "@/lib/analytics"
@@ -32,6 +33,28 @@ const TimetableResultsCycler = ({
   duplicatesSkipped
 }: Props) => {
   const { label } = usePlanNames()
+  const stepsRef = useRef(0)
+  const lastIndexRef = useRef(0)
+  const totalRef = useRef(0)
+
+  // Flush accumulated cycling clicks when the results list resets or the
+  // cycler unmounts, so rapid Next/Prev presses produce one analytics event.
+  useEffect(
+    () => () => {
+      if (stepsRef.current > 0) {
+        track("generation_result_navigated", {
+          steps: stepsRef.current,
+          final_index: lastIndexRef.current,
+          total: totalRef.current
+        })
+      }
+      stepsRef.current = 0
+      lastIndexRef.current = 0
+      totalRef.current = 0
+    },
+    [combinations]
+  )
+
   if (combinations.length === 0) return null
 
   const current = combinations[currentIndex]
@@ -99,12 +122,9 @@ const TimetableResultsCycler = ({
           disabled={currentIndex === 0}
           onClick={() => {
             onNavigate(currentIndex - 1)
-            track("generation_result_navigated", {
-              direction: "prev",
-              from_index: currentIndex + 1,
-              to_index: currentIndex,
-              total_results: combinations.length
-            })
+            stepsRef.current += 1
+            lastIndexRef.current = currentIndex
+            totalRef.current = combinations.length
           }}
           aria-label="Previous combination">
           <ChevronLeftIcon className="size-3" />
@@ -121,12 +141,9 @@ const TimetableResultsCycler = ({
           disabled={currentIndex === combinations.length - 1}
           onClick={() => {
             onNavigate(currentIndex + 1)
-            track("generation_result_navigated", {
-              direction: "next",
-              from_index: currentIndex + 1,
-              to_index: currentIndex + 2,
-              total_results: combinations.length
-            })
+            stepsRef.current += 1
+            lastIndexRef.current = currentIndex + 2
+            totalRef.current = combinations.length
           }}
           aria-label="Next combination">
           <ChevronRightIcon className="size-3" />

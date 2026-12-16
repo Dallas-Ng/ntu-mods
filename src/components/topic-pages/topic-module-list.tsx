@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import type { AllModule } from "@/types/mods"
 import { track } from "@/lib/analytics"
@@ -8,7 +8,6 @@ import { formatCount } from "@/lib/format"
 import { MODULE_LABELS } from "@/lib/module-labels"
 import { unpackModules } from "@/lib/packed-modules"
 import { cn } from "@/lib/utils"
-import { useTimetable } from "@/hooks/use-timetable"
 import { cardVariants } from "@/components/ui/card"
 import { SearchField } from "@/components/ui/search-field"
 import {
@@ -79,10 +78,6 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
   const [au, setAu] = useState<string>(ANY_AU)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
-  const { timetables } = useTimetable()
-  const addedBefore = useRef<Set<string> | null>(null)
-  const userInteracted = useRef(false)
-
   // The label chips exist only when at least one module carries the label, so
   // a page never offers a filter that empties it.
   const availableLabels = useMemo(
@@ -134,27 +129,6 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
   useEffect(() => {
     setVisibleCount(PAGE_SIZE)
   }, [query, labels, au])
-
-  // Additions happen inside the add-to-timetable button, so watch the plans
-  // rather than the button. Only count a module this page lists, and only
-  // after a click here, so a returning visitor's saved plan is not mistaken
-  // for a fresh add.
-  useEffect(() => {
-    const moduleCodes = new Set(modules.map((module) => module.code))
-    const current = new Set<string>()
-    for (const plan of timetables) {
-      for (const code of Object.keys(plan)) current.add(code)
-    }
-
-    if (addedBefore.current && userInteracted.current) {
-      for (const code of current) {
-        if (!addedBefore.current.has(code) && moduleCodes.has(code)) {
-          track("landing_page_module_added", { page, code })
-        }
-      }
-    }
-    addedBefore.current = current
-  }, [timetables, modules, page])
 
   const toggleLabel = (id: string) => {
     track("landing_page_filter_changed", { page, filter: "label", value: id })
@@ -275,7 +249,6 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
                 key={module.code}
                 className="border-background border-b-2 last:border-b-0"
                 onClickCapture={(event) => {
-                  userInteracted.current = true
                   if ((event.target as HTMLElement).closest("a")) {
                     track("landing_page_module_clicked", {
                       page,
@@ -289,6 +262,7 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
                   moduleData={module}
                   year={year}
                   semester={semester}
+                  landingPage={page}
                 />
               </div>
             ))}

@@ -1,5 +1,6 @@
 import {
   discardPendingAnalytics,
+  getPageViewProperties,
   setAnalyticsClient,
   track
 } from "@/lib/analytics"
@@ -219,24 +220,62 @@ export function isNoise(event: {
   )
 }
 
+function routeProperties(pathname: string): Record<string, unknown> {
+  const mod = /^\/mods\/([^/]+)\/?$/.exec(pathname)
+  if (mod) return { page_type: "module", module_code: mod[1].toUpperCase() }
+  const article = /^\/articles\/([^/]+)\/?$/.exec(pathname)
+  if (article) return { page_type: "article", article_slug: article[1] }
+  if (/^\/map\/?$/.test(pathname)) return { page_type: "map" }
+  if (/^\/timetable\/share\/?$/.test(pathname))
+    return { page_type: "shared_timetable" }
+  return {}
+}
+
+/** Adds page-view context and URL-derived route fallbacks to $pageview. */
+export function enrichPageView<
+  T extends { event: string; properties?: Record<string, unknown> }
+>(event: T, pathname?: string): T & { properties?: Record<string, unknown> } {
+  if (event.event !== "$pageview") return event
+  const properties: Record<string, unknown> = {
+    ...getPageViewProperties(),
+    ...event.properties
+  }
+  const path =
+    pathname ?? (typeof location !== "undefined" ? location.pathname : "")
+  for (const [key, value] of Object.entries(routeProperties(path))) {
+    if (properties[key] === undefined) properties[key] = value
+  }
+  return { ...event, properties }
+}
+
 function initPosthog(posthog: typeof import("posthog-js").default) {
   posthog.init(token, {
     api_host: "/ingest",
     ui_host: "https://us.posthog.com",
     defaults: "2026-08-30",
+    person_profiles: "identified_only",
+    advanced_disable_feature_flags: true,
     capture_exceptions: true,
+    autocapture: false,
+    capture_pageleave: false,
+    capture_dead_clicks: false,
+    capture_heatmaps: false,
+    capture_performance: false,
     debug: import.meta.env.DEV,
     disable_session_recording: true,
     request_batching: false,
     opt_out_persistence_by_default: true,
-    before_send: (event) =>
-      !hasAnalyticsConsent() || (event && isNoise(event)) ? null : event,
+    before_send: (event) => {
+      if (!event || !hasAnalyticsConsent() || isNoise(event)) return null
+      return event.event === "$pageview" ? enrichPageView(event) : event
+    },
     loaded: (ph) => {
       // Init only runs once consent is granted, but an earlier withdrawal
       // may have left PostHog's own opt-out flag set.
       ph.opt_in_capturing()
       setAnalyticsClient(ph)
-      observeWebVitals((metric) => track("web_vital", metric))
+      if (Math.random() < 0.1)
+        observeWebVitals((report) => track("web_vital", report))
       // Withdrawing (or re-accepting) in the footer takes effect at once.
       onConsentChange((granted) => {
         if (granted) ph.opt_in_capturing()

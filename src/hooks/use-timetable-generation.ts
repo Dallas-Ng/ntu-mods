@@ -275,7 +275,15 @@ export function useTimetableGeneration() {
         track("timetable_generation_completed", {
           result_count: result.combinations.length,
           truncated: result.truncated,
-          unique_only: unique
+          unique_only: unique,
+          module_count: moduleKeys.length,
+          load_preference: config.loadPreference,
+          blacklisted_slots: config.blacklistedTimeslots.length,
+          free_days_count: config.preferredFreeDays.length,
+          max_consecutive_slots: config.maxConsecutiveSlots,
+          min_gap: config.minGapBetweenClasses,
+          day_start: config.dayStartTime,
+          day_end: config.dayEndTime
         })
         if (result.combinations.length === 0) {
           setIsDiagnosing(true)

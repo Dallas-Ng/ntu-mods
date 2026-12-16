@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
-import { isNoise } from "@/astro/lib/posthog-client-init"
+import { enrichPageView, isNoise } from "@/astro/lib/posthog-client-init"
 
 const exception = (
   value: string,
@@ -233,5 +233,71 @@ describe("PostHog before_send filter", () => {
         )
       )
     ).toBe(false)
+  })
+})
+
+describe("enrichPageView", () => {
+  it("derives module route properties from /mods/<CODE>", () => {
+    const event = enrichPageView({ event: "$pageview" }, "/mods/sc1003")
+    expect(event.properties).toEqual({
+      page_type: "module",
+      module_code: "SC1003"
+    })
+    expect(enrichPageView({ event: "$pageview" }, "/mods").properties).toEqual(
+      {}
+    )
+  })
+
+  it("derives article, map and shared timetable route properties", () => {
+    expect(
+      enrichPageView({ event: "$pageview" }, "/articles/hello-world").properties
+    ).toEqual({ page_type: "article", article_slug: "hello-world" })
+    expect(enrichPageView({ event: "$pageview" }, "/map").properties).toEqual({
+      page_type: "map"
+    })
+    expect(
+      enrichPageView({ event: "$pageview" }, "/timetable/share").properties
+    ).toEqual({ page_type: "shared_timetable" })
+  })
+
+  it("keeps properties already set on the event", () => {
+    const event = enrichPageView(
+      {
+        event: "$pageview",
+        properties: { page_type: "custom", module_code: "AB0001", a: 1 }
+      },
+      "/mods/SC1003"
+    )
+    expect(event.properties).toEqual({
+      page_type: "custom",
+      module_code: "AB0001",
+      a: 1
+    })
+  })
+
+  it("does not touch non-pageview events", () => {
+    expect(
+      enrichPageView(
+        { event: "module_added", properties: { module_code: "SC1003" } },
+        "/mods/SC1003"
+      ).properties
+    ).toEqual({ module_code: "SC1003" })
+  })
+
+  it("merges setPageViewProperties into $pageview properties", async () => {
+    vi.resetModules()
+    const { setPageViewProperties } = await import("@/lib/analytics")
+    const { enrichPageView: enrich } =
+      await import("@/astro/lib/posthog-client-init")
+    setPageViewProperties({ page_type: "module", module_code: "SC1003" })
+    const event = enrich(
+      { event: "$pageview", properties: { $current_url: "/mods/SC1003" } },
+      "/mods/SC1003"
+    )
+    expect(event.properties).toEqual({
+      page_type: "module",
+      module_code: "SC1003",
+      $current_url: "/mods/SC1003"
+    })
   })
 })

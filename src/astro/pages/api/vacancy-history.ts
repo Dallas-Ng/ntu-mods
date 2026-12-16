@@ -2,6 +2,7 @@ import type { APIRoute } from "astro"
 import { env, waitUntil } from "cloudflare:workers"
 
 import { rateLimit } from "@/lib/server/guard"
+import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { json } from "@/lib/server/json"
 import { readVacancyHistory } from "@/lib/server/vacancy/history"
 import { timeToFull } from "@/lib/vacancy/history"
@@ -31,6 +32,15 @@ export const GET: APIRoute = async ({ url, request }) => {
   // it no longer shares the module route's tighter budget.
   const limited = await rateLimit("VACANCY_HISTORY_LIMITER", request)
   if (limited) return limited
+
+  const codes = await getKnownCodes(url.origin)
+  if (codes && !codes.has(code)) {
+    const response = json({ semester: null, timeToFull: {} }, 200, {
+      "Cache-Control": `public, max-age=${MAX_AGE}, s-maxage=${MAX_AGE}`
+    })
+    waitUntil(caches.default.put(cacheKey, response.clone()))
+    return response
+  }
 
   const { semester, rows } = await readVacancyHistory(env.DB, code)
   const response = json({ semester, timeToFull: timeToFull(rows) }, 200, {

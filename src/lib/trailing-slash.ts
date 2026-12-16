@@ -11,6 +11,8 @@ export function trailingSlashRedirect(
 ): string | null {
   if (pathname.length < 2 || !pathname.endsWith("/") || EXEMPT.test(pathname))
     return null
+  if (pathname.startsWith("//") || pathname.startsWith("/\\")) return null
   const stripped = pathname.replace(/\/+$/, "")
+  if (stripped.startsWith("//") || stripped.startsWith("/\\")) return null
   return (stripped || "/") + search
 }

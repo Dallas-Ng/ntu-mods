@@ -10,6 +10,7 @@ export const prerender = false
 
 const headers = {
   "Content-Type": "application/json; charset=utf-8",
+  "X-Content-Type-Options": "nosniff",
   "Access-Control-Allow-Origin": "*",
   // A JSON duplicate of /mods/CODE: keep it out of search results.
   "X-Robots-Tag": "noindex"

@@ -24,6 +24,19 @@ describe("moduleCode", () => {
       expect(() => moduleCode({ code })).toThrow(ToolError)
     }
   )
+
+  it("truncates long invalid input in the error message", () => {
+    const long = "x".repeat(5000)
+    let message = ""
+    try {
+      moduleCode({ code: long })
+    } catch (error) {
+      message = (error as ToolError).message
+    }
+    expect(message).toContain(`${"x".repeat(64)}…`)
+    expect(message).not.toContain("x".repeat(65))
+    expect(message.length).toBeLessThan(120)
+  })
 })
 
 describe("semesterOf", () => {
@@ -60,6 +73,19 @@ describe("semesterOf", () => {
     { semester: "1" }
   ])("rejects %j", (args) => {
     expect(() => semesterOf(args)).toThrow(ToolError)
+  })
+
+  it("truncates long invalid input in the error message", () => {
+    const long = "2".repeat(5000)
+    let message = ""
+    try {
+      semesterOf({ year: long, semester: "1" })
+    } catch (error) {
+      message = (error as ToolError).message
+    }
+    expect(message).toContain(`${"2".repeat(64)}…`)
+    expect(message).not.toContain("2".repeat(65))
+    expect(message.length).toBeLessThan(140)
   })
 })
 

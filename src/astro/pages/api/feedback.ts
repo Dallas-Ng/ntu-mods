@@ -3,7 +3,13 @@ import { env, waitUntil } from "cloudflare:workers"
 
 import type { AnalyticsEvent } from "@/lib/analytics-events"
 import { createPostHogClient, reportServerError } from "@/lib/posthog-server"
-import { bodyTooLarge, isCrossSite, rateLimit } from "@/lib/server/guard"
+import {
+  bodyTooLarge,
+  isCrossSite,
+  isJsonContentType,
+  rateLimit,
+  readTextLimited
+} from "@/lib/server/guard"
 import { json } from "@/lib/server/json"
 
 export const prerender = false
@@ -19,6 +25,9 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
   // repeated posts before doing any work.
   if (isCrossSite(request, requestUrl.origin))
     return json({ success: false, error: "Forbidden" }, 403)
+  if (!isJsonContentType(request)) {
+    return json({ success: false, error: "Send application/json." }, 415)
+  }
   if (bodyTooLarge(request, MAX_BODY_BYTES)) {
     return json({ success: false, error: "Request too large" }, 413)
   }
@@ -31,9 +40,13 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
   // removed Astro.locals.runtime.env, so cloudflare:workers is the way in.
   const { RESEND_KEY, PUBLIC_POSTHOG_TOKEN } = env
 
+  const raw = await readTextLimited(request, MAX_BODY_BYTES)
+  if (raw === null) {
+    return json({ success: false, error: "Request too large" }, 413)
+  }
   let data: unknown
   try {
-    data = await request.json()
+    data = JSON.parse(raw)
   } catch {
     return json({ success: false, error: "Invalid JSON body" }, 400)
   }
@@ -53,9 +66,10 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
     return json({ success: false, error: "Feedback is too long" }, 400)
   }
 
-  const authorLine = typeof author === "string" ? author : ""
-  const posthogDistinctId = typeof distinctId === "string" ? distinctId : ""
-  const pageUrl = typeof url === "string" ? url : ""
+  const authorLine = typeof author === "string" ? author.slice(0, 200) : ""
+  const posthogDistinctId =
+    typeof distinctId === "string" ? distinctId.slice(0, 128) : ""
+  const pageUrl = typeof url === "string" ? url.slice(0, 2000) : ""
   const localDataLine =
     typeof localData === "string"
       ? localData.slice(0, MAX_LOCAL_DATA_LENGTH)
@@ -82,20 +96,26 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
     emailLines.push("", "--- Local data ---", localDataLine)
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${RESEND_KEY}`
-    },
-    body: JSON.stringify({
-      from: "feedback@ntumods.com",
-      to: "ngdallas1@gmail.com",
-      subject: "New Feedback on NTUMods",
-      text: emailLines.join("\n")
-    }),
-    signal: AbortSignal.timeout(15_000)
-  })
+  let res: Response
+  try {
+    res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${RESEND_KEY}`
+      },
+      body: JSON.stringify({
+        from: "feedback@ntumods.com",
+        to: "ngdallas1@gmail.com",
+        subject: "New Feedback on NTUMods",
+        text: emailLines.join("\n")
+      }),
+      signal: AbortSignal.timeout(15_000)
+    })
+  } catch (error) {
+    reportServerError(PUBLIC_POSTHOG_TOKEN, waitUntil, "feedback", error)
+    return json({ success: false, error: "Failed to send feedback" }, 502)
+  }
 
   if (!res.ok) {
     const error = await res.text()

@@ -550,18 +550,24 @@ function decodeEntities(value) {
 const RAW_TEXT_BOUNDARY = "(?=[>/ \\t\\n\\r\\f])"
 const rawTextRegexCache = new Map()
 
+function isRawTextBoundary(code) {
+  return (
+    code === 62 || // >
+    code === 47 || // /
+    code === 32 || // space
+    code === 9 || // \t
+    code === 10 || // \n
+    code === 13 || // \r
+    code === 12 // \f
+  )
+}
+
 function getRawTextRegexes(tagNames) {
   const key = JSON.stringify(tagNames)
   let regexes = rawTextRegexCache.get(key)
   if (!regexes) {
     regexes = {
-      openRe: new RegExp(`<(${tagNames.join("|")})${RAW_TEXT_BOUNDARY}`, "gi"),
-      closeRes: new Map(
-        tagNames.map((tag) => [
-          tag,
-          new RegExp(`</${tag}${RAW_TEXT_BOUNDARY}`, "gi")
-        ])
-      )
+      openRe: new RegExp(`<(${tagNames.join("|")})${RAW_TEXT_BOUNDARY}`, "gi")
     }
     rawTextRegexCache.set(key, regexes)
   }
@@ -585,7 +591,7 @@ function getRawTextRegexes(tagNames) {
  */
 function findRawTextElements(html, tagNames) {
   const ranges = []
-  const { openRe, closeRes } = getRawTextRegexes(tagNames)
+  const { openRe } = getRawTextRegexes(tagNames)
   openRe.lastIndex = 0
 
   let open
@@ -594,17 +600,27 @@ function findRawTextElements(html, tagNames) {
     const openEnd = html.indexOf(">", open.index + 1 + tag.length)
     if (openEnd === -1) break
 
-    const closeRe = closeRes.get(tag)
-    closeRe.lastIndex = openEnd + 1
-    let close
     let closeStart = -1
     let closeEnd = -1
-    while ((close = closeRe.exec(html))) {
-      const gt = html.indexOf(">", close.index + 2 + tag.length)
-      if (gt !== -1) {
-        closeStart = close.index
-        closeEnd = gt + 1
-        break
+    let searchPos = openEnd + 1
+    while (true) {
+      const idx = html.indexOf("</", searchPos)
+      if (idx === -1) break
+      const tagEnd = idx + 2 + tag.length
+      if (
+        tagEnd < html.length &&
+        html.slice(idx + 2, tagEnd).toLowerCase() === tag &&
+        isRawTextBoundary(html.charCodeAt(tagEnd))
+      ) {
+        const gt = html.indexOf(">", tagEnd)
+        if (gt !== -1) {
+          closeStart = idx
+          closeEnd = gt + 1
+          break
+        }
+        searchPos = tagEnd
+      } else {
+        searchPos = idx + 2
       }
     }
 

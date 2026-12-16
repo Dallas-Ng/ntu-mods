@@ -10,7 +10,6 @@ import {
   Compass,
   FileText,
   Footprints,
-  Github,
   GraduationCap,
   Heart,
   House,
@@ -28,6 +27,7 @@ import {
   type LucideIcon
 } from "lucide-react"
 
+import { GitHubIcon } from "@/components/brand-icons"
 import { siteConfig } from "@/config/site"
 import { LINK_CATEGORIES, QUICK_LINKS } from "@/config/student-links"
 
@@ -397,7 +397,7 @@ export const NAV_MENUS: Record<string, Menu> = {
     aside: {
       title: "Open source",
       items: [
-        { label: "GitHub", href: "/developers/github", icon: Github },
+        { label: "GitHub", href: "/developers/github", icon: GitHubIcon },
         {
           label: "Your first contribution",
           href: "/developers/github/first-contribution"

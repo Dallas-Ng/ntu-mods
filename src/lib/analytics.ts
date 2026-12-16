@@ -68,13 +68,18 @@ export function reportError(
 
 // Resolves with PostHog once loaded, or null if it is off or takes longer
 // than timeoutMs.
-export function whenAnalyticsReady(timeoutMs: number): Promise<PostHog | null> {
-  if (!hasAnalyticsConsent()) return Promise.resolve(null)
+export async function whenAnalyticsReady(
+  timeoutMs: number
+): Promise<PostHog | null> {
+  if (!hasAnalyticsConsent()) return null
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), timeoutMs)
   })
-  return Promise.race([ready, timeout])
-    .then((ph) => (hasAnalyticsConsent() ? ph : null))
-    .finally(() => clearTimeout(timer))
+  try {
+    const ph = await Promise.race([ready, timeout])
+    return hasAnalyticsConsent() ? ph : null
+  } finally {
+    clearTimeout(timer)
+  }
 }

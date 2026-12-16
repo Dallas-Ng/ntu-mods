@@ -22,7 +22,7 @@ const { title, desc } = siteConfig.metatags.developersMcp
   path="/developers/mcp"
   eyebrow="MCP"
   heading="MCP server"
-  intro="A public, read-only MCP server for NTU modules, class indexes and exams. No sign-in and no key.">
+  intro="A public, read-only MCP server for NTU modules, class indexes, vacancies and exams. No sign-in and no key.">
   <div class="flex flex-col gap-4">
     <h2 id="what-is-mcp">
       What is MCP?<HeadingAnchor id="what-is-mcp" label="What is MCP?" />
@@ -42,10 +42,11 @@ const { title, desc } = siteConfig.metatags.developersMcp
     </h2>
     <p>
       NTUMods runs a read-only MCP server at <code>{mcpUrl}</code>. Once you add
-      it, your assistant can look up modules, class indexes and exams in the
-      real NTU data instead of guessing: what a module needs as a prerequisite,
-      which indexes it has and when they run, and when the exam is. It serves
-      the same data as the <a href="/developers/api">REST API and data files</a
+      it, your assistant can look up modules, class indexes, vacancies and exams
+      in the real NTU data instead of guessing: what a module needs as a
+      prerequisite, which indexes it has, whether seats are open, and when the
+      exam is. It serves the same data as the <a href="/developers/api"
+        >REST API and data files</a
       >, and needs no sign-in or key. Use the API or the data files in your own
       code, and the MCP server when you want an AI assistant to ask the
       questions.

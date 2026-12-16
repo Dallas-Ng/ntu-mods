@@ -92,7 +92,25 @@ export function setup(over: Partial<McpDeps> = {}) {
       async () => new Set<string>(modules.map((m) => m.code))
     ),
     getLatestModuleSnapshot: vi.fn(async (code: string) => snapshot(code)),
-    getModuleIndexes: vi.fn(async () => ({ "20001": [slot()] })),
+    getModuleIndexes: vi.fn(
+      async (
+        code: string,
+        year: string,
+        semester: string
+      ): Promise<Record<string, Index[]> | null> => {
+        if (code !== "AB1000") return null
+        if (year === String(latestYear) && semester === latestSemester) {
+          return {
+            "10001": [slot()],
+            "10002": [slot({ day: 3 })]
+          }
+        }
+        if (year === "2025" && semester === "1") {
+          return { "20001": [slot()] }
+        }
+        return null
+      }
+    ),
     getVacancyFeed: vi.fn(async () => vacancyFeed),
     cache: {
       get: vi.fn(async (key: string) => store.get(key)),

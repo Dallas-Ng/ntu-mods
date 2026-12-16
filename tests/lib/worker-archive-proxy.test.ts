@@ -6,9 +6,13 @@ vi.mock("@astrojs/cloudflare/entrypoints/server", () => ({
 vi.mock("@/lib/server/vacancy/sweep", () => ({
   runVacancySweep: vi.fn()
 }))
+vi.mock("@/lib/server/mcp/runtime", () => ({
+  handleMcpRequest: vi.fn()
+}))
 
 import astro from "@astrojs/cloudflare/entrypoints/server"
 
+import { handleMcpRequest } from "@/lib/server/mcp/runtime"
 import worker, { shouldProxyToArchive } from "@/worker"
 
 describe("shouldProxyToArchive", () => {
@@ -105,6 +109,22 @@ describe("worker default.fetch archive proxy", () => {
       status: "error",
       error: "Error: boom"
     })
+  })
+
+  it("handles /mcp directly without invoking astro", async () => {
+    vi.mocked(astro.fetch).mockReset()
+    vi.mocked(handleMcpRequest).mockResolvedValue(
+      new Response("mcp", { status: 200 })
+    )
+    const request = makeRequest("/mcp")
+    const res = await worker.fetch(request, {} as unknown as WorkerEnv, ctx)
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe("mcp")
+    expect(handleMcpRequest).toHaveBeenCalledWith(
+      request,
+      "https://ntumods.com"
+    )
+    expect(astro.fetch).not.toHaveBeenCalled()
   })
 
   it("falls through silently when ARCHIVE is not bound", async () => {

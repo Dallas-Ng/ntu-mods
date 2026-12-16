@@ -39,7 +39,12 @@ export default {
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<Response> {
-    const pathname = new URL(request.url).pathname
+    const url = new URL(request.url)
+    const pathname = url.pathname
+    if (pathname === "/mcp") {
+      const { handleMcpRequest } = await import("@/lib/server/mcp/runtime")
+      return handleMcpRequest(request, url.origin)
+    }
     const isOfferingPath = ARCHIVE_OFFERING_PATH.test(pathname)
     let archiveFallback = false
     if (env.ARCHIVE && shouldProxyToArchive(request.method, pathname)) {

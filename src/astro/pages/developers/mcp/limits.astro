@@ -26,7 +26,7 @@ const limits = [
   ],
   ["`list_exams`", "50 exams by default and at most 200, set with `limit`."],
   [
-    "`get_module`, `get_module_indexes`, `get_exam`",
+    "`get_module`, `get_module_indexes`, `get_vacancies`, `get_exam`",
     "One module per call. To cover many modules, search first, then call once per module."
   ],
   [
@@ -75,7 +75,10 @@ const checks = [
 const toolError = `{
   "result": {
     "content": [
-      { "type": "text", "text": "ZZ9999 has no exam listed for 2026;2." }
+      {
+        "type": "text",
+        "text": "No data for 1999;1. Use list_semesters for the semesters that have data."
+      }
     ],
     "isError": true
   },
@@ -212,10 +215,14 @@ const rpcError = `{
       back with status <code>200</code> in one of two forms.
     </p>
     <p>
-      <strong>A tool error.</strong> The tool ran but could not answer: no such module,
-      no exam in that semester, or an argument that fails its schema. The result has
+      <strong>A tool error.</strong> The tool ran but could not answer because an
+      argument is invalid or the service is temporarily unavailable. The result has
       <code>isError: true</code> and a sentence explaining why, and an assistant can
-      read that and try again.
+      read that and try again. Empty or not-found lookups, such as an unknown module
+      code or a semester with no indexes, vacancies or exam, are normal structured
+      results with <code>isError</code> unset and an explanatory <code
+        >note</code
+      >.
     </p>
     <Code client:visible lang="json" code={toolError} />
     <p>
@@ -241,8 +248,9 @@ const rpcError = `{
         >. Each answer names its semester.
       </li>
       <li>
-        Module records and older class indexes come from the database, and the
-        server keeps them briefly. Right after a data refresh, those can lag the
+        Module records and class indexes come from the database and are cached
+        per module at the edge and in each worker isolate, keyed by the current
+        data version. Right after a data refresh, they can briefly lag the
         search and exam tools by a few minutes.
       </li>
     </ul>

@@ -54,6 +54,7 @@ const getVacancyFeed = () => {
               cacheKey,
               new Response(JSON.stringify(resolved), {
                 headers: {
+                  "Content-Type": "application/json; charset=utf-8",
                   "Cache-Control": "public, max-age=60, s-maxage=60"
                 }
               })

@@ -13,8 +13,10 @@ async function load(origin: string): Promise<Set<string> | null> {
   try {
     const res = await env.ASSETS.fetch(`${origin}/data/api/module-codes.json`)
     if (!res.ok) return null
-    const codes = (await res.json()) as string[]
-    return codes.length ? new Set(codes) : null
+    const codes: unknown = await res.json()
+    return Array.isArray(codes) && codes.length > 0
+      ? new Set(codes as string[])
+      : null
   } catch {
     return null
   }

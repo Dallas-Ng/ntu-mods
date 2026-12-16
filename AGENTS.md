@@ -95,8 +95,8 @@ because the data changed ([deployment.md](docs/deployment.md) "Cache purge").
 - **Academic calendar:** once a year, see below.
 - **Changelog:** after a data refresh add a "Data" item to `CHANGELOG` in
   `src/config/changelog-data.tsx`; `/developers/freshness` and the navbar's
-  "Updated" date read the newest one ([docs/design.md](docs/design.md) line 151,
-  [data-updates.ts](src/lib/server/data-updates.ts)).
+  "Updated" date read the newest one
+  ([data-updates.ts](src/lib/server/data-updates.ts)).
 
 Details: [scraper/README.md](scraper/README.md).
 

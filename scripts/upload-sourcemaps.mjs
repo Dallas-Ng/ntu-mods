@@ -19,9 +19,17 @@ const CLIENT_DIR = path.join(ROOT, "dist", "client")
 const ASSETS_DIR = path.join(CLIENT_DIR, "_astro")
 
 async function deleteMaps() {
-  const files = await fs.readdir(CLIENT_DIR, { recursive: true })
+  // Vite only emits client source maps under `_astro`; scanning all of
+  // dist/client walks every prerendered HTML file for nothing.
+  let files
+  try {
+    files = await fs.readdir(ASSETS_DIR, { recursive: true })
+  } catch (err) {
+    if (err.code === "ENOENT") return 0
+    throw err
+  }
   const maps = files.filter((f) => f.endsWith(".map"))
-  await Promise.all(maps.map((f) => fs.rm(path.join(CLIENT_DIR, f))))
+  await Promise.all(maps.map((f) => fs.rm(path.join(ASSETS_DIR, f))))
   return maps.length
 }
 

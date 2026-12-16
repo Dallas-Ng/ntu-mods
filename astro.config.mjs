@@ -64,6 +64,17 @@ const WORKTREE_ROOTS = (() => {
   }
 })()
 
+// Prerender worker count: override with ASTRO_PRERENDER_WORKERS (positive int)
+// to tune saturation on a specific machine, otherwise use every core.
+const PRERENDER_WORKERS = (() => {
+  const raw = process.env.ASTRO_PRERENDER_WORKERS?.trim()
+  if (raw && /^\d+$/.test(raw)) {
+    const n = Number(raw)
+    if (n > 0) return n
+  }
+  return availableParallelism()
+})()
+
 // Distinguish Cloudflare CI builds from local builds.
 const BUILD_ENV =
   process.env.WORKERS_CI === "1" || process.env.CF_PAGES === "1"
@@ -154,7 +165,7 @@ export default defineConfig({
   // and the main thread only hands out pages, so it gets no core of its own
   // (Astro's default is one fewer). See docs/architecture.md, "Build".
   experimental: {
-    parallelPrerender: { workers: availableParallelism() }
+    parallelPrerender: { workers: PRERENDER_WORKERS }
   },
   // "ignore", not "never": with "never" Astro 308-redirects every request that
   // ends in "/", including PostHog's POSTs to /ingest/e/, so each analytics
@@ -165,7 +176,11 @@ export default defineConfig({
   // serves a directory-style build at /faq/ and 307s /faq to it — so with the
   // default format every canonical, sitemap and internal URL (all slashless)
   // would cost a redirect hop before rendering. "file" serves them directly.
-  build: { format: "file", inlineStylesheets: "always" },
+  build: {
+    format: "file",
+    inlineStylesheets: "always",
+    concurrency: 8
+  },
   // 301, not Astro's shorthand default of 302 — these were `permanent: true`
   // redirects under Next, and demoting them would drop the accumulated link
   // equity on /stars in particular.

@@ -1,0 +1,20 @@
+---
+import { OFFERING_CLASS_UNION } from "@/lib/render-offering-html"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+---
+
+<BaseLayout
+  title="__OFFERING_TITLE__"
+  description="__OFFERING_DESC__"
+  canonical="/__OFFERING_CANONICAL__"
+  markdownFor="/__OFFERING_MARKDOWN__"
+  noTitleSuffix>
+  {
+    /* Astro strips HTML comments in build output, so these elements mark the
+       slot that scripts/build-offering-pages.mjs replaces with each page body. */
+  }
+  <span data-offering-body-start></span><div class={OFFERING_CLASS_UNION}>
+  </div><span data-offering-body-end></span>
+</BaseLayout>

@@ -1,20 +1,15 @@
 ---
-import { getAllOfferings, getModuleOffering } from "@/lib/server/db/repo"
+import { getModuleOffering } from "@/lib/server/db/repo"
 import ModsOfferingPage from "@/astro/components/ModsOfferingPage.astro"
-import { prerenderSample } from "@/astro/lib/prerender-sample"
 
-// Every offering of every module (~30,000 pages) is prerendered: the parallel
-// prerender, the shared render caches and the in-render critical-CSS split
-// (docs/architecture.md, "Build") keep that to a couple of minutes. Data comes
-// from the build-time JSON through repo.ts. An offering this build left out,
-// such as one outside CI's PRERENDER_MODULE_LIMIT sample, falls through to
-// 404.astro, which renders the same component on demand from D1.
+// Offering pages (~30,000) are stamped from _offering-shell.html in parallel
+// by scripts/build-offering-pages.mjs, so Astro's prerender skips them. One
+// left out by the sample still falls through to 404.astro, which renders the
+// same component on demand from D1.
 export const prerender = true
 
 export async function getStaticPaths() {
-  return prerenderSample(await getAllOfferings()).map(
-    ({ code, year, semester }) => ({ params: { module: code, year, semester } })
-  )
+  return []
 }
 
 const {

@@ -1,0 +1,10 @@
+---
+// Astro ignores pages whose filename starts with "_", so this route emits the
+// shared offering shell from pages/_offering-shell.astro. Its /mods path also
+// keeps the navbar's server-rendered active state identical to offering pages.
+import OfferingShell from "../_offering-shell.astro"
+
+export const prerender = true
+---
+
+<OfferingShell />

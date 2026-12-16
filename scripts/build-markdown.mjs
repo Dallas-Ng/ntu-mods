@@ -130,9 +130,22 @@ const moduleLatest = new Map(
 const modulePages = []
 const otherPages = []
 for (const [page, source] of pageSources) {
-  if (MODULE_PAGE_PATH.test(page))
+  const match = MODULE_PAGE_PATH.exec(page)
+  if (match) {
+    // Offering pages (/mods/CODE/YEAR/SEM) are written with their HTML by
+    // scripts/build-offering-pages.mjs. /mods/CODE stays here.
+    if (match[2]) continue
     modulePages.push([page, lastUpdated.get(page)])
-  else otherPages.push([page, source])
+  } else if (
+    page === "/_offering-shell" ||
+    page === "/offering-shell" ||
+    page === "/mods/offering-shell"
+  ) {
+    // The offering shell is consumed and deleted by build-offering-pages.mjs.
+    continue
+  } else {
+    otherPages.push([page, source])
+  }
 }
 
 // Group module pages by the semester whose JSON they read (/mods/CODE uses
@@ -166,10 +179,20 @@ for (const entry of modulePages) {
   )
 }
 
-const workerCount = Math.min(
-  availableParallelism(),
-  Math.ceil(modulePages.length / 250)
-)
+const requestedWorkers = (() => {
+  const raw = process.env.ASTRO_PRERENDER_WORKERS?.trim()
+  if (raw && /^\d+$/.test(raw)) {
+    const n = Number(raw)
+    if (n > 0) return n
+  }
+  return null
+})()
+const workerCount =
+  requestedWorkers ??
+  Math.min(
+    availableParallelism(),
+    Math.max(1, Math.ceil(modulePages.length / 250))
+  )
 const workerPages = Array.from({ length: workerCount }, () => [])
 const workerLoads = Array.from({ length: workerCount }, () => 0)
 for (const pages of [...semesterShards.values()].sort(

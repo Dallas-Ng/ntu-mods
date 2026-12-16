@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest"
 import { getIcs } from "@/lib/get-ics"
 
 // AY2026 Semester 1 has Students' Union Day: no UG classes 10:30 to 14:30.
-vi.mock("@/lib/semesters", () => ({
+vi.mock("@/lib/semesters", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/semesters")>()),
   latestYear: "2026",
   latestSemester: "1"
 }))

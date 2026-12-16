@@ -132,6 +132,25 @@ describe("ingest proxy", () => {
     expect(res.headers.get("x-upstream")).toBe("kept")
   })
 
+  it("strips content-length and transfer-encoding on POST and uses manual redirects", async () => {
+    const fetchMock = upstream()
+    const res = await invoke(
+      POST,
+      "e",
+      streamedPost([new TextEncoder().encode("{}")], {
+        "content-length": "2",
+        "transfer-encoding": "chunked"
+      })
+    )
+    expect(res.status).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init?.redirect).toBe("manual")
+    const headers = init?.headers as Headers
+    expect(headers.get("content-length")).toBeNull()
+    expect(headers.get("transfer-encoding")).toBeNull()
+  })
+
   it("caches a valid static asset GET with public Cache-Control", async () => {
     const fetchMock = upstream()
     const res = await invoke(

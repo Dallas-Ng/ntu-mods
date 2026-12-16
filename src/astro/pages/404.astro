@@ -6,6 +6,7 @@ import {
   getLatestModuleSnapshot,
   getModuleSnapshot
 } from "@/lib/server/edge/get-module-snapshot"
+import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { TextLink } from "@/components/ui/text-link"
 import Header from "@/components/header"
 import ModsModulePage from "@/astro/components/ModsModulePage.astro"
@@ -27,10 +28,14 @@ export const prerender = false
 // instead of a real 404.
 const [, moduleKey = "", year, semester] =
   MODULE_PAGE_PATH.exec(Astro.url.pathname) ?? []
+const known = moduleKey ? await getKnownCodes(Astro.url.origin) : null
+const canLookup = !known || known.has(moduleKey)
 const snapshot =
-  moduleKey && !year ? await getLatestModuleSnapshot(moduleKey) : null
+  moduleKey && !year && canLookup
+    ? await getLatestModuleSnapshot(moduleKey)
+    : null
 const offering =
-  year && semester
+  year && semester && canLookup
     ? await getModuleSnapshot(moduleKey, year, semester, false)
     : null
 

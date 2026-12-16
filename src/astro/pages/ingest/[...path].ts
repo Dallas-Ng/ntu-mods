@@ -82,6 +82,8 @@ const handler: APIRoute = async ({ params, request, url }) => {
   const hasBody = request.method !== "GET" && request.method !== "HEAD"
   let body: Uint8Array | undefined
   if (hasBody) {
+    headers.delete("content-length")
+    headers.delete("transfer-encoding")
     const bytes = await readBodyLimited(request, MAX_BODY_BYTES)
     if (bytes === null) {
       return new Response("Request too large", { status: 413 })
@@ -93,6 +95,7 @@ const handler: APIRoute = async ({ params, request, url }) => {
     method: request.method,
     headers,
     body,
+    redirect: "manual",
     signal: AbortSignal.timeout(15_000)
   })
 

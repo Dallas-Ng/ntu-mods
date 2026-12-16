@@ -248,8 +248,9 @@ const rpcError = `{
         >. Each answer names its semester.
       </li>
       <li>
-        Module records and older class indexes come from the database, and the
-        server keeps them briefly. Right after a data refresh, those can lag the
+        Module records and class indexes come from the database and are cached
+        per module at the edge and in each worker isolate, keyed by the current
+        data version. Right after a data refresh, they can briefly lag the
         search and exam tools by a few minutes.
       </li>
     </ul>

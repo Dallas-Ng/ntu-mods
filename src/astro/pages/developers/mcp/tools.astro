@@ -186,9 +186,10 @@ const chooser = [
     </p>
     <Code client:visible lang="json" code={callResult} />
     <p>
-      A tool that cannot answer, such as an exam that does not exist, sets <code
-        >isError</code
-      > and explains in plain text. The error codes, caps and rate limit are on the
+      Empty or not-found lookups (such as a module with no exam) return a normal
+      JSON result with a <code>note</code> field. Only invalid arguments or temporary
+      service failures set <code>isError</code> and explain in plain text. The error
+      codes, caps and rate limit are on the
       <a href="/developers/mcp/limits">limits and errors</a> page. For the same data
       as plain files, see the <a href="/developers/api">REST API</a>.
     </p>

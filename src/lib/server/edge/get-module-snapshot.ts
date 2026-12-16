@@ -2,18 +2,24 @@ import { env, waitUntil } from "cloudflare:workers"
 
 import { reportServerError } from "@/lib/posthog-server"
 import {
-  buildModuleTitlesSql,
+  LATEST_EXAM_SQL,
+  LATEST_INDEX_KEYS_SQL,
+  LATEST_NEIGHBOUR_TITLES_SQL,
+  LATEST_OFFERING_SQL,
+  LATEST_OTHER_SEMESTERS_SQL,
+  LATEST_PREREQUISITES_SQL,
+  LATEST_RELATED_SQL,
+  LATEST_REQUIRED_BY_SQL,
+  LATEST_REQUIRES_SQL,
   LATEST_SEMESTER_SQL,
+  LATEST_SLOTS_SQL,
   MODULE_LATEST_SEM_SQL,
-  MODULE_OTHER_SEMESTERS_SQL,
-  MODULE_RELATED_SQL,
-  MODULE_REQUIRED_BY_SQL,
-  MODULE_REQUIRES_SQL,
   OFFERING_EXAM_SQL,
   OFFERING_INDEX_KEYS_SQL,
   OFFERING_PREREQUISITES_SQL,
   OFFERING_SLOTS_SQL,
-  OFFERING_SQL
+  OFFERING_SQL,
+  readSession
 } from "@/lib/server/db/queries"
 import { toDbExam, toDbModule, toIndexes } from "@/lib/server/db/shape"
 import type {
@@ -46,10 +52,22 @@ import { snapshotFingerprint } from "@/lib/sitemap-policy"
  * do. The MODULE_DATA namespace itself is untouched and can be re-bound if this
  * needs reverting.
  */
-const TITLE_CHUNK = 90
 const YEAR = /^\d{4}$/ // e.g. "2026"
 const SEMESTER = /^[12ST]$/ // e.g. "1", "2", "S" or "T"
 const CODE = /^[A-Z0-9]{2,12}$/ // e.g. "SC1001"
+
+/**
+ * Run a group of independent reads in one D1 round trip. Local test mocks do
+ * not always implement batch(), so fall back to parallel all() calls.
+ */
+async function runBatch(
+  db: D1Database,
+  stmts: D1PreparedStatement[]
+): Promise<D1Result<unknown>[]> {
+  return typeof db.batch === "function"
+    ? db.batch(stmts)
+    : Promise.all(stmts.map((stmt) => stmt.all()))
+}
 
 export interface ModuleSnapshot {
   moduleData: DbModule
@@ -80,7 +98,8 @@ function getLatestSem(db: D1Database): Promise<string | null> {
     fetchedAt: now,
     promise: Promise.resolve(null)
   }
-  entry.promise = db
+  const session = readSession(db)
+  entry.promise = session
     .prepare(LATEST_SEMESTER_SQL)
     .first<DbSemesterRow>()
     .then((row) => row?.sem ?? null)
@@ -118,57 +137,73 @@ export async function getModuleSnapshot(
   const db = env.DB
   if (!db) return null
 
+  const session = readSession(db)
   const sem = `${year}_${semester}`
 
-  const [
-    offering,
-    prerequisites,
-    indexKeys,
-    slots,
-    exam,
-    latestSem,
-    moduleLatest
-  ] = await Promise.all([
-    db
-      .prepare(
-        includeDetails
-          ? OFFERING_SQL
-          : `SELECT code, title, au, categories, description, grade_type,
-                   not_available_to_programme, not_available_to_all_programme_with,
-                   not_available_as_bdeue_to_programme, not_available_as_core_to_programme,
-                   not_available_as_pe_to_programme, mutually_exclusive_with, extras
-              FROM offerings WHERE code = ? AND sem = ?`
-      )
-      .bind(code, sem)
-      .first<DbOfferingRow>(),
-    includeDetails
-      ? db
-          .prepare(OFFERING_PREREQUISITES_SQL)
-          .bind(code, sem)
-          .all<DbPrerequisiteRow>()
-      : Promise.resolve({ results: [] as DbPrerequisiteRow[] }),
-    db
-      .prepare(OFFERING_INDEX_KEYS_SQL)
-      .bind(code, sem)
-      .all<{ index_key: string }>(),
-    db.prepare(OFFERING_SLOTS_SQL).bind(code, sem).all<DbSlotRow>(),
-    db.prepare(OFFERING_EXAM_SQL).bind(code, sem).first<DbExamRow>(),
-    getLatestSem(db),
+  const statements: D1PreparedStatement[] = []
+  const offeringIdx =
+    statements.push(
+      session
+        .prepare(
+          includeDetails
+            ? OFFERING_SQL
+            : `SELECT code, title, au, categories, description, grade_type,
+                     not_available_to_programme, not_available_to_all_programme_with,
+                     not_available_as_bdeue_to_programme, not_available_as_core_to_programme,
+                     not_available_as_pe_to_programme, mutually_exclusive_with, extras
+                FROM offerings WHERE code = ? AND sem = ?`
+        )
+        .bind(code, sem)
+    ) - 1
+  const prerequisitesIdx = includeDetails
+    ? statements.push(
+        session.prepare(OFFERING_PREREQUISITES_SQL).bind(code, sem)
+      ) - 1
+    : -1
+  const indexKeysIdx =
+    statements.push(session.prepare(OFFERING_INDEX_KEYS_SQL).bind(code, sem)) -
+    1
+  const slotsIdx =
+    statements.push(session.prepare(OFFERING_SLOTS_SQL).bind(code, sem)) - 1
+  const examIdx =
+    statements.push(session.prepare(OFFERING_EXAM_SQL).bind(code, sem)) - 1
+  const moduleLatestIdx =
     knownModuleLatest === undefined
-      ? db.prepare(MODULE_LATEST_SEM_SQL).bind(code).first<LatestOfferingRow>()
-      : Promise.resolve(null)
+      ? statements.push(session.prepare(MODULE_LATEST_SEM_SQL).bind(code)) - 1
+      : -1
+
+  const [results, latestSem] = await Promise.all([
+    runBatch(session, statements),
+    getLatestSem(session)
   ])
 
+  const offering =
+    (results[offeringIdx]?.results?.[0] as DbOfferingRow | undefined) ?? null
   if (!offering) return null
 
-  const moduleData = toDbModule(offering, prerequisites.results ?? [])
+  const prerequisiteRows =
+    prerequisitesIdx >= 0
+      ? ((results[prerequisitesIdx]?.results ?? []) as DbPrerequisiteRow[])
+      : []
+  const indexKeys = (results[indexKeysIdx]?.results ?? []) as {
+    index_key: string
+  }[]
+  const slots = (results[slotsIdx]?.results ?? []) as DbSlotRow[]
+  const exam = (results[examIdx]?.results?.[0] as DbExamRow | undefined) ?? null
+  const moduleLatest =
+    moduleLatestIdx >= 0
+      ? ((results[moduleLatestIdx]?.results?.[0] as
+          LatestOfferingRow | undefined) ?? null)
+      : null
+
+  const moduleData = toDbModule(offering, prerequisiteRows)
   const isLatestOffering = (knownModuleLatest ?? moduleLatest?.sem) === sem
 
   return {
     moduleData,
     indexes: toIndexes(
-      slots.results ?? [],
-      (indexKeys.results ?? []).map((r) => r.index_key)
+      slots,
+      indexKeys.map((r) => r.index_key)
     ),
     exam: exam ? toDbExam(exam) : null,
     // Derived from the database, not from the portal's semesters.json. The old
@@ -193,17 +228,17 @@ export async function getModuleIndexes(
     return null
   const db = env.DB
   if (!db) return null
+  const session = readSession(db)
   const sem = `${year}_${semester}`
-  const [keys, slots] = await Promise.all([
-    db
-      .prepare(OFFERING_INDEX_KEYS_SQL)
-      .bind(code, sem)
-      .all<{ index_key: string }>(),
-    db.prepare(OFFERING_SLOTS_SQL).bind(code, sem).all<DbSlotRow>()
+  const [keysResult, slotsResult] = await runBatch(session, [
+    session.prepare(OFFERING_INDEX_KEYS_SQL).bind(code, sem),
+    session.prepare(OFFERING_SLOTS_SQL).bind(code, sem)
   ])
+  const keys = (keysResult?.results ?? []) as { index_key: string }[]
+  const slots = (slotsResult?.results ?? []) as DbSlotRow[]
   return toIndexes(
-    slots.results ?? [],
-    (keys.results ?? []).map((row) => row.index_key)
+    slots,
+    keys.map((row) => row.index_key)
   )
 }
 
@@ -262,56 +297,77 @@ export async function getLatestModuleSnapshot(
   const db = env.DB
   if (!db) return null
 
-  const latest = await db
-    .prepare(MODULE_LATEST_SEM_SQL)
-    .bind(code)
-    .first<DbSemesterRow>()
+  const session = readSession(db)
+  const [results, latestSem] = await Promise.all([
+    runBatch(session, [
+      session.prepare(MODULE_LATEST_SEM_SQL).bind(code),
+      session.prepare(LATEST_OFFERING_SQL).bind(code, code),
+      session.prepare(LATEST_PREREQUISITES_SQL).bind(code, code),
+      session.prepare(LATEST_INDEX_KEYS_SQL).bind(code, code),
+      session.prepare(LATEST_SLOTS_SQL).bind(code, code),
+      session.prepare(LATEST_EXAM_SQL).bind(code, code),
+      session.prepare(LATEST_OTHER_SEMESTERS_SQL).bind(code, code),
+      session.prepare(LATEST_REQUIRES_SQL).bind(code, code),
+      session.prepare(LATEST_REQUIRED_BY_SQL).bind(code),
+      session
+        .prepare(LATEST_RELATED_SQL)
+        .bind(code, `${code.slice(0, 2)}%`, code),
+      session.prepare(LATEST_NEIGHBOUR_TITLES_SQL).bind(code, code, code)
+    ]),
+    getLatestSem(session)
+  ])
+
+  const latest = (results[0]?.results?.[0] as DbSemesterRow | undefined) ?? null
   if (!latest) return null
 
-  const [snapshot, otherSemesters, requiresRows, requiredByRows, relatedRows] =
-    await Promise.all([
-      getModuleSnapshot(code, latest.year, latest.semester, true, latest.sem),
-      db
-        .prepare(MODULE_OTHER_SEMESTERS_SQL)
-        .bind(code, latest.sem)
-        .all<{ year: string; semester: string }>(),
-      db
-        .prepare(MODULE_REQUIRES_SQL)
-        .bind(code, latest.sem)
-        .all<{ code: string }>(),
-      db.prepare(MODULE_REQUIRED_BY_SQL).bind(code).all<{ code: string }>(),
-      db
-        .prepare(MODULE_RELATED_SQL)
-        .bind(latest.sem, `${code.slice(0, 2)}%`, code)
-        .all<{ code: string; title: string }>()
-    ])
-  if (!snapshot) return null
+  const sem = `${latest.year}_${latest.semester}`
+  const offering =
+    (results[1]?.results?.[0] as DbOfferingRow | undefined) ?? null
+  if (!offering) return null
 
-  const requires = (requiresRows.results ?? []).map((r) => r.code).sort()
-  const requiredBy = (requiredByRows.results ?? []).map((r) => r.code).sort()
+  const prerequisiteRows = (results[2]?.results ?? []) as DbPrerequisiteRow[]
+  const indexKeys = (results[3]?.results ?? []) as { index_key: string }[]
+  const slots = (results[4]?.results ?? []) as DbSlotRow[]
+  const exam = (results[5]?.results?.[0] as DbExamRow | undefined) ?? null
+  const otherSemesters = (results[6]?.results ?? []) as Array<{
+    year: string
+    semester: string
+  }>
+  const requiresRows = (results[7]?.results ?? []) as Array<{ code: string }>
+  const requiredByRows = (results[8]?.results ?? []) as Array<{
+    code: string
+  }>
+  const relatedRows = (results[9]?.results ?? []) as Array<{
+    code: string
+    title: string
+  }>
+  const titleRows = (results[10]?.results ?? []) as Array<{
+    code: string
+    title: string
+  }>
+
+  const moduleData = toDbModule(offering, prerequisiteRows)
+  const isLatestOffering = latest.sem === sem
+  const snapshot: ModuleSnapshot & { canonicalToLatest: boolean } = {
+    moduleData,
+    indexes: toIndexes(
+      slots,
+      indexKeys.map((r) => r.index_key)
+    ),
+    exam: exam ? toDbExam(exam) : null,
+    isCurrentOffering: latestSem === sem,
+    isLatestOffering,
+    canonicalToLatest: isLatestOffering
+  }
+
+  const requires = requiresRows.map((r) => r.code).sort()
+  const requiredBy = requiredByRows.map((r) => r.code).sort()
 
   let prereqGraph: Record<string, DbPrerequisiteNode> = {}
   let prereqNode: DbPrerequisiteNode | null = null
   let knownCodes: string[] = []
 
   if (requires.length > 0 || requiredBy.length > 0) {
-    const neighbours = Array.from(new Set([...requires, ...requiredBy]))
-    // D1 caps bound parameters per query (100), and a module like HL1001 is
-    // required by far more than that, so look titles up in chunks.
-    const chunks: string[][] = []
-    for (let i = 0; i < neighbours.length; i += TITLE_CHUNK) {
-      chunks.push(neighbours.slice(i, i + TITLE_CHUNK))
-    }
-    const titleRows = (
-      await Promise.all(
-        chunks.map((chunk) =>
-          db
-            .prepare(buildModuleTitlesSql(chunk.length))
-            .bind(...chunk)
-            .all<{ code: string; title: string }>()
-        )
-      )
-    ).flatMap((r) => r.results ?? [])
     knownCodes = titleRows.map((r) => r.code)
 
     prereqGraph = Object.fromEntries(
@@ -324,7 +380,7 @@ export async function getLatestModuleSnapshot(
     prereqGraph[code] = prereqNode
   }
 
-  const related = (relatedRows.results ?? [])
+  const related = relatedRows
     .sort((a, b) => parseInt(a.code.slice(2)) - parseInt(b.code.slice(2)))
     .slice(0, 9)
 
@@ -332,7 +388,7 @@ export async function getLatestModuleSnapshot(
     ...snapshot,
     year: latest.year,
     semester: latest.semester,
-    otherSemesters: otherSemesters.results ?? [],
+    otherSemesters,
     prereqNode,
     prereqGraph,
     related,

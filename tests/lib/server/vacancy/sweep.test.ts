@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { DatabaseSync } from "node:sqlite"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { readVacancyFeed } from "@/lib/server/vacancy/feed"
 import {
@@ -130,6 +130,51 @@ describe("runVacancySweep", () => {
     expect(feed.courses[CODES[0]]).toEqual({
       at: NOW + 20 * 60_000,
       indexes: { "10001": [4, 0] }
+    })
+  })
+
+  it("skips a malformed feed row while returning the valid rows", async () => {
+    sqlite.exec(
+      `INSERT INTO vacancy_latest VALUES ('2026_2', 'XX1000', ${NOW}, '{"10001":[5,0]}')`
+    )
+    sqlite.exec(
+      `INSERT INTO vacancy_latest VALUES ('2026_2', 'XX1001', ${NOW}, '{not json')`
+    )
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const feed = await readVacancyFeed(db, NOW)
+      expect(feed.semester).toBe("2026_2")
+      expect(feed.courses).toEqual({
+        XX1000: { at: NOW, indexes: { "10001": [5, 0] } }
+      })
+      expect(error).toHaveBeenCalled()
+    } finally {
+      error.mockRestore()
+    }
+  })
+
+  it("reads only the newest semester's rows in a single query", async () => {
+    sqlite.exec(
+      `INSERT INTO vacancy_latest VALUES ('2026_1', 'XX0999', ${NOW - 60_000}, '{"10001":[9,9]}')`
+    )
+    sqlite.exec(
+      `INSERT INTO vacancy_latest VALUES ('2026_2', 'XX1000', ${NOW}, '{"10001":[5,0]}')`
+    )
+    const queries: string[] = []
+    const counted: D1Database = {
+      ...db,
+      prepare: (query) => {
+        queries.push(query)
+        return db.prepare(query)
+      }
+    }
+    const feed = await readVacancyFeed(counted, NOW)
+    expect(queries).toHaveLength(1)
+    expect(feed).toEqual({
+      semester: "2026_2",
+      mode: "registration",
+      intervalMinutes: 10,
+      courses: { XX1000: { at: NOW, indexes: { "10001": [5, 0] } } }
     })
   })
 

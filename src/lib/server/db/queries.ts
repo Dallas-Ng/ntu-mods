@@ -96,6 +96,104 @@ export const OFFERING_EXAM_SQL = `
  * its other offerings, and its prerequisite graph neighbourhood.
  */
 
+/** Route read-only D1 queries to local read replicas when supported. */
+export function readSession(db: D1Database): D1Database {
+  const candidate = db as D1Database & {
+    withSession?: (constraint: string) => D1Database
+  }
+  return typeof candidate.withSession === "function"
+    ? candidate.withSession("first-unconstrained")
+    : db
+}
+
+/**
+ * The newest semester an offering code actually appears in. Every LATEST_*
+ * query carries this subquery instead of waiting for a first round trip to
+ * learn `latest.sem`, so the whole snapshot runs as one D1 batch.
+ */
+export const LATEST_SEM_SUBQUERY = `
+  SELECT o.sem FROM offerings o JOIN semesters s ON s.sem = o.sem
+   WHERE o.code = ? ORDER BY s.sort_key DESC LIMIT 1
+`
+
+const atLatestSem = (sql: string) => {
+  const replaced = sql.replace("sem = ?", `sem = (${LATEST_SEM_SUBQUERY})`)
+  if (replaced === sql) {
+    throw new Error(`Expected "sem = ?" placeholder in SQL:\n${sql}`)
+  }
+  return replaced
+}
+
+export const LATEST_OFFERING_SQL = atLatestSem(OFFERING_SQL)
+export const LATEST_PREREQUISITES_SQL = atLatestSem(OFFERING_PREREQUISITES_SQL)
+export const LATEST_INDEX_KEYS_SQL = atLatestSem(OFFERING_INDEX_KEYS_SQL)
+export const LATEST_SLOTS_SQL = atLatestSem(OFFERING_SLOTS_SQL)
+export const LATEST_EXAM_SQL = atLatestSem(OFFERING_EXAM_SQL)
+
+export const LATEST_OTHER_SEMESTERS_SQL = `
+  SELECT s.year AS year, s.semester AS semester
+    FROM offerings o
+    JOIN semesters s ON s.sem = o.sem
+   WHERE o.code = ? AND o.sem != (${LATEST_SEM_SUBQUERY})
+   ORDER BY s.sort_key DESC
+`
+
+export const LATEST_REQUIRES_SQL = `
+  SELECT DISTINCT requires_code AS code
+    FROM prerequisites
+   WHERE code = ? AND sem = (${LATEST_SEM_SUBQUERY})
+     AND requires_code IS NOT NULL
+`
+
+export const LATEST_REQUIRED_BY_SQL = `
+  SELECT DISTINCT p.code AS code
+    FROM prerequisites p
+   WHERE p.requires_code = ?
+     AND p.sem = (
+       SELECT s.sem FROM offerings o JOIN semesters s ON s.sem = o.sem
+        WHERE o.code = p.code ORDER BY s.sort_key DESC LIMIT 1
+     )
+`
+
+export const LATEST_RELATED_SQL = `
+  SELECT code, title FROM offerings
+   WHERE sem = (${LATEST_SEM_SUBQUERY})
+     AND code LIKE ? AND code != ?
+   ORDER BY code
+`
+
+/**
+ * Titles for this offering's prerequisite-graph neighbours (requires UNION
+ * requiredBy), each at its own latest offering. Computed in one statement so
+ * per-chunk title round trips disappear.
+ */
+export const LATEST_NEIGHBOUR_TITLES_SQL = `
+  SELECT code, title FROM (
+    SELECT o.code AS code, o.title AS title,
+           ROW_NUMBER() OVER (
+             PARTITION BY o.code ORDER BY s.sort_key DESC
+           ) AS rn
+      FROM offerings o
+      JOIN semesters s ON s.sem = o.sem
+     WHERE o.code IN (
+       SELECT requires_code FROM prerequisites
+        WHERE code = ? AND sem = (${LATEST_SEM_SUBQUERY})
+          AND requires_code IS NOT NULL
+       UNION
+       SELECT p.code FROM prerequisites p
+        WHERE p.requires_code = ?
+          AND p.sem = (
+            SELECT s2.sem FROM offerings o2
+              JOIN semesters s2 ON s2.sem = o2.sem
+             WHERE o2.code = p.code
+             ORDER BY s2.sort_key DESC LIMIT 1
+          )
+     )
+  )
+  WHERE rn = 1
+  ORDER BY code
+`
+
 /**
  * A code's most recent offering — mirrors moduleSemestersIndex()[0] in
  * json-source.ts.
@@ -108,69 +206,4 @@ export const MODULE_LATEST_SEM_SQL = `
    WHERE o.code = ?
    ORDER BY s.sort_key DESC
    LIMIT 1
-`
-
-/** Every other semester a code was offered in, newest first. */
-export const MODULE_OTHER_SEMESTERS_SQL = `
-  SELECT s.year AS year, s.semester AS semester
-    FROM offerings o
-    JOIN semesters s ON s.sem = o.sem
-   WHERE o.code = ? AND o.sem != ?
-   ORDER BY s.sort_key DESC
-`
-
-/**
- * Prerequisite codes for one offering — requires_code is null for the ~30% of
- * items that are free text, not a module code.
- */
-export const MODULE_REQUIRES_SQL = `
-  SELECT DISTINCT requires_code AS code
-    FROM prerequisites
-   WHERE code = ? AND sem = ? AND requires_code IS NOT NULL
-`
-
-/**
- * Codes that list this one as a prerequisite, as of THEIR most recent offering
- * — the inverse edge for the prerequisite graph. Mirrors the `requiredBy` half
- * of json-source.ts's getPrerequisiteGraph, restricted the same way (each
- * requiring module counted only at its latest offering).
- */
-export const MODULE_REQUIRED_BY_SQL = `
-  SELECT DISTINCT p.code AS code
-    FROM prerequisites p
-   WHERE p.requires_code = ?
-     AND p.sem = (
-       SELECT s.sem FROM offerings o JOIN semesters s ON s.sem = o.sem
-        WHERE o.code = p.code ORDER BY s.sort_key DESC LIMIT 1
-     )
-`
-
-/**
- * Titles for a small, known set of codes (prerequisite-graph neighbours), each
- * at ITS OWN latest offering.
- */
-export function buildModuleTitlesSql(count: number): string {
-  const placeholders = Array(count).fill("?").join(", ")
-  return `
-    SELECT code, title FROM (
-      SELECT o.code AS code, o.title AS title,
-             ROW_NUMBER() OVER (
-               PARTITION BY o.code ORDER BY s.sort_key DESC
-             ) AS rn
-        FROM offerings o
-        JOIN semesters s ON s.sem = o.sem
-       WHERE o.code IN (${placeholders})
-    )
-    WHERE rn = 1
-  `
-}
-
-/**
- * Sibling modules sharing this code's two-letter prefix, offered in the same
- * semester — mirrors related-modules.tsx's filter.
- */
-export const MODULE_RELATED_SQL = `
-  SELECT code, title FROM offerings
-   WHERE sem = ? AND code LIKE ? AND code != ?
-   ORDER BY code
 `

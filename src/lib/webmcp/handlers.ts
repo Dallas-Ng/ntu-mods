@@ -79,8 +79,10 @@ const semesterOf = (args: Args) => {
       "Pass both year and semester, or neither for the latest."
     )
   }
-  const year = String(args.year ?? latestYear)
+  const year = String(args.year ?? latestYear).trim()
   const semester = String(args.semester ?? latestSemester)
+    .trim()
+    .toUpperCase()
   if (!YEAR.test(year) || !SEMESTER.test(semester)) {
     throw new ToolError(
       "year must be like 2026 and semester one of 1, 2, S, T."

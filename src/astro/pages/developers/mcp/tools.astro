@@ -19,7 +19,7 @@ const callResult = `{
     "content": [
       {
         "type": "text",
-        "text": "{\\"code\\":\\"SC1004\\",\\"semester\\":\\"2026;2\\",\\"date\\":\\"27 April 2027\\",\\"day\\":2,\\"start_time\\":\\"1.00 pm\\",\\"end_time\\":\\"3.00 pm\\",\\"duration\\":4,\\"venue\\":\\"not published in this data\\"}"
+        "text": "{\\"code\\":\\"SC1004\\",\\"semester\\":\\"2026;2\\",\\"hasExam\\":true,\\"date\\":\\"27 April 2027\\",\\"day\\":2,\\"start_time\\":\\"1.00 pm\\",\\"end_time\\":\\"3.00 pm\\",\\"duration\\":4,\\"venue\\":\\"not published in this data\\"}"
       }
     ]
   },
@@ -35,6 +35,7 @@ const chooser = [
     "get_module"
   ],
   ["Class times, venues and groups", "get_module_indexes"],
+  ["Index vacancies and waitlist lengths", "get_vacancies"],
   ["One module's exam", "get_exam"],
   ["Every exam on a date, or matching a name", "list_exams"]
 ]
@@ -46,7 +47,7 @@ const chooser = [
   path="/developers/mcp/tools"
   eyebrow="MCP"
   heading="MCP tools"
-  intro="The six tools the NTUMods MCP server offers: what each one returns, what it takes, and how to call one yourself.">
+  intro="The seven tools the NTUMods MCP server offers: what each one returns, what it takes, and how to call one yourself.">
   <div class="flex flex-col gap-4">
     <h2 id="how">
       How the tools work<HeadingAnchor id="how" label="How the tools work" />
@@ -60,7 +61,8 @@ const chooser = [
         >.
       </li>
       <li>
-        All six tools are read-only. Each one is marked <code>readOnlyHint</code
+        All seven tools are read-only. Each one is marked <code
+          >readOnlyHint</code
         >, so a client can run them without asking, and none of them can change
         any data.
       </li>
@@ -181,14 +183,16 @@ const chooser = [
     <p>Any HTTP client works, with no key. This asks for one exam.</p>
     <Code client:visible lang="bash" code={callExample} />
     <p>
-      The reply is a single event. Its <code>text</code> field is itself JSON, so
-      parse it a second time:
+      The reply is JSON (or a single SSE event for older clients). Its <code
+        >text</code
+      > field is itself JSON, so parse it a second time:
     </p>
     <Code client:visible lang="json" code={callResult} />
     <p>
-      A tool that cannot answer, such as an exam that does not exist, sets <code
-        >isError</code
-      > and explains in plain text. The error codes, caps and rate limit are on the
+      Empty or not-found lookups (such as a module with no exam) return a normal
+      JSON result with a <code>note</code> field. Only invalid arguments or temporary
+      service failures set <code>isError</code> and explain in plain text. The error
+      codes, caps and rate limit are on the
       <a href="/developers/mcp/limits">limits and errors</a> page. For the same data
       as plain files, see the <a href="/developers/api">REST API</a>.
     </p>

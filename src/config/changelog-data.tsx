@@ -70,6 +70,47 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Faster, more reliable MCP server",
+    date: "16 Dec 2026",
+    items: [
+      {
+        category: "Bug Fix",
+        content: (
+          <>
+            Asking the{" "}
+            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink> for
+            a module with no final exam, no class indexes or no vacancy data now
+            returns a normal answer instead of an error, so Claude and ChatGPT
+            stop tripping over coursework-only modules. Temporary lookup hiccups
+            also retry automatically.
+          </>
+        )
+      },
+      {
+        category: "Performance",
+        content: (
+          <>
+            Module lookups now run in 1 database query instead of 11 (about 60%
+            faster on a cold lookup and under 1 ms on repeat queries), and
+            vacancy checks are roughly twice as fast on fresh reads and
+            near-instant when cached.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Module search now accepts <code>BDE</code> as a category alongside{" "}
+            <code>GLOAD</code>, and the{" "}
+            <ChangelogLink href="/developers/mcp/tools">MCP docs</ChangelogLink>{" "}
+            were updated to match.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Weekly hours fix on module pages",
     date: "10 Dec 2026",
     note: "This fix is based on a bug report from an anonymous student. Thank you!",

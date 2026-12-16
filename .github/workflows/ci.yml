@@ -194,7 +194,9 @@ jobs:
             pnpm db:seed-local & seed=$!
           fi
           pnpm test & unit=$!
-          wait $browser && wait $build && wait $seed && wait $unit
+          TZ=Asia/Kolkata pnpm test & tz_ist=$!
+          TZ=America/Los_Angeles pnpm test & tz_la=$!
+          wait $browser && wait $build && wait $seed && wait $unit && wait $tz_ist && wait $tz_la
 
       - name: Run E2E SEO tests
         if: steps.changes.outputs.code == 'true' && github.event_name == 'pull_request'

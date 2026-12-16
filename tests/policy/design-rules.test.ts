@@ -1,0 +1,426 @@
+import { readdirSync, readFileSync } from "node:fs"
+import path from "node:path"
+
+import { describe, expect, it } from "vitest"
+
+const REPO_ROOT = path.resolve(__dirname, "../..")
+const SRC_ROOT = path.join(REPO_ROOT, "src")
+
+type RuleId =
+  | "text-px"
+  | "size-3.5"
+  | "placeholder-size"
+  | "font-settings"
+  | "foreground-opacity"
+  | "hover-motion"
+  | "window-dialog"
+  | "external-link-import"
+  | "palette-color"
+  | "card-classes"
+
+const VISUAL_RULES: RuleId[] = [
+  "text-px",
+  "size-3.5",
+  "foreground-opacity",
+  "hover-motion",
+  "palette-color",
+  "card-classes"
+]
+
+// docs/design.md: "Exempt everywhere unless a rule says otherwise: the
+// timetable grid (and its miniature previews in settings and on /tools), the
+// campus map (including the map guide's copies of map controls), the landing
+// page's illustrations and display headings, and brand logos in brand-icons.tsx."
+const EXEMPT_AREAS: { file: RegExp; rules: RuleId[]; reason: string }[] = [
+  {
+    file: /^src\/components\/map\//,
+    rules: VISUAL_RULES,
+    reason: "campus map (docs/design.md exempt area)"
+  },
+  {
+    file: /^src\/astro\/components\/MapGuide\.astro$/,
+    rules: VISUAL_RULES,
+    reason: "map guide copies map controls (docs/design.md exempt area)"
+  },
+  {
+    file: /^src\/components\/timetable-table\//,
+    rules: VISUAL_RULES,
+    reason: "timetable grid (docs/design.md exempt area)"
+  },
+  {
+    file: /^src\/components\/landing\/timetable-generation-preview\.tsx$/,
+    rules: VISUAL_RULES,
+    reason: "landing timetable preview (docs/design.md exempt area)"
+  },
+  {
+    file: /^src\/components\/landing\/landing-showcase\.tsx$/,
+    rules: VISUAL_RULES,
+    reason: "landing illustration (docs/design.md exempt area)"
+  },
+  {
+    file: /^src\/components\/brand-icons\.tsx$/,
+    rules: VISUAL_RULES,
+    reason: "brand logos (docs/design.md exempt area)"
+  }
+]
+
+// Minimal per-rule exceptions for code that is outside the exempt areas.
+const ALLOWANCES: {
+  rule: RuleId
+  file: RegExp
+  token: RegExp
+  reason: string
+}[] = [
+  {
+    rule: "text-px",
+    file: /^src\/components\/new-dot\.tsx$/,
+    token: /^text-\[[0-9.]+px\]$/,
+    reason:
+      "NewBadge sm 10px pill is the off-scale exception in docs/design.md Type"
+  },
+  {
+    rule: "text-px",
+    file: /^src\/components\/settings\/appearance-settings\.tsx$/,
+    token: /^text-\[10px\]$/,
+    reason:
+      "miniature timetable preview cells in Appearance (docs/design.md exempt timetable previews)"
+  },
+  {
+    rule: "text-px",
+    file: /^src\/components\/tools\/tools-grid\.tsx$/,
+    token: /^text-\[10px\]$/,
+    reason:
+      "miniature timetable preview on the /tools card (docs/design.md exempt timetable previews)"
+  },
+  {
+    rule: "size-3.5",
+    file: /^src\/components\/ui\/(?:code-block|checkbox|dropdown-menu|select)\.tsx$/,
+    token: /^size-3\.5$/,
+    reason:
+      "pre-existing size-3.5 in shared base UI primitives (CodeBlock inline-SVG fallback, Checkbox icon, DropdownMenu/Select indicator slots); src edits are out of scope for this policy-test change"
+  },
+  {
+    rule: "size-3.5",
+    file: /^src\/components\/tools\/assistant-preview\.tsx$/,
+    token: /^size-3\.5$/,
+    reason:
+      "assistant conversation preview illustration on the landing page and /tools (preview/illustration exception)"
+  },
+  {
+    rule: "size-3.5",
+    file: /^src\/components\/landing\/landing-assistant\.tsx$/,
+    token: /^size-3\.5$/,
+    reason:
+      "overlapping assistant brand-logo illustration on the landing page (landing illustration exception)"
+  },
+  {
+    rule: "foreground-opacity",
+    file: /^src\/components\/developers\/api-explorer\.tsx$/,
+    token: /^text-foreground\/80$/,
+    reason:
+      "pre-existing dark-mode TabsTrigger shade in API explorer; not an exempt area, allowlisted because src edits are out of scope"
+  },
+  {
+    rule: "palette-color",
+    file: /^src\/components\/new-dot\.tsx$/,
+    token: /yellow-400/,
+    reason:
+      "NewBadge/PulseDot yellow-400 with black text (docs/design.md Colour exception)"
+  },
+  {
+    rule: "palette-color",
+    file: /^src\/components\/settings\/appearance-settings\.tsx$/,
+    token: /(?:slate-(?:400|800|900)|yellow-400)/,
+    reason:
+      "Light/Dark appearance preview mock uses slate shades, and appearance may use yellow-400 for the NewBadge/pulse (docs/design.md Colour exceptions)"
+  },
+  {
+    rule: "palette-color",
+    file: /^src\/components\/tools\/tools-grid\.tsx$/,
+    token: /(?:emerald-500|amber-500|rose-500)/,
+    reason:
+      "static tool-preview miniatures (CGPA chart and miniature timetable) on /tools (docs/design.md exempt previews/illustrations)"
+  },
+  {
+    rule: "palette-color",
+    file: /^src\/components\/mods\/mods-favourite-button\.tsx$/,
+    token: /rose-500/,
+    reason: "favourite heart state colour (docs/design.md Colour exception)"
+  },
+  {
+    rule: "palette-color",
+    file: /^src\/components\/mods\/mods-page\.tsx$/,
+    token: /rose-500/,
+    reason: "favourite heart state colour (docs/design.md Colour exception)"
+  },
+  {
+    rule: "palette-color",
+    file: /^src\/components\/timetable\/mode-generation\/timetable-blacklist-editor\.tsx$/,
+    token: /amber-400/,
+    reason:
+      "lunch-constraint cells in the timetable blacklist grid (docs/design.md exempt timetable grid)"
+  },
+  {
+    rule: "card-classes",
+    file: /^src\/components\/tools\/assistant-preview\.tsx$/,
+    token: /(?:bg-muted.*rounded-2xl|rounded-2xl.*bg-muted)/,
+    reason:
+      "assistant conversation preview illustration on the landing page and /tools (preview/illustration exception)"
+  },
+  {
+    rule: "card-classes",
+    file: /^src\/components\/feedback-card\.tsx$/,
+    token: /(?:bg-muted.*rounded-2xl|rounded-2xl.*bg-muted)/,
+    reason:
+      "pre-existing feedback form panel; src edits are out of scope for this policy-test change"
+  },
+  {
+    rule: "card-classes",
+    file: /^src\/components\/mods\/mods-prerequisite-graph\.tsx$/,
+    token: /(?:bg-muted.*rounded-2xl|rounded-2xl.*bg-muted)/,
+    reason:
+      "pre-existing prerequisite graph section panel; src edits are out of scope for this policy-test change"
+  },
+  {
+    rule: "card-classes",
+    file: /^src\/components\/mods\/mods-expandable-fields\.tsx$/,
+    token: /(?:bg-muted.*rounded-2xl|rounded-2xl.*bg-muted)/,
+    reason:
+      "pre-existing expandable additional-information panel; src edits are out of scope for this policy-test change"
+  },
+  {
+    rule: "card-classes",
+    file: /^src\/astro\/components\/ModsModulePage\.astro$/,
+    token: /(?:bg-muted.*rounded-2xl|rounded-2xl.*bg-muted)/,
+    reason:
+      "pre-existing other-offerings table panel; src edits are out of scope for this policy-test change"
+  },
+  {
+    rule: "card-classes",
+    file: /^src\/astro\/pages\/developers\/mcp\.astro$/,
+    token: /(?:bg-muted.*rounded-2xl|rounded-2xl.*bg-muted)/,
+    reason:
+      "pre-existing connector listing card markup; src edits are out of scope for this policy-test change"
+  },
+  {
+    rule: "card-classes",
+    file: /^src\/astro\/pages\/developers\/mcp\/tools\.astro$/,
+    token: /(?:bg-muted.*rounded-2xl|rounded-2xl.*bg-muted)/,
+    reason:
+      "pre-existing tool reference section panel; src edits are out of scope for this policy-test change"
+  }
+]
+
+const isExempt = (rule: RuleId, file: string, token: string) =>
+  EXEMPT_AREAS.some(
+    (area) => area.rules.includes(rule) && area.file.test(file)
+  ) ||
+  ALLOWANCES.some(
+    (allowance) =>
+      allowance.rule === rule &&
+      allowance.file.test(file) &&
+      allowance.token.test(token)
+  )
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(dir, entry.name)
+    return entry.isDirectory() ? walk(fullPath) : [fullPath]
+  })
+
+const sourceFiles = (extensions: readonly string[]) =>
+  walk(SRC_ROOT)
+    .filter((file) => extensions.includes(path.extname(file)))
+    .map((file) => path.relative(REPO_ROOT, file).split(path.sep).join("/"))
+    .sort()
+
+const scan = (
+  rule: RuleId,
+  extensions: readonly string[],
+  pattern: RegExp
+): string[] => {
+  const violations: string[] = []
+  for (const file of sourceFiles(extensions)) {
+    const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+    content.split(/\r?\n/).forEach((line, index) => {
+      for (const match of line.matchAll(pattern)) {
+        if (isExempt(rule, file, match[0])) continue
+        violations.push(`${file}:${index + 1}: ${match[0]} in ${line.trim()}`)
+      }
+    })
+  }
+  return violations
+}
+
+const PALETTE_COLOR =
+  /(?<![^\s"'`])(?:[^\s"'`]*:)?(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|from|via|to|outline|decoration|divide|shadow|accent|caret|placeholder|selection)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{1,3}(?:\/(?:\d+|\[[^\]]*\]))?(?![\w-])/g
+
+describe("design rules policy", () => {
+  it("rule 1: no arbitrary pixel font sizes outside exempt areas", () => {
+    const violations = scan(
+      "text-px",
+      [".tsx", ".astro"],
+      /\btext-\[[0-9.]+px\]/g
+    )
+    expect(
+      violations,
+      "Use the docs/design.md type scale (text-3xl/xl/base/sm/xs); only NewBadge sm 10px is exempt."
+    ).toEqual([])
+  })
+
+  it("rule 2: no size-3.5 icons", () => {
+    const violations = scan("size-3.5", [".tsx", ".astro"], /\bsize-3\.5\b/g)
+    expect(
+      violations,
+      "Use size-3, size-4, size-5 or size-6 for lucide icons as documented in docs/design.md Icons."
+    ).toEqual([])
+  })
+
+  it("rule 3: no placeholder:text-* font-size overrides", () => {
+    const violations = scan(
+      "placeholder-size",
+      [".tsx", ".astro"],
+      /\bplaceholder:text-(?:xs|sm|base|lg|xl|[2-9]xl|\[[^\]]*\])/g
+    )
+    expect(
+      violations,
+      "The placeholder must match the typed text; remove the placeholder:text-* size in docs/design.md Type."
+    ).toEqual([])
+  })
+
+  it("rule 4: no font-feature-settings or font-variation-settings", () => {
+    const violations = scan(
+      "font-settings",
+      [".ts", ".tsx", ".astro", ".css"],
+      /\bfont-(?:feature|variation)-settings\b/g
+    )
+    expect(
+      violations,
+      "Only tabular-nums is allowed; change the font script instead as noted in docs/design.md Type."
+    ).toEqual([])
+  })
+
+  it("rule 5: no text-foreground/<opacity> shades outside exempt areas", () => {
+    const violations = scan(
+      "foreground-opacity",
+      [".tsx", ".astro"],
+      /\btext-foreground\/\d+(?:\.\d+)?\b/g
+    )
+    expect(
+      violations,
+      "Use text-foreground or text-muted-foreground only, per docs/design.md Colour."
+    ).toEqual([])
+  })
+
+  it("rule 6: no hover scale or lift transforms outside exempt areas", () => {
+    const violations = scan(
+      "hover-motion",
+      [".tsx", ".astro"],
+      /\bhover:(?:scale-|-?translate-y-)/g
+    )
+    expect(
+      violations,
+      "Use the single hover signal in docs/design.md Hover (no lift, scale, opacity or border-colour hovers)."
+    ).toEqual([])
+  })
+
+  it("rule 7: no window.confirm or window.alert outside WebMCP handlers", () => {
+    const violations = scan(
+      "window-dialog",
+      [".ts", ".tsx", ".astro"],
+      /\bwindow\.(?:confirm|alert)\s*\(/g
+    ).filter(
+      (violation) => !violation.startsWith("src/lib/webmcp/handlers.ts:")
+    )
+    expect(
+      violations,
+      "Use ConfirmDialog/ResponsiveModal as documented in docs/design.md Dialogs."
+    ).toEqual([])
+  })
+
+  it("rule 8: no ExternalLink import from lucide-react", () => {
+    const violations: string[] = []
+    const exemptFile = /^src\/components\/ui\/external-link-icon\.tsx$/
+    const importPattern =
+      /^[ \t]*import\s+(?:type\s+)?([\s\S]*?)\bfrom\s*["']([^"']+)["']/gm
+
+    for (const file of sourceFiles([".ts", ".tsx", ".astro"])) {
+      if (exemptFile.test(file)) continue
+      const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+      for (const match of content.matchAll(importPattern)) {
+        const clause = match[1]
+        const moduleName = match[2]
+        if (moduleName !== "lucide-react") continue
+        const identifier = clause.match(/\bExternalLink\b/)
+        if (!identifier) continue
+
+        const offset =
+          (match.index ?? 0) +
+          match[0].indexOf(clause) +
+          (identifier.index ?? 0)
+        const lineNumber = content.slice(0, offset).split("\n").length
+        const line =
+          content.split(/\r?\n/)[lineNumber - 1]?.trim() ?? match[0].trim()
+        violations.push(`${file}:${lineNumber}: ${line}`)
+      }
+    }
+
+    expect(
+      violations,
+      "Use ExternalLinkIcon from src/components/ui/text-link or src/components/ui/external-link-icon instead, per docs/design.md Use the shared piece."
+    ).toEqual([])
+  })
+
+  it("rule 9: no raw Tailwind palette colour utilities outside exempt areas", () => {
+    const violations = scan("palette-color", [".tsx", ".astro"], PALETTE_COLOR)
+    expect(
+      violations,
+      "Use semantic token surfaces/text colours and the documented exceptions in docs/design.md Colour."
+    ).toEqual([])
+  })
+
+  it("rule 10: no hand-rolled bg-muted + rounded-2xl card classes outside cardVariants", () => {
+    const violations: string[] = []
+    const cardFile = /^src\/components\/ui\/card\.tsx$/
+
+    for (const file of sourceFiles([".tsx", ".astro"])) {
+      if (cardFile.test(file)) continue
+      const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+      content.split(/\r?\n/).forEach((line, index) => {
+        if (!/\bbg-muted\b/.test(line) || !/\brounded-2xl\b/.test(line)) return
+        if (isExempt("card-classes", file, line.trim())) return
+        violations.push(`${file}:${index + 1}: ${line.trim()}`)
+      })
+    }
+
+    expect(
+      violations,
+      "Use cardVariants() from src/components/ui/card instead of copying card classes, as documented in docs/design.md Use the shared piece."
+    ).toEqual([])
+  })
+
+  it("rule 11: single-sentence toast.success/info literals do not end with a full stop", () => {
+    const violations: string[] = []
+    const toastCall =
+      /\btoast\.(?:success|info)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g
+
+    for (const file of sourceFiles([".ts", ".tsx"])) {
+      const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+      for (const match of content.matchAll(toastCall)) {
+        const message = match[2]
+        if (!message.endsWith(".")) continue
+        if (/\.\s/.test(message.slice(0, -1))) continue
+        const offset = match.index ?? 0
+        const lineNumber = content.slice(0, offset).split("\n").length
+        const line =
+          content.split(/\r?\n/)[lineNumber - 1]?.trim() ?? match[0].trim()
+        violations.push(`${file}:${lineNumber}: ${line}`)
+      }
+    }
+
+    expect(
+      violations,
+      "One sentence has no full stop; two sentences do (docs/design.md Copy)."
+    ).toEqual([])
+  })
+})

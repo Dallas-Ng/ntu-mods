@@ -43,12 +43,14 @@ export interface McpDeps {
   /** Shared edge cache for D1 results. Values are JSON. */
   cache: {
     get(key: string): Promise<unknown | undefined>
-    put(key: string, value: unknown): Promise<void>
+    put(key: string, value: unknown, cacheControl?: string): Promise<void>
   }
 }
 
 const SITE = "https://ntumods.com"
 const UNAVAILABLE = "The module service is unavailable. Try again shortly."
+const NEGATIVE_CACHE_CONTROL = "public, max-age=3600, s-maxage=3600"
+const NEGATIVE_TTL_MS = 60 * 60_000
 
 export function createMcpHandlers(deps: McpDeps) {
   // One promise per file. A failed load is dropped so the next call retries.
@@ -97,11 +99,37 @@ export function createMcpHandlers(deps: McpDeps) {
     }
   }
 
-  /** Read through the edge cache. Absent results are cached as null too. */
+  // The data version comes from the static asset written at build time. Code
+  // deploys keep the same version, so they keep their cache entries; a data
+  // refresh changes it, so old D1 entries are missed straight away. Missing or
+  // unreadable (dev, tests) falls back to "dev".
+  let dataVersion: Promise<string> | null = null
+  const getDataVersion = (): Promise<string> => {
+    if (!dataVersion) {
+      const load = memo<{ version?: unknown } | null>("/data-version.json")
+        .then((doc) => {
+          const version = doc?.version
+          return typeof version === "string" && version.length > 0
+            ? version
+            : "dev"
+        })
+        .catch(() => {
+          dataVersion = null
+          return "dev"
+        })
+      dataVersion = load
+    }
+    return dataVersion
+  }
+
+  /** Read through the edge cache. Absent results are cached for an hour too. */
   async function cached<T>(key: string, load: () => Promise<T | null>) {
-    const hit = (await deps.cache.get(`${SITE}/mcp-cache/${key}`)) as
-      { value: T | null } | undefined
-    if (hit) return hit.value
+    const cacheKey = `${SITE}/mcp-cache/${await getDataVersion()}/${key}`
+    const hit = (await deps.cache.get(cacheKey)) as
+      { value: T | null; expiresAt?: number } | undefined
+    if (hit && !(hit.expiresAt !== undefined && Date.now() >= hit.expiresAt)) {
+      return hit.value
+    }
     let value: T | null
     try {
       value = await load()
@@ -109,7 +137,15 @@ export function createMcpHandlers(deps: McpDeps) {
       console.error("[mcp] database read failed", error)
       throw new ToolError(UNAVAILABLE)
     }
-    await deps.cache.put(`${SITE}/mcp-cache/${key}`, { value })
+    if (value === null) {
+      await deps.cache.put(
+        cacheKey,
+        { value: null, expiresAt: Date.now() + NEGATIVE_TTL_MS },
+        NEGATIVE_CACHE_CONTROL
+      )
+    } else {
+      await deps.cache.put(cacheKey, { value })
+    }
     return value
   }
 

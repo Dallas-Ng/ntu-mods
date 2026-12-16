@@ -62,13 +62,25 @@ export interface ModuleSnapshot {
 
 /**
  * The latest semester rarely changes and is the same for every request, so it
- * is memoised for the life of the isolate. Everything else is per-module and
- * indexed, so caching it would only duplicate what D1 already does.
+ * is memoised per isolate for ten minutes: long enough to spare D1 the same
+ * query on every request, short enough that a data refresh shows up without a
+ * redeploy. Everything else is per-module and indexed, so caching it would only
+ * duplicate what D1 already does.
  */
-let latestSemPromise: Promise<string | null> | null = null
+const LATEST_SEM_TTL_MS = 10 * 60_000
+let latestSem: { fetchedAt: number; promise: Promise<string | null> } | null =
+  null
 
 function getLatestSem(db: D1Database): Promise<string | null> {
-  latestSemPromise ??= db
+  const now = Date.now()
+  if (latestSem && now - latestSem.fetchedAt < LATEST_SEM_TTL_MS) {
+    return latestSem.promise
+  }
+  const entry: { fetchedAt: number; promise: Promise<string | null> } = {
+    fetchedAt: now,
+    promise: Promise.resolve(null)
+  }
+  entry.promise = db
     .prepare(LATEST_SEMESTER_SQL)
     .first<DbSemesterRow>()
     .then((row) => row?.sem ?? null)
@@ -79,10 +91,12 @@ function getLatestSem(db: D1Database): Promise<string | null> {
         "latest_semester_query",
         e
       )
-      latestSemPromise = null
+      // A failed read is not kept, so the next call tries again.
+      if (latestSem === entry) latestSem = null
       return null
     })
-  return latestSemPromise
+  latestSem = entry
+  return entry.promise
 }
 
 type LatestOfferingRow = DbSemesterRow &

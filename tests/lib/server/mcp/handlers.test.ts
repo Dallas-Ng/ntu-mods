@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { ToolError } from "@/lib/webmcp/core"
 
-import { exam, LATEST, modules, setup, vacancyFeed } from "./fixtures"
+import { exam, LATEST, modules, setup, snapshot, vacancyFeed } from "./fixtures"
 
 describe("list_semesters", () => {
   it("names the latest semester as current", () => {
@@ -299,5 +299,79 @@ describe("file memoisation", () => {
     })
     await expect(handlers.search_modules({})).rejects.toThrow("network")
     expect((await handlers.search_modules({})).total).toBe(150)
+  })
+})
+
+describe("D1 result caching", () => {
+  it("keys cache entries by the data version and falls back to dev", async () => {
+    const { deps, handlers } = setup({
+      loadAsset: vi.fn(async (path: string) =>
+        path === "/data-version.json" ? { version: "abc123" } : null
+      )
+    })
+    await handlers.get_module({ code: "AB1000" })
+    expect(deps.cache.get).toHaveBeenCalledWith(
+      "https://ntumods.com/mcp-cache/abc123/module/AB1000"
+    )
+
+    const fallback = setup()
+    await fallback.handlers.get_module({ code: "AB1000" })
+    expect(fallback.deps.cache.get).toHaveBeenCalledWith(
+      "https://ntumods.com/mcp-cache/dev/module/AB1000"
+    )
+  })
+
+  it("misses old entries when the data version changes", async () => {
+    const store = new Map<string, unknown>()
+    const cache = {
+      get: vi.fn(async (key: string) => store.get(key)),
+      put: vi.fn(async (key: string, value: unknown) => {
+        store.set(key, value)
+      })
+    }
+    const snapshotReads = vi.fn(async (code: string) => snapshot(code))
+    const setupAt = (version: string) =>
+      setup({
+        loadAsset: vi.fn(async (path: string) =>
+          path === "/data-version.json" ? { version } : null
+        ),
+        getLatestModuleSnapshot: snapshotReads,
+        cache
+      }).handlers
+
+    await setupAt("v1").get_module({ code: "AB1000" })
+    await setupAt("v1").get_module({ code: "AB1000" })
+    expect(snapshotReads).toHaveBeenCalledTimes(1)
+
+    await setupAt("v2").get_module({ code: "AB1000" })
+    expect(snapshotReads).toHaveBeenCalledTimes(2)
+  })
+
+  it("caches a missing offering for an hour", async () => {
+    const put = vi.fn(async () => {})
+    const { handlers } = setup({
+      getLatestModuleSnapshot: vi.fn(async () => null),
+      cache: { get: vi.fn(async () => undefined), put }
+    })
+    await expect(handlers.get_module({ code: "AB1000" })).rejects.toThrow(
+      /No module/
+    )
+    expect(put).toHaveBeenCalledWith(
+      "https://ntumods.com/mcp-cache/dev/module/AB1000",
+      expect.objectContaining({ value: null }),
+      "public, max-age=3600, s-maxage=3600"
+    )
+  })
+
+  it("keeps the on-demand policy for found offerings", async () => {
+    const put = vi.fn(async () => {})
+    const { handlers } = setup({
+      cache: { get: vi.fn(async () => undefined), put }
+    })
+    await handlers.get_module({ code: "AB1000" })
+    expect(put).toHaveBeenCalledWith(
+      "https://ntumods.com/mcp-cache/dev/module/AB1000",
+      { value: expect.objectContaining({ code: "AB1000" }) }
+    )
   })
 })

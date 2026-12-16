@@ -42,7 +42,10 @@ const renderNotice = async (planSemesters: string[]) => {
     root.render(React.createElement(Notice))
   })
 
-  return { React, container, root, useBoundState }
+  // Unmounting updates Root, so it goes through act() as well.
+  const unmount = () => React.act(async () => root.unmount())
+
+  return { React, container, unmount, useBoundState }
 }
 
 describe("TimetableSemesterNotice", () => {
@@ -57,7 +60,7 @@ describe("TimetableSemesterNotice", () => {
   })
 
   it("warns when the saved plan was built for an earlier semester", async () => {
-    const { container, root } = await renderNotice([
+    const { container, unmount } = await renderNotice([
       "2020;1",
       "2020;1",
       "2020;1",
@@ -68,21 +71,21 @@ describe("TimetableSemesterNotice", () => {
     expect(container.textContent).toContain("This plan was saved for AY2020 S1")
     expect(container.textContent).toContain("Start fresh")
 
-    await root.unmount()
+    await unmount()
   })
 
   it("stays out of the way for a current plan", async () => {
-    const { container, root } = await renderNotice(
+    const { container, unmount } = await renderNotice(
       Array.from({ length: 5 }, () => CURRENT_SEMESTER_CODE)
     )
 
     expect(container.textContent).not.toContain("This plan was saved")
 
-    await root.unmount()
+    await unmount()
   })
 
   it("Start fresh clears the plan and tags it for the current semester", async () => {
-    const { React, container, root, useBoundState } = await renderNotice([
+    const { React, container, unmount, useBoundState } = await renderNotice([
       "2020;1",
       "2020;1",
       "2020;1",
@@ -103,6 +106,6 @@ describe("TimetableSemesterNotice", () => {
     )
     expect(container.textContent).not.toContain("This plan was saved")
 
-    await root.unmount()
+    await unmount()
   })
 })

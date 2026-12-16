@@ -9,11 +9,16 @@ export const makeCustomCourseIndex = (
   sessions
 })
 
+// A custom course as saved before variants, when it held `sessions` directly.
+type PersistedCustomCourse = CustomCourse & { sessions?: CustomCourseSession[] }
+
 /**
  * Custom blocks used to hold a single flat `sessions` array. Fold that into the
  * variant ("index") shape so older persisted state keeps working.
  */
-export const normalizeCustomCourse = (course: CustomCourse): CustomCourse => {
+export const normalizeCustomCourse = (
+  course: PersistedCustomCourse
+): CustomCourse => {
   const indexes =
     course.indexes && course.indexes.length > 0
       ? course.indexes

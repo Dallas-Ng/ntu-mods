@@ -88,17 +88,19 @@ jobs:
           key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
 
       # Download pnpm once, with retries, so later steps (some run pnpm in
-      # parallel) never race on a slow or flaky npm registry.
+      # parallel) never race on a slow or flaky npm registry. pnpm only: a
+      # corepack yarn shim refuses to run in a pnpm project, and setup-node's
+      # `yarn --version` check then logs that refusal as a warning.
       - name: Enable pnpm (version from packageManager)
         if: steps.changes.outputs.code == 'true'
         run: |
-          corepack enable
+          corepack enable pnpm
           for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
           exit 1
 
       - name: Set up Node.js
         if: steps.changes.outputs.code == 'true'
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           package-manager-cache: false # we cache node_modules instead

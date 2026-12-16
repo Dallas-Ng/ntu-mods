@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react"
+import { useEffect, useId, useRef, useState, type SubmitEvent } from "react"
 import { toast } from "@/lib/toast"
 
 import { siteConfig } from "@/config/site"
@@ -61,7 +61,7 @@ const FeedbackCard = ({ divClassName, starter }: Props) => {
       )
   }
 
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
 
     const { values, errors } = validateFeedback({

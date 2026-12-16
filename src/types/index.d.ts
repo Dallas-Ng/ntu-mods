@@ -111,8 +111,6 @@ interface CustomCourse {
   name: string
   indexes: CustomCourseIndex[]
   selectedIndexId: string
-  /** @deprecated Pre-variant shape — migrated away on store rehydrate */
-  sessions?: CustomCourseSession[]
 }
 
 interface Exam {

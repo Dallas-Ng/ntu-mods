@@ -5,11 +5,34 @@ vi.mock("@/lib/analytics", () => ({ reportError: vi.fn() }))
 
 const FEED = {
   semester: "2026_2",
+  mode: "registration",
+  intervalMinutes: 10,
   courses: { SC2207: { at: 1, indexes: { "10310": [5, 0] } } }
 }
 
-const ok = () =>
-  Promise.resolve(new Response(JSON.stringify(FEED), { status: 200 }))
+const feedWith = (intervalMinutes: number, mode: string) => ({
+  ...FEED,
+  mode,
+  intervalMinutes
+})
+
+const feedResponse =
+  (feed: unknown = FEED) =>
+  () =>
+    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 }))
+
+const ok = feedResponse()
+
+let cleanup: (() => Promise<void>) | null = null
+let hiddenDescriptor: PropertyDescriptor | undefined
+
+const setHidden = (hidden: boolean) => {
+  Object.defineProperty(document, "hidden", {
+    configurable: true,
+    get: () => hidden
+  })
+  document.dispatchEvent(new Event("visibilitychange"))
+}
 
 // Fresh module state per test: the store is module-level by design.
 const load = async () => {
@@ -20,26 +43,44 @@ const load = async () => {
   const hook = await import("@/hooks/use-vacancies")
 
   const seen: unknown[] = []
+  const roots: Array<{ unmount: () => void }> = []
   const Probe = ({ enabled = true }: { enabled?: boolean }) => {
     seen.push(hook.useCourseVacancies("SC2207", "2026_2", enabled))
     return null
   }
   const mount = async (enabled = true) => {
     const root = createRoot(document.createElement("div"))
+    roots.push(root)
     await React.act(async () => {
       root.render(React.createElement(Probe, { enabled }))
     })
     return root
   }
-  return { React, hook, seen, mount, Probe, renderToString }
+  const unmountAll = async () => {
+    const mounted = roots.splice(0)
+    for (const root of mounted) {
+      await React.act(async () => {
+        root.unmount()
+      })
+    }
+  }
+  cleanup = unmountAll
+  return { React, hook, seen, mount, unmountAll, Probe, renderToString }
 }
 
 describe("useCourseVacancies", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+    hiddenDescriptor = Object.getOwnPropertyDescriptor(document, "hidden")
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await cleanup?.()
+    cleanup = null
+    vi.useRealTimers()
+    if (hiddenDescriptor)
+      Object.defineProperty(document, "hidden", hiddenDescriptor)
+    else Reflect.deleteProperty(document, "hidden")
     vi.unstubAllGlobals()
   })
 
@@ -91,5 +132,126 @@ describe("useCourseVacancies", () => {
     renderToString(React.createElement(Probe))
 
     expect(seen).toEqual([null])
+  })
+
+  it("refetches every 10 minutes in registration, with one shared timer", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(ok)
+    vi.stubGlobal("fetch", fetchMock)
+    const { React, mount } = await load()
+
+    await mount()
+    await mount()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(10 * 60_000 - 1)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it("refetches every 60 minutes in term", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(feedResponse(feedWith(60, "term")))
+    vi.stubGlobal("fetch", fetchMock)
+    const { React, mount } = await load()
+
+    await mount()
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(59 * 60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("never refetches when intervalMinutes is 0", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(feedResponse(feedWith(0, "off")))
+    vi.stubGlobal("fetch", fetchMock)
+    const { React, mount } = await load()
+
+    await mount()
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60 * 60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("pauses while hidden and catches up when visible", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(ok)
+    vi.stubGlobal("fetch", fetchMock)
+    const { React, mount } = await load()
+
+    await mount()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await React.act(async () => {
+      setHidden(true)
+      await vi.advanceTimersByTimeAsync(35 * 60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await React.act(async () => {
+      setHidden(false)
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it("resumes the timer without a catch-up when hidden for less than the interval", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(ok)
+    vi.stubGlobal("fetch", fetchMock)
+    const { React, mount } = await load()
+
+    await mount()
+    await React.act(async () => {
+      setHidden(true)
+      await vi.advanceTimersByTimeAsync(4 * 60_000)
+      setHidden(false)
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(6 * 60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("stops refetching when the last subscriber unmounts", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(ok)
+    vi.stubGlobal("fetch", fetchMock)
+    const { React, mount, unmountAll } = await load()
+
+    await mount()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await unmountAll()
+    await React.act(async () => {
+      await vi.advanceTimersByTimeAsync(30 * 60_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

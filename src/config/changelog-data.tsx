@@ -114,8 +114,10 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           <>
             The <ChangelogLink href="/bde">BDE</ChangelogLink> and{" "}
             <ChangelogLink href="/topics">topic</ChangelogLink> pages now have
-            class day, start and end time, level and school filters, matching{" "}
-            <ChangelogLink href="/mods">module search</ChangelogLink>.
+            class day, start and end time, level and school filters matching{" "}
+            <ChangelogLink href="/mods">module search</ChangelogLink>, and the{" "}
+            <ChangelogLink href="/topics">topics hub</ChangelogLink> now has a
+            search bar that matches topic names and related keywords.
           </>
         )
       }

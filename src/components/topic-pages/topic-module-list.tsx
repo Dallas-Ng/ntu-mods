@@ -503,6 +503,26 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
             </Select>
           )}
 
+          {availableLabels.length > 0 && (
+            <div role="group" aria-label="Filter by label" className="contents">
+              {availableLabels.map((label) => {
+                const count = facetCounts.labelCounts[label.id] ?? 0
+                const selected = labels.includes(label.id)
+                return (
+                  <FilterToggle
+                    key={label.id}
+                    pressed={selected}
+                    title={label.description}
+                    disabled={count === 0 && !selected}
+                    onClick={() => toggleLabel(label.id)}>
+                    {label.label}
+                    <span className="text-xs tabular-nums">{count}</span>
+                  </FilterToggle>
+                )
+              })}
+            </div>
+          )}
+
           {hasActiveFilters && (
             <Button
               variant="ghost"
@@ -513,29 +533,6 @@ const TopicModuleList = ({ page, packed, year, semester }: Props) => {
             </Button>
           )}
         </div>
-
-        {availableLabels.length > 0 && (
-          <div
-            role="group"
-            aria-label="Filter by label"
-            className="flex flex-wrap gap-2">
-            {availableLabels.map((label) => {
-              const count = facetCounts.labelCounts[label.id] ?? 0
-              const selected = labels.includes(label.id)
-              return (
-                <FilterToggle
-                  key={label.id}
-                  pressed={selected}
-                  title={label.description}
-                  disabled={count === 0 && !selected}
-                  onClick={() => toggleLabel(label.id)}>
-                  {label.label}
-                  <span className="text-xs tabular-nums">{count}</span>
-                </FilterToggle>
-              )
-            })}
-          </div>
-        )}
       </div>
 
       <p role="status" className="text-muted-foreground text-sm tabular-nums">

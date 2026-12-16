@@ -149,9 +149,8 @@ describe("batched snapshot and index reads", () => {
       env.DB = { prepare, batch } as unknown as D1Database
 
       const snapshot = await getLatestModuleSnapshot("SC1001")
-      expect(batch).toHaveBeenCalledTimes(2)
-      expect(batch.mock.calls[0][0]).toHaveLength(9)
-      expect(batch.mock.calls[1][0]).toHaveLength(1)
+      expect(batch).toHaveBeenCalledTimes(1)
+      expect(batch.mock.calls[0][0]).toHaveLength(11)
       expect(snapshot?.moduleData.title).toBe("Computing & Design")
       expect(snapshot?.indexes["10001"][0]).toMatchObject({
         type: "LEC",
@@ -193,6 +192,69 @@ describe("batched snapshot and index reads", () => {
         venue: "LT1"
       })
       expect(indexes?.["10002"]).toEqual([])
+    } finally {
+      db.close()
+    }
+  })
+
+  it("reads the latest snapshot through an unconstrained session in one batch", async () => {
+    const db = new DatabaseSync(":memory:")
+    try {
+      db.exec(
+        readFileSync(
+          new URL("../../../../db/migrations/0001_init.sql", import.meta.url),
+          "utf8"
+        )
+      )
+      db.exec(`
+        INSERT INTO semesters (sem, code, year, semester, name, sort_key) VALUES
+          ('2024_1', '2024;1', '2024', '1', 'AY2024 Semester 1', 20241),
+          ('2025_1', '2025;1', '2025', '1', 'AY2025 Semester 1', 20251);
+        INSERT INTO offerings (code, sem, title, description, au, grade_type) VALUES
+          ('SC1001', '2025_1', 'Computing & Design', NULL, '3', NULL),
+          ('SC1002', '2024_1', 'Prereq module', NULL, '3', NULL),
+          ('SC2101', '2025_1', 'Dependent module', NULL, '3', NULL);
+        INSERT INTO prerequisites (code, sem, group_no, item_no, requires_code, raw_text) VALUES
+          ('SC1001', '2025_1', 1, 1, 'SC1002', 'SC1002'),
+          ('SC2101', '2025_1', 1, 1, 'SC1001', 'SC1001');
+      `)
+      const prepare = (sql: string) => {
+        const make = (args: string[] = []) => ({
+          first: async () => db.prepare(sql).get(...args) ?? null,
+          all: async () => ({ results: db.prepare(sql).all(...args) }),
+          bind: (...next: string[]) => make(next)
+        })
+        return make()
+      }
+      const batch = vi.fn(
+        async (statements: Array<{ all: () => Promise<unknown> }>) =>
+          Promise.all(statements.map((statement) => statement.all()))
+      )
+      const session = { prepare, batch }
+      const withSession = vi.fn(() => session)
+      env.DB = { prepare, withSession } as unknown as D1Database
+
+      const snapshot = await getLatestModuleSnapshot("SC1001")
+      expect(withSession).toHaveBeenCalledTimes(1)
+      expect(withSession).toHaveBeenCalledWith("first-unconstrained")
+      expect(batch).toHaveBeenCalledTimes(1)
+      expect(batch.mock.calls[0][0]).toHaveLength(11)
+      expect(snapshot?.prereqNode).toEqual({
+        title: "Computing & Design",
+        requires: ["SC1002"],
+        requiredBy: ["SC2101"]
+      })
+      expect(snapshot?.knownCodes).toEqual(["SC1002", "SC2101"])
+      expect(snapshot?.prereqGraph["SC1002"]).toEqual({
+        title: "Prereq module",
+        requires: [],
+        requiredBy: []
+      })
+      expect(snapshot?.prereqGraph["SC2101"]).toEqual({
+        title: "Dependent module",
+        requires: [],
+        requiredBy: []
+      })
     } finally {
       db.close()
     }

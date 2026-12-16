@@ -12,6 +12,15 @@ const emptyFeed = (): VacancyFeed => ({
   courses: {}
 })
 
+function readSession(db: D1Database): D1Database {
+  const candidate = db as D1Database & {
+    withSession?: (constraint: string) => D1Database
+  }
+  return typeof candidate.withSession === "function"
+    ? candidate.withSession("first-unconstrained")
+    : db
+}
+
 /** Every course's newest reading for the semester the sweep last read. */
 export async function readVacancyFeed(
   db: D1Database | undefined,
@@ -19,9 +28,10 @@ export async function readVacancyFeed(
 ): Promise<VacancyFeed> {
   if (!db) return emptyFeed()
 
+  const session = readSession(db)
   let results: { sem: string; code: string; at: number; data: string }[]
   try {
-    const response = await db
+    const response = await session
       .prepare(FEED_SQL)
       .all<{ sem: string; code: string; at: number; data: string }>()
     results = response.results ?? []

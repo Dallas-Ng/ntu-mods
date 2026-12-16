@@ -97,6 +97,120 @@ export const OFFERING_EXAM_SQL = `
  */
 
 /**
+ * The newest semester an offering code actually appears in. Every LATEST_*
+ * query carries this subquery instead of waiting for a first round trip to
+ * learn `latest.sem`, so the whole snapshot still runs as one D1 batch.
+ */
+export const LATEST_SEM_SUBQUERY = `
+  SELECT o.sem FROM offerings o JOIN semesters s ON s.sem = o.sem
+   WHERE o.code = ? ORDER BY s.sort_key DESC LIMIT 1
+`
+
+export const LATEST_OFFERING_SQL = `
+  SELECT o.*,
+         (SELECT json_group_array(key) FROM (
+            SELECT p.key AS key
+              FROM offering_programmes op
+              JOIN programmes p ON p.id = op.programme_id
+             WHERE op.code = o.code AND op.sem = o.sem
+             ORDER BY op.seq
+         )) AS search_keys
+    FROM offerings o
+   WHERE o.code = ? AND o.sem = (${LATEST_SEM_SUBQUERY})
+`
+
+export const LATEST_PREREQUISITES_SQL = `
+  SELECT group_no, item_no, raw_text
+    FROM prerequisites
+   WHERE code = ? AND sem = (${LATEST_SEM_SUBQUERY})
+   ORDER BY group_no, item_no
+`
+
+export const LATEST_INDEX_KEYS_SQL = `
+  SELECT index_key
+    FROM class_indexes
+   WHERE code = ? AND sem = (${LATEST_SEM_SUBQUERY})
+   ORDER BY index_key
+`
+
+export const LATEST_SLOTS_SQL = `
+  SELECT index_key, slot_no, type, grp, day, time, venue, remarks, duration
+    FROM class_slots
+   WHERE code = ? AND sem = (${LATEST_SEM_SUBQUERY})
+   ORDER BY index_key, slot_no
+`
+
+export const LATEST_EXAM_SQL = `
+  SELECT code, date, day, start_time, end_time, name, duration
+    FROM exams
+   WHERE code = ? AND sem = (${LATEST_SEM_SUBQUERY})
+`
+
+export const LATEST_OTHER_SEMESTERS_SQL = `
+  SELECT s.year AS year, s.semester AS semester
+    FROM offerings o
+    JOIN semesters s ON s.sem = o.sem
+   WHERE o.code = ? AND o.sem != (${LATEST_SEM_SUBQUERY})
+   ORDER BY s.sort_key DESC
+`
+
+export const LATEST_REQUIRES_SQL = `
+  SELECT DISTINCT requires_code AS code
+    FROM prerequisites
+   WHERE code = ? AND sem = (${LATEST_SEM_SUBQUERY})
+     AND requires_code IS NOT NULL
+`
+
+export const LATEST_REQUIRED_BY_SQL = `
+  SELECT DISTINCT p.code AS code
+    FROM prerequisites p
+   WHERE p.requires_code = ?
+     AND p.sem = (
+       SELECT s.sem FROM offerings o JOIN semesters s ON s.sem = o.sem
+        WHERE o.code = p.code ORDER BY s.sort_key DESC LIMIT 1
+     )
+`
+
+export const LATEST_RELATED_SQL = `
+  SELECT code, title FROM offerings
+   WHERE sem = (${LATEST_SEM_SUBQUERY})
+     AND code LIKE ? AND code != ?
+   ORDER BY code
+`
+
+/**
+ * Titles for this offering's prerequisite-graph neighbours (requires UNION
+ * requiredBy), each at its own latest offering. Computed in one statement so
+ * the old per-chunk title round trips disappear.
+ */
+export const LATEST_NEIGHBOUR_TITLES_SQL = `
+  SELECT code, title FROM (
+    SELECT o.code AS code, o.title AS title,
+           ROW_NUMBER() OVER (
+             PARTITION BY o.code ORDER BY s.sort_key DESC
+           ) AS rn
+      FROM offerings o
+      JOIN semesters s ON s.sem = o.sem
+     WHERE o.code IN (
+       SELECT requires_code FROM prerequisites
+        WHERE code = ? AND sem = (${LATEST_SEM_SUBQUERY})
+          AND requires_code IS NOT NULL
+       UNION
+       SELECT p.code FROM prerequisites p
+        WHERE p.requires_code = ?
+          AND p.sem = (
+            SELECT s2.sem FROM offerings o2
+              JOIN semesters s2 ON s2.sem = o2.sem
+             WHERE o2.code = p.code
+             ORDER BY s2.sort_key DESC LIMIT 1
+          )
+     )
+  )
+  WHERE rn = 1
+  ORDER BY code
+`
+
+/**
  * A code's most recent offering — mirrors moduleSemestersIndex()[0] in
  * json-source.ts.
  */

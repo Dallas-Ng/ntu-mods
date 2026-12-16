@@ -45,7 +45,7 @@ to Git, also run `pnpm build:archive && pnpm deploy:archive`, then `pnpm verify:
 
 ### Automated daily PR
 
-`.github/workflows/data-refresh.yml` scrapes at 03:00 SGT and opens or updates a `data/auto-refresh`
+`.github/workflows/data-refresh.yml` scrapes at 08:00 SGT and opens or updates a `data/auto-refresh`
 PR with a `scrape` artifact when data changed. PRs opened with `GITHUB_TOKEN` do not trigger CI:
 close and reopen the PR (or push a commit) to run CI.
 

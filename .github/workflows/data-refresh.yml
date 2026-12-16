@@ -2,7 +2,7 @@ name: Data refresh
 
 on:
   schedule:
-    - cron: "0 19 * * *" # 03:00 SGT, quiet time for NTU
+    - cron: "0 0 * * *" # 08:00 SGT
   workflow_dispatch:
 
 permissions:

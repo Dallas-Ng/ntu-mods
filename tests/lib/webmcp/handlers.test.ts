@@ -354,6 +354,41 @@ describe("data tools", () => {
     localStorage.removeItem("ntumods-consent")
   })
 
+  it("clamps the search limit to 1..100", async () => {
+    const codes = async (limit: unknown) =>
+      (
+        (await h.search_modules({ limit })) as {
+          modules: { code: string }[]
+        }
+      ).modules.map((m) => m.code)
+
+    expect(await codes(-1)).toEqual(["AA1001", "BB1002", "CC1003"])
+    expect(await codes(0)).toEqual(["AA1001", "BB1002", "CC1003"])
+    expect(await codes(1_000_000)).toEqual(["AA1001", "BB1002", "CC1003"])
+  })
+
+  it("caps the search query at 200 characters", async () => {
+    vi.resetModules()
+    localStorage.setItem("ntumods-consent", "denied")
+    const fetchSpy = vi.fn(async (url: string) => {
+      if (url.endsWith("/modules.json")) return Response.json({ modules })
+      if (url.includes("/search/"))
+        return Response.json({
+          semester: `${latestYear}_${latestSemester}`,
+          modules: { BB1002: ["Beta", "x".repeat(200)] }
+        })
+      return new Response("{}", { status: 404 })
+    })
+    vi.stubGlobal("fetch", fetchSpy)
+    const { webMcpHandlers: fresh } = await import("@/lib/webmcp/handlers")
+
+    const result = (await fresh.search_modules({ query: "x".repeat(250) })) as {
+      modules: { code: string }[]
+    }
+    expect(result.modules.map((m) => m.code)).toEqual(["BB1002"])
+    localStorage.removeItem("ntumods-consent")
+  })
+
   it("rejects an unknown topic", async () => {
     await expect(h.search_modules({ topic: "everything" })).rejects.toThrow(
       /topic/

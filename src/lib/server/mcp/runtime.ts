@@ -79,51 +79,54 @@ const getVacancyFeed = () => {
   return feed.value
 }
 
-// Built once per isolate so the memoised data files survive between requests.
-const endpoint = createMcpEndpoint(
-  createMcpHandlers({
-    async loadAsset(path) {
-      const res = await env.ASSETS.fetch(`${origin}${path}`)
-      if (res.status === 404) return null
-      if (!res.ok) throw new Error(`${path} ${res.status}`)
-      return res.json()
-    },
-    getKnownCodes: () => getKnownCodes(origin),
-    getLatestModuleSnapshot,
-    getModuleIndexes,
-    getVacancyFeed,
-    cache: {
-      async get(key) {
-        try {
-          const hit = await caches.default.match(key)
-          return hit ? await hit.json() : undefined
-        } catch (error) {
-          console.error("[mcp] cache read failed", error)
-          return undefined
-        }
+// Built lazily on the first MCP request per isolate so non-MCP traffic pays
+// nothing on cold start, while memoised data files survive between MCP calls.
+let endpoint: ReturnType<typeof createMcpEndpoint> | null = null
+const getEndpoint = () =>
+  (endpoint ??= createMcpEndpoint(
+    createMcpHandlers({
+      async loadAsset(path) {
+        const res = await env.ASSETS.fetch(`${origin}${path}`)
+        if (res.status === 404) return null
+        if (!res.ok) throw new Error(`${path} ${res.status}`)
+        return res.json()
       },
-      async put(key, value, cacheControl = ON_DEMAND_CACHE_CONTROL) {
-        waitUntil(
-          caches.default
-            .put(
-              key,
-              new Response(JSON.stringify(value), {
-                headers: { "Cache-Control": cacheControl }
+      getKnownCodes: () => getKnownCodes(origin),
+      getLatestModuleSnapshot,
+      getModuleIndexes,
+      getVacancyFeed,
+      cache: {
+        async get(key) {
+          try {
+            const hit = await caches.default.match(key)
+            return hit ? await hit.json() : undefined
+          } catch (error) {
+            console.error("[mcp] cache read failed", error)
+            return undefined
+          }
+        },
+        async put(key, value, cacheControl = ON_DEMAND_CACHE_CONTROL) {
+          waitUntil(
+            caches.default
+              .put(
+                key,
+                new Response(JSON.stringify(value), {
+                  headers: { "Cache-Control": cacheControl }
+                })
+              )
+              .catch((error) => {
+                console.error("[mcp] cache write failed", error)
               })
-            )
-            .catch((error) => {
-              console.error("[mcp] cache write failed", error)
-            })
-        )
+          )
+        }
       }
-    }
-  })
-)
+    })
+  ))
 
 export function handleMcpRequest(
   request: Request,
   requestOrigin: string
 ): Promise<Response> {
   origin = requestOrigin
-  return endpoint(request, requestOrigin)
+  return getEndpoint()(request, requestOrigin)
 }

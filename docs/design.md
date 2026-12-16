@@ -56,6 +56,18 @@ Two text colours:
 
 No in-between shades (`text-foreground/70`). Text on a tint is black or the tint's own colour. Every text pair in `globals.css` is at least 4.5:1; check a new token pair before adding it.
 
+Surfaces are fixed tokens:
+
+| Token                                                            | Use                                         |
+| ---------------------------------------------------------------- | ------------------------------------------- |
+| `background`                                                     | The page                                    |
+| `muted`                                                          | Cards, inline code, chips                   |
+| `accent`                                                         | Hover and pressed                           |
+| `card` / `popover`                                               | Things that float: dialogs, menus, popovers |
+| `primary-subtle`                                                 | Blue callouts, active and selected items    |
+| `primary` with `primary-foreground` text                         | The announcement banner                     |
+| `success`, `warning`, `destructive` (each with a `-subtle` fill) | Status: alerts, changelog tags, API status  |
+
 - No opacity tints (`bg-muted/50`, `bg-primary/10`). The exceptions are see-through glass (navbar, docs bar, the floating "On this page" button, dialog backdrop), `Skeleton`'s translucent `bg-foreground/10`, the darker hover of solid buttons (`hover:bg-primary/90`), and the hover of the announcement banner's dismiss button (`hover:bg-primary-foreground/15`).
 - No raw Tailwind palette colours (`emerald-500`, `slate-200`). Exceptions include the exempt areas, `yellow-400` with black text for `NewBadge`, and `rose-500` for the favourite heart. Light and dark mode both have to work; the theme is class-based (`localStorage.theme`), not the system setting.
 
@@ -112,4 +124,4 @@ The strip is the only element above dialogs that touches the top edge (toasts ar
 
 ## Copy
 - Sentence case for every heading, label, button and dialog title. Title Case only for names: article titles, tools ("CGPA Planner"), documents ("Privacy Policy", "Terms of Use"). No em dashes; use a colon, a comma or two sentences.
-- Toasts: `toast.success` for a done action in "Thing done" form ("Link copied", "Duplicated to Plan 2"); `toast.error` with "Could not … ." or "Something went wrong. Try again later."; `toast.info` for hints ("Add modules to your timetable first"). One sentence has no full stop; two sentences do. Links to official NTU pages are checked live before they are added; do not write a URL from memory. Never call a module "easy" or "fun"; labels state facts and name their source.
+- Toasts: `toast.success` for a done action in "Thing done" form ("Link copied", "Duplicated to Plan 2"); `toast.error` with "Could not …" or "Something went wrong. Try again later."; `toast.info` for hints ("Add modules to your timetable first"). One sentence has no full stop; two sentences do. Links to official NTU pages are checked live before they are added; do not write a URL from memory. Never call a module "easy" or "fun"; labels state facts and name their source.

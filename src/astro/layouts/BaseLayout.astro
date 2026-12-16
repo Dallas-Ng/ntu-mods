@@ -8,8 +8,8 @@ import { CHANGELOG_IDS } from "@/config/changelog-data"
 import { siteConfig } from "@/config/site"
 import { BUILD_ENV, IS_PROD } from "@/lib/constants"
 import { markdownPath } from "@/lib/markdown/metadata"
+import { cn } from "@/lib/utils"
 import { Banner, BANNER_ID } from "@/components/banner"
-import Container from "@/components/container"
 import FeedbackSection from "@/components/feedback-section"
 import Footer from "@/components/footer"
 import Analytics from "@/astro/components/Analytics.astro"
@@ -84,8 +84,19 @@ const canonicalUrl = canonical
 const resolvedTitle =
   canonical === "/" || noTitleSuffix ? title : `${title} - ${siteConfig.name}`
 
+const SIZE_CLASSES = {
+  full: "container",
+  md: "mx-auto max-w-[66rem]",
+  sm: "mx-auto max-w-3xl"
+} as const
+
 const keywords = defaults.keywords.join(", ")
 const author = defaults.authors.map(({ name }) => name).join(", ")
+const changelogIds = JSON.stringify(CHANGELOG_IDS)
+const containerClassNameValue = cn(
+  SIZE_CLASSES[size],
+  `${containerClassName ?? ""} px-0 md:px-[initial]`
+)
 ---
 
 <html lang="en" data-scroll-behavior="smooth">
@@ -163,7 +174,7 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
     <script
       type="application/json"
       id="changelog-ids"
-      set:html={JSON.stringify(CHANGELOG_IDS)}
+      set:html={changelogIds}
     />
     {
       /* Per-page head tags. Do not preload an island's data files here: on a
@@ -245,11 +256,9 @@ const author = defaults.authors.map(({ name }) => name).join(", ")
       class={`bg-background flex min-h-screen flex-col ${outerClassName ?? ""}`}>
       <Navbar />
       <main class="relative flex-1 px-3 py-4 sm:py-6 lg:px-5">
-        <Container
-          size={size}
-          className={`${containerClassName ?? ""} px-0 md:px-[initial]`}>
+        <div class={containerClassNameValue}>
           <slot />
-        </Container>
+        </div>
       </main>
       {showFeedback && <FeedbackSection client:interaction />}
       <Footer />

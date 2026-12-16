@@ -1,17 +1,13 @@
 ---
-import { TriangleAlert } from "lucide-react"
-
 import { formatTitle } from "@/lib/format"
 import { breadcrumbListJsonLd, courseInstanceJsonLd } from "@/lib/json-ld"
 import { MODULE_CATEGORY } from "@/lib/module-constants"
 import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
+import { cn } from "@/lib/utils"
 import type { ModuleOffering } from "@/lib/server/db/repo"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { TextLink } from "@/components/ui/text-link"
-import Breadcrumbs from "@/components/breadcrumbs"
-import Header, { SectionHeading } from "@/components/header"
-import ModsIndexTable from "@/components/mods/mods-index-table"
+import { textLinkVariants } from "@/components/ui/text-link"
 import JsonLd from "@/astro/components/JsonLd.astro"
+import ModsIndexTableStatic from "@/astro/components/ModsIndexTableStatic.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
 // The whole /mods/CODE/YEAR/SEMESTER page. Every offering is prerendered from
@@ -45,6 +41,32 @@ const crumbs = [
     href: getModuleVersionUrl(code, year, semester)
   }
 ]
+
+// Static twins of the class strings built by Alert, AlertTitle,
+// AlertDescription and TextLink; rendering the React components here only to
+// throw the markup away was most of the per-offering server cost.
+const alertWarningClass = cn(
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+  "bg-warning-subtle text-warning *:data-[slot=alert-description]:text-current"
+)
+const alertWarningLargeClass = cn(alertWarningClass, "py-4 text-base")
+const alertTitleClass = cn(
+  "col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight",
+  "line-clamp-none text-base font-semibold"
+)
+const alertDescriptionClass =
+  "text-muted-foreground col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed"
+const alertDescriptionBlockClass = cn(alertDescriptionClass, "block text-sm")
+const alertDescriptionBlockOnlyClass = cn(alertDescriptionClass, "block")
+const mutedArrowLinkClass = cn(
+  textLinkVariants({ variant: "muted" }),
+  "group inline-flex items-center gap-1"
+)
+const headerClass = cn("space-y-3", "mt-2")
+const sectionHeadingClass = cn(
+  "scroll-mt-28 font-semibold",
+  "text-xl tracking-tight"
+)
 ---
 
 <BaseLayout
@@ -70,29 +92,101 @@ const crumbs = [
   />
   {
     !isCurrentOffering && (
-      <Alert variant="warning" role="note" className="py-4 text-base">
-        <TriangleAlert />
-        <AlertTitle className="line-clamp-none text-base font-semibold">
+      <div data-slot="alert" role="note" class={alertWarningLargeClass}>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-triangle-alert"
+          aria-hidden="true">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <div data-slot="alert-title" class={alertTitleClass}>
           You are viewing an old semester: {semLabel}
-        </AlertTitle>
-        <AlertDescription className="block text-sm">
+        </div>
+        <div data-slot="alert-description" class={alertDescriptionBlockClass}>
           Class times, venues and exams may have changed since.{" "}
-          <TextLink href={getModuleUrl(code)} variant="muted" arrow>
+          <a
+            data-slot="text-link"
+            class={mutedArrowLinkClass}
+            href={getModuleUrl(code)}>
             View current offering
-          </TextLink>
-        </AlertDescription>
-      </Alert>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-arrow-right size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+              aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+        </div>
+      </div>
     )
   }
 
   <div class="mt-4 flex flex-col gap-6 xl:flex-row">
     <div class="w-full xl:w-3/6">
-      <Breadcrumbs breadcrumbs={crumbs} />
-      <Header
-        title={formatTitle(moduleData.title)}
-        subtitle={semLabel}
-        className="mt-2"
-      />
+      <span
+        class="text-muted-foreground flex max-w-full min-w-0 items-center gap-1 overflow-x-auto pb-1 text-sm whitespace-nowrap">
+        {
+          crumbs.map(({ href, label }, idx) => {
+            const current = idx === crumbs.length - 1
+            return (
+              <>
+                {idx > 0 && (
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-chevron-right size-4 shrink-0"
+                    aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                )}
+                {current ? (
+                  <span aria-current="page" class="min-w-0 truncate">
+                    {label}
+                  </span>
+                ) : (
+                  <a
+                    href={href}
+                    class="hover:text-secondary-foreground max-w-[16rem] shrink-0 truncate transition-colors sm:max-w-none">
+                    {label}
+                  </a>
+                )}
+              </>
+            )
+          })
+        }
+      </span>
+      <div class={headerClass}>
+        <h1 class="text-3xl leading-[1] font-semibold break-words">
+          {formatTitle(moduleData.title)}
+        </h1>
+        <p class="text-muted-foreground">{semLabel}</p>
+      </div>
       {
         moduleData.description && (
           <p class="mt-4 text-sm leading-relaxed">{moduleData.description}</p>
@@ -214,20 +308,55 @@ const crumbs = [
   </div>
 
   <div class="mt-10 space-y-2">
-    <SectionHeading>Available indexes</SectionHeading>
+    <h2 class={sectionHeadingClass}>Available indexes</h2>
     {
       !isCurrentOffering && (
-        <Alert variant="warning" role="note">
-          <TriangleAlert />
-          <AlertDescription className="block">
+        <div data-slot="alert" role="note" class={alertWarningClass}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-triangle-alert"
+            aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          <div
+            data-slot="alert-description"
+            class={alertDescriptionBlockOnlyClass}>
             These class times are for {semLabel} only.{" "}
-            <TextLink href={getModuleUrl(code)} variant="muted" arrow>
+            <a
+              data-slot="text-link"
+              class={mutedArrowLinkClass}
+              href={getModuleUrl(code)}>
               See the current timings
-            </TextLink>
-          </AlertDescription>
-        </Alert>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-arrow-right size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
       )
     }
-    <ModsIndexTable indexes={indexes} />
+    <ModsIndexTableStatic indexes={indexes} />
   </div>
 </BaseLayout>

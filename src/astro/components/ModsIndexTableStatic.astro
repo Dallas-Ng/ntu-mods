@@ -1,0 +1,223 @@
+---
+import { TABLE_SETTINGS } from "@/config/table-settings"
+import { formatRemarks } from "@/lib/format"
+import {
+  generateTimetableMatrix,
+  getFirstTsIndex
+} from "@/lib/generate-timetable-matrix"
+import { getIndexType } from "@/lib/get-index-type"
+import { getIndexTypeStyle } from "@/lib/get-index-type-style"
+import { STARS_TIMESLOTS, TRUN_DAY_MAP } from "@/lib/module-constants"
+
+// Static twin of ModsIndexTable/TimetableTable for the prerendered offering
+// page: same markup for the server render of the React grid, without rendering
+// React on the server. The client grid takes over when ModsIndexes mounts.
+interface Props {
+  indexes: Record<string, Index[]>
+}
+
+const { indexes } = Astro.props
+
+const hasIndexes = Object.values(indexes).length > 0
+
+const moduleKeyByIndexKey = new Map<string, string>()
+for (const [moduleKey, list] of Object.entries(indexes)) {
+  for (const item of list) {
+    if (!moduleKeyByIndexKey.has(item.key)) {
+      moduleKeyByIndexKey.set(item.key, moduleKey)
+    }
+  }
+}
+
+const matrix = hasIndexes
+  ? generateTimetableMatrix(
+      Object.fromEntries(
+        Object.entries(indexes).map(([moduleKey, list]) => [
+          moduleKey,
+          [...list]
+        ])
+      ) as TimetableWithIndex,
+      9
+    )
+  : null
+
+const TABLE_MATRIX = matrix?.TABLE_MATRIX ?? {}
+const TABLE_MAX_DAY_COLUMNS = matrix?.TABLE_MAX_DAY_COLUMNS ?? {}
+const TABLE_OVERFLOW_THRESHOLD = matrix?.TABLE_OVERFLOW_THRESHOLD ?? false
+const dayLabels: Record<number, string> = TRUN_DAY_MAP
+
+const CELL_BASE =
+  "relative flex w-full items-center rounded-lg p-[0.25rem] text-left break-words md:p-[var(--cell-padding)] h-full opacity-[calc(var(--cell-block-opacity,1)*var(--cell-state-opacity,1))]"
+const fadeLeftClass =
+  "pointer-events-none absolute inset-y-0 left-0 z-10 w-12 transition-opacity duration-200 motion-reduce:transition-none opacity-0"
+const fadeRightClass =
+  "pointer-events-none absolute inset-y-0 right-0 z-10 flex w-14 items-center justify-end pr-1 transition-opacity duration-200 motion-reduce:transition-none opacity-0"
+---
+
+{
+  !hasIndexes ? (
+    <div class="bg-muted rounded-2xl p-5 text-center text-sm">
+      <p class="text-muted-foreground">
+        No indexes available for this semester
+      </p>
+    </div>
+  ) : (
+    <div class="relative">
+      <div class={TABLE_OVERFLOW_THRESHOLD ? "overflow-x-auto" : ""}>
+        <table
+          class={`w-full text-[0.6rem] lg:text-xs ${TABLE_OVERFLOW_THRESHOLD ? "table-auto" : "table-fixed"}`}>
+          <thead>
+            <tr>
+              <th class={TABLE_SETTINGS.TIMESLOT_CLASS} />
+              {Array.from(
+                { length: Object.keys(TABLE_MAX_DAY_COLUMNS).length },
+                (_, i) => (
+                  <th colSpan={TABLE_MAX_DAY_COLUMNS[i + 1]}>
+                    {dayLabels[i + 1]}
+                  </th>
+                )
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(TABLE_MATRIX).map(([matrixKey, rowData]) => {
+              const tsIndex = parseInt(matrixKey)
+              const rowHasContent = rowData.some(
+                (dayColumn) => dayColumn.length > 0
+              )
+              return (
+                <tr
+                  style={
+                    rowHasContent
+                      ? `height:${TABLE_SETTINGS.ROW_HEIGHT_PX}px`
+                      : undefined
+                  }>
+                  <th scope="row" class="text-foreground relative">
+                    <span class="bg-card absolute top-[-8px] left-0 w-full px-1 text-center">
+                      {STARS_TIMESLOTS[tsIndex].start}
+                    </span>
+                    <div class={TABLE_SETTINGS.TIMESLOT_CLASS} />
+                  </th>
+
+                  {rowData.map((dayColumn, dayIndex) => {
+                    const rowDayIndex = dayIndex + 1
+                    const maxColSpan = TABLE_MAX_DAY_COLUMNS[rowDayIndex]
+                    const emptyArrayLength = maxColSpan - dayColumn.length
+                    return (
+                      <>
+                        {dayColumn.map((index) => {
+                          const firstIndex = getFirstTsIndex(index)
+                          const isLecture = getIndexType(index.type) === "LEC"
+                          if (!(
+                            firstIndex === tsIndex && rowDayIndex === index.day
+                          )) {
+                            return null
+                          }
+
+                          const moduleKey =
+                            moduleKeyByIndexKey.get(index.key) ?? ""
+                          const moduleIndexes = indexes[moduleKey] ?? []
+                          const variations = moduleIndexes.filter(
+                            (i) =>
+                              i.key === index.key &&
+                              i.day === index.day &&
+                              i.time === index.time
+                          )
+                          const hasDiffRemarks = variations.some(
+                            (v) =>
+                              v.remarks !== index.remarks && v.remarks !== ""
+                          )
+                          const hasDiffVenues = variations.some(
+                            (v) => v.venue !== index.venue
+                          )
+                          const indexRemarks = hasDiffRemarks
+                            ? variations.map((x) => x.remarks).join(", ")
+                            : index.remarks
+                          const indexVenues = hasDiffVenues
+                            ? variations.map((x) => x.venue).join(", ")
+                            : index.venue
+
+                          const indexStyle = getIndexTypeStyle(index.type)
+                          const indexType = getIndexType(index.type)
+                          const moduleKeyText = isLecture ? "COMMON" : moduleKey
+                          const dayLabel = dayLabels[index.day]
+                          const cellClass = `${CELL_BASE} ${indexStyle.background}`
+                          const cellHeightPx =
+                            TABLE_SETTINGS.ROW_HEIGHT_PX * index.duration
+
+                          return (
+                            <td
+                              rowSpan={index.duration}
+                              style={`height:${cellHeightPx}px`}
+                              class="relative p-1">
+                              <div
+                                class={cellClass}
+                                style="--cell-block-opacity:1">
+                                <span
+                                  class="block w-full"
+                                  data-cell-fit="true"
+                                  data-duration={index.duration}>
+                                  <span class="block">
+                                    <span
+                                      class={`font-bold ${indexStyle.text}`}>
+                                      {moduleKeyText}
+                                    </span>
+                                    <span class={indexStyle.textAlt}>
+                                      {" "}
+                                      {indexType}
+                                    </span>{" "}
+                                    ({index.group})
+                                  </span>
+                                  <span class="block">
+                                    {index.time} {dayLabel}
+                                  </span>
+                                  <span class="block">{indexVenues}</span>
+                                  <span class="block">
+                                    {formatRemarks(indexRemarks)}
+                                  </span>
+                                  <span class="block" />
+                                </span>
+                              </div>
+                            </td>
+                          )
+                        })}
+
+                        {Array.from({ length: emptyArrayLength }, (_, i) => (
+                          <td class="min-w-10" />
+                        ))}
+                      </>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div
+        aria-hidden="true"
+        style="background:linear-gradient(to right, hsl(var(--background)), transparent)"
+        class={fadeLeftClass}
+      />
+      <div
+        aria-hidden="true"
+        style="background:linear-gradient(to left, hsl(var(--background)) 15%, transparent)"
+        class={fadeRightClass}>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-chevron-right text-muted-foreground size-5"
+          aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </div>
+    </div>
+  )
+}

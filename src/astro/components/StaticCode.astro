@@ -82,21 +82,9 @@ const lines = highlighted.map(
       </div>
     )
   }
-  <pre
-    data-slot="code-block-content"
-    dir="ltr"
-    tabindex="0"
-    class="max-h-96 min-h-0 min-w-0 overflow-auto px-3 py-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-header]/code-block:pt-2">
-    <code data-slot="code-block-code" class="grid min-h-lh min-w-max content-start">
-      {
-        lines.map((line) => (
-          <span data-slot="code-block-line" class="relative -mx-3 block min-h-lh px-3">
-            <span data-slot="code-block-line-content" class="min-w-0" set:html={line} />
-          </span>
-        ))
-      }
-    </code>
-  </pre>
+  {/* prettier-ignore: whitespace inside <pre> is rendered literally */}
+  <!-- prettier-ignore -->
+  <pre data-slot="code-block-content" dir="ltr" tabindex="0" class="max-h-96 min-h-0 min-w-0 overflow-auto px-3 py-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-header]/code-block:pt-2"><code data-slot="code-block-code" class="grid min-h-lh min-w-max content-start">{lines.map((line) => (<span data-slot="code-block-line" class="relative -mx-3 block min-h-lh px-3"><span data-slot="code-block-line-content" class="min-w-0" set:html={line} /></span>))}</code></pre>
 </div>
 
 <script>

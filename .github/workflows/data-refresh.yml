@@ -22,30 +22,31 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v5
 
+      # The runner image already has 3.12, so this only puts it on PATH.
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: scraper/requirements.txt
 
+      # Only what main.py imports (requests, BeautifulSoup and their
+      # dependencies), at the versions pinned in requirements.txt. The rest
+      # (anthropic, liteparse, dotenv) is for academic_calendar.py and
+      # compare_agent.py, which this workflow never runs. A few small wheels
+      # install in about the time a pip cache takes to restore and save.
       - name: Install scraper dependencies
-        run: pip install -r scraper/requirements.txt
+        run: |
+          grep -E '^(requests|beautifulsoup4|soupsieve|urllib3|certifi|idna|charset-normalizer|typing_extensions)==' \
+            scraper/requirements.txt > "$RUNNER_TEMP/requirements-scrape.txt"
+          pip install --disable-pip-version-check -q -r "$RUNNER_TEMP/requirements-scrape.txt"
 
-      - name: Scrape and check
+      # One run: scrape, check, and copy into src/data/api when the check
+      # passes. A failed check exits 1 here, so nothing is synced or opened.
+      - name: Scrape, check and sync into src/data/api
         shell: bash
         run: |
           set -o pipefail
           cd scraper
-          python3 main.py --refetch --workers 2 2>&1 | tee ../scrape-report.txt
-
-      # Without --refetch this reuses 02_courses / 02b_content / exams CSV from
-      # the step above, reruns conversion and the check, then copies 03/04/05
-      # into src/data/api.
-      - name: Sync into src/data/api
-        run: |
-          cd scraper
-          python3 main.py --upsync
+          python3 main.py --refetch --upsync --workers 2 2>&1 | tee ../scrape-report.txt
 
       - name: Detect data changes
         id: changes
@@ -66,37 +67,36 @@ jobs:
 
       # The changelog release for this refresh, from a fixed template filled
       # in with what changed (scraper/changelog_entry.py). Prettier lays out
-      # the JSX so CI's format check passes.
-      - name: Enable pnpm (version from packageManager)
-        if: steps.changes.outputs.changed == 'true'
-        run: |
-          corepack enable pnpm
-          for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
-          exit 1
-
+      # the JSX so CI's format check passes. Prettier and its plugins come
+      # from the node_modules cache CI keeps warm on main (same key as
+      # ci.yml), so no pnpm or install is needed unless the lockfile changed
+      # since CI last ran on main.
       - name: Set up Node.js
         if: steps.changes.outputs.changed == 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: pnpm
+          package-manager-cache: false
+
+      - name: Restore node_modules
+        if: steps.changes.outputs.changed == 'true'
+        id: deps
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+
+      - name: Install dependencies (cache miss only)
+        if: steps.changes.outputs.changed == 'true' && steps.deps.outputs.cache-hit != 'true'
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
       - name: Write changelog entry
         if: steps.changes.outputs.changed == 'true'
         run: |
-          pnpm install --frozen-lockfile --ignore-scripts
           python3 scraper/changelog_entry.py --write
-          pnpm exec prettier --write src/config/changelog-data.tsx
-
-      - name: Upload scrape artifact
-        if: steps.changes.outputs.changed == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: scrape
-          path: |
-            scraper/data/*.json
-            scraper/data/exams
-          retention-days: 7
+          node_modules/.bin/prettier --write src/config/changelog-data.tsx
 
       - name: Open or update pull request
         if: steps.changes.outputs.changed == 'true'

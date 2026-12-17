@@ -52,25 +52,9 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v5
-        with:
-          fetch-depth: 0 # the diff below compares against the previous main
 
-      - name: Enable pnpm (version from packageManager)
-        run: |
-          corepack enable pnpm
-          for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
-          exit 1
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
-
-      # One line per load: "<semester code> <scope|all>". A metadata or
+      # Decided first, so a push that needs no load skips Node setup. One
+      # line per load: "<semester code> <scope|all>". A metadata or
       # indexes change loads courses; an exams change loads exams.
       - name: Work out what to load
         id: plan
@@ -86,7 +70,9 @@ jobs:
             fi
             echo "$INPUT_SEMESTER all" > "$RUNNER_TEMP/plan.txt"
           else
-            if [ -z "$BEFORE" ] || [ "${BEFORE//0/}" = "" ] || ! git cat-file -e "$BEFORE^{commit}"; then
+            # The checkout is shallow: fetch just the previous main commit.
+            if [ -z "$BEFORE" ] || [ "${BEFORE//0/}" = "" ] ||
+              ! git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
               echo "::error::Cannot diff against the previous main. Run this workflow by hand with the semester."
               exit 1
             fi
@@ -105,6 +91,41 @@ jobs:
             echo "load=false" >> "$GITHUB_OUTPUT"
             echo "No semester data changed (a deletion or rename only). Nothing to load."
           fi
+
+      # Same cache keys as ci.yml, which keeps them warm on main, so pnpm
+      # and node_modules restore in seconds instead of installing.
+      - name: Cache corepack (pnpm)
+        if: steps.plan.outputs.load == 'true'
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/node/corepack
+          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
+
+      - name: Enable pnpm (version from packageManager)
+        if: steps.plan.outputs.load == 'true'
+        run: |
+          corepack enable pnpm
+          for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
+          exit 1
+
+      - name: Set up Node.js
+        if: steps.plan.outputs.load == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Restore node_modules
+        if: steps.plan.outputs.load == 'true'
+        id: deps
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+
+      - name: Install dependencies (cache miss only)
+        if: steps.plan.outputs.load == 'true' && steps.deps.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
       # Regenerates semesters.json from the metadata files, as the site build
       # does, so a new semester has the same name in D1 as on the site.
@@ -152,10 +173,8 @@ jobs:
             node scripts/db/load-semester.mjs "${args[@]}"
           done < "$RUNNER_TEMP/plan.txt"
 
-      - name: Verify D1 matches src/data/api
-        if: steps.plan.outputs.load == 'true'
-        run: pnpm db:verify
-
+      # Purge as soon as D1 has the data, then verify: the verify reads the
+      # local copy, so it does not need to hold the cache back.
       - name: Purge Cloudflare cache
         if: steps.plan.outputs.load == 'true'
         env:
@@ -170,3 +189,7 @@ jobs:
             -H "Authorization: Bearer $PURGE_TOKEN" -H "Content-Type: application/json" \
             --data '{"purge_everything":true}' > /dev/null
           echo "Cache purged."
+
+      - name: Verify D1 matches src/data/api
+        if: steps.plan.outputs.load == 'true'
+        run: pnpm db:verify

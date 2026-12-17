@@ -22,6 +22,8 @@ concurrency:
 # On a PR (or a dispatch) `checks` and `ci` run in parallel on separate 4-core
 # runners so static checks never contend with the build or E2E suite. On main
 # `ci` only warms the caches PRs restore (dependencies and seeded D1).
+# PR runs use ubuntu-24.04's pre-installed Node 22 + node_modules/.bin directly
+# on a cache hit, skipping setup-node and corepack completely.
 jobs:
   checks:
     name: Checks (lint, typecheck, format, unit)
@@ -66,27 +68,6 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "diff_ok=$diff_ok" >> "$GITHUB_OUTPUT"
 
-      - name: Restore corepack (pnpm)
-        if: steps.changes.outputs.code == 'true'
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/node/corepack
-          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
-
-      - name: Enable pnpm (version from packageManager)
-        if: steps.changes.outputs.code == 'true'
-        run: |
-          corepack enable pnpm
-          for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
-          exit 1
-
-      - name: Set up Node.js
-        if: steps.changes.outputs.code == 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-
       - name: Restore node_modules
         if: steps.changes.outputs.code == 'true'
         id: deps
@@ -95,15 +76,18 @@ jobs:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
-      - name: Install dependencies
+      - name: Install dependencies (cache miss)
         if: steps.changes.outputs.code == 'true' && steps.deps.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
       - name: Lint, typecheck, format and unit tests
         if: steps.changes.outputs.code == 'true'
         env:
           DIFF_OK: ${{ steps.changes.outputs.diff_ok }}
         run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
           log_dir="$RUNNER_TEMP/ci-logs"
           mkdir -p "$log_dir"
           names=()
@@ -116,19 +100,19 @@ jobs:
           }
 
           # Generate static data and .astro/types.d.ts once before checks run in parallel.
-          pnpm data && pnpm exec astro sync
+          tsx scripts/build-static-data.mts && astro sync
 
-          start oxlint pnpm exec oxlint
-          start astro-check pnpm exec astro check
-          start tsc pnpm exec tsc
+          start oxlint oxlint
+          start astro-check astro check
+          start tsc tsc
           if [ "$DIFF_OK" = "true" ]; then
             if [ -s "$RUNNER_TEMP/format-files.txt" ]; then
-              start format bash -c 'xargs -r pnpm exec prettier --check < "$RUNNER_TEMP/format-files.txt"'
+              start format bash -c 'xargs -r prettier --check < "$RUNNER_TEMP/format-files.txt"'
             fi
           else
-            start format pnpm format:check
+            start format prettier --check "**/*.{ts,tsx,mdx,astro}" package.json --cache
           fi
-          start test pnpm test
+          start test vitest run
 
           failed=()
           for i in "${!pids[@]}"; do
@@ -190,36 +174,6 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "code changes: $code"
 
-      # PRs only restore caches: post-job saves add teardown time and main's
-      # warm run owns the keys.
-      - name: Restore corepack (pnpm)
-        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/node/corepack
-          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
-
-      - name: Cache corepack (pnpm)
-        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/node/corepack
-          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
-
-      - name: Enable pnpm (version from packageManager)
-        if: steps.changes.outputs.code == 'true'
-        run: |
-          corepack enable pnpm
-          for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
-          exit 1
-
-      - name: Set up Node.js
-        if: steps.changes.outputs.code == 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-
       - name: Restore node_modules
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         id: deps
@@ -236,9 +190,11 @@ jobs:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
-      - name: Install dependencies
+      - name: Install dependencies (cache miss)
         if: steps.changes.outputs.code == 'true' && steps.deps.outputs.cache-hit != 'true' && steps.deps-main.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
       # The seeded local D1 is a pure function of the data, migrations and
       # seed scripts, so reuse it until one of them changes.
@@ -262,13 +218,16 @@ jobs:
       # pre-installed Google Chrome, so Playwright browsers do not need caching.
       - name: Seed D1 cache
         if: steps.changes.outputs.code == 'true' && github.event_name == 'push' && steps.d1-main.outputs.cache-hit != 'true'
-        run: pnpm db:seed-local
+        run: |
+          corepack enable pnpm
+          pnpm db:seed-local
 
       - name: Build and seed D1
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         env:
           D1_CACHED: ${{ steps.d1.outputs.cache-hit }}
         run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
           pids=""
           # Use the runner's pre-installed Chrome to avoid Playwright browser
           # downloads and apt-get install-deps; fall back if absent.
@@ -280,22 +239,23 @@ jobs:
                 sudo mv -- "$source" "$source.disabled"
               fi
             done
-            npx playwright install --with-deps --only-shell chromium & pids="$pids $!"
+            playwright install --with-deps --only-shell chromium & pids="$pids $!"
           fi
 
-          pnpm build & pids="$pids $!"
+          (tsx scripts/build-static-data.mts && ASTRO_REACT_SSR_CACHE=1 astro build --silent && node scripts/build-post.mjs) & pids="$pids $!"
           if [ "$D1_CACHED" != "true" ]; then
-            pnpm db:seed-local & pids="$pids $!"
+            (corepack enable pnpm && pnpm db:seed-local) & pids="$pids $!"
           fi
           for p in $pids; do wait "$p"; done
 
-      # Start one preview server and run the HTTP specs (4 workers) alongside
-      # the browser specs (2 workers, avoiding 4 parallel Chrome cold boots).
+      # Start one preview server and run HTTP specs (4 workers) alongside the
+      # browser specs (1 worker = 1 Chrome boot with concurrent tabs).
       - name: Run E2E SEO tests
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
           echo "::notice title=E2E sample::SEO_SEED=$SEO_SEED SEO_SAMPLE=$SEO_SAMPLE PRERENDER_MODULE_LIMIT=$PRERENDER_MODULE_LIMIT"
-          PORT=4399 pnpm preview > "$RUNNER_TEMP/preview.log" 2>&1 &
+          astro preview --port 4399 > "$RUNNER_TEMP/preview.log" 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
 
@@ -305,12 +265,12 @@ jobs:
           done
 
           E2E_BASE_URL=http://localhost:4399 PLAYWRIGHT_HTML_REPORT=playwright-report/http \
-            pnpm test:e2e --fully-parallel --workers=4 \
+            playwright test --fully-parallel --workers=4 \
             e2e/budget.spec.ts e2e/links.spec.ts e2e/mcp.spec.ts e2e/modules.spec.ts e2e/pages.spec.ts e2e/site.spec.ts &
           p_http=$!
 
           E2E_BASE_URL=http://localhost:4399 PLAYWRIGHT_HTML_REPORT=playwright-report/browser \
-            pnpm test:e2e --fully-parallel --workers=2 \
+            playwright test --workers=1 \
             e2e/runtime.spec.ts e2e/transcript.spec.ts &
           p_browser=$!
 

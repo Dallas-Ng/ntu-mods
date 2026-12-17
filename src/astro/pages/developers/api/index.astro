@@ -1,0 +1,60 @@
+---
+import { siteConfig } from "@/config/site"
+import { cardVariants } from "@/components/ui/card"
+import HeadingAnchor from "@/components/heading-anchor"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const { title, desc } = siteConfig.metatags.developersApi
+---
+
+<DevDocsLayout
+  title={title}
+  description={desc}
+  path="/developers/api"
+  eyebrow="Build with the data"
+  heading="REST API and open data"
+  intro="One module as JSON, and whole-dataset JSON files for modules, class indexes and exams. Free, read-only and no key.">
+  <p>
+    Every endpoint is a plain <code>GET</code>. The module API and data files
+    send <code>Access-Control-Allow-Origin: *</code>, so JavaScript on any site
+    can read them. A machine-readable <a href="/developers/openapi.json"
+      >OpenAPI 3.1 file</a
+    > is available. For an AI assistant, see the <a href="/developers/mcp"
+      >MCP server</a
+    >.
+  </p>
+
+  <section class="space-y-3" aria-labelledby="endpoints">
+    <h2 id="endpoints">
+      Endpoints<HeadingAnchor id="endpoints" label="Endpoints" />
+    </h2>
+    <div class="grid gap-3">
+      <a
+        href="/developers/api/modules"
+        class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
+        <span class="block font-semibold">Modules</span>
+        <span class="text-foreground block text-sm">
+          One module as JSON from <code>/api/modules/{"{code}"}</code>.
+        </span>
+      </a>
+      <a
+        href="/developers/api/vacancies"
+        class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
+        <span class="block font-semibold">Vacancies</span>
+        <span class="text-foreground block text-sm">
+          Index vacancies and waitlists from <code>/api/vacancies</code>.
+        </span>
+      </a>
+      <a
+        href="/developers/data"
+        class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
+        <span class="block font-semibold">Open data files</span>
+        <span class="text-foreground block text-sm">
+          Whole-dataset JSON files for modules, class indexes and exams.
+        </span>
+      </a>
+    </div>
+  </section>
+</DevDocsLayout>

@@ -1,0 +1,180 @@
+---
+import { siteConfig } from "@/config/site"
+import { getApiGroups } from "@/lib/developers/api-groups"
+import { dataCatalogJsonLd } from "@/lib/json-ld"
+import { formatSemesterLong } from "@/lib/semesters"
+import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
+import ApiExplorer from "@/components/developers/api-explorer"
+import { TextLink } from "@/components/ui/text-link"
+import HeadingAnchor from "@/components/heading-anchor"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const files = [
+  ["/api/modules/{code}", "One module, in full.", "A single object."],
+  [
+    "/data/api/modules.json",
+    "Every module since AY2014, one summary row each, with its latest offering.",
+    "An object with a list called modules."
+  ],
+  [
+    "/data/api/indexes/{year_semester}.json",
+    "Every class index in one semester.",
+    "Module code, then index number, then a list of class slots."
+  ],
+  [
+    "/data/api/exams/{year_semester}.json",
+    "The exam timetable for one semester.",
+    "Module code, then one exam."
+  ],
+  [
+    "/data/api/calendar.json",
+    "The NTU academic calendar: teaching weeks, recess, exam weeks, holidays and no-class days.",
+    "Academic year, then its semesters, holidays and events. Dates are YYYY-MM-DD."
+  ]
+]
+
+const path = "/developers/data"
+const title = "NTUMods data reference"
+const description =
+  "What the NTUMods data files contain: file layout, JSON downloads, semester codes and the endpoints that serve them."
+const [classes, exams] = await Promise.all([
+  getLatestSemester(),
+  getLatestExamSemester()
+])
+const groups = (await getApiGroups()).filter((g) => g.name === "Open data")
+const catalogue = [
+  {
+    id: "module-summaries",
+    name: "NTU module summaries",
+    description: files[1][1],
+    url: files[1][0]
+  },
+  {
+    id: "class-indexes",
+    name: `NTU class indexes for ${formatSemesterLong(classes.year, classes.semester)}`,
+    description:
+      "Class indexes for one semester, keyed by module code and index number, with the times and venues for each class slot.",
+    url: `/data/api/indexes/${classes.year}_${classes.semester}.json`
+  },
+  ...(exams
+    ? [
+        {
+          id: "exam-timetable",
+          name: `NTU exam timetable for ${formatSemesterLong(exams.year, exams.semester)}`,
+          description:
+            "Exam dates, times and durations for one semester, keyed by module code.",
+          url: `/data/api/exams/${exams.year}_${exams.semester}.json`
+        }
+      ]
+    : []),
+  {
+    id: "academic-calendar",
+    name: "NTU academic calendar",
+    description: files[4][1],
+    url: files[4][0]
+  }
+]
+
+const structuredData = dataCatalogJsonLd({
+  name: title,
+  description,
+  path,
+  datasets: catalogue.map(({ id, name, description, url }) => ({
+    name,
+    description,
+    path: `${path}#${id}`,
+    downloads: [{ name, url }]
+  }))
+})
+---
+
+<DevDocsLayout
+  title={title}
+  description={description}
+  path={path}
+  structuredData={structuredData}
+  eyebrow="Build with the data"
+  heading="Data reference"
+  intro="The data files, how to download them and the endpoint reference that serves them.">
+  <div class="flex flex-col gap-4">
+    <h2 id="files">
+      The files<HeadingAnchor id="files" label="The files" />
+    </h2>
+    <div class="overflow-x-auto">
+      <table class="data-table text-sm!">
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>What it holds</th>
+            <th>Shape</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            files.map(([path, what, shape]) => (
+              <tr>
+                <td class="whitespace-nowrap">
+                  <code>{path}</code>
+                </td>
+                <td>{what}</td>
+                <td>{shape}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Every field of each file is listed in the <a href="#open-data"
+        >Open data reference</a
+      > below. All files are served from <code>{siteConfig.url}</code>.
+    </p>
+
+    <h2 id="downloads">
+      JSON downloads<HeadingAnchor id="downloads" label="JSON downloads" />
+    </h2>
+    <ul>
+      {
+        catalogue.map(({ id, name, url }) => (
+          <li>
+            <TextLink id={id} href={url}>
+              {name} (JSON)
+            </TextLink>
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2 id="semesters">
+      Semester codes<HeadingAnchor id="semesters" label="Semester codes" />
+    </h2>
+    <ul>
+      <li>
+        A semester is written <code>year_semester</code>, such as <code
+          >2026_2</code
+        >. The year is the academic year, so <code>2026</code> is AY2026/27.
+      </li>
+      <li>
+        The semester is <code>1</code>, <code>2</code>
+        or <code>S</code> (special term). Older files, up to 2021, also have <code
+          >T</code
+        > for the second special term.
+      </li>
+      <li>
+        The newest semester with classes and the newest with an exam timetable
+        are often different. Exams are published later, so an exam file can be
+        empty (<code>{"{}"}</code>) for a new semester.
+      </li>
+    </ul>
+
+    <div>
+      <ApiExplorer client:load groups={groups} />
+    </div>
+    <p>
+      How the files join, and what each class slot, exam and module record field
+      means, is on the <a href="/developers/data/schema">schema page</a>.
+    </p>
+  </div>
+</DevDocsLayout>

@@ -208,7 +208,7 @@ const ApiExplorer = ({ groups }: { groups: ApiGroup[] }) => {
   const [open, setOpen] = useState<string[]>([])
   const hydrated = useHydrated()
 
-  // A link like /developers/api#getModule opens that endpoint and scrolls to it.
+  // A link like /developers/api/modules#getModule opens that endpoint and scrolls to it.
   useEffect(() => {
     const openFromHash = () => {
       const id = window.location.hash.slice(1)

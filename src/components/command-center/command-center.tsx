@@ -1,7 +1,12 @@
 "use client"
 
-import type { ScrapeStatus } from "@/lib/server/admin/scrapes"
+import type {
+  CheckReportSemester,
+  ScrapeStatus
+} from "@/lib/server/admin/scrapes"
 import type { CommandCenterStats } from "@/lib/server/admin/stats"
+
+import { useState } from "react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -16,7 +21,46 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { InlineCode } from "@/components/ui/inline-code"
-import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
+import {
+  ExternalLinkIcon,
+  TextLink,
+  textLinkVariants
+} from "@/components/ui/text-link"
+
+/** Rows shown before "Show all". */
+const COLLAPSED_RUNS = 5
+const COLLAPSED_ARTICLES = 5
+const COLLAPSED_NOTES = 3
+const COLLAPSED_PROBLEMS = 5
+
+function useCollapsed<T>(items: T[], limit: number) {
+  const [expanded, setExpanded] = useState(false)
+  const hasMore = items.length > limit
+  return {
+    visible: expanded || !hasMore ? items : items.slice(0, limit),
+    hidden: expanded || !hasMore ? 0 : items.length - limit,
+    expanded,
+    hasMore,
+    toggle: () => setExpanded((value) => !value)
+  }
+}
+
+const ShowAllToggle = ({
+  expanded,
+  label,
+  onToggle
+}: {
+  expanded: boolean
+  label: string
+  onToggle: () => void
+}) => (
+  <button
+    type="button"
+    className={cn(textLinkVariants({ variant: "action" }), "text-sm")}
+    onClick={onToggle}>
+    {expanded ? "Show fewer" : label}
+  </button>
+)
 
 const SG_LOCALE = "en-SG"
 const SG_TIME_ZONE = "Asia/Singapore"
@@ -146,6 +190,93 @@ function datasetLabel(kind: string): string {
   return kind
 }
 
+const CheckReportSemesterCard = ({
+  semester
+}: {
+  semester: CheckReportSemester
+}) => {
+  const notes = useCollapsed(semester.notes, COLLAPSED_NOTES)
+  const problems = useCollapsed(semester.problems, COLLAPSED_PROBLEMS)
+  const problemCount = semester.problems.length + semester.moreProblems
+  return (
+    <div className="min-w-0 space-y-3">
+      <p
+        className={cn(
+          "text-sm font-semibold",
+          semester.ok ? "text-success" : "text-destructive"
+        )}>
+        {semester.acadsem} · {semester.ok ? "OK" : `${problemCount} problems`}
+      </p>
+      {semester.diffs.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="data-table w-full whitespace-nowrap tabular-nums">
+            <thead>
+              <tr>
+                <th scope="col">Dataset</th>
+                <th scope="col">Live</th>
+                <th scope="col">New</th>
+                <th scope="col">Added</th>
+                <th scope="col">Removed</th>
+                <th scope="col">Changed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {semester.diffs.map((diff) => (
+                <tr key={diff.kind}>
+                  <td>{datasetLabel(diff.kind)}</td>
+                  <td>{diff.live.toLocaleString("en-SG")}</td>
+                  <td>{diff.next.toLocaleString("en-SG")}</td>
+                  <td>{diff.added.toLocaleString("en-SG")}</td>
+                  <td>{diff.removed.toLocaleString("en-SG")}</td>
+                  <td>{diff.changed.toLocaleString("en-SG")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {semester.notes.length > 0 && (
+        <>
+          <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
+            {notes.visible.map((note, index) => (
+              <li key={index}>{note}</li>
+            ))}
+          </ul>
+          {notes.hasMore && (
+            <ShowAllToggle
+              expanded={notes.expanded}
+              label={`Show all ${semester.notes.length} notes`}
+              onToggle={notes.toggle}
+            />
+          )}
+        </>
+      )}
+      {semester.problems.length > 0 && (
+        <>
+          <ul className="text-destructive list-disc space-y-1 pl-5 text-sm">
+            {problems.visible.map((problem, index) => (
+              <li key={index}>{problem}</li>
+            ))}
+          </ul>
+          {problems.hasMore && (
+            <ShowAllToggle
+              expanded={problems.expanded}
+              label={`Show all ${semester.problems.length} problems`}
+              onToggle={problems.toggle}
+            />
+          )}
+        </>
+      )}
+      {semester.moreProblems > 0 &&
+        (problems.expanded || !problems.hasMore) && (
+          <p className="text-destructive text-sm">
+            and {semester.moreProblems} more
+          </p>
+        )}
+    </div>
+  )
+}
+
 interface Props {
   stats: CommandCenterStats
   scrapes: ScrapeStatus
@@ -167,6 +298,10 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
   const { pullRequest } = scrapes
   const runsError = "error" in scrapes.runs ? scrapes.runs.error : null
   const newestRun = "error" in scrapes.runs ? null : (scrapes.runs[0] ?? null)
+  const runRows = "error" in scrapes.runs ? [] : scrapes.runs
+  const recentRuns = useCollapsed(runRows, COLLAPSED_RUNS)
+  const articleRows = "error" in topArticles ? [] : topArticles
+  const topArticleRows = useCollapsed(articleRows, COLLAPSED_ARTICLES)
   const openPr =
     scrapes.pullRequest && !("error" in scrapes.pullRequest)
       ? scrapes.pullRequest
@@ -365,44 +500,53 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
               {formatSg(scrapes.nextRunAt)}.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="data-table w-full whitespace-nowrap tabular-nums">
-                <thead>
-                  <tr>
-                    <th scope="col">Started</th>
-                    <th scope="col">Duration</th>
-                    <th scope="col">Trigger</th>
-                    <th scope="col">Result</th>
-                    <th scope="col">Run</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {scrapes.runs.map((run) => (
-                    <tr key={run.id}>
-                      <td>{formatSg(run.startedAt)}</td>
-                      <td>{formatDuration(run.durationMs)}</td>
-                      <td>{triggerLabel(run.event)}</td>
-                      <td>
-                        <ResultLabel
-                          outcome={run.outcome}
-                          failedStep={run.failedStep}
-                        />
-                      </td>
-                      <td>
-                        <TextLink
-                          href={run.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1">
-                          View
-                          <ExternalLinkIcon className="size-3 text-current" />
-                        </TextLink>
-                      </td>
+            <>
+              <div className="overflow-x-auto">
+                <table className="data-table w-full whitespace-nowrap tabular-nums">
+                  <thead>
+                    <tr>
+                      <th scope="col">Started</th>
+                      <th scope="col">Duration</th>
+                      <th scope="col">Trigger</th>
+                      <th scope="col">Result</th>
+                      <th scope="col">Run</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {recentRuns.visible.map((run) => (
+                      <tr key={run.id}>
+                        <td>{formatSg(run.startedAt)}</td>
+                        <td>{formatDuration(run.durationMs)}</td>
+                        <td>{triggerLabel(run.event)}</td>
+                        <td>
+                          <ResultLabel
+                            outcome={run.outcome}
+                            failedStep={run.failedStep}
+                          />
+                        </td>
+                        <td>
+                          <TextLink
+                            href={run.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1">
+                            View
+                            <ExternalLinkIcon className="size-3 text-current" />
+                          </TextLink>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {recentRuns.hasMore && (
+                <ShowAllToggle
+                  expanded={recentRuns.expanded}
+                  label={`Show all ${runRows.length} runs`}
+                  onToggle={recentRuns.toggle}
+                />
+              )}
+            </>
           )}
         </section>
 
@@ -500,28 +644,37 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
                 No article views recorded yet.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="data-table w-full whitespace-nowrap tabular-nums">
-                  <thead>
-                    <tr>
-                      <th scope="col">Slug</th>
-                      <th scope="col">Views</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {topArticles.map((article) => (
-                      <tr key={article.slug}>
-                        <td>
-                          <TextLink href={`/articles/${article.slug}`}>
-                            {article.slug}
-                          </TextLink>
-                        </td>
-                        <td>{article.views.toLocaleString("en-SG")}</td>
+              <>
+                <div className="overflow-x-auto">
+                  <table className="data-table w-full whitespace-nowrap tabular-nums">
+                    <thead>
+                      <tr>
+                        <th scope="col">Slug</th>
+                        <th scope="col">Views</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {topArticleRows.visible.map((article) => (
+                        <tr key={article.slug}>
+                          <td>
+                            <TextLink href={`/articles/${article.slug}`}>
+                              {article.slug}
+                            </TextLink>
+                          </td>
+                          <td>{article.views.toLocaleString("en-SG")}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {topArticleRows.hasMore && (
+                  <ShowAllToggle
+                    expanded={topArticleRows.expanded}
+                    label={`Show all ${articleRows.length} articles`}
+                    onToggle={topArticleRows.toggle}
+                  />
+                )}
+              </>
             )}
           </section>
         </div>
@@ -611,69 +764,12 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
               </InfoTip>
             </SectionHeading>
             <div className="grid gap-6 xl:grid-cols-2">
-              {openPr.report.map((semester) => {
-                const problemCount =
-                  semester.problems.length + semester.moreProblems
-                return (
-                  <div key={semester.acadsem} className="min-w-0 space-y-3">
-                    <p
-                      className={cn(
-                        "text-sm font-semibold",
-                        semester.ok ? "text-success" : "text-destructive"
-                      )}>
-                      {semester.acadsem} ·{" "}
-                      {semester.ok ? "OK" : `${problemCount} problems`}
-                    </p>
-                    {semester.diffs.length > 0 && (
-                      <div className="overflow-x-auto">
-                        <table className="data-table w-full whitespace-nowrap tabular-nums">
-                          <thead>
-                            <tr>
-                              <th scope="col">Dataset</th>
-                              <th scope="col">Live</th>
-                              <th scope="col">New</th>
-                              <th scope="col">Added</th>
-                              <th scope="col">Removed</th>
-                              <th scope="col">Changed</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {semester.diffs.map((diff) => (
-                              <tr key={diff.kind}>
-                                <td>{datasetLabel(diff.kind)}</td>
-                                <td>{diff.live.toLocaleString("en-SG")}</td>
-                                <td>{diff.next.toLocaleString("en-SG")}</td>
-                                <td>{diff.added.toLocaleString("en-SG")}</td>
-                                <td>{diff.removed.toLocaleString("en-SG")}</td>
-                                <td>{diff.changed.toLocaleString("en-SG")}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                    {semester.notes.length > 0 && (
-                      <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
-                        {semester.notes.map((note, index) => (
-                          <li key={index}>{note}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {semester.problems.length > 0 && (
-                      <ul className="text-destructive list-disc space-y-1 pl-5 text-sm">
-                        {semester.problems.map((problem, index) => (
-                          <li key={index}>{problem}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {semester.moreProblems > 0 && (
-                      <p className="text-destructive text-sm">
-                        and {semester.moreProblems} more
-                      </p>
-                    )}
-                  </div>
-                )
-              })}
+              {openPr.report.map((semester) => (
+                <CheckReportSemesterCard
+                  key={semester.acadsem}
+                  semester={semester}
+                />
+              ))}
             </div>
           </section>
         )}

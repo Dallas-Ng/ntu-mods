@@ -16,6 +16,7 @@ import {
 } from "@/lib/vacancy/schedule"
 
 import Header, { SectionHeading } from "@/components/header"
+import { ROW_CLASS } from "@/components/mods/mods-info-table"
 import InfoTip from "@/components/timetable/info-tip"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -352,171 +353,6 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
       </div>
 
       <div className="grid gap-x-8 gap-y-10 lg:grid-cols-2">
-        <section className="min-w-0 space-y-6">
-          <div className="space-y-4">
-            <SectionHeading className="flex items-center">
-              Data freshness
-              <InfoTip title="Data freshness">
-                When the course data last changed. Latest semester and last data
-                update come from the deployed build. D1 last load is when the
-                scraper last wrote to the database.
-              </InfoTip>
-            </SectionHeading>
-            <div className="grid grid-cols-2 gap-4">
-              <StatTile label="Latest semester">
-                {build
-                  ? `${build.year} Semester ${build.semester}`
-                  : "Unavailable"}
-              </StatTile>
-              <StatTile label="Last data update">
-                {build
-                  ? build.updated
-                    ? formatSg(build.updated, true)
-                    : "Unknown"
-                  : "Unavailable"}
-              </StatTile>
-              <StatTile label="Data version">
-                {dataVersion ? dataVersion.slice(0, 12) : "Not deployed"}
-              </StatTile>
-              <StatTile label="D1 last load">{lastLoad}</StatTile>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <SectionHeading as="h3" className="flex items-center">
-              Build drift
-              <InfoTip title="Build drift">
-                Compares the module and index counts the site was built from
-                with what D1 holds now. A difference means the deployed pages
-                and D1 disagree, usually a load without a deploy or a deploy
-                without a load.
-              </InfoTip>
-            </SectionHeading>
-            {drift.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                No build data to compare.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="data-table w-full whitespace-nowrap tabular-nums">
-                  <thead>
-                    <tr>
-                      <th scope="col">Dataset</th>
-                      <th scope="col">Build</th>
-                      <th scope="col">Live</th>
-                      <th scope="col">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {drift.map((row) => {
-                      const matches = row.build === row.live
-                      return (
-                        <tr key={row.label}>
-                          <td>{row.label}</td>
-                          <td>{row.build.toLocaleString("en-SG")}</td>
-                          <td>{row.live.toLocaleString("en-SG")}</td>
-                          <td
-                            className={
-                              matches ? "text-success" : "text-destructive"
-                            }>
-                            {matches ? "Match" : "Differs"}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <div className="min-w-0 space-y-10">
-          <section className="min-w-0 space-y-6">
-            <div className="space-y-4">
-              <SectionHeading className="flex items-center">
-                Vacancy sweep
-                <InfoTip title="Vacancy sweep">
-                  A scheduled job that reads NTU&apos;s public vacancy page
-                  between 9am and 10pm, every 10 minutes during registration and
-                  hourly during term, and stores index vacancies in D1. The
-                  breaker pauses it after repeated failures; the lease shows a
-                  run in progress.
-                </InfoTip>
-              </SectionHeading>
-              {"error" in vacancy ? (
-                <SectionError message={vacancy.error} />
-              ) : (
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  <StatTile label="Last reading">
-                    {vacancy.latestAt === null ? (
-                      <div className="space-y-0.5">
-                        <p>No reading yet</p>
-                        {paused && (
-                          <p className="text-muted-foreground text-xs font-normal">
-                            Paused outside registration and term
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="space-y-0.5">
-                        <p className={cn(stale && "text-warning")}>
-                          {relativeTime(vacancy.latestAt, now)}
-                          {stale ? " (stale)" : ""}
-                        </p>
-                        <p className="text-muted-foreground text-xs font-normal">
-                          {paused
-                            ? "Paused outside registration and term"
-                            : formatSg(vacancy.latestAt)}
-                        </p>
-                      </div>
-                    )}
-                  </StatTile>
-                  <StatTile label="Courses tracked">
-                    {vacancy.coursesTracked.toLocaleString("en-SG")}
-                  </StatTile>
-                  <StatTile label="History rows">
-                    {vacancy.historyRows.toLocaleString("en-SG")}
-                  </StatTile>
-                  <StatTile label="Breaker">
-                    {vacancy.breaker === null ? (
-                      "Closed"
-                    ) : (
-                      <InlineCode className="break-all">
-                        {vacancy.breaker}
-                      </InlineCode>
-                    )}
-                  </StatTile>
-                  <StatTile label="Lease">
-                    {vacancy.leaseHeld ? "Running" : "Idle"}
-                  </StatTile>
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="min-w-0 space-y-6">
-            <div className="space-y-4">
-              <SectionHeading className="flex items-center">
-                Kill switches
-                <InfoTip title="Kill switches">
-                  Worker secrets that turn a feature off without a deploy.
-                  MCP_DISABLED makes /mcp answer 503; VACANCY_SWEEP_DISABLED
-                  stops the vacancy sweep.
-                </InfoTip>
-              </SectionHeading>
-              <div className="grid grid-cols-2 gap-4">
-                <StatTile label="MCP server">
-                  {switches.mcpDisabled ? "Off" : "On"}
-                </StatTile>
-                <StatTile label="Vacancy sweep">
-                  {switches.vacancySweepDisabled ? "Off" : "On"}
-                </StatTile>
-              </div>
-            </div>
-          </section>
-        </div>
-
         <section className="min-w-0 space-y-6 lg:col-span-2">
           <div className="space-y-4">
             <SectionHeading className="flex items-center">
@@ -646,6 +482,235 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
           </div>
         </section>
 
+        {openPr && openPr.report.length > 0 && (
+          <section className="min-w-0 space-y-6 lg:col-span-2">
+            <div className="space-y-4">
+              <SectionHeading className="flex items-center">
+                Latest check report
+                <InfoTip title="Latest check report">
+                  What the scraper found in the open refresh pull request,
+                  compared with the live data. Added, removed and changed are
+                  counts of courses, indexes or exams.
+                </InfoTip>
+              </SectionHeading>
+              <div className="grid gap-6 xl:grid-cols-2">
+                {openPr.report.map((semester) => (
+                  <CheckReportSemesterCard
+                    key={semester.acadsem}
+                    semester={semester}
+                  />
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section className="min-w-0 space-y-6">
+          <div className="space-y-4">
+            <SectionHeading className="flex items-center">
+              Data freshness
+              <InfoTip title="Data freshness">
+                When the course data last changed. Latest semester and last data
+                update come from the deployed build. D1 last load is when the
+                scraper last wrote to the database.
+              </InfoTip>
+            </SectionHeading>
+            <dl className="divide-border divide-y text-sm">
+              <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                <dt className="text-muted-foreground">Latest semester</dt>
+                <dd className="font-medium tabular-nums">
+                  {build
+                    ? `${build.year} Semester ${build.semester}`
+                    : "Unavailable"}
+                </dd>
+              </div>
+              <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                <dt className="text-muted-foreground">Last data update</dt>
+                <dd className="font-medium tabular-nums">
+                  {build
+                    ? build.updated
+                      ? formatSg(build.updated, true)
+                      : "Unknown"
+                    : "Unavailable"}
+                </dd>
+              </div>
+              <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                <dt className="text-muted-foreground">Data version</dt>
+                <dd className="font-medium tabular-nums">
+                  {dataVersion ? dataVersion.slice(0, 12) : "Not deployed"}
+                </dd>
+              </div>
+              <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                <dt className="text-muted-foreground">D1 last load</dt>
+                <dd className="font-medium tabular-nums">{lastLoad}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="space-y-4">
+            <SectionHeading as="h3" className="flex items-center">
+              Build drift
+              <InfoTip title="Build drift">
+                Compares the module and index counts the site was built from
+                with what D1 holds now. A difference means the deployed pages
+                and D1 disagree, usually a load without a deploy or a deploy
+                without a load.
+              </InfoTip>
+            </SectionHeading>
+            {drift.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                No build data to compare.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="data-table w-full whitespace-nowrap tabular-nums">
+                  <thead>
+                    <tr>
+                      <th scope="col">Dataset</th>
+                      <th scope="col">Build</th>
+                      <th scope="col">Live</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {drift.map((row) => {
+                      const matches = row.build === row.live
+                      return (
+                        <tr key={row.label}>
+                          <td>{row.label}</td>
+                          <td>{row.build.toLocaleString("en-SG")}</td>
+                          <td>{row.live.toLocaleString("en-SG")}</td>
+                          <td
+                            className={
+                              matches ? "text-success" : "text-destructive"
+                            }>
+                            {matches ? "Match" : "Differs"}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <div className="min-w-0 space-y-10">
+          <section className="min-w-0 space-y-6">
+            <div className="space-y-4">
+              <SectionHeading className="flex items-center">
+                Vacancy sweep
+                <InfoTip title="Vacancy sweep">
+                  A scheduled job that reads NTU&apos;s public vacancy page
+                  between 9am and 10pm, every 10 minutes during registration and
+                  hourly during term, and stores index vacancies in D1. The
+                  breaker pauses it after repeated failures; the lease shows a
+                  run in progress.
+                </InfoTip>
+              </SectionHeading>
+              {"error" in vacancy ? (
+                <SectionError message={vacancy.error} />
+              ) : (
+                <dl className="divide-border divide-y text-sm">
+                  <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                    <dt className="text-muted-foreground">Last reading</dt>
+                    <dd className="font-medium tabular-nums">
+                      {vacancy.latestAt === null ? (
+                        <div className="space-y-0.5">
+                          <p>No reading yet</p>
+                          {paused && (
+                            <p className="text-muted-foreground text-xs font-normal">
+                              Paused outside registration and term
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="space-y-0.5">
+                          <p className={cn(stale && "text-warning")}>
+                            {relativeTime(vacancy.latestAt, now)}
+                            {stale ? " (stale)" : ""}
+                          </p>
+                          <p className="text-muted-foreground text-xs font-normal">
+                            {paused
+                              ? "Paused outside registration and term"
+                              : formatSg(vacancy.latestAt)}
+                          </p>
+                        </div>
+                      )}
+                    </dd>
+                  </div>
+                  <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                    <dt className="text-muted-foreground">Courses tracked</dt>
+                    <dd className="font-medium tabular-nums">
+                      {vacancy.coursesTracked.toLocaleString("en-SG")}
+                    </dd>
+                  </div>
+                  <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                    <dt className="text-muted-foreground">History rows</dt>
+                    <dd className="font-medium tabular-nums">
+                      {vacancy.historyRows.toLocaleString("en-SG")}
+                    </dd>
+                  </div>
+                  <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                    <dt className="text-muted-foreground">Breaker</dt>
+                    <dd className="font-medium tabular-nums">
+                      {vacancy.breaker === null ? (
+                        "Closed"
+                      ) : (
+                        <InlineCode className="break-all">
+                          {vacancy.breaker}
+                        </InlineCode>
+                      )}
+                    </dd>
+                  </div>
+                  <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                    <dt className="text-muted-foreground">Lease</dt>
+                    <dd className="font-medium tabular-nums">
+                      {vacancy.leaseHeld ? "Running" : "Idle"}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+            </div>
+          </section>
+
+          <section className="min-w-0 space-y-6">
+            <div className="space-y-4">
+              <SectionHeading className="flex items-center">
+                Kill switches
+                <InfoTip title="Kill switches">
+                  Worker secrets that turn a feature off without a deploy.
+                  MCP_DISABLED makes /mcp answer 503; VACANCY_SWEEP_DISABLED
+                  stops the vacancy sweep.
+                </InfoTip>
+              </SectionHeading>
+              <dl className="divide-border divide-y text-sm">
+                <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                  <dt className="text-muted-foreground">MCP server</dt>
+                  <dd
+                    className={cn(
+                      "font-medium tabular-nums",
+                      switches.mcpDisabled && "text-destructive"
+                    )}>
+                    {switches.mcpDisabled ? "Off" : "On"}
+                  </dd>
+                </div>
+                <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
+                  <dt className="text-muted-foreground">Vacancy sweep</dt>
+                  <dd
+                    className={cn(
+                      "font-medium tabular-nums",
+                      switches.vacancySweepDisabled && "text-destructive"
+                    )}>
+                    {switches.vacancySweepDisabled ? "Off" : "On"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+        </div>
+
         <section className="min-w-0 space-y-6 lg:col-span-2">
           <div className="space-y-4">
             <SectionHeading className="flex items-center">
@@ -713,13 +778,21 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
             {"error" in tables ? (
               <SectionError message={tables.error} />
             ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <dl className="divide-border divide-y text-sm sm:columns-2 sm:gap-8">
                 {tables.map((table) => (
-                  <StatTile key={table.name} label={table.name}>
-                    {table.rows.toLocaleString("en-SG")}
-                  </StatTile>
+                  <div
+                    key={table.name}
+                    className={cn(
+                      ROW_CLASS,
+                      "break-inside-avoid py-2.5 first:pt-0"
+                    )}>
+                    <dt className="text-muted-foreground">{table.name}</dt>
+                    <dd className="font-medium tabular-nums">
+                      {table.rows.toLocaleString("en-SG")}
+                    </dd>
+                  </div>
                 ))}
-              </div>
+              </dl>
             )}
           </div>
         </section>
@@ -773,29 +846,6 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
             )}
           </div>
         </section>
-
-        {openPr && openPr.report.length > 0 && (
-          <section className="min-w-0 space-y-6 lg:col-span-2">
-            <div className="space-y-4">
-              <SectionHeading className="flex items-center">
-                Latest check report
-                <InfoTip title="Latest check report">
-                  What the scraper found in the open refresh pull request,
-                  compared with the live data. Added, removed and changed are
-                  counts of courses, indexes or exams.
-                </InfoTip>
-              </SectionHeading>
-              <div className="grid gap-6 xl:grid-cols-2">
-                {openPr.report.map((semester) => (
-                  <CheckReportSemesterCard
-                    key={semester.acadsem}
-                    semester={semester}
-                  />
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
       </div>
     </div>
   )

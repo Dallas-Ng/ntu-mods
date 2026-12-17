@@ -1,6 +1,7 @@
 import { LANDING_PAGES } from "@/config/landing-pages"
 import { siteConfig } from "@/config/site"
 import { formatCount } from "@/lib/format"
+import { MCP_TOOLS } from "@/lib/mcp/tools"
 import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import { MODULE_LABELS } from "@/lib/module-labels"
 import { MODULE_TOPICS } from "@/lib/module-topics"
@@ -24,6 +25,12 @@ const landingLines = (url: string) =>
 
 const TOPIC_SLUGS = MODULE_TOPICS.map((topic) => topic.slug).join(", ")
 const LABEL_IDS = MODULE_LABELS.map((label) => label.id).join(", ")
+const MCP_TOOL_NAMES = (() => {
+  const names = MCP_TOOLS.map((t) => t.name)
+  return names.length > 1
+    ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+    : (names[0] ?? "")
+})()
 
 export function getLlmsIndex() {
   const { url } = siteConfig
@@ -48,9 +55,12 @@ ${landingLines(url)}
 
 ## Developer and agent resources
 
-- [REST API and open data](${url}/developers/api.md): Public read-only endpoints, fields and examples.
-- [MCP server](${url}/developers/mcp.md): Read-only tools for module search, class indexes and exams.
-- [WebMCP](${url}/developers/webmcp.md): Tools available in a supporting browser.
+- [Developer docs](${url}/developers.md): Overview, quickstart, open-source repo and terms of use.
+- [API reference](${url}/developers/api.md): Module API, Vacancies API and open JSON data files.
+- [Data model](${url}/developers/data.md): Semester codes, how the datasets join and what every field means.
+- [Data freshness](${url}/developers/freshness.md): Recent updates, refresh schedule and cache lifetimes.
+- [MCP server](${url}/developers/mcp.md): Read-only tools for module search, class indexes, live vacancies and exams.
+- [WebMCP](${url}/developers/webmcp.md): Early preview browser tools for saved timetable plans and grades.
 - [NTUMods reference](${url}/llms.md): Detailed project and data context for agents.
 
 ## Optional
@@ -95,8 +105,8 @@ ${articleLines(facts)}
 - [AI Catalog](${url}/.well-known/ai-catalog.json): Machine-readable list of what agents can use on this site, following the AI Catalog format.
 - [Campus Map](${url}/maps): Interactive NTU campus map. Search any lecture theatre, tutorial room, hall or canteen, see which level it is on with indoor floor plans, and get walking directions with times. Standard, hybrid and satellite views, and links that share an exact view.
 - [WebMCP tools](${url}/.well-known/webmcp.json): Search modules, read indexes and exams, build timetables, export to calendar, plan CGPA and optimise FGO in supporting browsers. The grade tools calculate from numeric summaries supplied in the visitor's tab. Use the site tools for local transcript processing.
-- [MCP server](${url}/developers/mcp): A public, read-only MCP server at ${url}/mcp (POST, no sign-in). Tools: list_semesters, search_modules, get_module, get_module_indexes, get_exam and list_exams. search_modules filters by curated topic (${TOPIC_SLUGS}) and by objective label (${LABEL_IDS}). A BDE here means a module NTU tags GLOAD and does not mark as not offered as a BDE. Add it to Claude, ChatGPT, Claude Code or Cursor; steps are on the developers page.
-- [Module API](${url}/api/modules/SC1003): GET /api/modules/{code} returns one module as JSON (example shown). Open data files: [modules](${url}/data/api/modules.json), the [academic calendar](${url}/data/api/calendar.json), plus class indexes and exams per semester under /data/api/indexes/ and /data/api/exams/. Docs: [WebMCP](${url}/developers/webmcp).
+- [MCP server](${url}/developers/mcp): A public, read-only MCP server at ${url}/mcp (POST, no sign-in). Tools: ${MCP_TOOL_NAMES}. search_modules filters by curated topic (${TOPIC_SLUGS}) and by objective label (${LABEL_IDS}). A BDE here means a module NTU tags GLOAD and does not mark as not offered as a BDE. Add it to Claude, ChatGPT, Claude Code or Cursor; steps are on the [MCP overview](${url}/developers/mcp) and [MCP tools](${url}/developers/mcp/tools).
+- [Module & Vacancies API](${url}/developers/api): GET /api/modules/{code} returns one module as JSON (example: [SC1003](${url}/api/modules/SC1003)), and GET /api/vacancies returns live index vacancy counts. Open data files: [modules](${url}/data/api/modules.json), the [academic calendar](${url}/data/api/calendar.json), plus class indexes and exams per semester under /data/api/indexes/ and /data/api/exams/. Docs: [API reference](${url}/developers/api), [JSON files](${url}/developers/api/files), [Data model](${url}/developers/data), [Data freshness](${url}/developers/freshness) and [WebMCP](${url}/developers/webmcp).
 
 ## Guides & Reference
 

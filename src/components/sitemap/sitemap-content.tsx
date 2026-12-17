@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react"
 
 import { siteConfig } from "@/config/site"
 import { getModulePrefix } from "@/lib/format"
+import { MCP_TOOLS } from "@/lib/mcp/tools"
 import { getModuleTitles } from "@/lib/server/db/repo"
 import { moduleYearCutoff } from "@/lib/sitemap-policy"
 import { cn } from "@/lib/utils"
@@ -146,7 +147,7 @@ const TOOL_LINKS = [
   {
     label: "MCP tools",
     href: "/developers/mcp/tools",
-    description: "The six MCP tools, what each returns, and how to call one"
+    description: `All ${MCP_TOOLS.length} MCP tools, what each returns, and how to call one`
   },
   {
     label: "MCP limits and errors",
@@ -157,11 +158,6 @@ const TOOL_LINKS = [
     label: "WebMCP",
     href: "/developers/webmcp",
     description: "Early preview: browser tools for your own saved plans"
-  },
-  {
-    label: "What you can ask through WebMCP",
-    href: "/developers/webmcp/examples",
-    description: "Example requests for a browser assistant"
   },
   {
     label: "Try WebMCP",

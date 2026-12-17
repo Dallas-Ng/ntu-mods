@@ -1,5 +1,7 @@
 import { siteConfig } from "@/config/site"
+import { webmcpToolCount } from "@/lib/developers/webmcp-docs"
 import { formatCount } from "@/lib/format"
+import { MCP_TOOLS } from "@/lib/mcp/tools"
 import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
 import Container from "@/components/container"
@@ -99,10 +101,10 @@ Exports the planned timetable as an .ics file with one event per class per teach
 Generates a shareable URL encoding the full timetable. Recipients can view the timetable and copy it into their own NTUMods planner.
 
 ### AI Agent Support (WebMCP, early preview)
-This is a developer preview. WebMCP is a draft browser standard and browser support is limited, so most visitors will not see it yet. In browsers that support WebMCP, ntumods.com registers 32 tools that an in-browser AI agent can call: search modules, read module records, indexes and exams, add modules to a plan, find indexes that fit around it, generate clash-free timetables, export a calendar file and plan CGPA. They act on the visitor's own plans in their own browser, and destructive actions ask the visitor to confirm. Machine-readable descriptions: ntumods.com/.well-known/ai-catalog.json (AI Catalog), ntumods.com/.well-known/webmcp.json (tool list) and ntumods.com/llms.txt. Docs: ntumods.com/developers/webmcp.
+This is a developer preview. WebMCP is a draft browser standard and browser support is limited, so most visitors will not see it yet. In browsers that support WebMCP, ntumods.com registers ${webmcpToolCount} tools that an in-browser AI agent can call: search modules, read module records, indexes and exams, add modules to a plan, find indexes that fit around it, generate clash-free timetables, export a calendar file and plan CGPA. They act on the visitor's own plans in their own browser, and destructive actions ask the visitor to confirm. Machine-readable descriptions: ntumods.com/.well-known/ai-catalog.json (AI Catalog), ntumods.com/.well-known/webmcp.json (tool list) and ntumods.com/llms.txt. Docs: ntumods.com/developers/webmcp and ntumods.com/developers/webmcp/tools.
 
 ### MCP Server
-A public, read-only MCP server at ntumods.com/mcp lets AI assistants such as Claude, ChatGPT, Claude Code and Cursor look up NTU data without scraping. It needs no account or key. Tools: list_semesters, search_modules, get_module, get_module_indexes, get_exam and list_exams. It reads the same public module, class index and exam data as the site and cannot see or change any visitor's saved plans. Each call logs only the tool name, result status, latency and client name, never the search terms or arguments (see ntumods.com/privacy). Setup steps: ntumods.com/developers/mcp.
+A public, read-only MCP server at ntumods.com/mcp lets AI assistants such as Claude, ChatGPT, Claude Code and Cursor look up NTU data without scraping. It needs no account or key. Tools: ${MCP_TOOLS.map((t) => t.name).join(", ")}. It reads the same public module, class index, live vacancy and exam data as the site and cannot see or change any visitor's saved plans. Each call logs only the tool name, result status, latency and client name, never the search terms or arguments (see ntumods.com/privacy). Setup steps and docs: ntumods.com/developers/mcp, ntumods.com/developers/mcp/tools, ntumods.com/developers/api and ntumods.com/developers/data.
 
 ### Tools
 Index of free NTU student tools at ntumods.com/tools. It currently lists the CGPA Planner (ntumods.com/tools/cgpa-planner), the FGO Optimiser (ntumods.com/tools/fgo-optimiser) and the Wallpaper Maker (ntumods.com/screenshot). All tools run in the browser and nothing the user enters is uploaded.

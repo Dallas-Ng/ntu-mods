@@ -80,12 +80,13 @@ def join(parts: list[str]) -> str:
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def named(codes: list[str], meta: dict, with_title: bool) -> str:
-    """Up to NAME_CAP linked courses, then 'and N more'."""
+def named(codes: list[str], meta: dict, with_title: bool, linked: bool = True) -> str:
+    """Up to NAME_CAP courses, then 'and N more'. Unlinked when they may have no page."""
     shown = []
     for c in codes[:NAME_CAP]:
         title = meta.get(c, {}).get("title")
-        shown.append(f"{course(c)} {js(f'({title})')}" if with_title and title else course(c))
+        code = course(c) if linked else c
+        shown.append(f"{code} {js(f'({title})')}" if with_title and title else code)
     if len(codes) > NAME_CAP:
         shown.append(f"{len(codes) - NAME_CAP:,} more")
     return join(shown)
@@ -158,7 +159,7 @@ def courses_item(label: str, old: dict, new: dict, first: bool) -> str | None:
     if removed:
         verb = "is" if len(removed) == 1 else "are"
         noun = plural(len(removed), of_label() + "course")
-        sentences.append(f"{noun} {verb} no longer offered: {named(removed, om, False)}.")
+        sentences.append(f"{noun} {verb} no longer offered: {named(removed, om, False, linked=False)}.")
     if changed:
         fields = changed_fields(om, nm, changed)
         if len(changed) <= NAME_CAP:

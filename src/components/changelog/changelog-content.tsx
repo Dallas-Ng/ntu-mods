@@ -2,11 +2,13 @@ import { ArrowUp, Link as LinkIcon } from "lucide-react"
 
 import {
   CHANGELOG,
+  ChangelogLinkCheckProvider,
   getReleaseSlug,
   MONTHS,
   type ChangelogCategory,
   type ChangelogRelease
 } from "@/config/changelog-data"
+import { isKnownModulePath } from "@/lib/known-module-paths"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
 import Container from "@/components/container"
@@ -130,7 +132,9 @@ const ChangelogReleaseSection = ({
               <CategoryBadge category={item.category} />
             </span>
             <span className="text-muted-foreground text-sm leading-6">
-              {item.content}
+              <ChangelogLinkCheckProvider value={isKnownModulePath}>
+                {item.content}
+              </ChangelogLinkCheckProvider>
             </span>
           </li>
         ))}

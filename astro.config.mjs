@@ -8,6 +8,7 @@ import tailwindcss from "@tailwindcss/vite"
 import { defineConfig, fontProviders, sessionDrivers } from "astro/config"
 
 import { fontVariants } from "./src/config/fonts.mjs"
+import hastDroppedModuleLinks from "./src/lib/hast-dropped-module-links.mjs"
 import hastFigure from "./src/lib/hast-figure.mjs"
 
 // Vite serves pre-bundled deps with a one-year `immutable` cache header. After
@@ -155,9 +156,15 @@ export default defineConfig({
     }
   ],
   // Article images get a <figure>/<figcaption> and a dark-mode twin
-  // (src/lib/hast-figure.mjs). Sätteri is Astro's default Markdown processor;
-  // it is named here only to attach the plugin.
-  markdown: { processor: satteri({ hastPlugins: [hastFigure] }) },
+  // (src/lib/hast-figure.mjs), and links to modules missing from the data
+  // become plain text (src/lib/hast-dropped-module-links.mjs). Sätteri is
+  // Astro's default Markdown processor; it is named here only to attach the
+  // plugins.
+  markdown: {
+    processor: satteri({
+      hastPlugins: [hastDroppedModuleLinks, hastFigure]
+    })
+  },
   // Astro's built-in prefetch is off: its <link rel="prefetch"> requests get a
   // 503 from Cloudflare. src/astro/lib/hover-prefetch.ts does it with fetch().
   prefetch: false,

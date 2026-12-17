@@ -113,6 +113,34 @@ jobs:
           git add src/data/api scraper/data/exams src/config/changelog-data.tsx
           git commit -m "$title"
 
+          # The scrape takes about 10 minutes, and main can move meanwhile (a
+          # refresh PR merged, say). If main now holds this exact data, there
+          # is nothing to open. Otherwise move the refresh commit onto the new
+          # main, keeping the old base only if it does not apply cleanly.
+          base="$GITHUB_SHA"
+          git fetch --quiet --no-tags --depth=1 origin main
+          latest=$(git rev-parse FETCH_HEAD)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            if [ "$(git rev-parse HEAD:src/data/api)" = "$(git rev-parse "$latest:src/data/api")" ] &&
+              [ "$(git rev-parse HEAD:scraper/data/exams)" = "$(git rev-parse "$latest:scraper/data/exams" 2>/dev/null)" ]; then
+              echo "main already has this data (merged during the scrape). Nothing to open."
+              number=$(gh pr list --head data/auto-refresh --base main --state open --json number --jq '.[0].number')
+              if [ -n "$number" ]; then
+                gh pr close "$number" --delete-branch --comment "Closed automatically: main already matches NTU's data."
+              fi
+              exit 0
+            fi
+            refresh=$(git rev-parse HEAD)
+            git checkout -q -B data/auto-refresh "$latest"
+            if git cherry-pick "$refresh" >/dev/null 2>&1; then
+              base="$latest"
+            else
+              git cherry-pick --abort
+              git checkout -q -B data/auto-refresh "$refresh"
+              echo "::warning::main moved during the scrape and the refresh commit does not apply on it; the PR is based on the older main."
+            fi
+          fi
+
           # There is only ever one refresh PR: this branch, rebuilt from the
           # latest main on every day with new data. Merging it always ships the
           # newest scrape, the changelog entry is regenerated on top of main's
@@ -121,9 +149,9 @@ jobs:
           git push --force origin data/auto-refresh
 
           # What changed against main, for a human reader. HEAD is now the
-          # refresh commit, so compare with the main commit this run checked
-          # out. The raw scrape report stays available, folded, below it.
-          python3 scraper/pr_summary.py --base "$GITHUB_SHA" --head HEAD > summary.md
+          # refresh commit, so compare with the main commit it sits on. The raw
+          # scrape report stays available, folded, below it.
+          python3 scraper/pr_summary.py --base "$base" --head HEAD > summary.md
           if [ ! -s summary.md ]; then
             echo "No course, index or exam changes in \`src/data/api\`. Only the exam timetable CSV in \`scraper/data/exams\` changed." > summary.md
           fi
@@ -171,7 +199,11 @@ jobs:
             gh pr create --base main --head data/auto-refresh --title "$title" --body-file pr-body.md
           fi
 
-          # A PR opened or pushed with GITHUB_TOKEN does not trigger
-          # pull_request, but a dispatch does. CI then runs on the new head
-          # commit and reports the required check on the PR.
-          gh workflow run ci.yml --ref data/auto-refresh
+          # On a scheduled run, the push above starts no usable pull_request
+          # run (GitHub holds it as "action required"), so dispatch CI on the
+          # new head commit; it reports the required check on the PR. When a
+          # person runs this workflow by hand, GitHub does start the
+          # pull_request run, so a dispatch would only run CI twice.
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            gh workflow run ci.yml --ref data/auto-refresh
+          fi

@@ -11,6 +11,7 @@ import {
   mcpUrl,
   vscodeConfig
 } from "@/lib/developers/mcp-docs"
+import { TextLink } from "@/components/ui/text-link"
 import McpClientSteps from "@/components/developers/mcp-client-steps"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
@@ -33,7 +34,7 @@ const title = `Add NTUMods to ${client.label}`
   path={`/developers/mcp/${client.id}`}
   eyebrow="Adding to"
   heading={client.label}
-  intro={`Step by step. The server is ${mcpUrl}, with no sign-in and no key.`}>
+  intro={`Setup steps for ${client.label}. The server address is ${mcpUrl}, with no sign-in and no key.`}>
   <div class="flex flex-col gap-6">
     <McpClientSteps
       client:load
@@ -49,10 +50,12 @@ const title = `Add NTUMods to ${client.label}`
       mcpRemoteCommand={mcpRemoteCommand}
     />
     <p>
-      Next, see what your assistant can ask in the <a
-        href="/developers/mcp/tools">MCP tools</a
-      >, the <a href="/developers/mcp/limits">limits and errors</a>, or go back
-      to the <a href="/developers/mcp">MCP server</a> overview.
+      Next, see what your assistant can ask in the <TextLink
+        href="/developers/mcp/tools">MCP tools</TextLink
+      >, the <TextLink href="/developers/mcp/limits">limits and errors</TextLink
+      >, or go back to the <TextLink href="/developers/mcp"
+        >MCP server overview</TextLink
+      >.
     </p>
   </div>
 </DevDocsLayout>

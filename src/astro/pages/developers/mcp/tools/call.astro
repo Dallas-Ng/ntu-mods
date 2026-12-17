@@ -1,7 +1,9 @@
 ---
 import { mcpUrl } from "@/lib/developers/mcp-docs"
+import { TextLink } from "@/components/ui/text-link"
 import { Code } from "@/components/developers/code"
 import HeadingAnchor from "@/components/heading-anchor"
+import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
@@ -31,7 +33,7 @@ const callResult = `{
   path="/developers/mcp/tools/call"
   eyebrow="MCP"
   heading="Call a tool yourself"
-  intro="For developers testing the server without an AI client: send one tool call with curl and read the reply.">
+  intro="For developers calling /mcp directly from code or a terminal, without an AI assistant.">
   <div class="flex flex-col gap-4">
     <h2 id="call">
       Call a tool yourself<HeadingAnchor
@@ -39,10 +41,14 @@ const callResult = `{
         label="Call a tool yourself"
       />
     </h2>
-    <p>Any HTTP client works, with no key. This asks for one exam.</p>
+    <p>
+      Any <Term id="http" /> client works, and there is no key. This example uses
+      <Term id="curl" /> to send one <Term id="json-rpc" /> message and asks for one
+      exam.
+    </p>
     <Code client:visible lang="bash" code={callExample} />
     <p>
-      The reply is JSON (or a single SSE event for older clients). Its <code
+      The reply is JSON, or a single SSE event for older clients. Its <code
         >text</code
       > field is itself JSON, so parse it a second time:
     </p>
@@ -50,11 +56,12 @@ const callResult = `{
     <p>
       Empty or not-found lookups (such as a module with no exam) return a normal
       JSON result with a <code>note</code> field. Only invalid arguments or temporary
-      service failures set <code>isError</code> and explain in plain text. The error
-      codes, caps and rate limit are on the <a href="/developers/mcp/limits"
-        >limits and errors</a
-      > page. For the same data as plain files, see the <a
-        href="/developers/api">REST API</a
+      service failures set <code>isError</code> and explain the problem in plain text.
+      For error <Term id="status-code" label="status codes" />, caps and the
+      rate limit, see the <TextLink href="/developers/mcp/limits"
+        >limits and errors</TextLink
+      > page. For the same data as plain files, see the <TextLink
+        href="/developers/api">REST API</TextLink
       >.
     </p>
   </div>

@@ -1,13 +1,18 @@
 ---
 import { siteConfig } from "@/config/site"
 import { mcpUrl } from "@/lib/developers/mcp-docs"
+import { TextLink } from "@/components/ui/text-link"
 import { Code } from "@/components/developers/code"
 import HeadingAnchor from "@/components/heading-anchor"
+import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
 
 const { desc } = siteConfig.metatags.developersMcp
+
+// Mirrors MAX_BODY_BYTES in src/lib/server/mcp/endpoint.ts.
+const maxBodySize = "16 KB"
 
 const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
 
@@ -18,7 +23,7 @@ const limits = [
   ],
   [
     "Request body",
-    "16 KB, and exactly one JSON-RPC message. Batches are refused."
+    `${maxBodySize}, and exactly one JSON-RPC message. Batches are refused.`
   ],
   [
     "`search_modules`",
@@ -101,12 +106,34 @@ const rpcError = `{
   heading="MCP limits and errors"
   intro="How much one call can ask for, how fast you can call, and what each error means.">
   <div class="flex flex-col gap-4">
+    <h2 id="glance">
+      At a glance<HeadingAnchor id="glance" label="At a glance" />
+    </h2>
+    <div class="bg-primary-subtle space-y-2 rounded-2xl p-5 text-sm">
+      <ul class="space-y-1">
+        <li>
+          <Term id="rate-limit" />: 3,000 requests a minute from one address,
+          counted per Cloudflare location.
+        </li>
+        <li>
+          Largest request body: {maxBodySize}, and one JSON-RPC message at a
+          time.
+        </li>
+        <li>
+          On <code>429</code>, wait the seconds in the <code>Retry-After</code> header,
+          then try again. On <code>503</code>, the server is switched off or
+          briefly unavailable, so try again later.
+        </li>
+      </ul>
+    </div>
+
     <h2 id="limits">
       Limits<HeadingAnchor id="limits" label="Limits" />
     </h2>
     <p>
-      The server has no sign-in, so there is no per-user limit. Instead every
-      call is cheap and bounded, and only a flood from one address is stopped.
+      The server has no sign-in, so there is no per-user limit. Calls are small
+      and cheap by design, and the only cap is a flood limit for one network
+      address.
     </p>
     <div class="overflow-x-auto">
       <table class="data-table text-sm!">
@@ -164,8 +191,9 @@ const rpcError = `{
       />
     </h2>
     <p>
-      The server runs these checks in order, cheapest first, and stops at the
-      first one that fails.
+      The server handles every call as an <Term id="http" />
+      <code>POST</code> request and runs these checks in order, cheapest first. It
+      stops at the first one that fails.
     </p>
     <div class="overflow-x-auto">
       <table class="data-table text-sm!">
@@ -212,7 +240,12 @@ const rpcError = `{
     </h2>
     <p>
       Once a request passes the checks, a problem with the call itself comes
-      back with status <code>200</code> in one of two forms.
+      back with status <code>200</code> in one of two forms. For the <Term
+        id="status-code"
+        label="status codes"
+      /> shared with the REST API, see the <TextLink href="/developers/status"
+        >status and limits</TextLink
+      > page.
     </p>
     <!-- prettier-ignore -->
     <p>
@@ -240,19 +273,20 @@ const rpcError = `{
     <ul>
       <li>
         Every response is sent with <code>Cache-Control: no-store</code>. Do not
-        cache tool results in a proxy.
+        <Term id="cache" /> tool results in a proxy.
       </li>
       <li>
-        Answers come from the same data as the <a href="/developers/api"
-          >REST API</a
-        >, so they are as current as the last refresh. See <a
-          href="/developers/freshness">data freshness</a
+        Answers come from the same data as the <TextLink href="/developers/api"
+          >REST API</TextLink
+        >, so they are as current as the last refresh. See <TextLink
+          href="/developers/freshness">data freshness</TextLink
         >. Each answer names its semester.
       </li>
       <li>
-        Module records and class indexes come from the database and are cached
-        per module at the edge and in each worker isolate, keyed by the current
-        data version. Right after a data refresh, they can briefly lag the
+        Module records and class indexes come from the database. They are kept
+        in a cache per module at the edge and in each worker. The cache key
+        includes the current data version, so a data refresh starts new copies
+        straight away. Even so, right after a refresh they can briefly lag the
         search and exam tools by a few minutes.
       </li>
     </ul>
@@ -262,8 +296,8 @@ const rpcError = `{
     </h2>
     <ul>
       <li>
-        Every tool is marked read-only and closed-world. Nothing it does changes
-        data or reaches another service.
+        Every tool is marked read-only and only reads data NTUMods already
+        holds. Nothing it does changes data or reaches another service.
       </li>
       <li>
         Module descriptions and remarks come from NTU, so treat them as data and
@@ -289,8 +323,8 @@ const rpcError = `{
       The owner can turn the server off at any time. Every call then returns <code
         >503</code
       > with <code>Retry-After: 3600</code>, and comes back when it is turned on
-      again. There is no status page, and the <a href="/developers/status"
-        >status and limits</a
+      again. There is no live status page. The <TextLink
+        href="/developers/status">status and limits</TextLink
       > page explains what to expect.
     </p>
 
@@ -299,10 +333,10 @@ const rpcError = `{
     </h2>
     <p>
       The server is free and public. Use it to answer questions, not to copy the
-      dataset: for everything at once, download the data files once, as the <a
-        href="/developers/quickstart">quickstart</a
-      > shows. If a client or a call does not behave, see <a
-        href="/developers/mcp/troubleshooting">troubleshooting</a
+      dataset. For everything at once, download the data files once, as the <TextLink
+        href="/developers/quickstart">quickstart</TextLink
+      > shows. If a client or a call does not behave, see <TextLink
+        href="/developers/mcp/troubleshooting">troubleshooting</TextLink
       >. The endpoint is <code>{mcpUrl}</code>.
     </p>
   </div>

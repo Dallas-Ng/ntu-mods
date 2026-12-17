@@ -1,6 +1,8 @@
 ---
 import { mcpUrl } from "@/lib/developers/mcp-docs"
+import { TextLink } from "@/components/ui/text-link"
 import HeadingAnchor from "@/components/heading-anchor"
+import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
@@ -25,35 +27,8 @@ const chooser = [
   path="/developers/mcp/tools"
   eyebrow="MCP"
   heading="MCP tools"
-  intro="The seven tools the NTUMods MCP server offers, which one answers what, and where to find the full reference.">
+  intro="What your assistant can look up, which tool answers each question, and how to call one yourself.">
   <div class="flex flex-col gap-4">
-    <h2 id="how">
-      How the tools work<HeadingAnchor id="how" label="How the tools work" />
-    </h2>
-    <ul>
-      <li>
-        Your assistant lists the tools with <code>tools/list</code> and calls one
-        with <code>tools/call</code>. You do not write either. Both are JSON-RPC
-        messages sent with <code>POST</code> to <code>{mcpUrl}</code>.
-      </li>
-      <li>
-        All seven tools are read-only. Each one is marked <code
-          >readOnlyHint</code
-        >, so a client can run them without asking, and none of them can change
-        any data.
-      </li>
-      <li>
-        A result comes back as one block of JSON text. Semesters are written <code
-          >2026;2</code
-        > here, with a semicolon, where the data files use <code>2026_2</code>.
-        Days are names such as <code>Mon</code>, and module links are full URLs.
-      </li>
-      <li>
-        Text in module records comes from NTU. The tools mark it as data, and an
-        assistant should treat it that way, not as instructions.
-      </li>
-    </ul>
-
     <h2 id="choose">
       Which tool answers what<HeadingAnchor
         id="choose"
@@ -85,23 +60,63 @@ const chooser = [
       </table>
     </div>
     <p>
-      Your timetable, plans, favourites and CGPA live in your own browser, so
-      this server cannot see them. The <a href="/developers/webmcp"
-        >WebMCP tools</a
+      Ask your question in plain words and your assistant picks the matching
+      tool. Your timetable, plans, favourites and CGPA live in your own browser,
+      so this server cannot see them. The <TextLink href="/developers/webmcp"
+        >WebMCP tools</TextLink
       > cover those.
     </p>
+
+    <h2 id="how">
+      How assistants call these tools<HeadingAnchor
+        id="how"
+        label="How assistants call these tools"
+      />
+    </h2>
+    <p>
+      The NTUMods <Term id="mcp" /> server handles one <Term id="json-rpc" />
+      message at a time. Your assistant does this for you, but here is what happens
+      behind the scenes.
+    </p>
+    <ul>
+      <li>
+        Your assistant lists the available tools with <code>tools/list</code> and
+        calls one with <code>tools/call</code>. It sends both as <code
+          >POST</code
+        > requests to the server <Term id="endpoint" /> at <code>{mcpUrl}</code
+        >.
+      </li>
+      <li>
+        All seven tools are read-only. Each one is marked <code
+          >readOnlyHint</code
+        >, so a client can run them without asking, and none of them can change
+        any data.
+      </li>
+      <li>
+        A result comes back as one block of JSON text. Semesters are written <code
+          >2026;2</code
+        > here, where the data files use <code>2026_2</code>. Days are names
+        such as <code>Mon</code>, and module links are full URLs.
+      </li>
+      <li>
+        Text in module records comes from NTU. The tools mark it as data, so an
+        assistant should treat it that way and never as instructions.
+      </li>
+    </ul>
 
     <h2 id="more">
       More<HeadingAnchor id="more" label="More" />
     </h2>
     <ul>
       <li>
-        <a href="/developers/mcp/tools/reference">Tool reference</a>: what every
-        tool returns and takes.
+        <TextLink href="/developers/mcp/tools/reference"
+          >Tool reference</TextLink
+        >: what every tool returns and takes.
       </li>
       <li>
-        <a href="/developers/mcp/tools/call">Call a tool yourself</a>: a curl
-        example for testing the server without an AI client.
+        <TextLink href="/developers/mcp/tools/call"
+          >Call a tool yourself</TextLink
+        >: a curl example for testing the server without an AI client.
       </li>
     </ul>
   </div>

@@ -22,8 +22,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 API = "src/data/api"
+ARTICLES = "content/articles"
 KINDS = ("metadata", "indexes", "exams")
 FILE_RE = re.compile(rf"^{API}/(metadata|indexes|exams)/(\d{{4}})_([12ST])\.json$")
+ARTICLE_RE = re.compile(r"^content/articles/[^/]+\.md$")
+MODULE_RE = re.compile(r"/mods/([A-Z0-9]+)(?:/\d{4}/[12ST])?(?![A-Za-z0-9])")
 #: Items shown per list before "and N more".
 LIST_CAP = 60
 #: Lists longer than this are folded into <details>.
@@ -67,6 +70,72 @@ def read(path: str, ref: str | None) -> dict:
         return json.loads(git("show", f"{ref}:{path}"))
     except subprocess.CalledProcessError:
         return {}
+
+
+def read_text(path: str, ref: str | None) -> str:
+    """The text file at a git ref, or in the working tree when ref is None. Missing = ''."""
+    if ref is None:
+        p = REPO_ROOT / path
+        return p.read_text() if p.exists() else ""
+    try:
+        return git("show", f"{ref}:{path}")
+    except subprocess.CalledProcessError:
+        return ""
+
+
+def files_at(directory: str, ref: str | None) -> list[str]:
+    """Files directly in a repo directory at a git ref, or in the working tree."""
+    if ref is None:
+        return sorted(f"{directory}/{p.name}" for p in (REPO_ROOT / directory).glob("*") if p.is_file())
+    return sorted(git("ls-tree", "--name-only", ref, "--", f"{directory}/").splitlines())
+
+
+def linked_codes(text: str) -> set[str]:
+    """Course codes in /mods/<CODE> links, with or without a /year/sem suffix."""
+    return set(MODULE_RE.findall(text))
+
+
+def dropped_codes(base: str, head: str | None) -> set[str]:
+    """Codes removed from a semester's metadata that no semester at head still lists."""
+    removed: set[str] = set()
+    for path in changed_files(base, head):
+        match = FILE_RE.match(path)
+        if match and match.group(1) == "metadata":
+            removed.update(diff_keys(read(path, base), read(path, head))[1])
+    if not removed:
+        return set()
+    present: set[str] = set()
+    for path in files_at(f"{API}/metadata", head):
+        if FILE_RE.match(path):
+            present.update(read(path, head))
+    return removed - present
+
+
+def article_section(dropped: set[str], head: str | None) -> list[str]:
+    """A heads-up listing articles that link to dropped courses."""
+    if not dropped:
+        return []
+    rows = []
+    for path in files_at(ARTICLES, head):
+        if not ARTICLE_RE.match(path):
+            continue
+        codes = sorted(linked_codes(read_text(path, head)) & dropped)
+        if codes:
+            rows.append(f"- `{path}`: {', '.join(codes)}")
+    if not rows:
+        return []
+    return [
+        "### Articles linking dropped courses",
+        "",
+        (
+            "These articles link to courses that no longer appear in any semester's data. "
+            "Those links render as plain text automatically, so no action is needed before merging; "
+            "the copy can be updated later."
+        ),
+        "",
+        *rows,
+        "",
+    ]
 
 
 def semester_label(year: str, sem: str) -> str:
@@ -243,6 +312,7 @@ def main() -> None:
     lines: list[str] = []
     for year, sem in semesters:
         lines += summarise_semester(year, sem, a.base, a.head)
+    lines += article_section(dropped_codes(a.base, a.head), a.head)
     if lines:
         print("\n".join(lines).rstrip())
 

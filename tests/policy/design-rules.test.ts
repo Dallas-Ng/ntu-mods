@@ -434,8 +434,10 @@ describe("design rules policy", () => {
 
   it("rule 12: spaces around inline tags are kept across line breaks", () => {
     const violations: string[] = []
-    const inlineNames = "code|a|strong|em|kbd"
-    const endsWithClosingTag = new RegExp(`</(?:${inlineNames})>$`)
+    const inlineNames = "code|a|strong|em|kbd|TextLink|Term"
+    const endsWithClosingTag = new RegExp(
+      `(?:</(?:${inlineNames})>|<Term\\b[^>]*/>)$`
+    )
     const startsWithOpeningTag = new RegExp(`^<(?:${inlineNames})(?=[\\s>/]|$)`)
     const endsWithWord = /[\p{L}\p{N},.;:)]$/u
     const startsWithWord = /^[\p{L}\p{N}]/u

@@ -113,8 +113,10 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
     </div>
 
     <p>
-      The MCP server's limits, in order of checks, are on the
-      <TextLink href="/developers/mcp/limits">MCP limits and errors</TextLink>
+      The MCP server's limits, in order of checks, are on the{" "}
+      <TextLink href="/developers/mcp/limits">MCP limits and errors</TextLink>{
+        " "
+      }
       page.
     </p>
 
@@ -222,7 +224,7 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
         and for the server.
       </li>
       <li>
-        How current the data itself is, and when it changes, is on the
+        How current the data itself is, and when it changes, is on the{" "}
         <TextLink href="/developers/freshness">data freshness</TextLink> page.
       </li>
     </ul>
@@ -253,14 +255,14 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
     </h2>
     <p>
       NTUMods is built and run by one person, and it is free. There is no uptime
-      promise, no support contract and no status page. Under the
+      promise, no support contract and no status page. Under the{" "}
       <TextLink href="/developers#terms">terms of use</TextLink>, any API or
       dataset can change or go away without notice, so build in a fallback for
       the day it does.
     </p>
     <p>
       If something looks broken, wait a minute and try again. If it stays
-      broken, tell me through the
+      broken, tell me through the{" "}
       <TextLink href="/feedback">feedback page</TextLink> or <a
         href={siteConfig.links.repo}>open an issue on GitHub</a
       >.

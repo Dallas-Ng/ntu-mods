@@ -19,17 +19,17 @@ const groups = (await getApiGroups()).filter((g) => g.name === "Modules")
   intro="The endpoint behind the module pages. One module record as JSON.">
   <div class="mb-6 space-y-4">
     <p>
-      This <Term id="endpoint" /> returns one NTU module as
+      This <Term id="endpoint" /> returns one NTU module as{" "}
       <Term id="json" /> when you call <code>/api/modules/{"{code}"}</code>. The
       response contains the module's title, <Term id="au" />, description,
       prerequisites, the semesters it was offered and its exam. It is the same
       record behind each module page.
     </p>
     <p>
-      What each field means is on the
-      <TextLink href="/developers/data">data model</TextLink> page. See
+      What each field means is on the{" "}
+      <TextLink href="/developers/data">data model</TextLink> page. See{" "}
       <TextLink href="/developers/freshness">data freshness</TextLink> for when the
-      data changes and how long a copy can last, and
+      data changes and how long a copy can last, and{" "}
       <TextLink href="/developers/status">status and limits</TextLink> for rate limits
       and error codes.
     </p>

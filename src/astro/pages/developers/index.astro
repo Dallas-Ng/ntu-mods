@@ -6,6 +6,7 @@ import { cardVariants } from "@/components/ui/card"
 import { GitHubIcon } from "@/components/brand-icons"
 import HeadingAnchor from "@/components/heading-anchor"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+import Term from "@/astro/components/Term.astro"
 
 export const prerender = true
 
@@ -39,36 +40,8 @@ const startPages = DEV_PAGES.filter(
     !featured.some((item) => item.href === page.href)
 )
 
-const practices: [string, string][] = [
-  [
-    "Cache what you fetch.",
-    "Course data changes a few times a semester, so store responses instead of asking again."
-  ],
-  [
-    "Download files for bulk work.",
-    "If you need many modules, download `/data/api/modules.json` or a semester file once. Do not call `/api/modules/{code}` in a loop."
-  ],
-  [
-    "Keep your request rate modest.",
-    "Space requests out and avoid bursts of parallel calls."
-  ],
-  [
-    "Back off on errors.",
-    "On `429` or `503`, wait the number of seconds in the `Retry-After` header before you retry. Never retry in a tight loop."
-  ],
-  [
-    "Use the canonical URL.",
-    "Send an uppercase module code with no query string, so you skip the `308` redirect."
-  ],
-  [
-    "Do not abuse the service.",
-    "Do not try to overload it, get around its limits or probe other routes, and do not use it to harm others."
-  ],
-  [
-    "Tell your users the data can be wrong.",
-    "Show how fresh your copy is and point them to STARS for anything that affects registration."
-  ]
-]
+const pageTitle = (page: (typeof DEV_PAGES)[number]) =>
+  page.label === "Overview" ? `${page.group} overview` : page.label
 ---
 
 <DevDocsLayout
@@ -77,6 +50,12 @@ const practices: [string, string][] = [
   path="/developers"
   heading="Developers"
   intro="A free, read-only API, open data and MCP server for NTU modules, class indexes and exams.">
+  <p>
+    The <Term id="api" /> serves <Term id="json" /> data and needs no key or sign-up.
+    If you would rather ask questions, add the <Term id="mcp" /> server to your AI
+    assistant. The source code lives in a public <Term id="repo" /> on GitHub.
+  </p>
+
   <section class="space-y-3" aria-labelledby="popular">
     <h2 id="popular">
       Popular<HeadingAnchor id="popular" label="Popular" />
@@ -115,7 +94,7 @@ const practices: [string, string][] = [
           <a
             href={page.href}
             class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
-            <span class="block text-base font-semibold">{page.label}</span>
+            <span class="block text-base font-semibold">{pageTitle(page)}</span>
             <span class="text-muted-foreground block text-sm">
               {page.description}
             </span>
@@ -123,52 +102,6 @@ const practices: [string, string][] = [
         ))
       }
     </div>
-  </section>
-
-  <section class="space-y-3" aria-labelledby="basics">
-    <h2 id="basics">
-      Basics<HeadingAnchor id="basics" label="Basics" />
-    </h2>
-    <ul>
-      <li>
-        Free to use. No API key and no sign-up. Every endpoint is a plain <code
-          >GET</code
-        >, except the MCP server, which takes <code>POST</code>.
-      </li>
-      <li>
-        No paid tier, keys or sandbox: every endpoint only reads public data, so
-        test against the live API.
-      </li>
-      <li>
-        The data is NTU public course data. It can be out of date or wrong, so
-        always check STARS before you rely on it.
-      </li>
-      <li>
-        A machine-readable <a href="/developers/openapi.json"
-          >OpenAPI 3.1 file</a
-        > is available.
-      </li>
-    </ul>
-  </section>
-
-  <section class="space-y-3" aria-labelledby="practices">
-    <h2 id="practices">
-      Best practices<HeadingAnchor id="practices" label="Best practices" />
-    </h2>
-    <ul>
-      {
-        practices.map(([lead, body]) => (
-          <li>
-            <Fragment
-              set:html={`${lead} ${body}`.replace(
-                /`([^`]+)`/g,
-                "<code>$1</code>"
-              )}
-            />
-          </li>
-        ))
-      }
-    </ul>
   </section>
 
   <section class="space-y-3" aria-labelledby="terms">
@@ -180,17 +113,16 @@ const practices: [string, string][] = [
     </h2>
     <div class="bg-primary-subtle space-y-3 rounded-2xl p-5 text-sm">
       <p>
-        By using any API, file or the MCP server on this page, you accept these
-        terms. There is no opt out. If you do not accept them, do not use them.
+        By using any API, data file or the MCP server, you agree to these terms.
+        There is no opt out. If you do not agree, please do not use them.
       </p>
       <ul>
         <li>
-          You use these APIs entirely at your own risk. The owner of NTUMods is
-          not responsible for, and is not implicated in, anything you build or
-          do with them.
+          You use these services at your own risk. The owner of NTUMods is not
+          responsible for anything you build or do with them.
         </li>
         <li>
-          The owner can change, restrict or remove any API, dataset or response
+          The owner may change, restrict or remove any API, dataset or response
           format at any time, without notice.
         </li>
       </ul>

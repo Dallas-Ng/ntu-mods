@@ -4,6 +4,7 @@ import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
 import HeadingAnchor from "@/components/heading-anchor"
 import StaticCode from "@/astro/components/StaticCode.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+import Term from "@/astro/components/Term.astro"
 
 export const prerender = true
 
@@ -22,18 +23,21 @@ const base = siteConfig.url
   path="/developers/quickstart"
   eyebrow="Get started"
   heading="Quickstart"
-  intro="Make your first request in a minute. There is no key and no sign-up, and everything is a plain GET.">
+  intro="Make your first request in a minute. There is no key and no sign-up, and every request is a plain GET.">
   <div class="flex flex-col gap-4">
     <h2 id="module">
       Get one module<HeadingAnchor id="module" label="Get one module" />
     </h2>
     <p>
-      Ask for a module by its code. Use capital letters, with no query string.
+      Every module has its own <Term id="endpoint" /> on the <Term id="api" />.
+      Use the module code in capital letters and leave off any query string.
     </p>
     <StaticCode lang="bash" code={`curl ${base}/api/modules/SC1004`} />
     <p>
-      You get one JSON object with the title, AU, description, prerequisites,
-      the semesters it was offered and its exam. Or in JavaScript:
+      Run the request with <Term id="curl" /> in a terminal. You get back one <Term
+        id="json"
+      /> object with the title, AU, description, prerequisites, the semesters when
+      it was offered and its exam. In JavaScript, use <Term id="fetch" />:
     </p>
     <StaticCode
       lang="javascript"
@@ -41,6 +45,9 @@ const base = siteConfig.url
 const module = await res.json()
 console.log(module.title, module.au)`}
     />
+    <p>
+      <Term id="cors" /> is open, so this works from any website in a browser.
+    </p>
 
     <h2 id="dataset">
       Download all modules<HeadingAnchor
@@ -67,7 +74,7 @@ jq '.modules[] | select(.faculty == "CSC") | .code' modules.json`}
       />
     </h2>
     <p>
-      Class indexes and exams are one file per semester, named <code
+      Class indexes and exams come as one file per semester, named <code
         >year_semester</code
       >. The latest semester with classes is <code>{sem}</code>, and the latest
       with an exam timetable is <code>{examSem}</code>.
@@ -92,9 +99,11 @@ curl -s ${base}/data/api/exams/${examSem}.json | jq '.SC1004'`}
       />
     </h2>
     <p>
-      If you would rather ask questions than write code, add the <a
-        href="/developers/mcp">MCP server</a
-      > to Claude, ChatGPT, Cursor or another assistant. It reads the same data.
+      If you would rather ask questions than write code, add the <Term
+        id="mcp"
+      /> server to Claude, ChatGPT, Cursor or another assistant. It reads the same
+      data as the API. The <a href="/developers/mcp">MCP overview</a> has the setup
+      steps.
     </p>
 
     <h2 id="before">
@@ -102,18 +111,17 @@ curl -s ${base}/data/api/exams/${examSem}.json | jq '.SC1004'`}
     </h2>
     <ul>
       <li>
-        Read the <a href="/developers#terms">terms of use</a>. There is no opt
-        out.
-      </li>
-      <li>
-        Cache what you fetch, and back off when you get a <code>429</code>. See <a
-          href="/developers/status">status and limits</a
-        >.
-      </li>
-      <li>
-        The data is NTU public course data and can be out of date. See <a
+        The data is public course data and can be out of date. Check <a
           href="/developers/freshness">data freshness</a
-        >.
+        > and confirm anything that matters in STARS.
+      </li>
+      <li>
+        Use the <a href="/developers/data">data model</a> to see what each field means
+        before you build on it.
+      </li>
+      <li>
+        Read <a href="/developers/status">status and limits</a> for rate limits and
+        what to do when a request fails.
       </li>
     </ul>
   </div>

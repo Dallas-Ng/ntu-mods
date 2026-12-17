@@ -1,4 +1,5 @@
 import type React from "react"
+import { createContext, useContext } from "react"
 
 import { TextLink } from "@/components/ui/text-link"
 
@@ -32,13 +33,29 @@ const hashRelease = ({
   return `${baseHash}:${items.length}`
 }
 
+/**
+ * Supplied by a pre-render-only renderer (the changelog page) with the
+ * build-time module check. The default accepts every href, so the worker and
+ * client bundles never import the course data behind the check.
+ */
+const ChangelogLinkCheck = createContext<(href: string) => boolean>(() => true)
+
+export const ChangelogLinkCheckProvider = ChangelogLinkCheck.Provider
+
 export const ChangelogLink = ({
   href,
   children
 }: {
   href: string
   children: React.ReactNode
-}) => <TextLink href={href}>{children}</TextLink>
+}) => {
+  const isKnownModulePath = useContext(ChangelogLinkCheck)
+  return isKnownModulePath(href) ? (
+    <TextLink href={href}>{children}</TextLink>
+  ) : (
+    <>{children}</>
+  )
+}
 
 export const MONTHS = [
   "Jan",

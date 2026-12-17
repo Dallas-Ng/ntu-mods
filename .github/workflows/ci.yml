@@ -33,11 +33,11 @@ jobs:
     runs-on: ubuntu-24.04 # pinned: ubuntu-latest is migrating to 26, move deliberately
     timeout-minutes: 20
     env:
-      # Prerender an evenly spread subset of module pages (60 codes and 60
+      # Prerender an evenly spread subset of module pages (15 codes and 15
       # offerings); the rest render on demand from the seeded D1 through
       # 404.astro, the path production keeps for any page a build left out.
       # The tests sample anyway.
-      PRERENDER_MODULE_LIMIT: 60
+      PRERENDER_MODULE_LIMIT: 15
       # Small fixed sample, so a failing run reproduces locally.
       SEO_SAMPLE: 10
       SEO_SEED: 1
@@ -84,8 +84,17 @@ jobs:
           echo "code changes: $code"
 
       # Everything from here on only runs for code changes.
+      # PRs only restore caches: the post-job save steps cost a few seconds and
+      # main's warm run owns them, so PRs cannot overwrite main's keys either.
+      - name: Restore corepack (pnpm)
+        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/node/corepack
+          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
+
       - name: Cache corepack (pnpm)
-        if: steps.changes.outputs.code == 'true'
+        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
         uses: actions/cache@v5
         with:
           path: ~/.cache/node/corepack
@@ -111,16 +120,24 @@ jobs:
 
       # Installs dominate the fast steps, so cache node_modules itself: a
       # lockfile-unchanged run skips install entirely.
-      - name: Cache node_modules
-        if: steps.changes.outputs.code == 'true'
+      - name: Restore node_modules
+        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         id: deps
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+
+      - name: Cache node_modules
+        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+        id: deps-main
         uses: actions/cache@v5
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        if: steps.changes.outputs.code == 'true' && steps.deps.outputs.cache-hit != 'true'
+        if: steps.changes.outputs.code == 'true' && steps.deps.outputs.cache-hit != 'true' && steps.deps-main.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
       # Browser binaries are keyed on the Playwright version; system libs are
@@ -131,9 +148,17 @@ jobs:
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Playwright browsers
-        if: steps.changes.outputs.code == 'true'
+      - name: Restore Playwright browsers
+        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         id: browsers
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Cache Playwright browsers
+        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+        id: browsers-main
         uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
@@ -141,9 +166,17 @@ jobs:
 
       # The seeded local D1 is a pure function of the data, migrations and
       # seed scripts, so reuse it until one of them changes.
-      - name: Cache seeded local D1
-        if: steps.changes.outputs.code == 'true'
+      - name: Restore seeded local D1
+        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         id: d1
+        uses: actions/cache/restore@v5
+        with:
+          path: .wrangler/state
+          key: d1-${{ runner.os }}-${{ hashFiles('src/data/api/**', 'db/migrations/**', 'scripts/db/**', 'wrangler.jsonc', 'pnpm-lock.yaml') }}
+
+      - name: Cache seeded local D1
+        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+        id: d1-main
         uses: actions/cache@v5
         with:
           path: .wrangler/state
@@ -154,8 +187,8 @@ jobs:
       - name: Seed caches
         if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
         env:
-          BROWSERS_CACHED: ${{ steps.browsers.outputs.cache-hit }}
-          D1_CACHED: ${{ steps.d1.outputs.cache-hit }}
+          BROWSERS_CACHED: ${{ steps.browsers-main.outputs.cache-hit }}
+          D1_CACHED: ${{ steps.d1-main.outputs.cache-hit }}
         run: |
           pids=""
           if [ "$BROWSERS_CACHED" != "true" ]; then
@@ -166,39 +199,63 @@ jobs:
           fi
           for p in $pids; do wait "$p"; done
 
-      # Start Chromium setup alongside lint. A failed check still prevents
-      # the build, seed and unit tests from starting.
+      # Everything slow runs in parallel: lint, type checks, formatting, build,
+      # D1 seed, unit tests and Chromium setup. Each task logs to a file; any
+      # failure prints its log and fails the step, so the E2E tests do not start.
       - name: Check code, install Chromium, build, seed D1 and run unit tests
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         env:
           BROWSERS_CACHED: ${{ steps.browsers.outputs.cache-hit }}
           D1_CACHED: ${{ steps.d1.outputs.cache-hit }}
         run: |
-          (
-            # The runner's Microsoft prod feed can return 403 during apt update.
-            # Chromium's system libraries come from Ubuntu's own repositories.
-            for source in /etc/apt/sources.list.d/*.{list,sources}; do
-              if [ -f "$source" ] && grep -Fq 'https://packages.microsoft.com/' "$source"; then
-                sudo mv -- "$source" "$source.disabled"
-              fi
-            done
-            if [ "$BROWSERS_CACHED" = "true" ]; then
-              npx playwright install-deps chromium
-            else
-              npx playwright install --with-deps --only-shell chromium
+          # The runner's Microsoft prod feed can return 403 during apt update.
+          # Chromium's system libraries come from Ubuntu's own repositories.
+          for source in /etc/apt/sources.list.d/*.{list,sources}; do
+            if [ -f "$source" ] && grep -Fq 'https://packages.microsoft.com/' "$source"; then
+              sudo mv -- "$source" "$source.disabled"
             fi
-          ) & browser=$!
-          pnpm lint
-          pnpm format:check
+          done
 
-          pnpm build & build=$!
-          if [ "$D1_CACHED" = "true" ]; then
-            true & seed=$!
-          else
-            pnpm db:seed-local & seed=$!
+          log_dir="$RUNNER_TEMP/ci-logs"
+          mkdir -p "$log_dir"
+          names=()
+          pids=()
+          start() {
+            local name="$1"; shift
+            names+=("$name")
+            "$@" > "$log_dir/$name.log" 2>&1 &
+            pids+=($!)
+          }
+
+          start oxlint pnpm exec oxlint
+          start astro-check pnpm exec astro check
+          start tsc pnpm exec tsc
+          start format pnpm format:check
+          start build pnpm build
+          start test pnpm test
+          if [ "$D1_CACHED" != "true" ]; then
+            start seed pnpm db:seed-local
           fi
-          pnpm test & unit=$!
-          wait $browser && wait $build && wait $seed && wait $unit
+          if [ "$BROWSERS_CACHED" = "true" ]; then
+            start browsers npx playwright install-deps chromium
+          else
+            start browsers npx playwright install --with-deps --only-shell chromium
+          fi
+
+          failed=()
+          for i in "${!pids[@]}"; do
+            if ! wait "${pids[$i]}"; then
+              failed+=("${names[$i]}")
+            fi
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            for name in "${failed[@]}"; do
+              echo "::group::$name failed"
+              cat "$log_dir/$name.log"
+              echo "::endgroup::"
+            done
+            exit 1
+          fi
 
       - name: Run E2E SEO tests
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'

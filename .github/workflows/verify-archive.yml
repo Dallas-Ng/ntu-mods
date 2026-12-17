@@ -1,8 +1,13 @@
 name: Verify archive proxy
 
 on:
+  # Workers Builds reports each deploy as a check run. Verify as soon as the
+  # archive worker finishes deploying from main, which a data publish triggers.
+  check_run:
+    types: [completed]
+  # Daily backstop for code-only deploys. GitHub can start schedules hours late.
   schedule:
-    - cron: "0 2 * * *" # daily 10:00 SGT
+    - cron: "17 2 * * *" # 10:17 SGT
   workflow_dispatch:
     inputs:
       url:
@@ -16,6 +21,12 @@ permissions:
 
 jobs:
   verify:
+    if: >-
+      github.event_name != 'check_run' || (
+        github.event.check_run.name == 'Workers Builds: ntu-mods-archive' &&
+        github.event.check_run.conclusion == 'success' &&
+        github.event.check_run.check_suite.head_branch == 'main'
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

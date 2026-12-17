@@ -1,0 +1,174 @@
+---
+import { webmcpGroups, webmcpToolCount } from "@/lib/developers/webmcp-docs"
+import HeadingAnchor from "@/components/heading-anchor"
+import { TextLink } from "@/components/ui/text-link"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-")
+
+const orientation = webmcpGroups.find((group) => group.name === "Orientation")
+
+const summary: Record<string, string> = {
+  get_site_info: "About NTUMods and its data limits",
+  get_current_page: "The page you are viewing",
+  navigate_to: "Open a site page in your tab",
+  list_semesters: "Semesters with data, newest first",
+  search_modules: "Find modules by code, title or topic",
+  get_module: "Full record for one module",
+  get_module_indexes: "Every class index and its timeslots",
+  get_vacancies: "Vacancy and waitlist counts by index",
+  find_compatible_indexes: "Indexes that clash or fit your plan",
+  get_exam: "Exam date, time and duration",
+  list_exams: "Exams by semester, query or date",
+  get_timetable: "Your plan, clashes and custom blocks",
+  list_plans: "All five plans and the active one",
+  add_module_to_timetable: "Add a module to a plan",
+  import_modules: "Add several modules at once",
+  remove_module_from_timetable: "Remove a module from a plan",
+  set_module_index: "Switch a module to another index",
+  set_module_lock: "Lock or unlock a module's index",
+  switch_plan: "Change the active plan",
+  clear_plan: "Empty a plan, after confirming",
+  add_custom_block: "Add a personal block to your plan",
+  remove_custom_block: "Remove a custom block",
+  get_generation_config: "Saved generation preferences",
+  update_generation_config: "Change generation preferences",
+  generate_timetables: "Find and apply clash-free combinations",
+  get_share_link: "Read-only link and import code",
+  load_shared_timetable: "Replace a plan with a shared one",
+  export_calendar_ics: "Plan as an iCalendar file",
+  list_favourites: "Modules you have starred",
+  set_favourite: "Star or unstar a module",
+  calculate_cgpa_targets: "Grades needed for each honours class",
+  project_cgpa: "Final CGPA for a given grade",
+  optimise_fgo: "Best FGO picks for your CGPA",
+  get_current_module: "The module on the current page"
+}
+
+const pages = [
+  {
+    name: "Read data",
+    href: "/developers/webmcp/tools/data",
+    groups: ["Module, index and exam data"]
+  },
+  {
+    name: "Change your plans",
+    href: "/developers/webmcp/tools/plans",
+    groups: [
+      "Your timetable",
+      "Generation",
+      "Share, export and favourites",
+      "Grades",
+      "Page-specific"
+    ]
+  }
+]
+
+const pageFor = (groupName: string) =>
+  pages.find((page) => page.groups.includes(groupName))
+---
+
+<DevDocsLayout
+  title="NTUMods WebMCP tools"
+  description="Every WebMCP tool NTUMods registers in the browser, with a summary of what each does and where to read the full reference."
+  path="/developers/webmcp/tools"
+  eyebrow="WebMCP"
+  heading="WebMCP tools"
+  intro={`The ${webmcpToolCount} actions NTUMods offers to a browser assistant.`}>
+  <div class="flex flex-col gap-4">
+    <p>
+      These tools exist only in a browser tab on ntumods.com that supports
+      WebMCP, and they act on your own saved plans. Read-only tools change
+      nothing; the rest edit your plans like using the site, and a few ask
+      first. Input schemas are in <TextLink href="/.well-known/webmcp.json"
+        >webmcp.json</TextLink
+      >. For server-side tools, see <TextLink href="/developers/mcp/tools"
+        >MCP tools and limits</TextLink
+      >.
+    </p>
+
+    {
+      orientation && (
+        <section class="space-y-3" aria-labelledby={slug(orientation.name)}>
+          <h2 id={slug(orientation.name)}>
+            {orientation.name}
+            <HeadingAnchor
+              id={slug(orientation.name)}
+              label={orientation.name}
+            />
+          </h2>
+          <div class="overflow-x-auto">
+            <table class="data-table text-sm!">
+              <thead>
+                <tr>
+                  <th>Tool</th>
+                  <th>What it does</th>
+                  <th>Effect</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orientation.tools.map((tool) => (
+                  <tr id={tool.name}>
+                    <td class="whitespace-nowrap">
+                      <code>{tool.name}</code>
+                    </td>
+                    <td>{tool.description}</td>
+                    <td class="whitespace-nowrap">Read-only</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )
+    }
+
+    <section class="space-y-3" aria-labelledby="all-tools">
+      <h2 id="all-tools">
+        All tools<HeadingAnchor id="all-tools" label="All tools" />
+      </h2>
+      <div class="overflow-x-auto">
+        <table class="data-table text-sm!">
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>What it does</th>
+              <th>Page</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              webmcpGroups.flatMap((group) =>
+                group.tools.map((tool) => {
+                  const page = pageFor(group.name)
+                  const href = page
+                    ? `${page.href}#${tool.name}`
+                    : `#${tool.name}`
+                  return (
+                    <tr>
+                      <td class="whitespace-nowrap">
+                        <TextLink href={href}>
+                          <code>{tool.name}</code>
+                        </TextLink>
+                      </td>
+                      <td>{summary[tool.name] ?? tool.description}</td>
+                      <td class="whitespace-nowrap">
+                        {page ? (
+                          <TextLink href={page.href}>{page.name}</TextLink>
+                        ) : (
+                          "This page"
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })
+              )
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</DevDocsLayout>

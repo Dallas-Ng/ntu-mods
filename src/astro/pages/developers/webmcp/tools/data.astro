@@ -1,0 +1,65 @@
+---
+import { webmcpGroups } from "@/lib/developers/webmcp-docs"
+import HeadingAnchor from "@/components/heading-anchor"
+import { TextLink } from "@/components/ui/text-link"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-")
+
+const groups = webmcpGroups.filter(
+  (group) => group.name === "Module, index and exam data"
+)
+---
+
+<DevDocsLayout
+  title="NTUMods WebMCP tools for reading data"
+  description="WebMCP tools for reading NTUMods module, class index, vacancy and exam data without changing your plans."
+  path="/developers/webmcp/tools/data"
+  eyebrow="WebMCP"
+  heading="Read data"
+  intro="Module, class index, vacancy and exam data. None of these tools change your plans.">
+  <div class="flex flex-col gap-4">
+    <p>
+      Every tool here is read-only. For the tools that edit a plan, see <TextLink
+        href="/developers/webmcp/tools/plans">change your plans</TextLink
+      >, or the <TextLink href="/developers/webmcp/tools"
+        >summary of all tools</TextLink
+      >.
+    </p>
+
+    {
+      groups.map((group) => (
+        <section class="space-y-3" aria-labelledby={slug(group.name)}>
+          <h2 id={slug(group.name)}>
+            {group.name}
+            <HeadingAnchor id={slug(group.name)} label={group.name} />
+          </h2>
+          <div class="overflow-x-auto">
+            <table class="data-table text-sm!">
+              <thead>
+                <tr>
+                  <th>Tool</th>
+                  <th>What it does</th>
+                  <th>Effect</th>
+                </tr>
+              </thead>
+              <tbody>
+                {group.tools.map((tool) => (
+                  <tr id={tool.name}>
+                    <td class="whitespace-nowrap">
+                      <code>{tool.name}</code>
+                    </td>
+                    <td>{tool.description}</td>
+                    <td class="whitespace-nowrap">Read-only</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</DevDocsLayout>

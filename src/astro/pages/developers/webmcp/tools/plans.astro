@@ -1,35 +1,45 @@
 ---
-import { webmcpGroups, webmcpToolCount } from "@/lib/developers/webmcp-docs"
+import { webmcpGroups } from "@/lib/developers/webmcp-docs"
 import HeadingAnchor from "@/components/heading-anchor"
+import { TextLink } from "@/components/ui/text-link"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-")
+
+const planGroups = [
+  "Your timetable",
+  "Generation",
+  "Share, export and favourites",
+  "Grades",
+  "Page-specific"
+]
+
+const groups = webmcpGroups.filter((group) => planGroups.includes(group.name))
 ---
 
 <DevDocsLayout
-  title="NTUMods WebMCP tools"
-  description="Every WebMCP tool NTUMods registers in the browser, grouped by what it does, with which ones change your plan and which ask first."
-  path="/developers/webmcp/tools"
+  title="NTUMods WebMCP tools for changing your plans"
+  description="WebMCP tools that edit your timetable, generate options, share or export plans, use favourites and calculate grades."
+  path="/developers/webmcp/tools/plans"
   eyebrow="WebMCP"
-  heading="WebMCP tools"
-  intro={`The ${webmcpToolCount} actions NTUMods offers to a browser assistant, grouped by purpose.`}>
+  heading="Change your plans"
+  intro="Tools that edit your timetable and plans, plus sharing, export, favourites and grades.">
   <div class="flex flex-col gap-4">
     <p>
-      These tools exist only inside a browser tab on ntumods.com that supports
-      WebMCP, and they act on your own saved plans. Read-only tools never change
-      anything. The rest edit your plans like using the site, and a few ask you
-      to confirm first. The same list, with each input schema, is in <a
-        href="/.well-known/webmcp.json">webmcp.json</a
-      >. For the server-side tools that need no browser, see <a
-        href="/developers/mcp/tools">MCP tools and limits</a
+      These tools act on your own saved plans in your browser. Tools that ask
+      first open a confirmation before changing anything. For read-only module
+      and exam lookups, see <TextLink href="/developers/webmcp/tools/data"
+        >read data</TextLink
+      >, or the <TextLink href="/developers/webmcp/tools"
+        >summary of all tools</TextLink
       >.
     </p>
 
     {
-      webmcpGroups.map((group, i) => (
-        <>
+      groups.map((group) => (
+        <section class="space-y-3" aria-labelledby={slug(group.name)}>
           <h2 id={slug(group.name)}>
             {group.name}
             <HeadingAnchor id={slug(group.name)} label={group.name} />
@@ -45,7 +55,7 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-")
               </thead>
               <tbody>
                 {group.tools.map((tool) => (
-                  <tr>
+                  <tr id={tool.name}>
                     <td class="whitespace-nowrap">
                       <code>{tool.name}</code>
                     </td>
@@ -62,7 +72,7 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-")
               </tbody>
             </table>
           </div>
-        </>
+        </section>
       ))
     }
   </div>

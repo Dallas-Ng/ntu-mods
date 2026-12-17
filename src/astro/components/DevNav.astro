@@ -1,9 +1,7 @@
 ---
 import { ChevronDown } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { MCP_CLIENTS } from "@/lib/developers/mcp-clients"
 import { DEV_NAV } from "@/lib/developers/pages"
-import { buttonVariants } from "@/components/ui/button"
 import { sideNavItem, sideNavLabel } from "@/components/ui/side-nav"
 import {
   CLAUDE_COLOUR,
@@ -105,22 +103,21 @@ const CLIENT_ICONS: Record<
             const listId = `dev-nav-${instanceId}-${item.href.replace(/[^a-z0-9]+/gi, "-")}`
             return (
               <li>
-                <div class="flex items-center gap-1">
+                <div class="relative">
                   <a
                     href={item.href}
                     aria-current={item.href === path ? "page" : undefined}
                     class:list={[
                       sideNavItem({ active: item.href === path }),
-                      "min-w-0 flex-1"
+                      "pr-9"
                     ]}>
                     {item.label}
                   </a>
+                  {/* Inside the link's pill, so the row reads as one item:
+                      only the icon colour changes on hover, no fill. */}
                   <button
                     type="button"
-                    class={cn(
-                      buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                      "group text-muted-foreground hover:text-foreground shrink-0"
-                    )}
+                    class="group text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px]"
                     aria-expanded={open ? "true" : "false"}
                     aria-controls={listId}
                     aria-label={`${open ? "Hide" : "Show"} ${item.label} pages`}

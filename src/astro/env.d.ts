@@ -49,6 +49,14 @@ interface WorkerEnv {
   WALK_LIMITER?: RateLimiter
   MCP_LIMITER?: RateLimiter
   VACANCY_HISTORY_LIMITER?: RateLimiter
+  ADMIN_LOGIN_LIMITER?: RateLimiter
+  // Password and session HMAC secret for /cmd. Admin is disabled when either
+  // is unset, or in production when the password is under 16 characters.
+  ADMIN_PASSWORD?: string
+  ADMIN_SESSION_SECRET?: string
+  // Fine-grained read-only GitHub token (PAT) for /cmd's workflow and pull
+  // request reads; without it requests are anonymous (60 an hour).
+  GITHUB_READ_TOKEN?: string
   // Any value turns /mcp off (503). A secret, so deploys keep it.
   MCP_DISABLED?: string
   // Any value stops the vacancy sweep (docs/vacancies.md). A secret, like

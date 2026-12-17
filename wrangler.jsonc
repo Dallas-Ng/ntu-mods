@@ -132,6 +132,12 @@
       "name": "VACANCY_HISTORY_LIMITER",
       "namespace_id": "1006",
       "simple": { "limit": 300, "period": 60 }
+    },
+    // Login attempts: five a minute per IP, enough to blunt guessing.
+    {
+      "name": "ADMIN_LOGIN_LIMITER",
+      "namespace_id": "1007",
+      "simple": { "limit": 5, "period": 60 }
     }
   ],
   // The MODULE_DATA KV namespace (98c8dfc5fcfb4dd180c30d37b4d000aa) held

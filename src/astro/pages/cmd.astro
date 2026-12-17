@@ -1,0 +1,487 @@
+---
+import * as auth from "@/lib/server/admin/auth"
+import { getScrapeStatus } from "@/lib/server/admin/scrapes"
+import { getCommandCenterStats } from "@/lib/server/admin/stats"
+import { cn } from "@/lib/utils"
+import * as schedule from "@/lib/vacancy/schedule"
+import Header from "@/components/header"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { textLinkVariants } from "@/components/ui/text-link"
+import Section from "@/components/cmd/Section.astro"
+import Table from "@/components/cmd/Table.astro"
+import MinimalLayout from "@/astro/layouts/MinimalLayout.astro"
+
+export const prerender = false
+for (const [name, value] of Object.entries(auth.ADMIN_HEADERS)) {
+  Astro.response.headers.set(name, value)
+}
+if (!auth.adminEnabled()) {
+  return new Response(null, { status: 404, headers: auth.ADMIN_HEADERS })
+}
+if (Astro.request.method === "POST") {
+  return auth.handleAdminPost(Astro.request)
+}
+const signedIn = await auth.isSignedIn(Astro.request)
+const loginFailed = Astro.url.searchParams.get("error") === "1"
+const [stats, scrapes] = signedIn
+  ? await Promise.all([
+      getCommandCenterStats(Astro.url.origin),
+      getScrapeStatus()
+    ])
+  : [null, null]
+const now = Date.now()
+const num = (value: number) => value.toLocaleString("en-SG")
+const sg = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-SG", { timeZone: "Asia/Singapore", ...options })
+const SG_DATE_TIME = sg({
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit"
+})
+const SG_DATE = sg({ day: "numeric", month: "short", year: "numeric" })
+const formatSg = (value: string | number, dateOnly = false) => {
+  const date =
+    typeof value === "string" && dateOnly
+      ? new Date(`${value}T00:00:00+08:00`)
+      : new Date(value)
+  return Number.isNaN(date.getTime())
+    ? "Unknown"
+    : (dateOnly ? SG_DATE : SG_DATE_TIME).format(date)
+}
+const relativeTime = (at: number) => {
+  const mins = Math.max(0, Math.floor((now - at) / 60_000))
+  if (mins < 1) return "Just now"
+  if (mins < 60) return `${mins} min ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours} hr ago`
+  const days = Math.floor(hours / 24)
+  return `${days} ${days === 1 ? "day" : "days"} ago`
+}
+const formatDuration = (ms: number | null) => {
+  if (ms === null) return "Running"
+  const total = Math.max(0, Math.round(ms / 1000))
+  if (total < 60) return `${total} s`
+  const mins = Math.floor(total / 60)
+  if (mins < 60)
+    return total % 60 ? `${mins} min ${total % 60} s` : `${mins} min`
+  const hours = Math.floor(mins / 60)
+  return mins % 60 ? `${hours} hr ${mins % 60} min` : `${hours} hr`
+}
+const TRIGGERS = { schedule: "Scheduled", workflow_dispatch: "Manual" }
+const DATASETS = { mdata: "Modules", indexes: "Indexes", exams: "Exams" }
+const outcomes: Record<string, [string, string]> = {
+  changed: ["Data changed", "text-success"],
+  "no-change": ["No change", "text-muted-foreground"],
+  "check-failed": ["Check failed", "text-destructive"],
+  failed: ["Failed", "text-destructive"],
+  running: ["Running", "text-warning"],
+  cancelled: ["Cancelled", "text-muted-foreground"]
+}
+const resultFor = (outcome: string, failedStep: string | null) => {
+  const [label, className] = outcomes[outcome] ?? [
+    outcome,
+    "text-muted-foreground"
+  ]
+  const suffix = outcome === "failed" && failedStep ? ` at ${failedStep}` : ""
+  return { label: `${label}${suffix}`, className }
+}
+const build = stats?.build ?? null
+const dataVersion = stats?.dataVersion ?? null
+const switches = stats?.switches ?? {
+  mcpDisabled: false,
+  vacancySweepDisabled: false
+}
+const d1 = stats && !("error" in stats.d1) ? stats.d1 : null
+const d1Error = stats && "error" in stats.d1 ? stats.d1.error : null
+const semesters = d1?.semesters ?? []
+const tables = d1?.tables ?? []
+const vacancy = d1?.vacancy ?? null
+const topArticles = d1?.articles ?? []
+const pullRequest = scrapes?.pullRequest ?? null
+const openPr = pullRequest && !("error" in pullRequest) ? pullRequest : null
+const prError = pullRequest && "error" in pullRequest ? pullRequest.error : null
+const runs = scrapes && !("error" in scrapes.runs) ? scrapes.runs : []
+const runsError = scrapes && "error" in scrapes.runs ? scrapes.runs.error : null
+const nextRunAt = scrapes?.nextRunAt ?? ""
+const runFallback = runsError ? "Unavailable" : "No runs yet"
+const newestRun = runs[0] ?? null
+const newestResult = newestRun
+  ? resultFor(newestRun.outcome, newestRun.failedStep)
+  : null
+const runRowsForTable = runs.slice(0, 5).map((run) => {
+  const result = resultFor(run.outcome, run.failedStep)
+  return [
+    formatSg(run.startedAt),
+    formatDuration(run.durationMs),
+    TRIGGERS[run.event as keyof typeof TRIGGERS] ?? run.event,
+    { text: result.label, className: result.className },
+    { text: "View", href: run.url, external: true }
+  ]
+})
+const tiles = [
+  {
+    label: "Last run",
+    value: newestRun
+      ? relativeTime(Date.parse(newestRun.startedAt))
+      : runFallback,
+    sub: newestRun ? formatSg(newestRun.startedAt) : undefined
+  },
+  {
+    label: "Last result",
+    value: newestResult?.label ?? runFallback,
+    className: newestResult?.className
+  },
+  { label: "Next run", value: formatSg(nextRunAt) },
+  {
+    label: "Refresh pull request",
+    value: openPr ? `#${openPr.number}` : "None open",
+    href: openPr?.url,
+    error: prError
+  }
+]
+const lastTimes = semesters
+  .filter((semester) => semester.coursesLoadedAt)
+  .map((semester) => Date.parse(semester.coursesLoadedAt ?? ""))
+  .filter((time) => !Number.isNaN(time))
+const lastLoad =
+  d1Error !== null
+    ? "Unavailable"
+    : lastTimes.length
+      ? formatSg(Math.max(...lastTimes))
+      : "No load recorded"
+const semText = build?.sem.replace("_", " Semester ") ?? "Unavailable"
+const updatedText = build
+  ? build.updated
+    ? formatSg(build.updated, true)
+    : "Unknown"
+  : "Unavailable"
+const versionText = dataVersion ? dataVersion.slice(0, 12) : "Not deployed"
+const freshnessRows = [
+  { label: "Latest semester", value: semText },
+  { label: "Last data update", value: updatedText },
+  { label: "Data version", value: versionText },
+  { label: "D1 last load", value: lastLoad }
+]
+const liveSem = build
+  ? semesters.find((semester) => semester.sem === build.sem)
+  : undefined
+const drift =
+  build && liveSem
+    ? [
+        { label: "Modules", build: build.modules, live: liveSem.offerings },
+        { label: "Indexes", build: build.indexes, live: liveSem.indexes }
+      ]
+    : []
+const driftRows = drift.map((row) => {
+  const matches = row.build === row.live
+  return [
+    row.label,
+    num(row.build),
+    num(row.live),
+    {
+      text: matches ? "Match" : "Differs",
+      className: matches ? "text-success" : "text-destructive"
+    }
+  ]
+})
+const mode = build ? schedule.vacancyMode(now, build.sem) : null
+const paused = mode === "off"
+const stale =
+  d1Error !== null ||
+  vacancy === null ||
+  vacancy.latestAt === null ||
+  mode === null ||
+  mode === "off"
+    ? false
+    : schedule.ntuVacancyPageOpen(now) &&
+      now - vacancy.latestAt >
+        2 * schedule.VACANCY_INTERVAL_MINUTES[mode] * 60_000
+const latestAt = vacancy?.latestAt ?? null
+const lastValue =
+  latestAt === null
+    ? "No reading yet"
+    : `${relativeTime(latestAt)}${stale ? " (stale)" : ""}`
+const lastSub = paused
+  ? "Paused outside registration and term"
+  : latestAt === null
+    ? undefined
+    : formatSg(latestAt)
+const vacancyRows = vacancy
+  ? [
+      {
+        label: "Last reading",
+        value: lastValue,
+        sub: lastSub,
+        valueClassName: stale ? "text-warning" : undefined
+      },
+      { label: "Courses tracked", value: num(vacancy.courses) },
+      { label: "History rows", value: num(vacancy.historyRows) },
+      {
+        label: "Breaker",
+        value: vacancy.breaker ?? "Closed",
+        code: vacancy.breaker !== null
+      },
+      { label: "Lease", value: vacancy.leaseHeld ? "Running" : "Idle" }
+    ]
+  : []
+const onOff = (off: boolean) => ({
+  value: off ? "Off" : "On",
+  valueClassName: off ? "text-destructive" : undefined
+})
+const switchRows = [
+  { label: "MCP server", ...onOff(switches.mcpDisabled) },
+  { label: "Vacancy sweep", ...onOff(switches.vacancySweepDisabled) }
+]
+const tableSizeRows = tables.map((table) => ({
+  label: table.name,
+  value: num(table.rows)
+}))
+const semesterRows = semesters.map((semester) => [
+  semester.name,
+  num(semester.offerings),
+  num(semester.indexes),
+  num(semester.exams),
+  semester.coursesLoadedAt ? formatSg(semester.coursesLoadedAt) : "Not loaded",
+  semester.examsLoadedAt ? formatSg(semester.examsLoadedAt) : "Not loaded"
+])
+const articleRows = topArticles
+  .slice(0, 5)
+  .map((article) => [
+    { text: article.slug, href: `/articles/${article.slug}` },
+    num(article.views)
+  ])
+const cols = (text: string) => text.split(",")
+const COLS = {
+  run: cols("Started,Duration,Trigger,Result,Run"),
+  diff: cols("Dataset,Live,New,Added,Removed,Changed"),
+  drift: cols("Dataset,Build,Live,Status"),
+  semesters: cols("Name,Offerings,Indexes,Exams,Courses loaded,Exams loaded"),
+  articles: cols("Slug,Views")
+}
+const listClasses = {
+  notes: cn("list-disc space-y-1 pl-5 text-sm", "text-muted-foreground"),
+  problems: cn("list-disc space-y-1 pl-5 text-sm", "text-destructive")
+}
+const detailsClass = cn(textLinkVariants({ variant: "action" }), "text-sm")
+const recentEmpty = `No runs yet. The first scheduled run is at ${formatSg(nextRunAt)}.`
+---
+
+<MinimalLayout title="Command center" noindex>
+  <main class="mx-auto max-w-[66rem] space-y-10 px-5 py-10">
+    {
+      signedIn && stats && scrapes ? (
+        <>
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <Header
+              title="Command center"
+              subtitle={`Generated ${formatSg(now)}`}
+            />
+            <form method="post" action="/cmd">
+              <input type="hidden" name="intent" value="logout" />
+              <Button type="submit" variant="outline">
+                Sign out
+              </Button>
+            </form>
+          </div>
+          <div class="grid gap-x-8 gap-y-10 lg:grid-cols-2">
+            <section class="min-w-0 space-y-6 lg:col-span-2">
+              <Section
+                title="Scrapers"
+                tip="The daily scrape runs on GitHub Actions at 8am Singapore time. It checks NTU's data against what is live and opens a pull request when something changed; merging that pull request publishes it to D1 automatically. Runs you start on your own machine only show up here once loaded into D1."
+                tiles={tiles}
+              />
+              <Section
+                as="h3"
+                title="Recent runs"
+                tip="The last 10 runs of the data refresh workflow. Check failed means the scraper's safety check refused the data, so nothing was published."
+                error={runsError}
+                empty={recentEmpty}
+                columns={COLS.run}
+                tableRows={runRowsForTable}
+              />
+            </section>
+            {openPr && openPr.report.length > 0 && (
+              <section class="min-w-0 space-y-6 lg:col-span-2">
+                <Section
+                  title="Latest check report"
+                  tip="What the scraper found in the open refresh pull request, compared with the live data. Added, removed and changed are counts of courses, indexes or exams.">
+                  <div class="grid gap-6 xl:grid-cols-2">
+                    {openPr.report.map((semester) => (
+                      <div class="min-w-0 space-y-3">
+                        <p
+                          class={cn(
+                            "text-sm font-semibold",
+                            semester.ok ? "text-success" : "text-destructive"
+                          )}>
+                          {semester.acadsem} ·{" "}
+                          {semester.ok
+                            ? "OK"
+                            : `${semester.problems.length + semester.moreProblems} problems`}
+                        </p>
+                        {semester.diffs.length > 0 && (
+                          <Table
+                            columns={COLS.diff}
+                            rows={semester.diffs.map((diff) => [
+                              DATASETS[diff.kind as keyof typeof DATASETS] ??
+                                diff.kind,
+                              num(diff.live),
+                              num(diff.next),
+                              num(diff.added),
+                              num(diff.removed),
+                              num(diff.changed)
+                            ])}
+                          />
+                        )}
+                        {[
+                          { items: semester.notes, limit: 3, tone: "notes" },
+                          {
+                            items: semester.problems,
+                            limit: 5,
+                            tone: "problems"
+                          }
+                        ]
+                          .filter((block) => block.items.length > 0)
+                          .map(({ items, limit, tone }) => (
+                            <>
+                              <ul
+                                class={
+                                  listClasses[tone as keyof typeof listClasses]
+                                }>
+                                {items.slice(0, limit).map((item) => (
+                                  <li>{item}</li>
+                                ))}
+                              </ul>
+                              {items.length > limit && (
+                                <details>
+                                  <summary class={detailsClass}>
+                                    Show all {items.length} {tone}
+                                  </summary>
+                                  <ul
+                                    class={
+                                      listClasses[
+                                        tone as keyof typeof listClasses
+                                      ]
+                                    }>
+                                    {items.slice(limit).map((item) => (
+                                      <li>{item}</li>
+                                    ))}
+                                  </ul>
+                                  {tone === "problems" &&
+                                    semester.moreProblems > 0 && (
+                                      <p class="text-destructive text-sm">
+                                        and {semester.moreProblems} more
+                                      </p>
+                                    )}
+                                </details>
+                              )}
+                              {tone === "problems" &&
+                                items.length <= limit &&
+                                semester.moreProblems > 0 && (
+                                  <p class="text-destructive text-sm">
+                                    and {semester.moreProblems} more
+                                  </p>
+                                )}
+                            </>
+                          ))}
+                      </div>
+                    ))}
+                  </div>
+                </Section>
+              </section>
+            )}
+            <section class="min-w-0 space-y-6">
+              <Section
+                title="Data freshness"
+                tip="When the course data last changed. Latest semester and last data update come from the deployed build. D1 last load is when the scraper last wrote to the database."
+                rows={freshnessRows}
+              />
+              <Section
+                as="h3"
+                title="Build drift"
+                tip="Compares the module and index counts the site was built from with what D1 holds now. A difference means the deployed pages and D1 disagree, usually a load without a deploy or a deploy without a load."
+                empty="No build data to compare."
+                columns={COLS.drift}
+                tableRows={driftRows}
+              />
+            </section>
+            <div class="min-w-0 space-y-10">
+              <section class="min-w-0 space-y-6">
+                <Section
+                  title="Vacancy sweep"
+                  tip="A scheduled job that reads NTU's public vacancy page between 9am and 10pm, every 10 minutes during registration and hourly during term, and stores index vacancies in D1. The breaker pauses it after repeated failures; the lease shows a run in progress."
+                  error={d1Error}
+                  rows={vacancy ? vacancyRows : undefined}
+                />
+              </section>
+              <section class="min-w-0 space-y-6">
+                <Section
+                  title="Kill switches"
+                  tip="Worker secrets that turn a feature off without a deploy. MCP_DISABLED makes /mcp answer 503; VACANCY_SWEEP_DISABLED stops the vacancy sweep."
+                  rows={switchRows}
+                />
+              </section>
+            </div>
+            <section class="min-w-0 space-y-6 lg:col-span-2">
+              <Section
+                title="Semesters in D1"
+                tip="The six newest semesters in the database, with row counts and when the scraper last loaded each one."
+                error={d1Error}
+                empty="No semesters in D1 yet."
+                columns={COLS.semesters}
+                tableRows={semesterRows}
+              />
+            </section>
+            <section class="min-w-0 space-y-6">
+              <Section
+                title="Table sizes"
+                tip="Rows in each D1 table. Course tables change with data refreshes. Article views, walks and vacancy tables grow as people use the site."
+                error={d1Error}
+                rows={tableSizeRows}
+                rowsClassName="grid sm:grid-cols-2 sm:gap-x-8"
+                rowClassName="border-border border-t py-2.5 first:border-t-0 first:pt-0 sm:nth-2:border-t-0 sm:nth-2:pt-0"
+              />
+            </section>
+            <section class="min-w-0 space-y-6">
+              <Section
+                title="Top articles"
+                tip="Unique browsers that viewed each article, counted in D1."
+                error={d1Error}
+                empty="No article views recorded yet."
+                columns={COLS.articles}
+                tableRows={articleRows}
+              />
+            </section>
+          </div>
+        </>
+      ) : (
+        <div class="space-y-6">
+          <Header title="Command center" />
+          <form method="post" action="/cmd" class="space-y-4">
+            {loginFailed && (
+              <Alert variant="destructive">
+                <AlertDescription>Wrong password</AlertDescription>
+              </Alert>
+            )}
+            <div class="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                autoFocus
+              />
+            </div>
+            <Button type="submit">Sign in</Button>
+          </form>
+        </div>
+      )
+    }
+  </main>
+</MinimalLayout>

@@ -9,10 +9,12 @@ import {
   readTextLimited
 } from "@/lib/server/guard"
 
+import { MAX_BODY_BYTES, MCP_DISABLED_RETRY_AFTER } from "@/lib/mcp/limits"
+
 import type { McpHandlers } from "./handlers"
 import { createMcpServer } from "./server"
 
-export const MAX_BODY_BYTES = 16 * 1024
+export { MAX_BODY_BYTES }
 
 const reply = (status: number, error: string, extra: HeadersInit = {}) =>
   new Response(JSON.stringify({ error }), {
@@ -69,7 +71,7 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     // seconds from the dashboard, with no build and no paid plan.
     if (env.MCP_DISABLED) {
       return reply(503, "The MCP server is switched off.", {
-        "Retry-After": "3600"
+        "Retry-After": String(MCP_DISABLED_RETRY_AFTER)
       })
     }
     // GET and DELETE are SSE and session calls; this server offers neither.

@@ -1,0 +1,49 @@
+---
+import { webmcpSlug } from "@/lib/developers/webmcp-docs"
+import DocHeading from "@/astro/components/DocHeading.astro"
+
+type WebmcpGroups =
+  (typeof import("@/lib/developers/webmcp-docs"))["webmcpGroups"]
+
+interface Props {
+  groups: WebmcpGroups
+}
+
+const { groups } = Astro.props
+---
+
+{
+  groups.map((group) => (
+    <section class="space-y-3" aria-labelledby={webmcpSlug(group.name)}>
+      <DocHeading id={webmcpSlug(group.name)} label={group.name} />
+      <div class="overflow-x-auto">
+        <table class="data-table text-sm!">
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>What it does</th>
+              <th>Effect</th>
+            </tr>
+          </thead>
+          <tbody>
+            {group.tools.map((tool) => (
+              <tr id={tool.name}>
+                <td class="break-words">
+                  <code>{tool.name}</code>
+                </td>
+                <td class="break-words">{tool.description}</td>
+                <td class="break-words">
+                  {tool.readOnly
+                    ? "Read-only"
+                    : tool.asksFirst
+                      ? "Asks you first"
+                      : "Changes your plan"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))
+}

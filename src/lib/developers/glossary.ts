@@ -56,10 +56,6 @@ export const DEV_GLOSSARY = {
     label: "endpoint",
     tip: "One address in an API that does a specific job, such as returning a module or listing vacancies. You send a request to the address and receive a response."
   },
-  "query-param": {
-    label: "query parameter",
-    tip: "A key and value added after a question mark in a URL, used to filter or adjust a request. For example, ?limit=10 asks for ten items."
-  },
   fork: {
     label: "fork",
     tip: "Your own copy of someone else's repository on GitHub. You can change your copy freely and later ask the original project to accept your changes."

@@ -1,42 +1,134 @@
 ---
 import { createElement, Fragment as ReactFragment } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { Check, Copy } from "lucide-react"
 
 import { highlightCode } from "@/lib/highlighter"
-import {
-  CodeBlock,
-  CodeBlockActions,
-  CodeBlockContent,
-  CodeBlockCopyButton,
-  CodeBlockLine
-} from "@/components/ui/code-block"
 
 interface Props {
   code: string
-  lang: string
+  lang?: string
+  title?: string
+  class?: string
 }
 
-const { code, lang } = Astro.props
+const { code, lang = "text", title, class: className } = Astro.props
 const source = code.replace(/\n$/, "")
-const lines = (await highlightCode(source, lang)) ?? source.split("\n")
+const highlighted = (await highlightCode(source, lang)) ?? source.split("\n")
+const lines = highlighted.map(
+  (line) =>
+    renderToStaticMarkup(createElement(ReactFragment, null, line)) || "\n"
+)
 ---
 
-<CodeBlock>
-  <CodeBlockActions className="absolute top-2 right-2 z-10">
-    <CodeBlockCopyButton client:visible value={code} />
-  </CodeBlockActions>
-  <CodeBlockContent className="max-h-96">
-    {
-      lines.map((line) => (
-        <CodeBlockLine>
-          <Fragment
-            set:html={
-              renderToStaticMarkup(createElement(ReactFragment, null, line)) ||
-              "\n"
-            }
+<div
+  data-slot="code-block"
+  data-variant="default"
+  data-size="default"
+  data-code={code}
+  data-code-lang={lang}
+  data-code-title={title}
+  class:list={[
+    "group/code-block border-input text-foreground has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/50 dark:bg-input/30 relative isolate flex w-full min-w-0 flex-col overflow-hidden rounded-lg border text-sm has-[>[data-slot=code-block-content]:focus-visible]:ring-3",
+    className
+  ]}>
+  {
+    title ? (
+      <div
+        data-slot="code-block-header"
+        class="text-muted-foreground flex min-w-0 shrink-0 items-center gap-2 px-3 pt-3">
+        <div
+          data-slot="code-block-title"
+          class="text-foreground min-w-0 truncate font-sans text-sm font-medium">
+          {title}
+        </div>
+        <div
+          data-slot="code-block-actions"
+          class="-my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            data-copy-code
+            aria-label="Copy code"
+            class="group/copy text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-ring/50 inline-flex size-6 shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,transform,scale] outline-none focus-visible:ring-[3px]">
+            <Copy
+              className="size-3 group-data-[copied=true]/copy:hidden"
+              aria-hidden="true"
+            />
+            <Check
+              className="hidden size-3 group-data-[copied=true]/copy:block"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </div>
+    ) : (
+      <div
+        data-slot="code-block-actions"
+        class="[&>button]:bg-background [&>button]:ring-foreground/10 absolute end-2 top-2 z-10 -my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-focus-within/code-block:opacity-100 group-hover/code-block:opacity-100 pointer-coarse:opacity-100 [&>button]:ring-1">
+        <button
+          type="button"
+          data-copy-code
+          aria-label="Copy code"
+          class="group/copy text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-ring/50 inline-flex size-6 shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,transform,scale] outline-none focus-visible:ring-[3px]">
+          <Copy
+            className="size-3 group-data-[copied=true]/copy:hidden"
+            aria-hidden="true"
           />
-        </CodeBlockLine>
-      ))
-    }
-  </CodeBlockContent>
-</CodeBlock>
+          <Check
+            className="hidden size-3 group-data-[copied=true]/copy:block"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    )
+  }
+  <pre
+    data-slot="code-block-content"
+    dir="ltr"
+    tabindex="0"
+    class="max-h-96 min-h-0 min-w-0 overflow-auto px-3 py-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-header]/code-block:pt-2">
+    <code data-slot="code-block-code" class="grid min-h-lh min-w-max content-start">
+      {
+        lines.map((line) => (
+          <span data-slot="code-block-line" class="relative -mx-3 block min-h-lh px-3">
+            <span data-slot="code-block-line-content" class="min-w-0" set:html={line} />
+          </span>
+        ))
+      }
+    </code>
+  </pre>
+</div>
+
+<script>
+  const timers = new WeakMap<HTMLButtonElement, number>()
+
+  document.addEventListener("click", (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const button = target.closest<HTMLButtonElement>("button[data-copy-code]")
+    if (!button) return
+    const wrapper = button.closest<HTMLElement>('[data-slot="code-block"]')
+    const code = wrapper?.dataset.code
+    if (code === undefined) return
+
+    // Inside a promise: without a clipboard API (http, old browsers)
+    // navigator.clipboard is undefined and would throw synchronously.
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(code))
+      .then(() => {
+        const previous = timers.get(button)
+        if (previous !== undefined) window.clearTimeout(previous)
+        button.dataset.copied = "true"
+        button.setAttribute("aria-label", "Copied")
+        timers.set(
+          button,
+          window.setTimeout(() => {
+            delete button.dataset.copied
+            button.setAttribute("aria-label", "Copy code")
+            timers.delete(button)
+          }, 1800)
+        )
+      })
+      .catch(() => {})
+  })
+</script>

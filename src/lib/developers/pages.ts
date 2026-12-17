@@ -1,120 +1,5 @@
 import { MCP_CLIENTS } from "@/lib/developers/mcp-clients"
 
-// The pages of the developer docs, in nav order. DevDocsLayout renders the
-// side tree (and the phone tabs) from this, and the overview page renders its
-// cards from it. `group` is the heading the page sits under in the tree.
-export const DEV_PAGES = [
-  {
-    group: "Get started",
-    href: "/developers",
-    label: "Overview",
-    description:
-      "Start here: what the API offers, who it is for and the terms of use."
-  },
-  {
-    group: "Get started",
-    href: "/developers/quickstart",
-    label: "Quickstart",
-    description: "Make your first request in a minute, with curl or fetch."
-  },
-  {
-    group: "Community",
-    href: "/developers/github",
-    label: "GitHub",
-    description: "Explore the source code, open an issue or star the project."
-  },
-  {
-    group: "Community",
-    href: "/developers/github/first-contribution",
-    label: "Your first contribution",
-    description:
-      "Set up the project, pick a small task and open your first pull request."
-  },
-  {
-    group: "MCP",
-    href: "/developers/mcp",
-    label: "Overview",
-    description:
-      "What the MCP server offers and how to add it to your assistant."
-  },
-  {
-    group: "MCP",
-    href: "/developers/mcp/tools",
-    label: "MCP tools",
-    description:
-      "Every tool the server exposes, how to call one and what each returns."
-  },
-  {
-    group: "MCP",
-    href: "/developers/mcp/limits",
-    label: "Limits and errors",
-    description: "Rate limits, response sizes and what each error code means."
-  },
-  {
-    group: "MCP",
-    href: "/developers/mcp/troubleshooting",
-    label: "Troubleshooting",
-    description:
-      "Fix a connection that fails or a tool that returns no results."
-  },
-  {
-    group: "Build with the data",
-    href: "/developers/freshness",
-    label: "Data freshness",
-    description:
-      "When the data last changed, how often it refreshes and how long copies are kept."
-  },
-  {
-    group: "Build with the data",
-    href: "/developers/api",
-    label: "API reference",
-    description:
-      "Every endpoint and JSON file for modules, class indexes, exams and vacancies."
-  },
-  {
-    group: "Build with the data",
-    href: "/developers/data",
-    label: "Data model",
-    description:
-      "How modules, offerings, indexes, exams and vacancies relate to each other."
-  },
-  {
-    group: "Build with the data",
-    href: "/developers/status",
-    label: "Status and limits",
-    description:
-      "Service status, uptime, rate limits and cache lifetimes at a glance."
-  },
-  {
-    group: "Build with the data",
-    href: "/developers/discovery",
-    label: "AI discovery files",
-    description:
-      "OpenAPI, llms.txt, robots.txt and other files that help tools find the data."
-  },
-  {
-    group: "WebMCP",
-    href: "/developers/webmcp",
-    label: "Overview",
-    description:
-      "Early preview: browser tools that let an assistant work on your saved plans."
-  },
-  {
-    group: "WebMCP",
-    href: "/developers/webmcp/try",
-    label: "Try it",
-    description:
-      "Test WebMCP tools in your browser and see what an assistant can do."
-  },
-  {
-    group: "WebMCP",
-    href: "/developers/webmcp/tools",
-    label: "WebMCP tools",
-    description:
-      "The browser tools available in the preview and what each one can change."
-  }
-] as const
-
 // The developer side nav. "Adding to" stands for the MCP client pages, which
 // DevNav fills in from MCP_CLIENTS. A link may have `children`, shown as a
 // collapsible group under the parent (the parent stays a real page link).
@@ -123,7 +8,7 @@ type NavLink = {
   label: string
   children?: { href: string; label: string }[]
 }
-type NavItem = NavLink | { clients: true } | { subheading: string }
+type NavItem = NavLink | { clients: true }
 type NavSection = { title: string; badge?: string; items: NavItem[] }
 
 export const DEV_NAV: NavSection[] = [
@@ -242,7 +127,6 @@ const NAV_ENTRIES: NavEntry[] = DEV_NAV.flatMap((section) => {
       }
       continue
     }
-    if ("subheading" in item) continue
     entries.push({
       href: item.href,
       label: item.label,

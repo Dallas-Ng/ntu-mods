@@ -5,6 +5,12 @@
 import SEMESTERS from "@/data/api/semesters.json"
 
 import { siteConfig } from "@/config/site"
+import {
+  MCP_EXAMS_DEFAULT_LIMIT,
+  MCP_EXAMS_MAX_LIMIT,
+  MCP_SEARCH_DEFAULT_LIMIT,
+  MCP_SEARCH_MAX_LIMIT
+} from "@/lib/mcp/limits"
 import type { AllModule } from "@/types/mods"
 import {
   describeSlot,
@@ -247,7 +253,11 @@ export function createMcpHandlers(deps: McpDeps) {
           passFail,
           topic,
           currentOnly: args.currentSemesterOnly !== false,
-          limit: limitOf(args.limit, 25, 100)
+          limit: limitOf(
+            args.limit,
+            MCP_SEARCH_DEFAULT_LIMIT,
+            MCP_SEARCH_MAX_LIMIT
+          )
         },
         SITE,
         descriptions
@@ -370,7 +380,11 @@ export function createMcpHandlers(deps: McpDeps) {
         ...filterExams(Object.values(await loadExams(year, semester)), {
           query: queryOf(args.query),
           date: String(args.date ?? "").slice(0, 40),
-          limit: limitOf(args.limit, 50, 200)
+          limit: limitOf(
+            args.limit,
+            MCP_EXAMS_DEFAULT_LIMIT,
+            MCP_EXAMS_MAX_LIMIT
+          )
         })
       }
     }

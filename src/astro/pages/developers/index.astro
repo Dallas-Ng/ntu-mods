@@ -1,7 +1,6 @@
 ---
 import { Bot, Clock } from "lucide-react"
 import { siteConfig } from "@/config/site"
-import { DEV_PAGES } from "@/lib/developers/pages"
 import { cardVariants } from "@/components/ui/card"
 import { GitHubIcon } from "@/components/brand-icons"
 import HeadingAnchor from "@/components/heading-anchor"
@@ -34,17 +33,31 @@ const featured = [
   }
 ]
 
-const exploreHrefs = new Set([
-  "/developers/quickstart",
-  "/developers/api",
-  "/developers/data",
-  "/developers/webmcp"
-])
-
-const startPages = DEV_PAGES.filter((page) => exploreHrefs.has(page.href))
-
-const pageTitle = (page: (typeof DEV_PAGES)[number]) =>
-  page.href === "/developers/webmcp" ? "WebMCP (Preview)" : page.label
+const MORE_PAGES = [
+  {
+    href: "/developers/quickstart",
+    label: "Quickstart",
+    description: "Make your first request in a minute, with curl or fetch."
+  },
+  {
+    href: "/developers/api",
+    label: "API reference",
+    description:
+      "Every endpoint and JSON file for modules, class indexes, exams and vacancies."
+  },
+  {
+    href: "/developers/data",
+    label: "Data model",
+    description:
+      "How modules, offerings, indexes, exams and vacancies relate to each other."
+  },
+  {
+    href: "/developers/webmcp",
+    label: "WebMCP (Preview)",
+    description:
+      "Early preview: browser tools that let an assistant work on your saved plans."
+  }
+]
 ---
 
 <DevDocsLayout
@@ -118,11 +131,11 @@ const pageTitle = (page: (typeof DEV_PAGES)[number]) =>
     </h2>
     <div class="grid gap-3 sm:grid-cols-2">
       {
-        startPages.map((page) => (
+        MORE_PAGES.map((page) => (
           <a
             href={page.href}
             class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
-            <span class="block text-base font-semibold">{pageTitle(page)}</span>
+            <span class="block text-base font-semibold">{page.label}</span>
             <span class="text-muted-foreground block text-sm">
               {page.description}
             </span>

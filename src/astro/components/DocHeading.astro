@@ -1,0 +1,13 @@
+---
+import HeadingAnchor from "@/components/heading-anchor"
+
+interface Props {
+  id: string
+  label: string
+  as?: "h2" | "h3"
+}
+
+const { id, label, as: Tag = "h2" } = Astro.props
+---
+
+<Tag id={id}>{label}<HeadingAnchor id={id} label={label} /></Tag>

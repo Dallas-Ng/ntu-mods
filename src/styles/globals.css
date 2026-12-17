@@ -682,8 +682,9 @@ html {
     @apply bg-accent text-foreground rounded px-1 py-0.5 font-mono font-normal;
     font-size: 0.875em;
   }
-  /* Code blocks in the developer docs match the 14px body text size. */
+  /* Code blocks in the developer docs sit at 13px (0.8125rem), splitting the
+     difference between 12px monospace and 14px Inter body text. */
   .dev-docs [data-slot="code-block-content"] {
-    @apply text-sm;
+    font-size: 0.8125rem;
   }
 }

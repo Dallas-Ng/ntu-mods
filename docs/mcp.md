@@ -8,6 +8,16 @@ A public, read-only [MCP](https://modelcontextprotocol.io) server at `https://nt
 
 **Setup pages.** Menu names for the GUI clients were written from vendor docs and change often, so recheck them when a client updates.
 
+## Analytics
+
+Each finished tool call sends one PostHog `$mcp_tool_call`, and each 2025 `initialize` handshake one `$mcp_initialize`, so the MCP Analytics dashboard works. The code is `src/lib/server/mcp/analytics.ts`, written by hand from PostHog's [other-languages guide](https://posthog.com/docs/mcp-analytics/installation/other-languages) because `@posthog/mcp` wraps the Node SDK server, not this Workers handler.
+
+- **Anonymous.** There is no sign-in, so every request gets a fresh `ses_<UUIDv7>` that is also its distinct ID, with no person profile and no GeoIP (PostHog would only see the Worker's IP). The server is stateless and issues no `Mcp-Session-Id`, so calls in one conversation are not grouped.
+- **Never sent:** arguments, results, error messages, or a `context` (intent) argument. Search queries are free text typed by students, and each of these would need PostHog's redaction pass first. Errors carry only `$mcp_error_type` (`ToolError` or `internal`).
+- **Sent:** tool name and description, duration, error flag, server name and version, and what the client says about itself (`clientInfo`, protocol version, capabilities, `User-Agent`, `X-Anthropic-Client`).
+- Unexpected failures also go to error tracking via `reportServerError` (feature `mcp`, at most one a minute per isolate).
+- Off without `PUBLIC_POSTHOG_TOKEN` (local dev, forks). Sending happens after the response via `waitUntil`, and any failure is swallowed.
+
 ## Kill switch
 
 Set the `MCP_DISABLED` secret to any value and `/mcp` answers 503 on the next request. It is a secret, so deploys keep it, and it needs no build and no paid plan. Commands and the dashboard path are in [deployment.md](deployment.md#mcp-server). Remove the secret to turn the server back on.

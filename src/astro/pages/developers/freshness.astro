@@ -13,9 +13,11 @@ import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import { getSiteFacts } from "@/astro/lib/site-facts"
 import { formatUpdatedDate } from "@/lib/freshness"
 import { formatSemesterLong } from "@/lib/semesters"
-import { ON_DEMAND_CACHE_COPY } from "@/lib/edge-cache"
+import { ON_DEMAND_CACHE_COPY, VACANCY_CACHE_COPY } from "@/lib/edge-cache"
 import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import { UpdatedRelative } from "@/components/developers/updated-relative"
+import Term from "@/astro/components/Term.astro"
+import { TextLink } from "@/components/ui/text-link"
 
 export const prerender = true
 
@@ -44,18 +46,23 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
 const delivery = [
   [
     "Data files, `/data/api/*`",
-    "Rebuilt with the site.",
-    "A day, and up to a week while an older copy is refreshed."
+    "Built with the site as static files.",
+    "Their headers keep a short-lived copy and refresh it in the background. Download each file once and store your own copy."
   ],
   [
     "Module API, `/api/modules/{code}`",
-    "The database, updated with the files.",
-    `Browsers keep it for ${ON_DEMAND_CACHE_COPY.browser}, the edge for ${ON_DEMAND_CACHE_COPY.edge}. Cleared after each refresh.`
+    "The database, kept in step with the files.",
+    `Browsers keep it for ${ON_DEMAND_CACHE_COPY.browser} and the edge for ${ON_DEMAND_CACHE_COPY.edge}. Deploys that change course data clear the edge copy.`
   ],
   [
-    "MCP server",
+    "Vacancies API, `/api/vacancies`",
+    "The latest results from the vacancy sweep.",
+    `Browsers and the edge keep it for ${VACANCY_CACHE_COPY}.`
+  ],
+  [
+    "MCP server, `/mcp`",
     "Both: the files for search, exams and the latest indexes, the database for the rest.",
-    "The two sources can disagree for a few minutes after a refresh. Every answer names its semester."
+    "Lookups share the module API cache, and list answers come from the files. The two sources can disagree for a few minutes after a refresh, and every answer names its semester."
   ]
 ]
 ---
@@ -96,7 +103,10 @@ const delivery = [
         ))
       }
     </dl>
-    <p>Older semesters stay available, back to AY2014 Semester 1.</p>
+    <p>
+      Class <Term id="index" /> counts are NTU's registration groups, and older semesters
+      stay available back to AY2014 Semester 1.
+    </p>
     <Alert variant="warning" role="note">
       <AlertDescription>
         NTUMods is not official. The data is copied from NTU's public course,
@@ -118,9 +128,8 @@ const delivery = [
       When it changes<HeadingAnchor id="updates" label="When it changes" />
     </h2>
     <p>
-      NTU's pages are checked every morning. When something has changed, the
-      update is checked for problems and reviewed before it goes live. Expect
-      changes:
+      NTU's pages are checked every morning. When something changes, the update
+      is checked for problems and reviewed before it goes live. Expect changes:
     </p>
     <ul>
       <li>When NTU publishes the next semester's courses and classes.</li>
@@ -132,9 +141,10 @@ const delivery = [
     </ul>
     <p>
       Index vacancies move faster, so they are not in the data files. They come
-      from NTU's vacancy page through <code>/api/vacancies</code> and the MCP <code
-        >get_vacancies</code
-      > tool. {VACANCY_CADENCE_SHORT}
+      from NTU's public vacancy page through the
+      <TextLink href="/developers/api/vacancies">vacancies page</TextLink> (<code
+        >/api/vacancies</code
+      >) and the MCP <code>get_vacancies</code> tool. {VACANCY_CADENCE_SHORT}
     </p>
   </section>
 
@@ -160,8 +170,11 @@ const delivery = [
       Caching<HeadingAnchor id="delivery" label="Caching" />
     </h2>
     <p>
-      For developers: how long each surface can hold an older copy after a
-      refresh.
+      A <Term id="cache" /> is a saved copy of a response. Browsers keep one, and
+      the <Term id="cdn" /> (the edge) keeps another close to the visitor. The <Term
+        id="api"
+      /> and the MCP server read the same data, so a copy from one can be slightly
+      older than a copy from another.
     </p>
     <div class="overflow-x-auto">
       <table class="data-table text-sm!">
@@ -169,7 +182,7 @@ const delivery = [
           <tr>
             <th>Surface</th>
             <th>Reads from</th>
-            <th>Cached for</th>
+            <th>How long a copy can last</th>
           </tr>
         </thead>
         <tbody>
@@ -188,9 +201,8 @@ const delivery = [
       </table>
     </div>
     <p>
-      Rate limits and error codes are on <a href="/developers/status"
-        >status and limits</a
-      >.
+      Full cache headers, rate limits and error codes are on the
+      <TextLink href="/developers/status">status and limits</TextLink> page.
     </p>
   </section>
 
@@ -203,7 +215,7 @@ const delivery = [
     </h2>
     <ul>
       <li>
-        The semester is in every file name, for example <code
+        The file name carries its <Term id="semester-code" />, for example <code
           >/data/api/indexes/{sem}.json</code
         >. Store it with your copy and show it to your users.
       </li>

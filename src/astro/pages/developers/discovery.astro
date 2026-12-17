@@ -3,6 +3,8 @@ import { siteConfig } from "@/config/site"
 import { getApiGroups } from "@/lib/developers/api-groups"
 import ApiExplorer from "@/components/developers/api-explorer"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+import Term from "@/astro/components/Term.astro"
+import { TextLink } from "@/components/ui/text-link"
 
 export const prerender = true
 
@@ -17,16 +19,47 @@ const groups = (await getApiGroups()).filter((g) => g.name === "Discovery")
   path="/developers/discovery"
   eyebrow="Build with the data"
   heading="AI discovery files"
-  intro="Plain files that tell crawlers and agents what NTUMods offers, without running the site.">
-  <p>
-    <a href="/llms.txt">llms.txt</a> summarises the site, and <a
-      href="/.well-known/ai-catalog.json">ai-catalog.json</a
-    > lists what is available, including the open module, index and exam data. <a
-      href="/.well-known/webmcp.json">webmcp.json</a
-    > lists the browser tools described in <a href="/developers/webmcp"
-      >WebMCP</a
-    >. Everything in them describes data that is already public on the site.
-  </p>
+  intro="Plain files that help search engines, crawlers and AI assistants find NTUMods data without loading the site.">
+  <div class="mb-6 space-y-4">
+    <p>
+      Search engines, crawlers and AI assistants need a map of a site before
+      they can use it. NTUMods publishes a few plain files so they can find
+      public pages and data without guessing URLs or running the site's scripts.
+    </p>
+    <ul>
+      <li>
+        <a href="/robots.txt"><Term id="robots-txt" /></a> tells crawlers which pages
+        they may visit and where to find the sitemap.
+      </li>
+      <li>
+        The sitemap at <code>/sitemap.xml</code> lists the main pages. You can also
+        browse them on the
+        <TextLink href="/sitemap">sitemap page</TextLink>.
+      </li>
+      <li>
+        <a href="/llms.txt"><Term id="llms-txt" /></a> is a short guide for AI assistants.
+        The same guide is available as <a href="/llms.md"
+          ><Term id="markdown" /> version</a
+        >.
+      </li>
+      <li>
+        Many pages also have a Markdown copy. For example, a module page has a
+        plain text version at <code>/mods/{"{code}"}.md</code>.
+      </li>
+    </ul>
+    <p>
+      The discovery files below go further. <code>ai-catalog.json</code> lists the
+      public datasets and endpoints, and <code>webmcp.json</code> lists the browser
+      tools described in
+      <TextLink href="/developers/webmcp">WebMCP</TextLink>. The <a
+        href="/developers/openapi.json"><Term id="openapi" /> file</a
+      >
+      describes the <TextLink href="/developers/api">API reference</TextLink> in a
+      form tools can read. For server-side tools, see the
+      <TextLink href="/developers/mcp">MCP server</TextLink>. Everything in
+      these files describes data that is already public on the site.
+    </p>
+  </div>
 
   <div>
     <ApiExplorer client:load groups={groups} />

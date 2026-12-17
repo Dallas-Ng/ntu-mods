@@ -188,11 +188,12 @@ export async function runVacancySweep(
   const { db } = deps
   const clock = deps.clock ?? Date.now
 
-  const savedBreaker = await db.prepare(BREAKER_SQL).first<{ value: string }>()
+  const [savedBreaker, latest] = await Promise.all([
+    db.prepare(BREAKER_SQL).first<{ value: string }>(),
+    db.prepare(LATEST_SEMESTER_SQL).first<{ sem: string }>()
+  ])
   const breaker = readBreaker(savedBreaker?.value)
   if (breaker.pausedUntil > now) return { status: "paused" }
-
-  const latest = await db.prepare(LATEST_SEMESTER_SQL).first<{ sem: string }>()
   if (!latest) return { status: "no-semester" }
   const sem = latest.sem
 

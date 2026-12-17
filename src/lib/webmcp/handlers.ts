@@ -272,8 +272,10 @@ const examMinutes = (value: string) => {
   )
 }
 
-async function findExamClashes(codes: string[]) {
-  const exams = await fetchSeasonExams(latestYear, latestSemester)
+function findExamClashes(
+  exams: Awaited<ReturnType<typeof fetchSeasonExams>>,
+  codes: string[]
+) {
   const mine = codes.flatMap((code) => (exams[code] ? [exams[code]] : []))
   const clashes: { between: [string, string]; date: string }[] = []
   for (let i = 0; i < mine.length; i++) {
@@ -295,8 +297,12 @@ async function findExamClashes(codes: string[]) {
 }
 
 async function describePlan(planIndex: number) {
-  const plan = await loadPlan(planIndex)
-  const { exams, clashes: examClashes } = await findExamClashes(
+  const [plan, seasonExams] = await Promise.all([
+    loadPlan(planIndex),
+    fetchSeasonExams(latestYear, latestSemester)
+  ])
+  const { exams, clashes: examClashes } = findExamClashes(
+    seasonExams,
     plan.entries.filter((e) => !e.isCustom).map((e) => e.code)
   )
   const examOf = new Map(exams.map((e) => [e.key, e]))
@@ -562,12 +568,14 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
       .trim()
       .slice(0, 200)
     const topic = topicOf(args.topic)
-    const descriptions =
+    const wantsDescriptions =
       topic !== undefined || (query !== "" && !CODE_QUERY_RE.test(query))
-        ? await loadSearchDescriptions()
-        : undefined
+    const [modules, descriptions] = await Promise.all([
+      loadModules(),
+      wantsDescriptions ? loadSearchDescriptions() : undefined
+    ])
     return searchModuleList(
-      await loadModules(),
+      modules,
       {
         query,
         category: String(args.category ?? "all"),

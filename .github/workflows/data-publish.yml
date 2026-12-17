@@ -75,7 +75,7 @@ jobs:
             # or a run that failed, is then picked up here. Reloading a semester
             # D1 already has is harmless.
             base=$(gh run list --workflow data-publish.yml --branch main --event push --status success \
-              --limit 1 --json headSha --jq '.[0].headSha // empty')
+              --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
             base="${base:-$BEFORE}"
             echo "Comparing $base..$GITHUB_SHA"
             # The checkout is shallow: fetch just that one commit.

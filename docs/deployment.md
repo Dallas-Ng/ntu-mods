@@ -132,7 +132,7 @@ curl -sI -H 'Accept: text/markdown' https://ntumods.com/  # text/markdown, vary:
 
 Before deploying, `scripts/deploy.mjs` writes `dist/client/data-version.json`, a SHA-256 hash of every file under `src/data/api` (`scripts/write-data-version.mjs`), so only production deploys carry it. It then reads the live `https://ntumods.com/data-version.json`; after a successful deploy it calls Cloudflare's purge-everything endpoint only when the live version is missing or differs. Code-only deploys log `data unchanged, cache kept` and leave the cache intact. Edge lifetimes are capped at one day as a safety net.
 
-A second hash, of the built `public/data/api` (minus the reshuffled `random-samples.json`), is baked into the client bundle as `PUBLIC_DATA_VERSION` by `astro.config.mjs`. `src/lib/data-cache.ts` stamps browser copies with it and skips its 10-minute re-check for a copy stored under the current build's hash, re-checking once a day instead.
+A second hash, of the built `public/data/api` (minus the reshuffled `random-samples.json`), is computed in `astro.config.mjs`. It is baked into the client bundle as `PUBLIC_DATA_VERSION` and added to the `/data/api/*` rule in `dist/client/_headers`, so every data file is served with `X-Data-Version`. `src/lib/data-cache.ts` re-checks a stored copy once a day instead of every 10 minutes only when the copy's own `X-Data-Version` matches the page's. Old tabs, archive pages and pre-deploy copies carry another version and keep the 10-minute check.
 
 Set these as Workers Builds production build variables (not secrets in the repository):
 

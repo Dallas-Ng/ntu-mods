@@ -152,20 +152,17 @@ describe("fetchCachedJson", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
   })
 
-  it("trusts a copy stored under this build's data version for a day", async () => {
+  it("trusts a copy for a day when its own data version matches the page's", async () => {
     vi.stubEnv("PUBLIC_DATA_VERSION", "abc")
     const url = "/data/api/modules.json"
     const cache = new MemoryCache()
     stubCaches(cache)
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
-      jsonResponse({ modules: [1] }, { etag: '"v1"' })
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ modules: [1] }, { etag: '"v1"', "x-data-version": "abc" })
     )
     vi.stubGlobal("fetch", fetchMock)
 
-    // A miss skips the HTTP cache, which may hold a pre-deploy copy.
     await fetchCachedJson(url)
-    expect(fetchMock.mock.calls[0][1]).toEqual({ cache: "no-cache" })
-
     const start = Date.now()
     vi.spyOn(Date, "now").mockReturnValue(start + REVALIDATE_AFTER_MS + 1)
     await fetchCachedJson(url)
@@ -179,21 +176,46 @@ describe("fetchCachedJson", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
   })
 
-  it("re-checks a copy stored under another data version", async () => {
+  it("keeps the 10-minute check for data from another deploy", async () => {
+    // An old tab, an archive page or a pre-deploy copy: the page's version
+    // says nothing about the data, so only the data's own tag counts.
+    vi.stubEnv("PUBLIC_DATA_VERSION", "new")
     const url = "/data/api/modules.json"
     const cache = new MemoryCache()
     stubCaches(cache)
     const fetchMock = vi.fn(async () =>
-      jsonResponse({ modules: [1] }, { etag: '"v1"' })
+      jsonResponse({ modules: [1] }, { etag: '"v1"', "x-data-version": "old" })
     )
     vi.stubGlobal("fetch", fetchMock)
 
-    vi.stubEnv("PUBLIC_DATA_VERSION", "old")
     await fetchCachedJson(url)
-    vi.stubEnv("PUBLIC_DATA_VERSION", "new")
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + REVALIDATE_AFTER_MS + 1)
     await fetchCachedJson(url)
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  })
+
+  it("takes the data version a 304 vouches for", async () => {
+    vi.stubEnv("PUBLIC_DATA_VERSION", "new")
+    const url = "/data/api/modules.json"
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    await cache.put(
+      url,
+      jsonResponse({ modules: [1] }, { etag: '"v1"', "x-data-version": "old" })
+    )
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(null, {
+          status: 304,
+          headers: { "x-data-version": "new" }
+        })
+    )
+    vi.stubGlobal("fetch", fetchMock)
+
+    await fetchCachedJson(url)
+    await vi.waitFor(() =>
+      expect(cache.store.get(url)?.headers.get("x-data-version")).toBe("new")
+    )
   })
 
   it("restamps the cached copy on a 304", async () => {

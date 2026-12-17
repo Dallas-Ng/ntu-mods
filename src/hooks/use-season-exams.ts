@@ -9,6 +9,12 @@ export type SeasonExams = Record<string, Exam>
 
 const cache = new Map<string, SeasonExams>()
 const pending = new Map<string, Promise<SeasonExams>>()
+const listeners = new Map<string, Set<(data: SeasonExams) => void>>()
+
+function publish(key: string, data: SeasonExams) {
+  cache.set(key, data)
+  for (const listener of listeners.get(key) ?? []) listener(data)
+}
 
 export function fetchSeasonExams(
   year: string,
@@ -21,11 +27,11 @@ export function fetchSeasonExams(
   // 404: this semester has no file yet. Empty, not an error.
   const promise = fetchCachedJson<SeasonExams>(`/data/api/exams/${key}.json`, {
     allow404: true,
-    onUpdate: (fresh) => cache.set(key, fresh)
+    onUpdate: (fresh) => publish(key, fresh)
   })
     .then((stored) => {
       const data = stored ?? {}
-      cache.set(key, data)
+      publish(key, data)
       pending.delete(key)
       return data
     })
@@ -45,16 +51,27 @@ export function useSeasonExams(year: string, semester: string) {
   const [isLoading, setIsLoading] = useState(!cache.has(key))
 
   useEffect(() => {
-    if (cache.has(key)) {
-      setExams(cache.get(key)!)
-      setIsLoading(false)
-      return
-    }
-    setIsLoading(true)
-    fetchSeasonExams(year, semester).then((data) => {
+    // A fresher copy from the background revalidation reaches this hook even
+    // after its own fetch has resolved.
+    const listener = (data: SeasonExams) => {
       setExams(data)
       setIsLoading(false)
-    })
+    }
+    const subscribers = listeners.get(key) ?? new Set()
+    listeners.set(key, subscribers)
+    subscribers.add(listener)
+
+    if (cache.has(key)) {
+      listener(cache.get(key)!)
+    } else {
+      setIsLoading(true)
+      fetchSeasonExams(year, semester).then(listener)
+    }
+
+    return () => {
+      subscribers.delete(listener)
+      if (subscribers.size === 0) listeners.delete(key)
+    }
   }, [key, year, semester])
 
   return { exams, isLoading }

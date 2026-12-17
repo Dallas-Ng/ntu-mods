@@ -13,16 +13,19 @@
  * conditional headers skip the HTTP cache) or leave a request in flight when
  * the page unloads. The files change at most daily.
  *
- * A copy stored under this build's data version (a hash of the published files)
- * cannot be out of date while this page is current, so it skips the check for a
- * day instead, which removes the round trip on most visits.
+ * The server tags every data file with the deploy's data version (a hash of the
+ * published files, X-Data-Version) and the page carries the same hash. A copy
+ * whose own tag matches the page's is this deploy's data, so it skips the check
+ * for a day instead, which removes the round trip on most visits. Copies from
+ * another deploy (old tabs, archive pages, pre-deploy HTTP or edge copies)
+ * carry another tag and keep the 10-minute check.
  *
  * Everything degrades to a plain fetch when Cache Storage is missing or blocked
  * (SSR, JSDOM, private browsing, Workers without the cache binding).
  */
 const CACHE_NAME = "ntumods-data-v1"
 const STORED_AT_HEADER = "x-ntumods-stored-at"
-const DATA_VERSION_HEADER = "x-ntumods-data-version"
+const DATA_VERSION_HEADER = "x-data-version"
 export const REVALIDATE_AFTER_MS = 10 * 60 * 1000
 export const SAME_VERSION_REVALIDATE_AFTER_MS = 24 * 60 * 60 * 1000
 
@@ -66,13 +69,20 @@ async function readCached<T>(
   }
 }
 
-/** A copy of `response` with `text` as its body, stamped with the store time. */
-function stamped(response: Response, text: string): Response {
+/**
+ * A copy of `response` with `text` as its body, stamped with the store time.
+ * `confirmedBy` is a 304 that vouched for it: its data version, if it sent one,
+ * replaces the stored one.
+ */
+function stamped(
+  response: Response,
+  text: string,
+  confirmedBy?: Response
+): Response {
   const headers = new Headers(response.headers)
   headers.set(STORED_AT_HEADER, String(Date.now()))
-  const version = dataVersion()
-  if (version) headers.set(DATA_VERSION_HEADER, version)
-  else headers.delete(DATA_VERSION_HEADER)
+  const confirmedVersion = confirmedBy?.headers.get(DATA_VERSION_HEADER)
+  if (confirmedVersion) headers.set(DATA_VERSION_HEADER, confirmedVersion)
   return new Response(text, {
     status: response.status,
     statusText: response.statusText,
@@ -143,7 +153,7 @@ async function revalidate<T>(
     // restamp it to skip the check for a while.
     const text = response.status === 304 ? null : await response.text()
     if (text === null || !changedSince(cached, response, text)) {
-      await store(cache, url, stamped(cached.response, cached.text))
+      await store(cache, url, stamped(cached.response, cached.text, response))
       return
     }
 
@@ -160,12 +170,7 @@ async function fetchNetwork<T>(
   options: FetchCachedJsonOptions<T>,
   cache: Cache | null
 ): Promise<T | null> {
-  // With a data version, bypass the HTTP cache: a copy it kept from before a
-  // deploy would otherwise be stored as this build's data and trusted for a
-  // day. A no-cache request is still answered 304 when nothing changed.
-  const response = await (dataVersion()
-    ? fetch(url, { cache: "no-cache" })
-    : fetch(url))
+  const response = await fetch(url)
   if (response.status === 404) {
     if (options.allow404) return null
     throw new Error(`${url} 404`)

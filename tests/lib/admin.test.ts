@@ -22,13 +22,24 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllEnvs()
 })
-// prettier-ignore
-const post = (body: string, headers: Record<string, string> = {}) => handleAdminPost(new Request(URL_, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", ...headers }, body }))
-// prettier-ignore
-const login = (password: string, headers: Record<string, string> = {}) => post(new URLSearchParams({ password }).toString(), headers)
+const post = (body: string, headers: Record<string, string> = {}) =>
+  handleAdminPost(
+    new Request(URL_, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        ...headers
+      },
+      body
+    })
+  )
+const login = (password: string, headers: Record<string, string> = {}) =>
+  post(new URLSearchParams({ password }).toString(), headers)
 const req = (cookie: string) => new Request(URL_, { headers: { cookie } })
-// prettier-ignore
-const expectHeaders = (res: Response) => { for (const [name, value] of Object.entries(ADMIN_HEADERS)) expect(res.headers.get(name)).toBe(value) }
+const expectHeaders = (res: Response) => {
+  for (const [name, value] of Object.entries(ADMIN_HEADERS))
+    expect(res.headers.get(name)).toBe(value)
+}
 describe("adminEnabled", () => {
   it("is false when a secret is missing", () => {
     expect(adminEnabled()).toBe(true)
@@ -82,7 +93,6 @@ describe("handleAdminPost", () => {
     expect(await isSignedIn(req(pair))).toBe(false)
   })
 })
-// prettier-ignore
 describe("parseCheckReport", () => {
   const REPORT = [
     "[Check] 2026;2",
@@ -97,8 +107,31 @@ describe("parseCheckReport", () => {
   ].join("\n")
   it("parses diffs, notes, problems and OK lines", () => {
     expect(parseCheckReport(REPORT)).toEqual([
-      { acadsem: "2026;2", ok: true, diffs: [{ kind: "mdata", live: 1150, next: 1152, added: 3, removed: 1, changed: 12 }], notes: ["14 slots with no scheduled day (day=0)"], problems: [], moreProblems: 0 },
-      { acadsem: "2026;1", ok: false, diffs: [], notes: [], problems: ["mdata total below threshold", "exams ab1234: day=0"], moreProblems: 3 }
+      {
+        acadsem: "2026;2",
+        ok: true,
+        diffs: [
+          {
+            kind: "mdata",
+            live: 1150,
+            next: 1152,
+            added: 3,
+            removed: 1,
+            changed: 12
+          }
+        ],
+        notes: ["14 slots with no scheduled day (day=0)"],
+        problems: [],
+        moreProblems: 0
+      },
+      {
+        acadsem: "2026;1",
+        ok: false,
+        diffs: [],
+        notes: [],
+        problems: ["mdata total below threshold", "exams ab1234: day=0"],
+        moreProblems: 3
+      }
     ])
   })
 })

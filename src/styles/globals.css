@@ -13,6 +13,8 @@
 
   /* Strong ease-out for UI entrances: fast start, long soft landing. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Developer docs code blocks sit at 13px to balance monospace with 14px Inter. */
+  --text-dev-code: 0.8125rem;
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -682,9 +684,9 @@ html {
     @apply bg-accent text-foreground rounded px-1 py-0.5 font-mono font-normal;
     font-size: 0.875em;
   }
-  /* Code blocks in the developer docs sit at 13px (0.8125rem), splitting the
-     difference between 12px monospace and 14px Inter body text. */
+  /* Code blocks in the developer docs sit at 13px (--text-dev-code), splitting
+     the difference between 12px monospace and 14px Inter body text. */
   .dev-docs [data-slot="code-block-content"] {
-    font-size: 0.8125rem;
+    font-size: var(--text-dev-code);
   }
 }

@@ -14,10 +14,9 @@ import { NavigationMenu } from "radix-ui"
 import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
 import { usePathname } from "@/hooks/use-pathname"
-import { NewDot } from "@/components/new-dot"
 
 import { NAV_MENUS } from "./menus"
-import { isActive, NEW_DOTS } from "./nav-shared"
+import { isActive } from "./nav-shared"
 import { usePreload } from "./use-preload"
 
 const loadMegaMenu = () => import("./mega-menu")
@@ -185,14 +184,6 @@ const MainNav = () => {
             "hover:text-foreground relative flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors lg:px-3",
             active ? "text-foreground" : "text-muted-foreground"
           )
-          const dot = NEW_DOTS[link.route] && (
-            <NewDot
-              storageKey={NEW_DOTS[link.route]}
-              triggerRoute={link.route}
-              className="absolute top-0.5 right-0.5 hidden h-2 w-2 md:flex"
-            />
-          )
-
           return (
             <NavigationMenu.Item
               key={link.route}
@@ -239,7 +230,6 @@ const MainNav = () => {
                         aria-hidden>
                         <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
                       </span>
-                      {dot}
                     </a>
                   </NavigationMenu.Trigger>
                   <NavigationMenu.Content
@@ -258,7 +248,6 @@ const MainNav = () => {
                 <NavigationMenu.Link asChild active={active}>
                   <a href={link.route} className={itemClass}>
                     {link.label}
-                    {dot}
                   </a>
                 </NavigationMenu.Link>
               )}

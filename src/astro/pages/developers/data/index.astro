@@ -98,6 +98,11 @@ const structuredData = dataCatalogJsonLd({
   eyebrow="Build with the data"
   heading="Data reference"
   intro="The data files, how to download them and the endpoint reference that serves them.">
+  <script is:inline>
+    // These sections moved to /developers/data/schema; keep old links working.
+    if (["#joins", "#slots", "#exams", "#modules"].includes(location.hash))
+      location.replace("/developers/data/schema" + location.hash)
+  </script>
   <div class="flex flex-col gap-4">
     <h2 id="files">
       The files<HeadingAnchor id="files" label="The files" />

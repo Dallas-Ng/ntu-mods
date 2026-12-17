@@ -57,11 +57,13 @@ const showOnThisPage = headings.length >= 2
 
     <div class="flex min-w-0 flex-col gap-8">
       {
-        /* One row under the navbar on phones: the docs menu, then On this page. */
+        /* Below lg, both phone triggers share one sticky row so they never
+           overlap. From lg to xl the left sidebar is visible, so the TOC
+           trigger floats in the corner without reserving vertical space. */
       }
-      <div class="sticky top-[4.5rem] z-[5] flex justify-end gap-2 xl:hidden">
+      <div class="sticky top-[4.5rem] z-[5] flex justify-end gap-2 lg:hidden">
         <SideNavDrawer
-          client:media="(width < 80rem)"
+          client:media="(width < 64rem)"
           side="left"
           title="Developer docs"
           label={currentLabel}>
@@ -70,9 +72,9 @@ const showOnThisPage = headings.length >= 2
         {
           showOnThisPage && (
             <MobileSectionDropdown
-              client:idle
+              client:media="(width < 64rem)"
               headings={headings}
-              desktopFrom="xl"
+              desktopFrom="lg"
               floating={false}
             />
           )
@@ -181,6 +183,18 @@ const showOnThisPage = headings.length >= 2
       )
     }
   </div>
+  {
+    showOnThisPage && (
+      <div class="hidden lg:block xl:hidden">
+        <MobileSectionDropdown
+          client:media="(width >= 64rem) and (width < 80rem)"
+          headings={headings}
+          desktopFrom="xl"
+          floating={true}
+        />
+      </div>
+    )
+  }
 </BaseLayout>
 
 <script>

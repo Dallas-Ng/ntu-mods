@@ -1,9 +1,9 @@
 ---
 import { getApiGroups } from "@/lib/developers/api-groups"
 import ApiExplorer from "@/components/developers/api-explorer"
+import ApiCrossLinks from "@/astro/components/ApiCrossLinks.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
-import { TextLink } from "@/components/ui/text-link"
 
 export const prerender = true
 
@@ -25,14 +25,7 @@ const groups = (await getApiGroups()).filter((g) => g.name === "Modules")
       prerequisites, the semesters it was offered and its exam. It is the same
       record behind each module page.
     </p>
-    <p>
-      What each field means is on the{" "}
-      <TextLink href="/developers/data">data model</TextLink> page. See{" "}
-      <TextLink href="/developers/freshness">data freshness</TextLink> for when the
-      data changes and how long a copy can last, and{" "}
-      <TextLink href="/developers/status">status and limits</TextLink> for rate limits
-      and error codes.
-    </p>
+    <ApiCrossLinks />
   </div>
   <div>
     <ApiExplorer client:load groups={groups} />

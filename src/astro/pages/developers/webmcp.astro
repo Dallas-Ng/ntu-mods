@@ -4,7 +4,7 @@ import { webmcpToolCount } from "@/lib/developers/webmcp-docs"
 import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
-import HeadingAnchor from "@/components/heading-anchor"
+import DocHeading from "@/astro/components/DocHeading.astro"
 import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
@@ -33,9 +33,7 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
       </AlertDescription>
     </Alert>
 
-    <h2 id="what">
-      What is WebMCP?<HeadingAnchor id="what" label="What is WebMCP?" />
-    </h2>
+    <DocHeading id="what" label="What is WebMCP?" />
     <p>
       WebMCP lets a website tell a browser assistant what it can do. Instead of
       an assistant looking at a page and guessing which buttons to press, the
@@ -59,12 +57,7 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
       so an assistant can never do more than you could do yourself.
     </p>
 
-    <h2 id="versus">
-      WebMCP and the MCP server<HeadingAnchor
-        id="versus"
-        label="WebMCP and the MCP server"
-      />
-    </h2>
+    <DocHeading id="versus" label="WebMCP and the MCP server" />
     <p>
       Both let an assistant read NTUMods data, but they run in different places
       and can do different things.
@@ -114,12 +107,7 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
       browser tab.
     </p>
 
-    <h2 id="what-you-can-ask">
-      What you can ask<HeadingAnchor
-        id="what-you-can-ask"
-        label="What you can ask"
-      />
-    </h2>
+    <DocHeading id="what-you-can-ask" label="What you can ask" />
     <p>
       These examples work in a test setup with the NTUMods page open in the same
       browser. The wording does not need to match exactly.
@@ -225,12 +213,7 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
       > lists every action behind these requests.
     </p>
 
-    <h2 id="control">
-      What stays in your control<HeadingAnchor
-        id="control"
-        label="What stays in your control"
-      />
-    </h2>
+    <DocHeading id="control" label="What stays in your control" />
     <ul>
       <li>
         <strong>Your plans stay in your browser.</strong> The assistant works on the
@@ -253,27 +236,17 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
       </li>
     </ul>
 
-    <h2 id="limits">
-      What it does not do<HeadingAnchor
-        id="limits"
-        label="What it does not do"
-      />
-    </h2>
+    <DocHeading id="limits" label="What it does not do" />
     <p>
       NTUMods does not register you for modules. STARS does that. Index
-      vacancies from the tools come from NTU's public vacancy page.
+      vacancies from the tools come from NTU's public vacancy page.{" "}
       {VACANCY_CADENCE_SHORT} They can lag behind STARS, and the data has no exam
       venues. Treat any plan an assistant builds as a draft, and check it against
       STARS before registration opens. Assistants can misread a request, so look at
       the plan on screen before you rely on it.
     </p>
 
-    <h2 id="why">
-      Why NTUMods offers it<HeadingAnchor
-        id="why"
-        label="Why NTUMods offers it"
-      />
-    </h2>
+    <DocHeading id="why" label="Why NTUMods offers it" />
     <p>
       More students now ask an AI assistant for help with planning, and
       assistants are getting better at doing tasks as well as answering

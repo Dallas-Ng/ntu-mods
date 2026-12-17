@@ -1,7 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
-import HeadingAnchor from "@/components/heading-anchor"
+import DocHeading from "@/astro/components/DocHeading.astro"
 import StaticCode from "@/astro/components/StaticCode.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
@@ -25,9 +25,7 @@ const base = siteConfig.url
   heading="Quickstart"
   intro="Make your first request in a minute. There is no key and no sign-up, and every request is a plain GET.">
   <div class="flex flex-col gap-4">
-    <h2 id="module">
-      Get one module<HeadingAnchor id="module" label="Get one module" />
-    </h2>
+    <DocHeading id="module" label="Get one module" />
     <p>
       Every module has its own <Term id="endpoint" /> on the <Term id="api" />.
       Use the module code in capital letters and leave off any query string.
@@ -49,12 +47,7 @@ console.log(module.title, module.au)`}
       <Term id="cors" /> is open, so this works from any website in a browser.
     </p>
 
-    <h2 id="dataset">
-      Download all modules<HeadingAnchor
-        id="dataset"
-        label="Download all modules"
-      />
-    </h2>
+    <DocHeading id="dataset" label="Download all modules" />
     <p>
       For many modules, download the whole list once and search it yourself. Do
       not call the module API in a loop.
@@ -67,12 +60,7 @@ console.log(module.title, module.au)`}
 jq '.modules[] | select(.faculty == "CSC") | .code' modules.json`}
     />
 
-    <h2 id="indexes">
-      Class indexes and exams<HeadingAnchor
-        id="indexes"
-        label="Class indexes and exams"
-      />
-    </h2>
+    <DocHeading id="indexes" label="Class indexes and exams" />
     <p>
       Class indexes and exams come as one file per semester, named <code
         >year_semester</code
@@ -92,12 +80,7 @@ curl -s ${base}/data/api/exams/${examSem}.json | jq '.SC1004'`}
       is in the <a href="/developers/data">data model</a>.
     </p>
 
-    <h2 id="assistant">
-      Ask an AI assistant instead<HeadingAnchor
-        id="assistant"
-        label="Ask an AI assistant instead"
-      />
-    </h2>
+    <DocHeading id="assistant" label="Ask an AI assistant instead" />
     <p>
       If you would rather ask questions than write code, add the <Term
         id="mcp"
@@ -106,9 +89,7 @@ curl -s ${base}/data/api/exams/${examSem}.json | jq '.SC1004'`}
       steps.
     </p>
 
-    <h2 id="before">
-      Before you ship<HeadingAnchor id="before" label="Before you ship" />
-    </h2>
+    <DocHeading id="before" label="Before you ship" />
     <ul>
       <li>
         The data is public course data and can be out of date. Check <a

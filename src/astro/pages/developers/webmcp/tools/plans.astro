@@ -1,11 +1,7 @@
 ---
-import {
-  WEBMCP_PAGES,
-  webmcpGroupsFor,
-  webmcpSlug
-} from "@/lib/developers/webmcp-docs"
+import { WEBMCP_PAGES, webmcpGroupsFor } from "@/lib/developers/webmcp-docs"
 import { TextLink } from "@/components/ui/text-link"
-import HeadingAnchor from "@/components/heading-anchor"
+import WebmcpToolGroups from "@/astro/components/WebmcpToolGroups.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
@@ -31,43 +27,6 @@ const groups = webmcpGroupsFor(WEBMCP_PAGES[1].groups)
       >.
     </p>
 
-    {
-      groups.map((group) => (
-        <section class="space-y-3" aria-labelledby={webmcpSlug(group.name)}>
-          <h2 id={webmcpSlug(group.name)}>
-            {group.name}
-            <HeadingAnchor id={webmcpSlug(group.name)} label={group.name} />
-          </h2>
-          <div class="overflow-x-auto">
-            <table class="data-table text-sm!">
-              <thead>
-                <tr>
-                  <th>Tool</th>
-                  <th>What it does</th>
-                  <th>Effect</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.tools.map((tool) => (
-                  <tr id={tool.name}>
-                    <td class="break-words">
-                      <code>{tool.name}</code>
-                    </td>
-                    <td class="break-words">{tool.description}</td>
-                    <td class="break-words">
-                      {tool.readOnly
-                        ? "Read-only"
-                        : tool.asksFirst
-                          ? "Changes your plan, asks first"
-                          : "Changes your plan"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ))
-    }
+    <WebmcpToolGroups groups={groups} />
   </div>
 </DevDocsLayout>

@@ -6,11 +6,16 @@ import {
   getSemesterExamsData
 } from "@/lib/server/db/repo"
 import DataUpdates from "@/components/developers/data-updates"
-import HeadingAnchor from "@/components/heading-anchor"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { StatusRow, statusListClass } from "@/components/nav/status-card"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import { getSiteFacts } from "@/astro/lib/site-facts"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import {
+  backtickToCode,
+  EARLIEST_SEMESTER,
+  EARLIEST_YEAR
+} from "@/lib/developers/docs-helpers"
 import { formatUpdatedDate } from "@/lib/freshness"
 import { formatSemesterLong } from "@/lib/semesters"
 import { ON_DEMAND_CACHE_COPY, VACANCY_CACHE_COPY } from "@/lib/edge-cache"
@@ -40,8 +45,6 @@ const examSemesters = await Promise.all(
 )
 
 const updated = getLastDataUpdate()
-
-const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
 
 const delivery = [
   [
@@ -75,9 +78,7 @@ const delivery = [
   heading="Data freshness"
   intro="How current the data is, when it changes, and what it leaves out.">
   <section class="space-y-3" aria-labelledby="glance">
-    <h2 id="glance">
-      At a glance<HeadingAnchor id="glance" label="At a glance" />
-    </h2>
+    <DocHeading id="glance" label="At a glance" />
     <dl class={statusListClass}>
       <StatusRow label="Latest semester" value={facts.semesterLabel} />
       {
@@ -90,7 +91,7 @@ const delivery = [
       <StatusRow
         label="Modules offered"
         value={n(facts.modules)}
-        detail={`${n(facts.uniqueModuleCodes)} on record since AY2014`}
+        detail={`${n(facts.uniqueModuleCodes)} on record since ${EARLIEST_YEAR}`}
       />
       <StatusRow label="Class indexes" value={n(facts.indexes)} />
       {
@@ -105,7 +106,7 @@ const delivery = [
     </dl>
     <p>
       Class <Term id="index" /> counts are NTU's registration groups, and older semesters
-      stay available back to AY2014 Semester 1.
+      stay available back to {EARLIEST_SEMESTER}.
     </p>
     <Alert variant="warning" role="note">
       <AlertDescription>
@@ -117,16 +118,12 @@ const delivery = [
   </section>
 
   <section class="space-y-3" aria-labelledby="recent">
-    <h2 id="recent">
-      Recent updates<HeadingAnchor id="recent" label="Recent updates" />
-    </h2>
+    <DocHeading id="recent" label="Recent updates" />
     <DataUpdates />
   </section>
 
   <section class="space-y-3" aria-labelledby="updates">
-    <h2 id="updates">
-      When it changes<HeadingAnchor id="updates" label="When it changes" />
-    </h2>
+    <DocHeading id="updates" label="When it changes" />
     <p>
       NTU's pages are checked every morning. When something changes, the update
       is checked for problems and reviewed before it goes live. Expect changes:
@@ -149,12 +146,7 @@ const delivery = [
   </section>
 
   <section class="space-y-3" aria-labelledby="missing">
-    <h2 id="missing">
-      What is not included<HeadingAnchor
-        id="missing"
-        label="What is not included"
-      />
-    </h2>
+    <DocHeading id="missing" label="What is not included" />
     <ul>
       <li>Bidding results. Those live in STARS.</li>
       <li>Exam venues and seats.</li>
@@ -166,9 +158,7 @@ const delivery = [
   </section>
 
   <section class="space-y-3" aria-labelledby="delivery">
-    <h2 id="delivery">
-      Caching<HeadingAnchor id="delivery" label="Caching" />
-    </h2>
+    <DocHeading id="delivery" label="Caching" />
     <p>
       A <Term id="cache" /> is a saved copy of a response. Browsers keep one, and
       the <Term id="cdn" /> (the edge) keeps another close to the visitor. The <Term
@@ -190,7 +180,7 @@ const delivery = [
             delivery.map(([source, from, caching]) => (
               <tr>
                 <td>
-                  <Fragment set:html={code(source)} />
+                  <Fragment set:html={backtickToCode(source)} />
                 </td>
                 <td>{from}</td>
                 <td>{caching}</td>
@@ -207,12 +197,7 @@ const delivery = [
   </section>
 
   <section class="space-y-3" aria-labelledby="check">
-    <h2 id="check">
-      Check how fresh your copy is<HeadingAnchor
-        id="check"
-        label="Check how fresh your copy is"
-      />
-    </h2>
+    <DocHeading id="check" label="Check how fresh your copy is" />
     <ul>
       <li>
         The file name carries its <Term id="semester-code" />, for example <code

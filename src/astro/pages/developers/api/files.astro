@@ -2,12 +2,14 @@
 import { siteConfig } from "@/config/site"
 import { getApiGroups } from "@/lib/developers/api-groups"
 import { dataCatalogJsonLd } from "@/lib/json-ld"
+import { EARLIEST_YEAR } from "@/lib/developers/docs-helpers"
 import { formatSemesterLong } from "@/lib/semesters"
 import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import ApiExplorer from "@/components/developers/api-explorer"
 import { TextLink } from "@/components/ui/text-link"
-import HeadingAnchor from "@/components/heading-anchor"
+import ApiCrossLinks from "@/astro/components/ApiCrossLinks.astro"
+import DocHeading from "@/astro/components/DocHeading.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
 
@@ -16,7 +18,7 @@ export const prerender = true
 const files = [
   [
     "/data/api/modules.json",
-    "Every module since AY2014, one summary row each, with its latest offering.",
+    `Every module since ${EARLIEST_YEAR}, one summary row each, with its latest offering.`,
     "An object with a list called modules."
   ],
   [
@@ -114,9 +116,7 @@ const structuredData = dataCatalogJsonLd({
       </AlertDescription>
     </Alert>
 
-    <h2 id="files">
-      The files<HeadingAnchor id="files" label="The files" />
-    </h2>
+    <DocHeading id="files" label="The files" />
     <div class="overflow-x-auto">
       <table class="data-table text-sm!">
         <thead>
@@ -152,9 +152,7 @@ const structuredData = dataCatalogJsonLd({
       below lists the exact field schemas for the endpoints.
     </p>
 
-    <h2 id="downloads">
-      JSON downloads<HeadingAnchor id="downloads" label="JSON downloads" />
-    </h2>
+    <DocHeading id="downloads" label="JSON downloads" />
     <ul>
       {
         catalogue.map(({ id, name, url }) => (
@@ -170,12 +168,6 @@ const structuredData = dataCatalogJsonLd({
     <div>
       <ApiExplorer client:load groups={groups} />
     </div>
-    <p>
-      For how the files join, and what each class slot, exam and module record
-      field means, see the{" "}
-      <TextLink href="/developers/data">data model</TextLink>. See{" "}
-      <TextLink href="/developers/status">status and limits</TextLink> for limits,
-      cache lifetimes and error codes.
-    </p>
+    <ApiCrossLinks />
   </div>
 </DevDocsLayout>

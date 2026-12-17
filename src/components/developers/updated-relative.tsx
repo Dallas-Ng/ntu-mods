@@ -1,11 +1,12 @@
 "use client"
 
 import { useUpdatedLabel } from "@/components/nav/data-status"
+import { formatUpdatedDate } from "@/lib/freshness"
 
 /**
  * The navbar's live "Updated today/yesterday/N days ago" label for a YYYY-MM-DD
- * date. Empty until mounted, so the server render and first client render
- * match.
+ * date. Server and first client render show the static date inside a <time>
+ * element, then the relative label replaces it after mount.
  */
 export const UpdatedRelative = ({
   isoDate,
@@ -15,6 +16,6 @@ export const UpdatedRelative = ({
   parenthesized?: boolean
 }) => {
   const label = useUpdatedLabel(isoDate)
-  if (!label) return null
-  return <>{parenthesized ? ` (${label})` : label}</>
+  const text = label ?? formatUpdatedDate(isoDate)
+  return <time dateTime={isoDate}>{parenthesized ? ` (${text})` : text}</time>
 }

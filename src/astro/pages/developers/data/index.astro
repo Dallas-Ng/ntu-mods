@@ -1,6 +1,7 @@
 ---
-import { Code } from "@/components/developers/code"
-import HeadingAnchor from "@/components/heading-anchor"
+import { VACANCY_INTERVAL_MINUTES } from "@/lib/vacancy/schedule"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import StaticCode from "@/astro/components/StaticCode.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
 import { TextLink } from "@/components/ui/text-link"
@@ -36,8 +37,8 @@ const sample = {
 }`,
   vacancy: `{
   "semester": "2026_2",
-  "mode": "active",
-  "intervalMinutes": 15,
+  "mode": "registration",
+  "intervalMinutes": ${VACANCY_INTERVAL_MINUTES.registration},
   "courses": {
     "SC1004": {
       "at": 1767225600000,
@@ -93,9 +94,7 @@ const sample = {
       <TextLink href="/developers/api/files">JSON files</TextLink>.
     </p>
 
-    <h2 id="semesters">
-      Semester codes<HeadingAnchor id="semesters" label="Semester codes" />
-    </h2>
+    <DocHeading id="semesters" label="Semester codes" />
     <ul>
       <li>
         A <Term id="semester-code" /> is written <code>year_semester</code> in file
@@ -115,9 +114,7 @@ const sample = {
       </li>
     </ul>
 
-    <h2 id="joins">
-      How the files join<HeadingAnchor id="joins" label="How the files join" />
-    </h2>
+    <DocHeading id="joins" label="How the files join" />
     <ul>
       <li>
         The <strong>module code</strong> (such as <code>SC1004</code>) is the
@@ -135,9 +132,7 @@ const sample = {
       </li>
     </ul>
 
-    <h2 id="modules">
-      Modules<HeadingAnchor id="modules" label="Modules" />
-    </h2>
+    <DocHeading id="modules" label="Modules" />
     <p>
       <code>modules.json</code> gives one summary row per module for search and lists.
       Calling{" "}
@@ -146,8 +141,7 @@ const sample = {
       > returns the full module record, including its offerings, prerequisites and
       latest exam.
     </p>
-    <Code
-      client:visible
+    <StaticCode
       lang="json"
       code={sample.module}
       title="Key fields on a module record"
@@ -190,21 +184,14 @@ const sample = {
       </li>
     </ul>
 
-    <h2 id="slots">
-      Class indexes and slots<HeadingAnchor
-        id="slots"
-        label="Class indexes and slots"
-      />
-    </h2>
+    <DocHeading id="slots" label="Class indexes and slots" />
     <p>
-      Each semester file at <code
-        >/data/api/indexes/{"{year_semester}"}.json</code
-      >
+      Each semester file at{" "}
+      <code>/data/api/indexes/{"{year_semester}"}.json</code>{" "}
       maps a module code to its index numbers, and each index number to its list of
       class slots.
     </p>
-    <Code
-      client:visible
+    <StaticCode
       lang="json"
       code={sample.index}
       title="One module, one index, one class slot"
@@ -236,21 +223,14 @@ const sample = {
       </li>
     </ul>
 
-    <h2 id="vacancies">
-      Vacancies<HeadingAnchor id="vacancies" label="Vacancies" />
-    </h2>
+    <DocHeading id="vacancies" label="Vacancies" />
     <p>
       <TextLink href="/developers/api/vacancies"
         ><code>/api/vacancies</code></TextLink
       > returns live seat counts for the active registration semester, keyed by module
       code and index number.
     </p>
-    <Code
-      client:visible
-      lang="json"
-      code={sample.vacancy}
-      title="Vacancy feed shape"
-    />
+    <StaticCode lang="json" code={sample.vacancy} title="Vacancy feed shape" />
     <ul>
       <li>
         <code>semester</code> is the active registration semester (such as <code
@@ -272,14 +252,12 @@ const sample = {
       </li>
     </ul>
 
-    <h2 id="exams">
-      Exams<HeadingAnchor id="exams" label="Exams" />
-    </h2>
+    <DocHeading id="exams" label="Exams" />
     <p>
       Each exam file at <code>/data/api/exams/{"{year_semester}"}.json</code> maps
       a module code to a single exam record.
     </p>
-    <Code client:visible lang="json" code={sample.exam} title="One exam" />
+    <StaticCode lang="json" code={sample.exam} title="One exam" />
     <ul>
       <li>
         <code>date</code>, <code>start_time</code> and <code>end_time</code> are text
@@ -293,15 +271,12 @@ const sample = {
       <li>Venues and seats are not published in this data.</li>
     </ul>
 
-    <h2 id="calendar">
-      Academic calendar<HeadingAnchor id="calendar" label="Academic calendar" />
-    </h2>
+    <DocHeading id="calendar" label="Academic calendar" />
     <p>
       <code>/data/api/calendar.json</code> maps each academic year to its semesters,
       teaching weeks, recess week, exam period and public holidays.
     </p>
-    <Code
-      client:visible
+    <StaticCode
       lang="json"
       code={sample.calendar}
       title="One academic year in calendar.json"

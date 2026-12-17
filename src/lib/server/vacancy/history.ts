@@ -1,10 +1,15 @@
 import type { HistoryRow } from "@/lib/vacancy/history"
 
-const NEWEST_SEM_SQL = "SELECT sem FROM vacancy_latest ORDER BY at DESC LIMIT 1"
-// Resolves the newest semester itself, so it runs alongside NEWEST_SEM_SQL
-// instead of waiting for it.
-const ROWS_SQL = `SELECT index_key, at, vacancies, waitlist FROM vacancy_history
-  WHERE sem = (${NEWEST_SEM_SQL}) AND code = ?1 ORDER BY at`
+// One query, one D1 round trip: the newest semester the sweep read, joined to
+// this course's rows in it. With no rows the join still returns the semester
+// once, with null columns.
+const HISTORY_SQL = `WITH newest AS (
+    SELECT sem FROM vacancy_latest ORDER BY at DESC LIMIT 1
+  )
+  SELECT newest.sem AS sem, h.index_key, h.at, h.vacancies, h.waitlist
+    FROM newest
+    LEFT JOIN vacancy_history h ON h.sem = newest.sem AND h.code = ?1
+   ORDER BY h.at`
 
 /**
  * One course's demand history for the semester the sweep last read, oldest
@@ -16,30 +21,31 @@ export async function readVacancyHistory(
   code: string
 ): Promise<{ semester: string | null; rows: HistoryRow[] }> {
   if (!db) return { semester: null, rows: [] }
-  const [newest, { results = [] }] = await Promise.all([
-    db
-      .prepare(NEWEST_SEM_SQL)
-      .first<{ sem: string }>()
-      .catch(() => null),
-    db
-      .prepare(ROWS_SQL)
-      .bind(code)
-      .all<{
-        index_key: string
-        at: number
-        vacancies: number
-        waitlist: number
-      }>()
-      .catch(() => ({ results: [] }))
-  ])
-  if (!newest) return { semester: null, rows: [] }
+  const { results = [] } = await db
+    .prepare(HISTORY_SQL)
+    .bind(code)
+    .all<{
+      sem: string
+      index_key: string | null
+      at: number | null
+      vacancies: number | null
+      waitlist: number | null
+    }>()
+    .catch(() => ({ results: [] }))
+  if (!results.length) return { semester: null, rows: [] }
   return {
-    semester: newest.sem,
-    rows: results.map((row) => ({
-      index: row.index_key,
-      at: row.at,
-      vacancies: row.vacancies,
-      waitlist: row.waitlist
-    }))
+    semester: results[0].sem,
+    rows: results.flatMap((row) =>
+      row.index_key === null || row.at === null
+        ? []
+        : [
+            {
+              index: row.index_key,
+              at: row.at,
+              vacancies: row.vacancies ?? 0,
+              waitlist: row.waitlist ?? 0
+            }
+          ]
+    )
   }
 }

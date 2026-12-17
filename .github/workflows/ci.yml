@@ -33,10 +33,10 @@ jobs:
     runs-on: ubuntu-24.04 # pinned: ubuntu-latest is migrating to 26, move deliberately
     timeout-minutes: 20
     env:
-      # Prerender a small subset of module pages (5 codes and 5 offerings);
-      # budget.spec.ts needs 3 built modules, and the rest render on demand
-      # from the seeded D1 through 404.astro, matching production.
-      PRERENDER_MODULE_LIMIT: 5
+      # Prerender an evenly spread subset of module pages (20 codes and 20
+      # offerings); the rest render on demand from the seeded D1 through
+      # 404.astro, matching production.
+      PRERENDER_MODULE_LIMIT: 20
       # Small fixed sample, so a failing run reproduces locally.
       SEO_SAMPLE: 10
       SEO_SEED: 1

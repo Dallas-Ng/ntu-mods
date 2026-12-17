@@ -91,7 +91,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Redesigned developer docs and friendlier data freshness",
     date: "18 Dec 2026",
-    note: "Thank you to everyone using the NTUMods MCP server, with 72 installs on ChatGPT and 149 users on Claude so far!",
+    note: "Thank you to everyone using the NTUMods MCP server, with 72 installs on ChatGPT and 149 installs on Claude so far!",
     items: [
       {
         category: "Improvement",

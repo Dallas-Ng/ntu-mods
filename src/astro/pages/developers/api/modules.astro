@@ -13,7 +13,7 @@ const groups = (await getApiGroups()).filter((g) => g.name === "Modules")
   description="Get one NTU module as JSON: title, academic units, description, prerequisites, semesters offered and exam."
   path="/developers/api/modules"
   eyebrow="Build with the data"
-  heading="Modules API"
+  heading="Module API"
   intro="The endpoint behind the module pages. One module record as JSON.">
   <div>
     <ApiExplorer client:load groups={groups} />

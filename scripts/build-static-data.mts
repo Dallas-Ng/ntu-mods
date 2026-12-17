@@ -12,7 +12,7 @@
  *   public/data/api/modules.json         use-all-modules.ts
  *   public/data/api/search/{sem}.json    lazy non-code module search
  *   public/data/api/random-samples.json  settings/table-settings.tsx
- *   public/data/api/calendar.json        open data only (/developers/data)
+ *   public/data/api/calendar.json        open data only (/developers/api/files)
  *   public/data/api/status.json          nav/semester-status.tsx, nav/mega-menu.tsx
  *   src/data/api/semesters.json          bundled by src/lib/semesters.ts and exams/index.astro
  *

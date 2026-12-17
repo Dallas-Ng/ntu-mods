@@ -108,9 +108,15 @@ const TOOL_LINKS = [
     description: "Make your first API request in a minute"
   },
   {
-    label: "REST API and open data",
+    label: "API reference",
     href: "/developers/api",
-    description: "The module API and whole-dataset JSON files, with OpenAPI"
+    description: "Module API, vacancies API and JSON files, with OpenAPI"
+  },
+  {
+    label: "JSON files",
+    href: "/developers/api/files",
+    description:
+      "Whole-dataset JSON files for modules, class indexes, exams and the calendar"
   },
   {
     label: "MCP server",
@@ -118,9 +124,9 @@ const TOOL_LINKS = [
     description: "Add NTUMods to Claude, ChatGPT, Claude Code or Cursor"
   },
   {
-    label: "Data reference",
+    label: "Data model",
     href: "/developers/data",
-    description: "File layout, semester codes and what each field means"
+    description: "Semester codes, how the files join and what each field means"
   },
   {
     label: "Data freshness",

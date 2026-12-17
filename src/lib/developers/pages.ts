@@ -17,9 +17,9 @@ export const DEV_PAGES = [
   {
     group: "Data",
     href: "/developers/api",
-    label: "REST API",
+    label: "API reference",
     description:
-      "One module as JSON, plus open data files for modules, class indexes and exams."
+      "Every endpoint and JSON file for modules, class indexes, exams and vacancies."
   },
   {
     group: "AI assistants",
@@ -116,17 +116,14 @@ export const DEV_NAV: { title: string; items: NavItem[] }[] = [
       { href: "/developers/freshness", label: "Data freshness" },
       {
         href: "/developers/api",
-        label: "REST API",
+        label: "API reference",
         children: [
-          { href: "/developers/api/modules", label: "Modules" },
-          { href: "/developers/api/vacancies", label: "Vacancies" }
+          { href: "/developers/api/modules", label: "Module API" },
+          { href: "/developers/api/vacancies", label: "Vacancies API" },
+          { href: "/developers/api/files", label: "JSON files" }
         ]
       },
-      {
-        href: "/developers/data",
-        label: "Data reference",
-        children: [{ href: "/developers/data/schema", label: "Schema" }]
-      },
+      { href: "/developers/data", label: "Data model" },
       { href: "/developers/status", label: "Status and limits" },
       { href: "/developers/discovery", label: "AI discovery files" }
     ]

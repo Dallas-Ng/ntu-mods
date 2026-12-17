@@ -39,7 +39,7 @@ const PAGE_GROUPS = {
   "/developers/api": [],
   "/developers/api/modules": ["Modules"],
   "/developers/api/vacancies": ["Vacancies"],
-  "/developers/data": ["Open data"],
+  "/developers/api/files": ["Open data"],
   "/developers/discovery": ["Discovery"]
 }
 

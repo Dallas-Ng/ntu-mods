@@ -14,7 +14,7 @@ const { title, desc } = siteConfig.metatags.developersApi
 const GROUP_PAGES: Record<string, string> = {
   Modules: "/developers/api/modules",
   Vacancies: "/developers/api/vacancies",
-  "Open data": "/developers/data"
+  "Open data": "/developers/api/files"
 }
 const movedOps = Object.fromEntries(
   (await getApiGroups()).flatMap((group) =>
@@ -30,7 +30,7 @@ const movedOps = Object.fromEntries(
   description={desc}
   path="/developers/api"
   eyebrow="Build with the data"
-  heading="REST API and open data"
+  heading="API reference"
   intro="One module as JSON, and whole-dataset JSON files for modules, class indexes and exams. Free, read-only and no key.">
   <script is:inline define:vars={{ movedOps }}>
     {
@@ -56,7 +56,7 @@ const movedOps = Object.fromEntries(
       <a
         href="/developers/api/modules"
         class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
-        <span class="block font-semibold">Modules</span>
+        <span class="block font-semibold">Module API</span>
         <span class="text-muted-foreground block text-sm">
           One module as JSON from <code>/api/modules/{"{code}"}</code>.
         </span>
@@ -64,19 +64,24 @@ const movedOps = Object.fromEntries(
       <a
         href="/developers/api/vacancies"
         class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
-        <span class="block font-semibold">Vacancies</span>
+        <span class="block font-semibold">Vacancies API</span>
         <span class="text-muted-foreground block text-sm">
           Index vacancies and waitlists from <code>/api/vacancies</code>.
         </span>
       </a>
       <a
-        href="/developers/data"
+        href="/developers/api/files"
         class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
-        <span class="block font-semibold">Open data files</span>
+        <span class="block font-semibold">JSON files</span>
         <span class="text-muted-foreground block text-sm">
           Whole-dataset JSON files for modules, class indexes and exams.
         </span>
       </a>
     </div>
   </section>
+  <p>
+    What each field means, and how the files join, is on the <a
+      href="/developers/data">data model</a
+    > page.
+  </p>
 </DevDocsLayout>

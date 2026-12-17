@@ -1,13 +1,43 @@
 ---
+import { Bot, Clock } from "lucide-react"
 import { siteConfig } from "@/config/site"
 import { DEV_PAGES } from "@/lib/developers/pages"
 import { cardVariants } from "@/components/ui/card"
+import { GitHubIcon } from "@/components/brand-icons"
 import HeadingAnchor from "@/components/heading-anchor"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
 
 const { title, desc } = siteConfig.metatags.developers
+
+const featured = [
+  {
+    href: "/developers/mcp",
+    title: "Use NTUMods in your AI assistant",
+    description:
+      "Add module search, exams and timetables to Claude, ChatGPT, Claude Code or Cursor.",
+    Icon: Bot
+  },
+  {
+    href: "/developers/github",
+    title: "Contribute on GitHub",
+    description: "Explore the source code, open an issue or star the project.",
+    Icon: GitHubIcon
+  },
+  {
+    href: "/developers/freshness",
+    title: "How fresh is the data",
+    description: "See when the data last changed and how long copies are kept.",
+    Icon: Clock
+  }
+]
+
+const startPages = DEV_PAGES.filter(
+  (page) =>
+    page.href !== "/developers" &&
+    !featured.some((item) => item.href === page.href)
+)
 
 const practices: [string, string][] = [
   [
@@ -47,13 +77,41 @@ const practices: [string, string][] = [
   path="/developers"
   heading="Developers"
   intro="A free, read-only API, open data and MCP server for NTU modules, class indexes and exams.">
+  <section class="space-y-3" aria-labelledby="get-started">
+    <h2 id="get-started">
+      Get started<HeadingAnchor id="get-started" label="Get started" />
+    </h2>
+    <div class="grid gap-3 md:grid-cols-3">
+      {
+        featured.map(({ href, title, description, Icon }) => (
+          <a
+            href={href}
+            class:list={[
+              cardVariants({ interactive: true }),
+              "flex flex-col gap-3 p-4"
+            ]}>
+            <Icon className="text-muted-foreground size-5" />
+            <span>
+              <span class="block text-base leading-tight font-bold">
+                {title}
+              </span>
+              <span class="text-muted-foreground mt-1 block text-sm">
+                {description}
+              </span>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
   <section class="space-y-3" aria-labelledby="start">
     <h2 id="start">
       Where to start<HeadingAnchor id="start" label="Where to start" />
     </h2>
     <div class="grid gap-3">
       {
-        DEV_PAGES.filter((page) => page.href !== "/developers").map((page) => (
+        startPages.map((page) => (
           <a
             href={page.href}
             class:list={[cardVariants({ interactive: true }), "space-y-1 p-4"]}>
@@ -64,32 +122,6 @@ const practices: [string, string][] = [
           </a>
         ))
       }
-    </div>
-  </section>
-
-  <section class="space-y-3" aria-labelledby="terms">
-    <h2 id="terms">
-      Terms of use (no opt out)<HeadingAnchor
-        id="terms"
-        label="Terms of use (no opt out)"
-      />
-    </h2>
-    <div class="bg-primary-subtle space-y-3 rounded-2xl p-5 text-sm">
-      <p>
-        By using any API, file or the MCP server on this page, you accept these
-        terms. There is no opt out. If you do not accept them, do not use them.
-      </p>
-      <ul>
-        <li>
-          You use these APIs entirely at your own risk. The owner of NTUMods is
-          not responsible for, and is not implicated in, anything you build or
-          do with them.
-        </li>
-        <li>
-          The owner can change, restrict or remove any API, dataset or response
-          format at any time, without notice.
-        </li>
-      </ul>
     </div>
   </section>
 
@@ -137,5 +169,31 @@ const practices: [string, string][] = [
         ))
       }
     </ul>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="terms">
+    <h2 id="terms">
+      Terms of use (no opt out)<HeadingAnchor
+        id="terms"
+        label="Terms of use (no opt out)"
+      />
+    </h2>
+    <div class="bg-primary-subtle space-y-3 rounded-2xl p-5 text-sm">
+      <p>
+        By using any API, file or the MCP server on this page, you accept these
+        terms. There is no opt out. If you do not accept them, do not use them.
+      </p>
+      <ul>
+        <li>
+          You use these APIs entirely at your own risk. The owner of NTUMods is
+          not responsible for, and is not implicated in, anything you build or
+          do with them.
+        </li>
+        <li>
+          The owner can change, restrict or remove any API, dataset or response
+          format at any time, without notice.
+        </li>
+      </ul>
+    </div>
   </section>
 </DevDocsLayout>

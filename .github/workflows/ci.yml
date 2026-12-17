@@ -19,33 +19,19 @@ concurrency:
   # caches too: their keys hash content, so the last merge seeds the same keys.
   cancel-in-progress: true
 
-# On a PR (or a dispatch) this builds and tests. On main it only warms the caches PRs restore
-# (dependencies, Chromium, seeded D1): GitHub lets a PR read caches from the
-# default branch but not from other PRs. Merged code was already tested on its PR.
-#
-# One job on purpose: GitHub bills each job rounded up to a whole minute, and
-# the unit tests alone take ~30s. Everything slow runs in parallel inside it.
+# On a PR (or a dispatch) `checks` and `ci` run in parallel on separate 4-core
+# runners so static checks never contend with the build or E2E suite. On main
+# `ci` only warms the caches PRs restore (dependencies and seeded D1).
 jobs:
-  ci:
-    name: E2E SEO tests (Playwright) # required status check; keep the name
-    # Drafts wait for ready_for_review. A skipped job satisfies required checks.
-    if: github.event.pull_request.draft != true
-    runs-on: ubuntu-24.04 # pinned: ubuntu-latest is migrating to 26, move deliberately
-    timeout-minutes: 20
-    env:
-      # Prerender an evenly spread subset of module pages (20 codes and 20
-      # offerings); the rest render on demand from the seeded D1 through
-      # 404.astro, matching production.
-      PRERENDER_MODULE_LIMIT: 20
-      # Small fixed sample, so a failing run reproduces locally.
-      SEO_SAMPLE: 10
-      SEO_SEED: 1
+  checks:
+    name: Checks (lint, typecheck, format, unit)
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout repo
         uses: actions/checkout@v5
 
-      # Runs before the docs-only skip below so plans, archives and proposals
-      # cannot slip in through a docs-only PR either. Top-level archive/ is the Worker.
       - name: Block tracked plan/archive doc folders
         run: |
           blocked=$(git ls-files | grep -E '^(docs/(plans|archive|proposals)|plans|\.plans|\.claude/plans|pr-screenshots)/' || true)
@@ -55,11 +41,6 @@ jobs:
             exit 1
           fi
 
-      # Docs-only changes skip everything below. The job still runs and
-      # reports success, which keeps the required check satisfied (workflow
-      # `paths-ignore` would leave it pending). content/ counts as code:
-      # articles are built into the SEO-tested pages. Defaults to code when
-      # the diff cannot be read.
       - name: Detect code changes
         id: changes
         env:
@@ -84,36 +65,14 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "diff_ok=$diff_ok" >> "$GITHUB_OUTPUT"
-          echo "code changes: $code"
 
-      # Everything from here on only runs for code changes.
-      # PRs only restore caches: the post-job save steps cost a few seconds and
-      # main's warm run owns them, so PRs cannot overwrite main's keys either.
-      # Corepack and node_modules share one cache to save a sequential restore.
-      - name: Restore dependencies
-        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
-        id: deps
+      - name: Restore corepack (pnpm)
+        if: steps.changes.outputs.code == 'true'
         uses: actions/cache/restore@v5
         with:
-          path: |
-            ~/.cache/node/corepack
-            node_modules
-          key: deps-${{ runner.os }}-${{ hashFiles('.node-version', 'package.json', 'pnpm-lock.yaml') }}
+          path: ~/.cache/node/corepack
+          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
 
-      - name: Cache dependencies
-        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
-        id: deps-main
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cache/node/corepack
-            node_modules
-          key: deps-${{ runner.os }}-${{ hashFiles('.node-version', 'package.json', 'pnpm-lock.yaml') }}
-
-      # Download pnpm once, with retries, so later steps (some run pnpm in
-      # parallel) never race on a slow or flaky npm registry. pnpm only: a
-      # corepack yarn shim refuses to run in a pnpm project, and setup-node's
-      # `yarn --version` check then logs that refusal as a warning.
       - name: Enable pnpm (version from packageManager)
         if: steps.changes.outputs.code == 'true'
         run: |
@@ -126,7 +85,156 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          package-manager-cache: false # we cache node_modules instead
+          package-manager-cache: false
+
+      - name: Restore node_modules
+        if: steps.changes.outputs.code == 'true'
+        id: deps
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+
+      - name: Install dependencies
+        if: steps.changes.outputs.code == 'true' && steps.deps.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      - name: Lint, typecheck, format and unit tests
+        if: steps.changes.outputs.code == 'true'
+        env:
+          DIFF_OK: ${{ steps.changes.outputs.diff_ok }}
+        run: |
+          log_dir="$RUNNER_TEMP/ci-logs"
+          mkdir -p "$log_dir"
+          names=()
+          pids=()
+          start() {
+            local name="$1"; shift
+            names+=("$name")
+            "$@" > "$log_dir/$name.log" 2>&1 &
+            pids+=($!)
+          }
+
+          # Generate static data and .astro/types.d.ts once before checks run in parallel.
+          pnpm data && pnpm exec astro sync
+
+          start oxlint pnpm exec oxlint
+          start astro-check pnpm exec astro check
+          start tsc pnpm exec tsc
+          if [ "$DIFF_OK" = "true" ]; then
+            if [ -s "$RUNNER_TEMP/format-files.txt" ]; then
+              start format bash -c 'xargs -r pnpm exec prettier --check < "$RUNNER_TEMP/format-files.txt"'
+            fi
+          else
+            start format pnpm format:check
+          fi
+          start test pnpm test
+
+          failed=()
+          for i in "${!pids[@]}"; do
+            if ! wait "${pids[$i]}"; then
+              failed+=("${names[$i]}")
+            fi
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            for name in "${failed[@]}"; do
+              echo "::group::$name failed"
+              cat "$log_dir/$name.log"
+              echo "::endgroup::"
+            done
+            exit 1
+          fi
+
+  ci:
+    name: E2E SEO tests (Playwright) # required status check; keep the name
+    # Drafts wait for ready_for_review. A skipped job satisfies required checks.
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04 # pinned: ubuntu-latest is migrating to 26, move deliberately
+    timeout-minutes: 15
+    env:
+      # Prerender an evenly spread subset of module pages (20 codes and 20
+      # offerings); the rest render on demand from the seeded D1 through
+      # 404.astro, matching production.
+      PRERENDER_MODULE_LIMIT: 20
+      # Small fixed sample, so a failing run reproduces locally.
+      SEO_SAMPLE: 10
+      SEO_SEED: 1
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      # Docs-only changes skip everything below. The job still runs and
+      # reports success, which keeps the required check satisfied (workflow
+      # `paths-ignore` would leave it pending). content/ counts as code:
+      # articles are built into the SEO-tested pages. Defaults to code when
+      # the diff cannot be read.
+      - name: Detect code changes
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          code=true
+          if [ -n "$BASE" ] && [ "${BASE//0/}" != "" ] && git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE" HEAD || true)
+            if [ -n "$files" ]; then
+              code=false
+              while read -r f; do
+                case "$f" in
+                  content/*) code=true ;;
+                  docs/* | .claude/* | .github/FUNDING.yml | .github/ISSUE_TEMPLATE/* | *.md) ;;
+                  *) code=true ;;
+                esac
+              done <<< "$files"
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "code changes: $code"
+
+      # PRs only restore caches: post-job saves add teardown time and main's
+      # warm run owns the keys.
+      - name: Restore corepack (pnpm)
+        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/node/corepack
+          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
+
+      - name: Cache corepack (pnpm)
+        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/node/corepack
+          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
+
+      - name: Enable pnpm (version from packageManager)
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          corepack enable pnpm
+          for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
+          exit 1
+
+      - name: Set up Node.js
+        if: steps.changes.outputs.code == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Restore node_modules
+        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
+        id: deps
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+
+      - name: Cache node_modules
+        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+        id: deps-main
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install dependencies
         if: steps.changes.outputs.code == 'true' && steps.deps.outputs.cache-hit != 'true' && steps.deps-main.outputs.cache-hit != 'true'
@@ -156,26 +264,12 @@ jobs:
         if: steps.changes.outputs.code == 'true' && github.event_name == 'push' && steps.d1-main.outputs.cache-hit != 'true'
         run: pnpm db:seed-local
 
-      # Everything slow runs in parallel: lint, type checks, formatting, build,
-      # D1 seed and unit tests. Each task logs to a file; any failure prints
-      # its log and fails the step, so the E2E tests do not start.
-      - name: Check code, build, seed D1 and run unit tests
+      - name: Build and seed D1
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         env:
           D1_CACHED: ${{ steps.d1.outputs.cache-hit }}
-          DIFF_OK: ${{ steps.changes.outputs.diff_ok }}
         run: |
-          log_dir="$RUNNER_TEMP/ci-logs"
-          mkdir -p "$log_dir"
-          names=()
-          pids=()
-          start() {
-            local name="$1"; shift
-            names+=("$name")
-            "$@" > "$log_dir/$name.log" 2>&1 &
-            pids+=($!)
-          }
-
+          pids=""
           # Use the runner's pre-installed Chrome to avoid Playwright browser
           # downloads and apt-get install-deps; fall back if absent.
           if [ -x /usr/bin/google-chrome ]; then
@@ -186,49 +280,44 @@ jobs:
                 sudo mv -- "$source" "$source.disabled"
               fi
             done
-            start browsers npx playwright install --with-deps --only-shell chromium
+            npx playwright install --with-deps --only-shell chromium & pids="$pids $!"
           fi
 
-          # Generate static data and .astro/types.d.ts once before astro check,
-          # tsc and build run in parallel, so they do not race on .astro/.
-          pnpm data && pnpm exec astro sync
-
-          start oxlint pnpm exec oxlint
-          start astro-check pnpm exec astro check
-          start tsc pnpm exec tsc
-          if [ "$DIFF_OK" = "true" ]; then
-            if [ -s "$RUNNER_TEMP/format-files.txt" ]; then
-              start format bash -c 'xargs -r pnpm exec prettier --check < "$RUNNER_TEMP/format-files.txt"'
-            fi
-          else
-            start format pnpm format:check
-          fi
-          start build bash -c 'ASTRO_REACT_SSR_CACHE=1 pnpm exec astro build --silent && node scripts/build-post.mjs'
-          start test pnpm test
+          pnpm build & pids="$pids $!"
           if [ "$D1_CACHED" != "true" ]; then
-            start seed pnpm db:seed-local
+            pnpm db:seed-local & pids="$pids $!"
           fi
+          for p in $pids; do wait "$p"; done
 
-          failed=()
-          for i in "${!pids[@]}"; do
-            if ! wait "${pids[$i]}"; then
-              failed+=("${names[$i]}")
-            fi
-          done
-          if [ "${#failed[@]}" -gt 0 ]; then
-            for name in "${failed[@]}"; do
-              echo "::group::$name failed"
-              cat "$log_dir/$name.log"
-              echo "::endgroup::"
-            done
-            exit 1
-          fi
-
+      # Start one preview server and run the HTTP specs (4 workers) alongside
+      # the browser specs (2 workers, avoiding 4 parallel Chrome cold boots).
       - name: Run E2E SEO tests
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         run: |
           echo "::notice title=E2E sample::SEO_SEED=$SEO_SEED SEO_SAMPLE=$SEO_SAMPLE PRERENDER_MODULE_LIMIT=$PRERENDER_MODULE_LIMIT"
-          pnpm test:e2e --fully-parallel --workers=4
+          PORT=4399 pnpm preview > "$RUNNER_TEMP/preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:4399/robots.txt > /dev/null; then break; fi
+            sleep 0.5
+          done
+
+          E2E_BASE_URL=http://localhost:4399 PLAYWRIGHT_HTML_REPORT=playwright-report/http \
+            pnpm test:e2e --fully-parallel --workers=4 \
+            e2e/budget.spec.ts e2e/links.spec.ts e2e/mcp.spec.ts e2e/modules.spec.ts e2e/pages.spec.ts e2e/site.spec.ts &
+          p_http=$!
+
+          E2E_BASE_URL=http://localhost:4399 PLAYWRIGHT_HTML_REPORT=playwright-report/browser \
+            pnpm test:e2e --fully-parallel --workers=2 \
+            e2e/runtime.spec.ts e2e/transcript.spec.ts &
+          p_browser=$!
+
+          rc=0
+          wait "$p_http" || rc=1
+          wait "$p_browser" || rc=1
+          exit "$rc"
 
       - name: Upload report
         if: failure()

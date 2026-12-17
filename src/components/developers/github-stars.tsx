@@ -109,11 +109,20 @@ export default function GithubStars({ repoUrl }: { repoUrl: string }) {
                   status === "ready" ? "fill-current opacity-100" : "opacity-60"
                 )}
               />
-              {status === "ready" ? (
-                <span className="leading-none">{formatCount(displayed)}</span>
+              {status === "ready" && stars !== undefined ? (
+                <span className="inline-grid place-items-center leading-none">
+                  <span
+                    aria-hidden="true"
+                    className="invisible col-start-1 row-start-1">
+                    {formatCount(stars)}
+                  </span>
+                  <span className="col-start-1 row-start-1">
+                    {formatCount(displayed)}
+                  </span>
+                </span>
               ) : (
                 <Skeleton className="inline-block rounded-sm leading-none">
-                  <span className="invisible">000</span>
+                  <span className="invisible">0</span>
                 </Skeleton>
               )}
             </span>

@@ -682,9 +682,8 @@ html {
     @apply bg-accent text-foreground rounded px-1 py-0.5 font-mono font-normal;
     font-size: 0.875em;
   }
-  /* Code blocks in the developer docs use the 12px code size, for the same
-     reason. Their copy button and title keep their own sizes. */
+  /* Code blocks in the developer docs match the 14px body text size. */
   .dev-docs [data-slot="code-block-content"] {
-    @apply text-xs;
+    @apply text-sm;
   }
 }

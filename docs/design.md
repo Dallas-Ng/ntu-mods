@@ -50,7 +50,7 @@ Five sizes, each with one job:
 | 14px `text-sm`   | Default: body text, descriptions, buttons, navigation, table cells, form labels                  |
 | 12px `text-xs`   | Secondary details only: hints under a field, captions, dates, counts, small uppercase labels     |
 
-- Code is a step smaller than the text around it, because the system monospace font reads larger than Inter at the same size: inline code is `0.875em` (set once in `globals.css` for the developer docs and `InlineCode`, so it scales inside headings), and code blocks in the developer docs are `text-xs`. Do not give a `<code>` its own `text-sm`.
+- Inline code is a step smaller than the text around it (`0.875em`, set once in `globals.css` for the developer docs and `InlineCode`, so it scales inside headings) because the system monospace font reads larger than Inter at the same size. Code blocks in the developer docs use `text-sm` (14px). Do not give a `<code>` its own `text-sm`.
 - No other sizes and no `text-[13px]`. The only off-scale exception outside the exempt areas is `NewBadge`'s 10px `sm` size. A grey description is 14px; a hint or footnote is 12px. Fonts are committed subsets ([fonts.md](fonts.md)): weights 400, 500, 600 or 700 and `tabular-nums` as the only OpenType feature; another weight, `font-feature-settings` or `font-variation-settings` needs the font script changed first. Inputs, textareas and the command search are 16px on phones (iOS Safari zooms into anything smaller) and 14px from `md`; the placeholder always matches the typed text.
 
 ## Colour

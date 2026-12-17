@@ -1,0 +1,59 @@
+---
+import { mcpUrl } from "@/lib/developers/mcp-docs"
+import { Code } from "@/components/developers/code"
+import HeadingAnchor from "@/components/heading-anchor"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const callExample = `curl -s ${mcpUrl} \\
+  -H 'content-type: application/json' \\
+  -H 'accept: application/json, text/event-stream' \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_exam","arguments":{"code":"SC1004","year":"2026","semester":"2"}}}'`
+
+const callResult = `{
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\\"code\\":\\"SC1004\\",\\"semester\\":\\"2026;2\\",\\"hasExam\\":true,\\"date\\":\\"27 April 2027\\",\\"day\\":2,\\"start_time\\":\\"1.00 pm\\",\\"end_time\\":\\"3.00 pm\\",\\"duration\\":4,\\"venue\\":\\"not published in this data\\"}"
+      }
+    ]
+  },
+  "jsonrpc": "2.0",
+  "id": 1
+}`
+---
+
+<DevDocsLayout
+  title="Call an NTUMods MCP tool yourself"
+  description="Call the NTUMods MCP server directly with curl, without an AI client, and read the JSON reply."
+  path="/developers/mcp/tools/call"
+  eyebrow="MCP"
+  heading="Call a tool yourself"
+  intro="For developers testing the server without an AI client: send one tool call with curl and read the reply.">
+  <div class="flex flex-col gap-4">
+    <h2 id="call">
+      Call a tool yourself<HeadingAnchor
+        id="call"
+        label="Call a tool yourself"
+      />
+    </h2>
+    <p>Any HTTP client works, with no key. This asks for one exam.</p>
+    <Code client:visible lang="bash" code={callExample} />
+    <p>
+      The reply is JSON (or a single SSE event for older clients). Its <code
+        >text</code
+      > field is itself JSON, so parse it a second time:
+    </p>
+    <Code client:visible lang="json" code={callResult} />
+    <p>
+      Empty or not-found lookups (such as a module with no exam) return a normal
+      JSON result with a <code>note</code> field. Only invalid arguments or temporary
+      service failures set <code>isError</code> and explain in plain text. The error
+      codes, caps and rate limit are on the
+      <a href="/developers/mcp/limits">limits and errors</a> page. For the same data
+      as plain files, see the <a href="/developers/api">REST API</a>.
+    </p>
+  </div>
+</DevDocsLayout>

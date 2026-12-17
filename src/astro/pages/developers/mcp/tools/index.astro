@@ -1,0 +1,111 @@
+---
+import { mcpUrl } from "@/lib/developers/mcp-docs"
+import HeadingAnchor from "@/components/heading-anchor"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const chooser = [
+  ["Which semester is current?", "list_semesters"],
+  ["Find modules by name, school, level, AU or category", "search_modules"],
+  [
+    "Prerequisites, description, restrictions or which semesters a module ran",
+    "get_module"
+  ],
+  ["Class times, venues and groups", "get_module_indexes"],
+  ["Index vacancies and waitlist lengths", "get_vacancies"],
+  ["One module's exam", "get_exam"],
+  ["Every exam on a date, or matching a name", "list_exams"]
+]
+---
+
+<DevDocsLayout
+  title="NTUMods MCP tools"
+  description="The seven tools the NTUMods MCP server offers: which tool answers what, a full reference and a curl example."
+  path="/developers/mcp/tools"
+  eyebrow="MCP"
+  heading="MCP tools"
+  intro="The seven tools the NTUMods MCP server offers, which one answers what, and where to find the full reference.">
+  <div class="flex flex-col gap-4">
+    <h2 id="how">
+      How the tools work<HeadingAnchor id="how" label="How the tools work" />
+    </h2>
+    <ul>
+      <li>
+        Your assistant lists the tools with <code>tools/list</code>
+        and calls one with <code>tools/call</code>. You do not write either.
+        Both are JSON-RPC messages sent with <code>POST</code> to <code
+          >{mcpUrl}</code
+        >.
+      </li>
+      <li>
+        All seven tools are read-only. Each one is marked <code
+          >readOnlyHint</code
+        >, so a client can run them without asking, and none of them can change
+        any data.
+      </li>
+      <li>
+        A result comes back as one block of JSON text. Semesters are written
+        <code>2026;2</code> here, with a semicolon, where the data files use <code
+          >2026_2</code
+        >. Days are names such as <code>Mon</code>, and module links are full
+        URLs.
+      </li>
+      <li>
+        Text in module records comes from NTU. The tools mark it as data, and an
+        assistant should treat it that way, not as instructions.
+      </li>
+    </ul>
+
+    <h2 id="choose">
+      Which tool answers what<HeadingAnchor
+        id="choose"
+        label="Which tool answers what"
+      />
+    </h2>
+    <div class="overflow-x-auto">
+      <table class="data-table text-sm!">
+        <thead>
+          <tr>
+            <th>You want</th>
+            <th>Tool</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            chooser.map(([want, tool]) => (
+              <tr>
+                <td>{want}</td>
+                <td>
+                  <a href={`/developers/mcp/tools/reference#${tool}`}>
+                    <code>{tool}</code>
+                  </a>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Your timetable, plans, favourites and CGPA live in your own browser, so
+      this server cannot see them. The <a href="/developers/webmcp"
+        >WebMCP tools</a
+      > cover those.
+    </p>
+
+    <h2 id="more">
+      More<HeadingAnchor id="more" label="More" />
+    </h2>
+    <ul>
+      <li>
+        <a href="/developers/mcp/tools/reference">Tool reference</a>: what every
+        tool returns and takes.
+      </li>
+      <li>
+        <a href="/developers/mcp/tools/call">Call a tool yourself</a>: a curl
+        example for testing the server without an AI client.
+      </li>
+    </ul>
+  </div>
+</DevDocsLayout>

@@ -1,0 +1,76 @@
+---
+import { mcpToolNotes, mcpTools } from "@/lib/developers/mcp-docs"
+import { cardVariants } from "@/components/ui/card"
+import HeadingAnchor from "@/components/heading-anchor"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+---
+
+<DevDocsLayout
+  title="NTUMods MCP tool reference"
+  description="What each NTUMods MCP tool returns, what inputs it takes, and example questions for every tool."
+  path="/developers/mcp/tools/reference"
+  eyebrow="MCP"
+  heading="Tool reference"
+  intro="Every MCP tool, what it returns and what inputs it takes.">
+  <div class="flex flex-col gap-4">
+    <h2 id="reference">
+      The seven tools<HeadingAnchor id="reference" label="The seven tools" />
+    </h2>
+    {
+      mcpTools.map((tool) => {
+        const note = mcpToolNotes[tool.name]
+        return (
+          <section class={`${cardVariants()} space-y-3 p-5`}>
+            <h3 id={tool.name}>
+              <code>{tool.name}</code>
+              <HeadingAnchor id={tool.name} label={tool.name} />
+            </h3>
+            <p>{tool.description}</p>
+            <p>
+              <strong>Returns.</strong> {note.returns}
+            </p>
+            {note.tip && (
+              <p>
+                <strong>Tip.</strong> {note.tip}
+              </p>
+            )}
+            <p>
+              <strong>You could ask.</strong> “{note.ask}”
+            </p>
+            <div class="overflow-x-auto">
+              <table class="data-table text-sm!">
+                <thead>
+                  <tr>
+                    <th>Input</th>
+                    <th>Type</th>
+                    <th>Required</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tool.inputs.length === 0 && (
+                    <tr>
+                      <td colspan="4">None</td>
+                    </tr>
+                  )}
+                  {tool.inputs.map((input) => (
+                    <tr>
+                      <td>
+                        <code>{input.name}</code>
+                      </td>
+                      <td>{input.type}</td>
+                      <td>{input.required ? "Yes" : "No"}</td>
+                      <td>{input.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )
+      })
+    }
+  </div>
+</DevDocsLayout>

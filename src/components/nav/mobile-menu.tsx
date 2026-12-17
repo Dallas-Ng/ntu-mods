@@ -24,13 +24,13 @@ import {
 } from "@/components/ui/drawer"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ExternalLinkIcon, LinkArrow } from "@/components/ui/text-link"
-import { NewBadge, NewDot } from "@/components/new-dot"
+import { NewBadge } from "@/components/new-dot"
 
 import { LATEST_SEMESTER_LABEL_SHORT } from "@/lib/semesters"
 
 import { formatCount, useDataStatus, useSemesterWeek } from "./data-status"
 import { NAV_MENUS, type Menu, type MenuLink } from "./menus"
-import { isActive, NEW_DOTS, SITE_MENU_ID } from "./nav-shared"
+import { isActive, SITE_MENU_ID } from "./nav-shared"
 import { StatusCard } from "./status-card"
 
 // The semester pill leaves the bar on phones, so its card is a drawer section.
@@ -308,14 +308,6 @@ const MobileMenu = ({ open, onOpenChange, returnFocusTo }: MobileMenuProps) => {
             {siteConfig.navLinks.map((link) => {
               const menu = NAV_MENUS[link.route]
               const active = isActive(pathname, link.route)
-              const dot = NEW_DOTS[link.route] && (
-                <NewDot
-                  storageKey={NEW_DOTS[link.route]}
-                  triggerRoute={link.route}
-                  className="relative ml-1.5 inline-flex h-2 w-2"
-                />
-              )
-
               if (!menu) {
                 return (
                   <DrawerClose key={link.route} asChild>
@@ -327,7 +319,6 @@ const MobileMenu = ({ open, onOpenChange, returnFocusTo }: MobileMenuProps) => {
                         "hover:bg-accent flex items-center rounded-lg px-3 py-3 transition-colors"
                       )}>
                       {link.label}
-                      {dot}
                     </a>
                   </DrawerClose>
                 )
@@ -344,10 +335,7 @@ const MobileMenu = ({ open, onOpenChange, returnFocusTo }: MobileMenuProps) => {
                       sectionClass(active),
                       "hover:bg-accent items-center rounded-lg px-3 py-3 hover:no-underline"
                     )}>
-                    <span className="flex items-center">
-                      {link.label}
-                      {dot}
-                    </span>
+                    <span className="flex items-center">{link.label}</span>
                   </AccordionTrigger>
                   <AccordionContent className="pt-1 pb-3">
                     <MenuBody menu={menu} name={link.label} />

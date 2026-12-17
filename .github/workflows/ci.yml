@@ -103,7 +103,6 @@ jobs:
           tsx scripts/build-static-data.mts && astro sync
 
           start oxlint oxlint
-          start astro-check astro check
           start tsc tsc
           if [ "$DIFF_OK" = "true" ]; then
             if [ -s "$RUNNER_TEMP/format-files.txt" ]; then
@@ -128,6 +127,56 @@ jobs:
             done
             exit 1
           fi
+
+  astro-check:
+    name: Astro check
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Detect code changes
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          code=true
+          if [ -n "$BASE" ] && [ "${BASE//0/}" != "" ] && git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE" HEAD || true)
+            if [ -n "$files" ]; then
+              code=false
+              while read -r f; do
+                case "$f" in
+                  content/*) code=true ;;
+                  docs/* | .claude/* | .github/FUNDING.yml | .github/ISSUE_TEMPLATE/* | *.md) ;;
+                  *) code=true ;;
+                esac
+              done <<< "$files"
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Restore node_modules
+        if: steps.changes.outputs.code == 'true'
+        id: deps
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+
+      - name: Install dependencies (cache miss)
+        if: steps.changes.outputs.code == 'true' && steps.deps.outputs.cache-hit != 'true'
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      - name: Run astro check
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          tsx scripts/build-static-data.mts && astro check
 
   ci:
     name: E2E SEO tests (Playwright) # required status check; keep the name
@@ -265,7 +314,7 @@ jobs:
           done
 
           E2E_BASE_URL=http://localhost:4399 PLAYWRIGHT_HTML_REPORT=playwright-report/http \
-            playwright test --fully-parallel --workers=4 \
+            playwright test --fully-parallel --workers=2 \
             e2e/budget.spec.ts e2e/links.spec.ts e2e/mcp.spec.ts e2e/modules.spec.ts e2e/pages.spec.ts e2e/site.spec.ts &
           p_http=$!
 

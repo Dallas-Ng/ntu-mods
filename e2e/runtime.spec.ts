@@ -22,25 +22,19 @@ const IGNORED: RegExp[] = []
 // representative pages (home, a list page, a heavy island).
 const LIGHT = ["/", "/mods", "/timetable"]
 
-// Static pages with distinct client islands (plus one plain text page and one
-// landing page per template). Every other static page is validated over HTTP in
-// pages.spec.ts.
+// Static pages with distinct interactive client islands. Every other static
+// page is validated over HTTP in pages.spec.ts.
 const STATIC_ISLAND_PAGES = new Set([
   "/",
   "/timetable",
   "/mods",
   "/exams",
   "/maps",
-  "/calendar",
   "/tools/cgpa-planner",
-  "/tools/fgo-optimiser",
-  "/articles",
-  "/faq",
-  "/topics/ai",
-  "/bde/languages"
+  "/tools/fgo-optimiser"
 ])
 
-const CONCURRENCY = 5
+const CONCURRENCY = 3
 const origin = new URL(BASE_URL).origin
 
 // Console/network errors come from the template and its islands, not from

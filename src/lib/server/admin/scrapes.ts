@@ -117,14 +117,20 @@ async function githubGet<T>(path: string): Promise<T> {
   return (await res.json()) as T
 }
 
-/** Next 19:00 UTC strictly after `now`, matching the "0 19 * * *" cron. */
+/**
+ * Hour (UTC) of the data refresh cron in .github/workflows/data-refresh.yml ("0
+ * 0 * * *", 08:00 SGT).
+ */
+const REFRESH_HOUR_UTC = 0
+
+/** Next scheduled refresh strictly after `now`. */
 function nextRunAt(now: number): string {
   const date = new Date(now)
   const candidate = Date.UTC(
     date.getUTCFullYear(),
     date.getUTCMonth(),
     date.getUTCDate(),
-    19,
+    REFRESH_HOUR_UTC,
     0,
     0,
     0
@@ -146,10 +152,14 @@ function classifyRun(
 
   const steps = (jobs?.jobs ?? []).flatMap((job) => job.steps ?? [])
   const failed = steps.filter((step) => step.conclusion === "failure")
-  if (failed.some((step) => step.name === "Scrape and check")) {
+  // The first step that runs the scraper ("Scrape, check and sync into
+  // src/data/api"); its failure is the scraper's safety check refusing data.
+  const isScrapeStep = (step: WorkflowStep) =>
+    step.name?.startsWith("Scrape") ?? false
+  if (failed.some(isScrapeStep)) {
     return { outcome: "check-failed", failedStep: null }
   }
-  const otherFailed = failed.find((step) => step.name !== "Scrape and check")
+  const otherFailed = failed.find((step) => !isScrapeStep(step))
   if (otherFailed) {
     return { outcome: "failed", failedStep: otherFailed.name ?? null }
   }

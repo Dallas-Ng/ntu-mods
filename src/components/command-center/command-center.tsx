@@ -358,11 +358,11 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
             <SectionHeading className="flex items-center">
               Scrapers
               <InfoTip title="Scrapers">
-                The daily scrape runs on GitHub Actions at 3am Singapore time.
+                The daily scrape runs on GitHub Actions at 8am Singapore time.
                 It checks NTU&apos;s data against what is live and opens a pull
-                request when something changed; publishing that pull request is
-                still manual. Runs you start on your own machine only show up
-                here once loaded into D1.
+                request when something changed; merging that pull request
+                publishes it to D1 automatically. Runs you start on your own
+                machine only show up here once loaded into D1.
               </InfoTip>
             </SectionHeading>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

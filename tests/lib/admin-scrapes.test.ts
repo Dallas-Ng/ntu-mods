@@ -214,7 +214,10 @@ describe("getScrapeStatus", () => {
         jobs: [
           {
             steps: [
-              { name: "Scrape and check", conclusion: "failure" },
+              {
+                name: "Scrape, check and sync into src/data/api",
+                conclusion: "failure"
+              },
               { name: "Open or update pull request", conclusion: "skipped" }
             ]
           }
@@ -224,7 +227,10 @@ describe("getScrapeStatus", () => {
         jobs: [
           {
             steps: [
-              { name: "Scrape and check", conclusion: "success" },
+              {
+                name: "Scrape, check and sync into src/data/api",
+                conclusion: "success"
+              },
               { name: "Sync into src/data/api", conclusion: "failure" }
             ]
           }
@@ -234,7 +240,10 @@ describe("getScrapeStatus", () => {
         jobs: [
           {
             steps: [
-              { name: "Scrape and check", conclusion: "success" },
+              {
+                name: "Scrape, check and sync into src/data/api",
+                conclusion: "success"
+              },
               { name: "Open or update pull request", conclusion: "success" }
             ]
           }
@@ -244,7 +253,10 @@ describe("getScrapeStatus", () => {
         jobs: [
           {
             steps: [
-              { name: "Scrape and check", conclusion: "success" },
+              {
+                name: "Scrape, check and sync into src/data/api",
+                conclusion: "success"
+              },
               { name: "Open or update pull request", conclusion: "skipped" }
             ]
           }
@@ -266,7 +278,7 @@ describe("getScrapeStatus", () => {
 
     const status = await getScrapeStatus(Date.UTC(2026, 11, 16, 12, 0))
 
-    expect(status.nextRunAt).toBe("2026-12-16T19:00:00.000Z")
+    expect(status.nextRunAt).toBe("2026-12-17T00:00:00.000Z")
     if (!Array.isArray(status.runs)) {
       throw new Error("expected runs array")
     }
@@ -349,7 +361,7 @@ describe("getScrapeStatus", () => {
 
     expect(status.runs).toEqual({ error: "GitHub 403: rate limited" })
     expect(status.pullRequest).toBeNull()
-    expect(status.nextRunAt).toBe("2026-12-16T19:00:00.000Z")
+    expect(status.nextRunAt).toBe("2026-12-17T00:00:00.000Z")
   })
 
   it("returns null when there is no open auto-refresh pull request", async () => {
@@ -360,15 +372,15 @@ describe("getScrapeStatus", () => {
     expect(status.pullRequest).toBeNull()
   })
 
-  it("computes nextRunAt before and after 19:00 UTC", async () => {
+  it("computes nextRunAt before and after 00:00 UTC (08:00 SGT)", async () => {
     stubGithub({ runs: [], pulls: [] })
 
-    const before = await getScrapeStatus(Date.UTC(2026, 11, 16, 18, 30))
-    expect(before.nextRunAt).toBe("2026-12-16T19:00:00.000Z")
+    const before = await getScrapeStatus(Date.UTC(2026, 11, 16, 23, 30))
+    expect(before.nextRunAt).toBe("2026-12-17T00:00:00.000Z")
 
     resetScrapeCacheForTests()
-    const after = await getScrapeStatus(Date.UTC(2026, 11, 16, 19, 30))
-    expect(after.nextRunAt).toBe("2026-12-17T19:00:00.000Z")
+    const after = await getScrapeStatus(Date.UTC(2026, 11, 17, 0, 30))
+    expect(after.nextRunAt).toBe("2026-12-18T00:00:00.000Z")
   })
 
   it("memoises the whole result for 60 seconds", async () => {

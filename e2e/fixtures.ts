@@ -1,11 +1,10 @@
 /**
  * Browser contexts (fixtures.ts)
  *
- * Provides: worker-scoped contexts for the specs that drive a browser: `noJs`
- * (documents only, what crawlers see), `dark` and `light`. Why: one context per
- * worker instead of one per test, and third-party hosts are stubbed so
- * analytics and consent calls cannot flake CI. Used by: pages.spec.ts and
- * runtime.spec.ts.
+ * Provides: worker-scoped browser contexts for the specs that drive a browser:
+ * `dark` and `light`. Why: one context per worker instead of one per test, and
+ * third-party hosts are stubbed so analytics and consent calls cannot flake CI.
+ * Used by: runtime.spec.ts.
  */
 
 import { test as base, type BrowserContext } from "@playwright/test"
@@ -15,8 +14,6 @@ import { BASE_URL } from "./lib/urls"
 // One context per worker instead of one per test: context setup was a visible
 // slice of the run. Tests open (and close) their own pages.
 interface WorkerFixtures {
-  /** JS off, documents only: what crawlers that skip JS see. */
-  noJs: BrowserContext
   dark: BrowserContext
   light: BrowserContext
 }
@@ -53,18 +50,6 @@ const themed =
   }
 
 export const test = base.extend<object, WorkerFixtures>({
-  noJs: [
-    async ({ browser }, use) => {
-      const ctx = await browser.newContext({ javaScriptEnabled: false })
-      // Checks read attributes and text only; skip images, CSS and fonts.
-      await ctx.route("**/*", (r) =>
-        r.request().resourceType() === "document" ? r.continue() : r.abort()
-      )
-      await use(ctx)
-      await ctx.close()
-    },
-    { scope: "worker" }
-  ],
   dark: [themed("dark"), { scope: "worker" }],
   light: [themed("light"), { scope: "worker" }]
 })

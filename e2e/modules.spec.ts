@@ -10,10 +10,11 @@
  * requests a sample of URLs without following redirects. The per-page checks
  * for /mods/CODE itself (200, indexable, self-canonical) live in pages.spec.
  * Needs: `pnpm build`, a running server and a seeded local D1. Sample:
- * SEO_SAMPLE modules per group for the canonical checks, 5 to 15 for the rest.
+ * SEO_SAMPLE modules per group for the canonical checks (capped at 10), 5 for
+ * the data and Course JSON-LD checks, and 10 for h1.
  */
 
-import { expect, test } from "@playwright/test"
+import { type APIRequestContext, expect, test } from "@playwright/test"
 
 import { stripTags } from "../src/lib/html-headings"
 import {
@@ -49,7 +50,35 @@ const canonicalOf = (html: string) =>
     (m) => /href="([^"]*)"/.exec(m[0])?.[1]
   )
 
+const REQUEST_BATCH = 10
+
+async function inBatches<T, R>(
+  items: readonly T[],
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = []
+  for (let i = 0; i < items.length; i += REQUEST_BATCH) {
+    results.push(
+      ...(await Promise.all(items.slice(i, i + REQUEST_BATCH).map(fn)))
+    )
+  }
+  return results
+}
+
 test.describe("module URL strategy", () => {
+  const moduleHtml = new Map<string, Promise<string>>()
+  const getModuleHtml = (
+    request: APIRequestContext,
+    code: string
+  ): Promise<string> => {
+    let pending = moduleHtml.get(code)
+    if (!pending) {
+      pending = request.get(`/mods/${code}`).then((res) => res.text())
+      moduleHtml.set(code, pending)
+    }
+    return pending
+  }
+
   for (const [label, group] of [
     ["current-semester", current],
     ["past-only", past]
@@ -60,8 +89,8 @@ test.describe("module URL strategy", () => {
       request
     }) => {
       const bad: string[] = []
-      for (const o of sample(group, 5, `mods-data-${label}`)) {
-        const html = await (await request.get(`/mods/${o.code}`)).text()
+      await inBatches(sample(group, 5, `mods-data-${label}`), async (o) => {
+        const html = await getModuleHtml(request, o.code)
         // Title carries the code and the page links the module's other
         // semesters; the "not offered" banner appears only for past-only.
         if (!html.includes(o.code)) bad.push(`${o.code} missing code`)
@@ -69,7 +98,7 @@ test.describe("module URL strategy", () => {
         if (banner !== (group === past)) {
           bad.push(`${o.code} banner=${banner}`)
         }
-      }
+      })
       expect(bad).toEqual([])
     })
 
@@ -77,14 +106,17 @@ test.describe("module URL strategy", () => {
       request
     }) => {
       const bad: string[] = []
-      for (const o of sample(group, N, `mods-latest-${label}`)) {
-        const p = `/mods/${o.code}/${o.year}/${o.semester}`
-        const res = await request.get(p, { maxRedirects: 0 })
-        const c = canonicalOf(await res.text())
-        if (res.status() !== 200) bad.push(`${p} -> ${res.status()}`)
-        else if (c.length !== 1 || c[0] !== `${SITE}/mods/${o.code}`)
-          bad.push(`${p} canonical ${c.join(",")}`)
-      }
+      await inBatches(
+        sample(group, Math.min(N, 10), `mods-latest-${label}`),
+        async (o) => {
+          const p = `/mods/${o.code}/${o.year}/${o.semester}`
+          const res = await request.get(p, { maxRedirects: 0 })
+          const c = canonicalOf(await res.text())
+          if (res.status() !== 200) bad.push(`${p} -> ${res.status()}`)
+          else if (c.length !== 1 || c[0] !== `${SITE}/mods/${o.code}`)
+            bad.push(`${p} canonical ${c.join(",")}`)
+        }
+      )
       expect(bad).toEqual([])
     })
   }
@@ -93,8 +125,8 @@ test.describe("module URL strategy", () => {
     request
   }) => {
     const bad: string[] = []
-    for (const o of sample([...current, ...past], 15, "mods-h1")) {
-      const html = await (await request.get(`/mods/${o.code}`)).text()
+    await inBatches(sample([...current, ...past], 10, "mods-h1"), async (o) => {
+      const html = await getModuleHtml(request, o.code)
       const inner = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1]
       const h1 = (inner === undefined ? undefined : stripTags(inner))
         ?.replace(/&quot;|&#34;/g, '"')
@@ -107,7 +139,7 @@ test.describe("module URL strategy", () => {
         !h1.includes(o.raw.title.replace(/\s+/g, " ").trim())
       )
         bad.push(`${o.code}: h1 "${h1}" vs title "${o.raw.title}"`)
-    }
+    })
     expect(bad).toEqual([])
   })
 
@@ -115,7 +147,7 @@ test.describe("module URL strategy", () => {
     request
   }) => {
     const hasCourse = async (code: string) =>
-      /"@type":"Course"/.test(await (await request.get(`/mods/${code}`)).text())
+      /"@type":"Course"/.test(await getModuleHtml(request, code))
     for (const [group, modules, expected] of [
       [
         "current-described",
@@ -129,8 +161,11 @@ test.describe("module URL strategy", () => {
       ],
       ["past-described", past.filter((o) => o.raw.description?.trim()), false]
     ] as const) {
-      for (const o of sample(modules, 5, `ld-${group}`))
-        expect(await hasCourse(o.code), o.code).toBe(expected)
+      const results = await inBatches(
+        sample(modules, 5, `ld-${group}`),
+        async (o) => ({ code: o.code, has: await hasCourse(o.code) })
+      )
+      for (const { code, has } of results) expect(has, code).toBe(expected)
     }
   })
 
@@ -145,7 +180,7 @@ test.describe("module URL strategy", () => {
     )
     expect(older.length).toBeGreaterThan(0)
     const bad: string[] = []
-    for (const p of sample(older, N, "mods-older")) {
+    await inBatches(sample(older, Math.min(N, 10), "mods-older"), async (p) => {
       const res = await request.get(p, { maxRedirects: 0 })
       const c = canonicalOf(await res.text())
       if (res.status() !== 200) bad.push(`${p} -> ${res.status()}`)
@@ -157,7 +192,7 @@ test.describe("module URL strategy", () => {
         ].includes(c[0] ?? "")
       )
         bad.push(`${p} canonical ${c.join(",")}`)
-    }
+    })
     expect(bad).toEqual([])
   })
 

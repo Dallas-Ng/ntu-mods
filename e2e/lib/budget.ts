@@ -27,6 +27,9 @@ export interface JsCost {
   gzipBytes: number
 }
 
+const chunkGzipCache = new Map<string, number>()
+const chunkImportsCache = new Map<string, string[]>()
+
 /**
  * Client JS a page loads up front: entry scripts, islands and their static
  * imports.
@@ -48,10 +51,20 @@ export function initialJs(htmlFile: string): JsCost {
     seen.add(url)
     const file = path.join(DIST, url)
     if (!fs.existsSync(file)) continue
-    const code = fs.readFileSync(file)
-    gzipBytes += zlib.gzipSync(code).length
-    for (const m of code.toString("utf8").matchAll(STATIC_IMPORT)) {
-      queue.push(path.posix.join(path.posix.dirname(url), m[1]))
+    let gz = chunkGzipCache.get(file)
+    let imports = chunkImportsCache.get(file)
+    if (gz === undefined) {
+      const code = fs.readFileSync(file)
+      gz = zlib.gzipSync(code).length
+      imports = [...code.toString("utf8").matchAll(STATIC_IMPORT)].map(
+        (m) => m[1]
+      )
+      chunkGzipCache.set(file, gz)
+      chunkImportsCache.set(file, imports)
+    }
+    gzipBytes += gz
+    for (const imp of imports ?? []) {
+      queue.push(path.posix.join(path.posix.dirname(url), imp))
     }
   }
   return { files: [...seen], gzipBytes }

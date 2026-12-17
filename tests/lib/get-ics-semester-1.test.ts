@@ -1,13 +1,24 @@
-import { describe, expect, it, vi } from "vitest"
-
-import { getIcs } from "@/lib/get-ics"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 // AY2026 Semester 1 has Students' Union Day: no UG classes 10:30 to 14:30.
-vi.mock("@/lib/semesters", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/semesters")>()),
-  latestYear: "2026",
-  latestSemester: "1"
-}))
+// The module reads the current semester at load time, so mock it and import a
+// fresh copy. Unmock afterwards so the override never leaks into other files.
+let getIcs: typeof import("@/lib/get-ics").getIcs
+
+beforeAll(async () => {
+  vi.resetModules()
+  vi.doMock("@/lib/semesters", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/semesters")>()),
+    latestYear: "2026",
+    latestSemester: "1"
+  }))
+  ;({ getIcs } = await import("@/lib/get-ics"))
+})
+
+afterAll(() => {
+  vi.doUnmock("@/lib/semesters")
+  vi.resetModules()
+})
 
 const index = (overrides: Partial<Index> = {}): Index => ({
   key: "IDX1",

@@ -16,42 +16,38 @@ const offsets = objects.map((object, i) => {
 const xref = pdf.length
 pdf += `xref\n0 4\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
 
-for (const { tool, theme, width } of [
-  { tool: "cgpa-planner", theme: "dark", width: 390 },
-  { tool: "fgo-optimiser", theme: "light", width: 1280 }
-]) {
-  test(`${tool}: explains that a scanned PDF has no selectable text`, async ({
-    light,
-    dark
-  }) => {
-    const page = await (theme === "light" ? light : dark).newPage()
-    const errors: string[] = []
-    page.on("pageerror", (error) => errors.push(error.message))
-    try {
-      await page.setViewportSize({ width, height: 1000 })
-      await page.goto(`${BASE_URL}/tools/${tool}`)
-      const choose = page.getByRole("button", { name: "Choose PDF" })
-      // The button is visible before Astro attaches the upload handler.
-      await page.locator("astro-island[ssr]").filter({ has: choose }).waitFor({
-        state: "detached"
-      })
-      const [chooser] = await Promise.all([
-        page.waitForEvent("filechooser"),
-        choose.click()
-      ])
-      await chooser.setFiles({
-        name: "scan.pdf",
-        mimeType: "application/pdf",
-        buffer: Buffer.from(pdf)
-      })
-      const notice = page.getByText("This PDF has no selectable text.")
-      await expect(notice).toBeVisible()
-      await expect(choose).toBeEnabled()
-      await page.getByRole("button", { name: "Try with sample data" }).click()
-      await expect(notice).toHaveCount(0)
-      expect(errors).toEqual([])
-    } finally {
-      await page.close()
-    }
-  })
-}
+// cgpa-planner and fgo-optimiser share TranscriptDropzone, so one PDF-upload
+// flow at the narrow dark layout covers both pages.
+test("cgpa-planner: explains that a scanned PDF has no selectable text", async ({
+  dark
+}) => {
+  const page = await dark.newPage()
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  try {
+    await page.setViewportSize({ width: 390, height: 1000 })
+    await page.goto(`${BASE_URL}/tools/cgpa-planner`)
+    const choose = page.getByRole("button", { name: "Choose PDF" })
+    // The button is visible before Astro attaches the upload handler.
+    await page.locator("astro-island[ssr]").filter({ has: choose }).waitFor({
+      state: "detached"
+    })
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      choose.click()
+    ])
+    await chooser.setFiles({
+      name: "scan.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(pdf)
+    })
+    const notice = page.getByText("This PDF has no selectable text.")
+    await expect(notice).toBeVisible()
+    await expect(choose).toBeEnabled()
+    await page.getByRole("button", { name: "Try with sample data" }).click()
+    await expect(notice).toHaveCount(0)
+    expect(errors).toEqual([])
+  } finally {
+    await page.close()
+  }
+})

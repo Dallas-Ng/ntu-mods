@@ -314,12 +314,20 @@ export default defineConfig({
         "zustand/middleware"
       ]
     },
-    // Source maps for the browser bundles only, so PostHog can show real stack
-    // traces. "hidden" leaves out the sourceMappingURL comment, and
-    // scripts/upload-sourcemaps.mjs deletes the .map files after uploading
-    // them, so they are never served from ntumods.com.
+    // Source maps for the browser bundles only when PostHog upload credentials
+    // are present, so PR/local builds do not spend time generating maps that
+    // scripts/upload-sourcemaps.mjs immediately deletes. "hidden" leaves out
+    // the sourceMappingURL comment so maps are never served from ntumods.com.
     environments: {
-      client: { build: { sourcemap: "hidden" } }
+      client: {
+        build: {
+          sourcemap:
+            process.env.POSTHOG_CLI_API_KEY &&
+            process.env.POSTHOG_CLI_PROJECT_ID
+              ? "hidden"
+              : false
+        }
+      }
     }
   }
 })

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { reportError } from "@/lib/analytics"
+import { fetchCachedJson } from "@/lib/data-cache"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { latestSemester, latestYear } from "@/lib/semesters"
 
@@ -10,6 +11,12 @@ export type SearchIndex = Record<string, [string, string]>
 
 let cache: SearchIndex | null = null
 let pending: Promise<SearchIndex> | null = null
+const listeners = new Set<(data: SearchIndex) => void>()
+
+function publish(data: SearchIndex) {
+  cache = data
+  for (const listener of listeners) listener(data)
+}
 
 /**
  * True when a term needs descriptions: not a code, and longer than the three
@@ -27,15 +34,17 @@ export function fetchSearchIndex(): Promise<SearchIndex> {
   if (pending) return pending
 
   const semester = `${latestYear}_${latestSemester}`
-  pending = fetch(`/data/api/search/${semester}.json`)
-    .then((res) => {
-      if (!res.ok) throw new Error(`search index ${res.status}`)
-      return res.json()
-    })
-    .then((data: { modules?: SearchIndex }) => {
-      cache = data.modules ?? {}
+  pending = fetchCachedJson<{ modules?: SearchIndex }>(
+    `/data/api/search/${semester}.json`,
+    {
+      onUpdate: (fresh) => publish(fresh.modules ?? {})
+    }
+  )
+    .then((data) => {
+      const modules = data?.modules ?? {}
+      publish(modules)
       pending = null
-      return cache
+      return modules
     })
     .catch((e) => {
       // Search still works over titles and codes, so an empty index is a
@@ -61,16 +70,18 @@ export function useSearchIndex(term: string): SearchIndex | undefined {
 
   useEffect(() => {
     if (!needed) return
-    if (cache) {
-      setDescriptions(cache)
-      return
-    }
+    // A fresher copy from the background revalidation reaches this hook even
+    // after its own fetch has resolved.
     let cancelled = false
-    fetchSearchIndex().then((data) => {
+    const listener = (data: SearchIndex) => {
       if (!cancelled) setDescriptions(data)
-    })
+    }
+    listeners.add(listener)
+    if (cache) listener(cache)
+    else void fetchSearchIndex().then(listener)
     return () => {
       cancelled = true
+      listeners.delete(listener)
     }
   }, [needed])
 

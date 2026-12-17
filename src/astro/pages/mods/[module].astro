@@ -90,7 +90,8 @@ const [
   prereqGraph,
   prereqNode,
   allSemesters,
-  knownCodes
+  knownCodes,
+  latestSemester
 ] = await Promise.all([
   getAllModuleMetadata(year, semester),
   getModuleIndexesData(moduleKey, year, semester),
@@ -98,13 +99,13 @@ const [
   getPrerequisiteGraph(),
   getModulePrerequisites(moduleKey),
   getModuleSemesters(moduleKey),
-  getAllModuleCodes()
+  getAllModuleCodes(),
+  getLatestSemester()
 ])
 
 const moduleData = allMeta[moduleKey]
 if (!moduleData) return new Response(null, { status: 404 })
 
-const latestSemester = await getLatestSemester()
 const isCurrentOffering =
   year === latestSemester.year && semester === latestSemester.semester
 

@@ -8,11 +8,11 @@ import {
 export async function getHubProps(root: string) {
   const page = getLandingPage(root)
   if (!page) throw new Error(`Missing the ${root} landing page config`)
-  return {
-    page,
-    data: await getLandingModules(page),
-    childPages: await getLandingChildren(root)
-  }
+  const [data, childPages] = await Promise.all([
+    getLandingModules(page),
+    getLandingChildren(root)
+  ])
+  return { page, data, childPages }
 }
 
 /** One prerendered route per child page under `root`. */

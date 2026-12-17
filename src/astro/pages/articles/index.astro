@@ -14,8 +14,10 @@ import {
 
 export const prerender = true
 
-const articles = await getAllArticles()
-const categories = await getArticleCategories()
+const [articles, categories] = await Promise.all([
+  getAllArticles(),
+  getArticleCategories()
+])
 const articleList = articles.map(
   ({
     slug,

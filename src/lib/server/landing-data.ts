@@ -113,10 +113,10 @@ let staticData: Promise<{
 function loadStaticData() {
   if (!staticData) {
     staticData = (async () => {
-      const status = await readJson<StatusFile>("status.json")
-      const moduleFile = await readJson<{ modules: AllModule[] }>(
-        "modules.json"
-      )
+      const [status, moduleFile] = await Promise.all([
+        readJson<StatusFile>("status.json"),
+        readJson<{ modules: AllModule[] }>("modules.json")
+      ])
       const search = await readJson<SearchFile>(
         `search/${status.year}_${status.semester}.json`
       )

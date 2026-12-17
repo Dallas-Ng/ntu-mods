@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
 import { calendarStatus } from "@/lib/academic-calendar-events"
 import { formatDayMonth } from "@/lib/calendar-format"
+import { fetchCachedJson } from "@/lib/data-cache"
 import { formatUpdatedRelative } from "@/lib/freshness"
 import { parseSemesterCode, termNameShort } from "@/lib/semesters"
 import { singaporeToday } from "@/lib/singapore-time"
@@ -27,10 +28,12 @@ export interface DataStatus {
 let statusPromise: Promise<DataStatus> | null = null
 
 export const loadDataStatus = () =>
-  (statusPromise ??= fetch("/data/api/status.json").then((res) => {
-    if (!res.ok) throw new Error(`status.json ${res.status}`)
-    return res.json() as Promise<DataStatus>
-  })).catch((error) => {
+  (statusPromise ??= fetchCachedJson<DataStatus>("/data/api/status.json").then(
+    (status) => {
+      if (!status) throw new Error("status.json empty")
+      return status
+    }
+  )).catch((error) => {
     statusPromise = null
     throw error
   })

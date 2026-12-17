@@ -17,15 +17,18 @@ import { UpdatedRelative } from "@/components/developers/updated-relative"
 
 export const prerender = true
 
-const facts = await getSiteFacts()
-const { year, semester } = await getLatestSemester()
+const [facts, { year, semester }, currentExamSemesters] = await Promise.all([
+  getSiteFacts(),
+  getLatestSemester(),
+  getCurrentYearExamSemesters()
+])
 const sem = `${year}_${semester}`
 const n = (value: number) => value.toLocaleString("en-US")
 
 // Exams of the newest academic year with any, so Semester 1 stays listed
 // while it is still being sat after Semester 2 is out.
 const examSemesters = await Promise.all(
-  (await getCurrentYearExamSemesters()).map(async (s) => ({
+  currentExamSemesters.map(async (s) => ({
     ...s,
     file: `${s.year}_${s.semester}`,
     count: Object.keys(await getSemesterExamsData(s.year, s.semester)).length

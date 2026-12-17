@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process"
+import { readFile, writeFile } from "node:fs/promises"
 import { availableParallelism } from "node:os"
 import { fileURLToPath } from "node:url"
 import cloudflare from "@astrojs/cloudflare"
@@ -6,6 +7,8 @@ import { satteri } from "@astrojs/markdown-satteri"
 import react from "@astrojs/react"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig, fontProviders, sessionDrivers } from "astro/config"
+
+import { hashDir } from "./scripts/hash-dir.mjs"
 
 import { fontVariants } from "./src/config/fonts.mjs"
 import hastDroppedModuleLinks from "./src/lib/hast-dropped-module-links.mjs"
@@ -82,6 +85,48 @@ const BUILD_ENV =
     ? "ci"
     : "local"
 
+// Hash of the JSON the browser downloads (`pnpm data` writes it before every
+// build and dev start). Baked into the bundle and sent on every /data/api
+// response as X-Data-Version (dataVersionHeader below). src/lib/data-cache.ts
+// skips its background re-check for a stored copy whose own header matches the
+// page's hash. Empty (re-check as before) when the folder is missing.
+const DATA_VERSION = await hashDir(
+  fileURLToPath(new URL("./public/data/api", import.meta.url)),
+  // Reshuffled on every build, so it would change the hash with no new data.
+  ["random-samples.json"]
+).catch(() => "")
+
+// Tags each data file with the version it belongs to, so the browser trusts a
+// copy only when the data itself (not just the page) is this build's. Old
+// tabs, archive pages and edge copies from before a deploy carry another
+// version and keep the 10-minute re-check.
+const dataVersionHeader = () => ({
+  name: "data-version-header",
+  hooks: {
+    "astro:build:done": async ({ dir }) => {
+      if (!DATA_VERSION) return
+      const file = new URL("_headers", dir)
+      const headers = await readFile(file, "utf8").catch(() => null)
+      // Into the existing /data/api/* block: a second block for the same path
+      // replaces the first, dropping its Cache-Control, CORS and noindex.
+      const rule = /^\/data\/api\/\*[ \t]*$/m
+      if (headers === null || !rule.test(headers)) {
+        // Without the tag every copy keeps the 10-minute re-check: slower,
+        // never stale, so warn rather than fail the build.
+        console.warn("[data-version-header] no /data/api/* rule in _headers")
+        return
+      }
+      await writeFile(
+        file,
+        headers.replace(
+          rule,
+          (line) => `${line}\n  X-Data-Version: ${DATA_VERSION}`
+        )
+      )
+    }
+  }
+})
+
 // `client:interaction` (src/astro/lib/interaction-directive.ts) hydrates an
 // island on its first pointerdown, focusin, keydown or touchstart instead of
 // when it scrolls into view. Used by the feedback form at the bottom of every
@@ -126,7 +171,7 @@ export default defineConfig({
   // namespace is gone (deploy error 10210). memory() satisfies the
   // adapter's session requirement without needing any KV namespace at all.
   session: { driver: sessionDrivers.memory() },
-  integrations: [react(), interactionDirective()],
+  integrations: [react(), interactionDirective(), dataVersionHeader()],
   // Replaces next/font's Inter. Same deal: self-hosted, so there's no
   // render-blocking request to fonts.googleapis.com and no third-party origin in
   // the critical path. Wired to Tailwind's --font-sans in src/styles/globals.css.
@@ -226,7 +271,8 @@ export default defineConfig({
       cssTarget: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"]
     },
     define: {
-      "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV)
+      "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV),
+      "import.meta.env.PUBLIC_DATA_VERSION": JSON.stringify(DATA_VERSION)
     },
     plugins: [tailwindcss(), revalidateDevDeps(), prerenderingFlag()],
     resolve: {

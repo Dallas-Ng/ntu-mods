@@ -106,19 +106,19 @@ export const POST: APIRoute = async ({ request, url }) => {
   }
 
   try {
-    await DB.prepare(
-      "INSERT OR IGNORE INTO article_views (slug, visitor_id) VALUES (?, ?)"
-    )
-      .bind(slug, visitorId)
-      .all()
-    const row = await DB.prepare(
-      `SELECT (SELECT COUNT(*) FROM article_views WHERE slug = ?1)
-            + COALESCE((SELECT n FROM article_view_baselines WHERE slug = ?1), 0)
-              AS n`
-    )
-      .bind(slug)
-      .first<{ n: number }>()
+    // One round trip; a batch runs in order, so the count includes the insert.
+    const [, count] = await DB.batch([
+      DB.prepare(
+        "INSERT OR IGNORE INTO article_views (slug, visitor_id) VALUES (?, ?)"
+      ).bind(slug, visitorId),
+      DB.prepare(
+        `SELECT (SELECT COUNT(*) FROM article_views WHERE slug = ?1)
+              + COALESCE((SELECT n FROM article_view_baselines WHERE slug = ?1), 0)
+                AS n`
+      ).bind(slug)
+    ])
 
+    const row = count?.results?.[0] as { n: number } | undefined
     return json({ views: row?.n ?? 0 })
   } catch (e) {
     reportServerError(

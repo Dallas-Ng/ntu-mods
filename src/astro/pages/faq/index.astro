@@ -25,12 +25,14 @@ const n = (value: number) => value.toLocaleString("en-US")
 
 // Modules and class indexes come from the newest semester with offerings;
 // exams can span two semesters while one is still being sat.
-const latest = await getLatestSemester()
+const [latest, examSemesters] = await Promise.all([
+  getLatestSemester(),
+  getCurrentYearExamSemesters()
+])
 const { modules, indexes } = await getSemesterCounts(
   latest.year,
   latest.semester
 )
-const examSemesters = await getCurrentYearExamSemesters()
 const examCounts = await Promise.all(
   examSemesters.map(
     async (s) =>

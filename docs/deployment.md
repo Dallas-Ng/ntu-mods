@@ -66,12 +66,12 @@ The repository is public, so its Actions logs are too. Keep every Cloudflare val
 
 One-time setup, in GitHub Settings, Environments: create `production-data`, limit its deployment branches to `main`, and add these environment secrets.
 
-| Secret                   | Notes                                                                  |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`   | Account > D1 > Edit                                                    |
-| `CLOUDFLARE_ACCOUNT_ID`  | The account that owns `ntu-mods`                                       |
-| `CLOUDFLARE_ZONE_ID`     | Optional, for the purge; same value as the Workers Builds variable     |
-| `CLOUDFLARE_PURGE_TOKEN` | Optional, Zone > Cache Purge                                           |
+| Secret                   | Notes                                                              |
+| ------------------------ | ------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`   | Account > D1 > Edit                                                |
+| `CLOUDFLARE_ACCOUNT_ID`  | The account that owns `ntu-mods`                                   |
+| `CLOUDFLARE_ZONE_ID`     | Optional, for the purge; same value as the Workers Builds variable |
+| `CLOUDFLARE_PURGE_TOKEN` | Optional, Zone > Cache Purge                                       |
 
 `ntu-mods-archive` is connected to Git, so its own Workers Builds project rebuilds from the same push; the workflow does not deploy it.
 
@@ -79,13 +79,13 @@ One-time setup, in GitHub Settings, Environments: create `production-data`, limi
 
 Set these as Worker secrets (not in `.env`); they are read through `locals.runtime.env`.
 
-| Name                   | Used by                                                                                                                                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `RESEND_KEY`           | `/api/feedback`, which sends the feedback email                                                                                                                                                                                                        |
-| `PUBLIC_POSTHOG_TOKEN` | PostHog, client and server-side capture                                                                                                                                                                                                                |
-| `ADMIN_PASSWORD`       | `/cmd`. Admin is off unless both admin secrets are set                                                                                                                                                                                                 |
-| `ADMIN_SESSION_SECRET` | `/cmd`. Session cookie signing key; generate with `openssl rand -base64 32`                                                                                                                                                                            |
-| `GITHUB_READ_TOKEN`    | Optional. `/cmd` reads the data refresh workflow and pull request from GitHub. Without it the reads are anonymous and share GitHub's 60 an hour limit; use a fine-grained token with read-only Actions and Pull requests on this repository               |
+| Name                   | Used by                                                                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RESEND_KEY`           | `/api/feedback`, which sends the feedback email                                                                                                                                                                                             |
+| `PUBLIC_POSTHOG_TOKEN` | PostHog, client and server-side capture                                                                                                                                                                                                     |
+| `ADMIN_PASSWORD`       | `/cmd`. Admin is off unless both admin secrets are set                                                                                                                                                                                      |
+| `ADMIN_SESSION_SECRET` | `/cmd`. Session cookie signing key; generate with `openssl rand -base64 32`                                                                                                                                                                 |
+| `GITHUB_READ_TOKEN`    | Optional. `/cmd` reads the data refresh workflow and pull request from GitHub. Without it the reads are anonymous and share GitHub's 60 an hour limit; use a fine-grained token with read-only Actions and Pull requests on this repository |
 
 Local dev reads `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` from `.dev.vars` (gitignored). Rotating `ADMIN_SESSION_SECRET` signs everyone out.
 
@@ -132,11 +132,13 @@ curl -sI -H 'Accept: text/markdown' https://ntumods.com/  # text/markdown, vary:
 
 Before deploying, `scripts/deploy.mjs` writes `dist/client/data-version.json`, a SHA-256 hash of every file under `src/data/api` (`scripts/write-data-version.mjs`), so only production deploys carry it. It then reads the live `https://ntumods.com/data-version.json`; after a successful deploy it calls Cloudflare's purge-everything endpoint only when the live version is missing or differs. Code-only deploys log `data unchanged, cache kept` and leave the cache intact. Edge lifetimes are capped at one day as a safety net.
 
+A second hash, of the built `public/data/api` (minus the reshuffled `random-samples.json`), is computed in `astro.config.mjs`. It is baked into the client bundle as `PUBLIC_DATA_VERSION` and added to the `/data/api/*` rule in `dist/client/_headers`, so every data file is served with `X-Data-Version`. `src/lib/data-cache.ts` re-checks a stored copy once a day instead of every 10 minutes only when the copy's own `X-Data-Version` matches the page's. Old tabs, archive pages and pre-deploy copies carry another version and keep the 10-minute check.
+
 Set these as Workers Builds production build variables (not secrets in the repository):
 
-| Variable                 | Notes                                      |
-| ------------------------ | ------------------------------------------ |
-| `CLOUDFLARE_ZONE_ID`     | The zone for `ntumods.com`                 |
+| Variable                 | Notes                                        |
+| ------------------------ | -------------------------------------------- |
+| `CLOUDFLARE_ZONE_ID`     | The zone for `ntumods.com`                   |
 | `CLOUDFLARE_PURGE_TOKEN` | API token with Zone > Cache Purge permission |
 
 If either variable is missing or the purge call fails, the deploy logs a warning and still succeeds; the stale data expires on the normal edge lifetime instead.

@@ -132,6 +132,7 @@ export interface SweepResult {
 }
 
 const BREAKER_SQL = "SELECT value FROM vacancy_state WHERE key = 'breaker'"
+const START_SQL = `SELECT (${BREAKER_SQL}) AS breaker, (${LATEST_SEMESTER_SQL}) AS sem`
 const SAVE_BREAKER_SQL = `INSERT INTO vacancy_state (key, value) VALUES ('breaker', ?1)
   ON CONFLICT (key) DO UPDATE SET value = excluded.value`
 // Taken only when free or expired, in one statement, so two runs cannot both
@@ -188,13 +189,14 @@ export async function runVacancySweep(
   const { db } = deps
   const clock = deps.clock ?? Date.now
 
-  const savedBreaker = await db.prepare(BREAKER_SQL).first<{ value: string }>()
-  const breaker = readBreaker(savedBreaker?.value)
+  // Both reads in one query, so one D1 round trip.
+  const state = await db
+    .prepare(START_SQL)
+    .first<{ breaker: string | null; sem: string | null }>()
+  const breaker = readBreaker(state?.breaker ?? undefined)
   if (breaker.pausedUntil > now) return { status: "paused" }
-
-  const latest = await db.prepare(LATEST_SEMESTER_SQL).first<{ sem: string }>()
-  if (!latest) return { status: "no-semester" }
-  const sem = latest.sem
+  if (!state?.sem) return { status: "no-semester" }
+  const sem = state.sem
 
   const interval = VACANCY_INTERVAL_MINUTES[vacancyMode(now, sem)]
   if (!interval) return { status: "off", sem }

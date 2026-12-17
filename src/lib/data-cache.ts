@@ -13,12 +13,21 @@
  * conditional headers skip the HTTP cache) or leave a request in flight when
  * the page unloads. The files change at most daily.
  *
+ * A copy stored under this build's data version (a hash of the published files)
+ * cannot be out of date while this page is current, so it skips the check for a
+ * day instead, which removes the round trip on most visits.
+ *
  * Everything degrades to a plain fetch when Cache Storage is missing or blocked
  * (SSR, JSDOM, private browsing, Workers without the cache binding).
  */
 const CACHE_NAME = "ntumods-data-v1"
 const STORED_AT_HEADER = "x-ntumods-stored-at"
+const DATA_VERSION_HEADER = "x-ntumods-data-version"
 export const REVALIDATE_AFTER_MS = 10 * 60 * 1000
+export const SAME_VERSION_REVALIDATE_AFTER_MS = 24 * 60 * 60 * 1000
+
+/** Read per call so tests can stub it. Empty outside a build. */
+const dataVersion = () => import.meta.env.PUBLIC_DATA_VERSION ?? ""
 
 export type FetchCachedJsonOptions<T> = {
   /** Receives fresher data when the background revalidation finds a change. */
@@ -61,6 +70,9 @@ async function readCached<T>(
 function stamped(response: Response, text: string): Response {
   const headers = new Headers(response.headers)
   headers.set(STORED_AT_HEADER, String(Date.now()))
+  const version = dataVersion()
+  if (version) headers.set(DATA_VERSION_HEADER, version)
+  else headers.delete(DATA_VERSION_HEADER)
   return new Response(text, {
     status: response.status,
     statusText: response.statusText,
@@ -80,7 +92,12 @@ function isFresh(response: Response) {
   const storedAt = Number(response.headers.get(STORED_AT_HEADER))
   if (!storedAt) return false
   const age = Date.now() - storedAt
-  return age >= 0 && age < REVALIDATE_AFTER_MS
+  const version = dataVersion()
+  const limit =
+    version && response.headers.get(DATA_VERSION_HEADER) === version
+      ? SAME_VERSION_REVALIDATE_AFTER_MS
+      : REVALIDATE_AFTER_MS
+  return age >= 0 && age < limit
 }
 
 function conditionalHeaders(response: Response): Record<string, string> {
@@ -143,7 +160,12 @@ async function fetchNetwork<T>(
   options: FetchCachedJsonOptions<T>,
   cache: Cache | null
 ): Promise<T | null> {
-  const response = await fetch(url)
+  // With a data version, bypass the HTTP cache: a copy it kept from before a
+  // deploy would otherwise be stored as this build's data and trusted for a
+  // day. A no-cache request is still answered 304 when nothing changed.
+  const response = await (dataVersion()
+    ? fetch(url, { cache: "no-cache" })
+    : fetch(url))
   if (response.status === 404) {
     if (options.allow404) return null
     throw new Error(`${url} 404`)

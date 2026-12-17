@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { reportError } from "@/lib/analytics"
+import { fetchCachedJson } from "@/lib/data-cache"
 
 export type SeasonExams = Record<string, Exam>
 
@@ -17,14 +18,13 @@ export function fetchSeasonExams(
   if (cache.has(key)) return Promise.resolve(cache.get(key)!)
   if (pending.has(key)) return pending.get(key)!
 
-  const promise = fetch(`/data/api/exams/${key}.json`)
-    .then((res) => {
-      // 404: this semester has no file yet. Empty, not an error.
-      if (res.status === 404) return {}
-      if (!res.ok) throw new Error(`exams ${res.status}`)
-      return res.json()
-    })
-    .then((data: SeasonExams) => {
+  // 404: this semester has no file yet. Empty, not an error.
+  const promise = fetchCachedJson<SeasonExams>(`/data/api/exams/${key}.json`, {
+    allow404: true,
+    onUpdate: (fresh) => cache.set(key, fresh)
+  })
+    .then((stored) => {
+      const data = stored ?? {}
       cache.set(key, data)
       pending.delete(key)
       return data

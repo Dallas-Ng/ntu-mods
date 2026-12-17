@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { fetchCachedJson, REVALIDATE_AFTER_MS } from "@/lib/data-cache"
+import {
+  fetchCachedJson,
+  REVALIDATE_AFTER_MS,
+  SAME_VERSION_REVALIDATE_AFTER_MS
+} from "@/lib/data-cache"
 
 class MemoryCache {
   readonly store = new Map<string, Response>()
@@ -29,6 +33,7 @@ function stubCaches(cache: MemoryCache) {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -142,6 +147,50 @@ describe("fetchCachedJson", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
     // Once the copy is older than the window, it is checked again.
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + REVALIDATE_AFTER_MS + 1)
+    await fetchCachedJson(url)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  })
+
+  it("trusts a copy stored under this build's data version for a day", async () => {
+    vi.stubEnv("PUBLIC_DATA_VERSION", "abc")
+    const url = "/data/api/modules.json"
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      jsonResponse({ modules: [1] }, { etag: '"v1"' })
+    )
+    vi.stubGlobal("fetch", fetchMock)
+
+    // A miss skips the HTTP cache, which may hold a pre-deploy copy.
+    await fetchCachedJson(url)
+    expect(fetchMock.mock.calls[0][1]).toEqual({ cache: "no-cache" })
+
+    const start = Date.now()
+    vi.spyOn(Date, "now").mockReturnValue(start + REVALIDATE_AFTER_MS + 1)
+    await fetchCachedJson(url)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    vi.spyOn(Date, "now").mockReturnValue(
+      start + SAME_VERSION_REVALIDATE_AFTER_MS + 1
+    )
+    await fetchCachedJson(url)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  })
+
+  it("re-checks a copy stored under another data version", async () => {
+    const url = "/data/api/modules.json"
+    const cache = new MemoryCache()
+    stubCaches(cache)
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ modules: [1] }, { etag: '"v1"' })
+    )
+    vi.stubGlobal("fetch", fetchMock)
+
+    vi.stubEnv("PUBLIC_DATA_VERSION", "old")
+    await fetchCachedJson(url)
+    vi.stubEnv("PUBLIC_DATA_VERSION", "new")
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + REVALIDATE_AFTER_MS + 1)
     await fetchCachedJson(url)
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))

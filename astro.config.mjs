@@ -7,6 +7,8 @@ import react from "@astrojs/react"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig, fontProviders, sessionDrivers } from "astro/config"
 
+import { hashDir } from "./scripts/hash-dir.mjs"
+
 import { fontVariants } from "./src/config/fonts.mjs"
 import hastDroppedModuleLinks from "./src/lib/hast-dropped-module-links.mjs"
 import hastFigure from "./src/lib/hast-figure.mjs"
@@ -81,6 +83,16 @@ const BUILD_ENV =
   process.env.WORKERS_CI === "1" || process.env.CF_PAGES === "1"
     ? "ci"
     : "local"
+
+// Hash of the JSON the browser downloads (`pnpm data` writes it before every
+// build and dev start). src/lib/data-cache.ts skips its background re-check
+// for a copy stored under the same hash, since that file cannot have changed
+// without a new deploy. Empty (re-check as before) when the folder is missing.
+const DATA_VERSION = await hashDir(
+  fileURLToPath(new URL("./public/data/api", import.meta.url)),
+  // Reshuffled on every build, so it would change the hash with no new data.
+  ["random-samples.json"]
+).catch(() => "")
 
 // `client:interaction` (src/astro/lib/interaction-directive.ts) hydrates an
 // island on its first pointerdown, focusin, keydown or touchstart instead of
@@ -226,7 +238,8 @@ export default defineConfig({
       cssTarget: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"]
     },
     define: {
-      "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV)
+      "import.meta.env.PUBLIC_BUILD_ENV": JSON.stringify(BUILD_ENV),
+      "import.meta.env.PUBLIC_DATA_VERSION": JSON.stringify(DATA_VERSION)
     },
     plugins: [tailwindcss(), revalidateDevDeps(), prerenderingFlag()],
     resolve: {

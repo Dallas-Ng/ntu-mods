@@ -82,6 +82,8 @@ declare module "cloudflare:workers" {
 
 interface ImportMetaEnv {
   readonly PUBLIC_POSTHOG_TOKEN: string
+  /** Hash of public/data/api at build time; see astro.config.mjs. */
+  readonly PUBLIC_DATA_VERSION?: string
   /** True only while `astro build` prerenders pages; see astro.config.mjs. */
   readonly PRERENDERING: boolean
 }

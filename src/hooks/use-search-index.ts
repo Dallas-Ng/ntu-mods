@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { reportError } from "@/lib/analytics"
+import { fetchCachedJson } from "@/lib/data-cache"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { latestSemester, latestYear } from "@/lib/semesters"
 
@@ -27,13 +28,16 @@ export function fetchSearchIndex(): Promise<SearchIndex> {
   if (pending) return pending
 
   const semester = `${latestYear}_${latestSemester}`
-  pending = fetch(`/data/api/search/${semester}.json`)
-    .then((res) => {
-      if (!res.ok) throw new Error(`search index ${res.status}`)
-      return res.json()
-    })
-    .then((data: { modules?: SearchIndex }) => {
-      cache = data.modules ?? {}
+  pending = fetchCachedJson<{ modules?: SearchIndex }>(
+    `/data/api/search/${semester}.json`,
+    {
+      onUpdate: (fresh) => {
+        cache = fresh.modules ?? {}
+      }
+    }
+  )
+    .then((data) => {
+      cache = data?.modules ?? {}
       pending = null
       return cache
     })

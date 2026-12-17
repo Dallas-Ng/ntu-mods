@@ -1,10 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
-
-import { reportError, track } from "@/lib/analytics"
+import { track } from "@/lib/analytics"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { useAllModules } from "@/hooks/use-all-modules"
+import { useSeasonExams } from "@/hooks/use-season-exams"
 import { useTimetable } from "@/hooks/use-timetable"
 import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 
@@ -13,31 +12,8 @@ const TimetableOverview = () => {
   const year = latestYear
   const semester = latestSemester
   const { modules } = useAllModules()
-  const [examMap, setExamMap] = useState<
-    Record<string, { date: string; start_time: string; end_time: string }>
-  >({})
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    fetch(`/data/api/exams/${year}_${semester}.json`, {
-      signal: controller.signal
-    })
-      .then((res) => {
-        // 404: exam timetable not published yet. Empty, not an error.
-        if (res.status === 404) return {}
-        if (!res.ok) throw new Error(`exams ${res.status}`)
-        return res.json()
-      })
-      .then((data) => setExamMap(data ?? {}))
-      .catch((e) => {
-        if (controller.signal.aborted) return
-        reportError("exams_fetch", e, { year, semester })
-        setExamMap({})
-      })
-
-    return () => controller.abort()
-  }, [year, semester])
+  // Shared with the rest of the timetable page, so the file is fetched once.
+  const { exams: examMap } = useSeasonExams(year, semester)
 
   const moduleMetaMap = Object.fromEntries(
     modules

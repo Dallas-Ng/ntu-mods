@@ -651,8 +651,17 @@ html {
   /* One inline code style for the developer docs and InlineCode. Articles get
      the same rule from prose.css, beside the typography plugin it overrides.
      taste-skill-ignore: inline code is literal code */
+  /* The system monospace font is wider and heavier than Inter, so at the same
+     size code reads larger than the text around it. 0.875em brings it level
+     with 14px body text and still scales inside a 16px heading. */
   .dev-docs :not(pre) > code,
   [data-slot="inline-code"] {
     @apply bg-accent text-foreground rounded px-1 py-0.5 font-mono font-normal;
+    font-size: 0.875em;
+  }
+  /* Code blocks in the developer docs use the 12px code size, for the same
+     reason. Their copy button and title keep their own sizes. */
+  .dev-docs [data-slot="code-block-content"] {
+    @apply text-xs;
   }
 }

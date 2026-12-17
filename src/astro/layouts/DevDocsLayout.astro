@@ -1,8 +1,9 @@
 ---
-import { MCP_CLIENTS } from "@/lib/developers/mcp-clients"
-import { DEV_LINKS } from "@/lib/developers/pages"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import { getDevNavContext } from "@/lib/developers/pages"
 import { htmlHeadings } from "@/lib/html-headings"
 import { webPageJsonLd, type JsonLd as JsonLdData } from "@/lib/json-ld"
+import { cardVariants } from "@/components/ui/card"
 import { SideNavDrawer } from "@/components/ui/side-nav-drawer"
 import ArticleToc, {
   MobileSectionDropdown
@@ -28,10 +29,7 @@ interface Props {
 
 const { title, description, path, heading, eyebrow, intro, structuredData } =
   Astro.props
-const currentLabel =
-  DEV_LINKS.find((link) => link.href === path)?.label ??
-  MCP_CLIENTS.find((c) => path === `/developers/mcp/${c.id}`)?.label ??
-  "Menu"
+const { currentLabel, breadcrumbs, prev, next } = getDevNavContext(path)
 const jsonLd =
   structuredData ?? webPageJsonLd({ name: title, description, path })
 
@@ -41,6 +39,7 @@ const jsonLd =
 // with the code blocks' client:visible), but check again if one is added.
 const body = await Astro.slots.render("default")
 const headings = htmlHeadings(body)
+const showOnThisPage = headings.length >= 2
 ---
 
 <BaseLayout
@@ -68,21 +67,114 @@ const headings = htmlHeadings(body)
           label={currentLabel}>
           <DevNav path={path} class="space-y-5" />
         </SideNavDrawer>
-        <MobileSectionDropdown
-          client:idle
-          headings={headings}
-          desktopFrom="xl"
-          floating={false}
-        />
+        {
+          showOnThisPage && (
+            <MobileSectionDropdown
+              client:idle
+              headings={headings}
+              desktopFrom="xl"
+              floating={false}
+            />
+          )
+        }
       </div>
 
-      <Header eyebrow={eyebrow} title={heading} subtitle={intro} />
+      <div class="flex flex-col gap-3">
+        {
+          breadcrumbs.length > 1 && (
+            <nav
+              aria-label="Breadcrumb"
+              data-doc-chrome
+              class="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+              {breadcrumbs.map((crumb, index) => {
+                const isLast = index === breadcrumbs.length - 1
+                return (
+                  <Fragment>
+                    {index > 0 && (
+                      <ChevronRight
+                        className="size-3 shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {crumb.href && !isLast ? (
+                      <a
+                        href={crumb.href}
+                        class="hover:text-foreground min-w-0 truncate transition-colors">
+                        {crumb.label}
+                      </a>
+                    ) : (
+                      <span
+                        class:list={[
+                          isLast
+                            ? "text-foreground shrink-0"
+                            : "min-w-0 truncate"
+                        ]}>
+                        {crumb.label}
+                      </span>
+                    )}
+                  </Fragment>
+                )
+              })}
+            </nav>
+          )
+        }
+
+        <Header eyebrow={eyebrow} title={heading} subtitle={intro} />
+      </div>
 
       <div class="dev-docs space-y-8">
         <Fragment set:html={body} />
       </div>
+
+      {
+        (prev || next) && (
+          <nav
+            aria-label="Developer docs pages"
+            data-doc-chrome
+            class="grid gap-3 sm:grid-cols-2">
+            {prev && (
+              <a
+                href={prev.href}
+                class:list={[
+                  cardVariants({ interactive: true }),
+                  "flex flex-col gap-1 p-4",
+                  !next && "sm:col-span-2"
+                ]}>
+                <span class="text-muted-foreground flex items-center gap-1 text-xs">
+                  <ChevronLeft className="size-3" aria-hidden="true" />
+                  Previous
+                </span>
+                <span class="text-foreground text-sm font-medium">
+                  {prev.label}
+                </span>
+              </a>
+            )}
+            {next && (
+              <a
+                href={next.href}
+                class:list={[
+                  cardVariants({ interactive: true }),
+                  "flex flex-col items-end gap-1 p-4 text-right",
+                  !prev && "sm:col-start-2"
+                ]}>
+                <span class="text-muted-foreground flex items-center gap-1 text-xs">
+                  Next
+                  <ChevronRight className="size-3" aria-hidden="true" />
+                </span>
+                <span class="text-foreground text-sm font-medium">
+                  {next.label}
+                </span>
+              </a>
+            )}
+          </nav>
+        )
+      }
     </div>
 
-    <ArticleToc client:idle headings={headings} desktopFrom="xl" />
+    {
+      showOnThisPage && (
+        <ArticleToc client:idle headings={headings} desktopFrom="xl" />
+      )
+    }
   </div>
 </BaseLayout>

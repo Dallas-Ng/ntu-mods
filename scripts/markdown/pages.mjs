@@ -239,7 +239,9 @@ function developerDocs(context) {
     "github-stars"
   ])
   // The hash icon is a visual permalink. Keep the heading text and let
-  // Markdown consumers generate their own heading anchors.
+  // Markdown consumers generate their own heading anchors. Term tooltips and
+  // the docs layout chrome (breadcrumbs, previous and next) are visual only.
+  remove(context.content, "[data-term-tooltip], [data-doc-chrome]")
   stripHeadingPermalinks(context.content)
   splitCardLinks(context)
 }

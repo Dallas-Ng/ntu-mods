@@ -39,7 +39,14 @@ const CLIENT_ICONS: Record<
   {
     DEV_NAV.map((section) => (
       <div class="space-y-1">
-        <p class={sideNavLabel}>{section.title}</p>
+        <p class:list={[sideNavLabel, "flex items-center gap-1.5"]}>
+          <span>{section.title}</span>
+          {section.badge && (
+            <span class="bg-muted text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tracking-normal normal-case">
+              {section.badge}
+            </span>
+          )}
+        </p>
         <ul class="space-y-0.5">
           {section.items.map((item) => {
             if ("subheading" in item) {

@@ -1,0 +1,29 @@
+---
+import { DEV_GLOSSARY, type TermId } from "@/lib/developers/glossary"
+
+interface Props {
+  id: TermId
+  /** Optional label for the inline term. Defaults to the glossary label. */
+  label?: string
+}
+
+const { id, label } = Astro.props
+const term = DEV_GLOSSARY[id]
+const tooltipId = `term-${id}-${crypto.randomUUID().slice(0, 8)}`
+---
+
+<span class="group relative inline-block">
+  <span
+    tabindex="0"
+    aria-describedby={tooltipId}
+    class="decoration-muted-foreground focus-visible:ring-ring/50 rounded-sm underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-[3px]"
+    ><slot>{label ?? term.label}</slot></span
+  >
+  <span
+    id={tooltipId}
+    role="tooltip"
+    data-term-tooltip
+    class="bg-foreground text-background pointer-events-none invisible absolute bottom-full left-1/2 z-50 mb-1.5 w-max max-w-64 -translate-x-1/2 rounded-md px-3 py-1.5 text-xs opacity-0 shadow-sm transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+    >{term.tip}</span
+  >
+</span>

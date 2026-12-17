@@ -48,6 +48,9 @@ to Git, also run `pnpm build:archive && pnpm deploy:archive`, then `pnpm verify:
 `.github/workflows/data-refresh.yml` scrapes at 08:00 SGT and opens or updates a `data/auto-refresh`
 PR when data changed, then dispatches CI on it (a PR opened with `GITHUB_TOKEN` does not trigger
 `pull_request` by itself).
+There is only ever one refresh PR: each day with new data replaces the branch with the newest
+scrape, so merge whichever is open. Commits added by hand that do not touch the data (the changelog
+item) are carried over; the PR body lists anything left behind.
 
 Add the changelog "Data" item (below) on the branch, then merge. **Merging is the publish approval:**
 `.github/workflows/data-publish.yml` runs on every push to `main` that changes

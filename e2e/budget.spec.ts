@@ -58,19 +58,20 @@ const pages = [
 test.describe("client JS budget", () => {
   if (pages.length === 0) throw new Error("No built pages to measure")
 
-  for (const p of pages) {
-    test(p, () => {
+  test("all built pages stay within the client JS budget", () => {
+    const problems: string[] = []
+    for (const p of pages) {
       const { files, gzipBytes } = initialJs(builtPage(p))
       const kb = Math.round(gzipBytes / 1024)
-      expect(
-        files.length,
-        "no scripts found, parser out of date?"
-      ).toBeGreaterThan(0)
-      expect(kb, `${kb} KB gzipped client JS`).toBeLessThanOrEqual(BUDGET_KB)
-      expect(
-        files.filter((f) => FORBIDDEN.test(f)),
-        "heavy chunk loaded up front"
-      ).toEqual([])
-    })
-  }
+      if (files.length === 0) {
+        problems.push(`${p}: no scripts found, parser out of date?`)
+        continue
+      }
+      if (kb > BUDGET_KB) problems.push(`${p}: ${kb} KB gzipped client JS`)
+      for (const f of files.filter((f) => FORBIDDEN.test(f))) {
+        problems.push(`${p}: heavy chunk loaded up front: ${f}`)
+      }
+    }
+    expect(problems).toEqual([])
+  })
 })

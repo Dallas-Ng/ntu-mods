@@ -6,7 +6,7 @@ export const ADMIN_HEADERS = {
   "Cache-Control": "private, no-store",
   "X-Robots-Tag": "noindex, nofollow",
   "X-Frame-Options": "DENY",
-  "Referrer-Policy": "no-referrer"
+  "Referrer-Policy": "same-origin"
 }
 const COOKIE = "ntumods_admin",
   TTL = 7 * 24 * 60 * 60 * 1000,

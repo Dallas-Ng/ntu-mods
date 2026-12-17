@@ -71,7 +71,7 @@ async function githubGet<T>(path: string): Promise<T> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "ntumods-command-center"
+    "User-Agent": "ntumods-cmd"
   }
   if (env.GITHUB_READ_TOKEN)
     headers.Authorization = `Bearer ${env.GITHUB_READ_TOKEN}`

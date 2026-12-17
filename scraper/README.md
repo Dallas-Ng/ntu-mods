@@ -33,7 +33,7 @@ Two independent destinations; both are needed:
 | `--load`   | Cloudflare D1, read by the on-demand historic-snapshot route                 |
 | `--upsync` | `src/data/api`, used by prerendered pages and the client's bulk JSON build   |
 
-A load is a `DELETE` of that scope's rows followed by `INSERT`s, applied atomically through `wrangler d1 execute`. Replace rather than merge, because merging cannot express a cancelled index. The loader stages into `db/ntu-mods.sqlite`, which must be a replica of the database being loaded. `pnpm db:pull` pulls `ntu-mods-dev` by default while the loader writes `ntu-mods`, so pull the one you intend to load (`NTU_MODS_D1=ntu-mods pnpm db:pull`). It refuses a >20% row drop without `--force`.
+A load is a `DELETE` of that scope's rows followed by `INSERT`s, applied atomically through `wrangler d1 execute`. Replace rather than merge, because merging cannot express a cancelled index. The loader stages into `db/ntu-mods.sqlite`, which must be a replica of the database being loaded. `pnpm db:pull` and the loader both default to `ntu-mods` (override with `NTU_MODS_D1`), so pull before you load. It refuses a >20% row drop without `--force`.
 
 `src/data/api/semesters.json` is generated at build time from the metadata files; a new semester appears once its metadata lands. Afterwards verify from the repo root with `pnpm db:verify`: D1 must match `src/data/api` exactly. The daily data PR's description comes from `pr_summary.py`, which lists the courses, indexes and exams that changed against `main` (`python3 pr_summary.py` shows the same for a local `--upsync`). On `main`, the Data publish workflow does the load and the verify from the committed JSON after a merge ([deployment.md](../docs/deployment.md#data-publish)).
 

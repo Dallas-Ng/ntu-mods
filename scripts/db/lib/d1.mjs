@@ -11,7 +11,10 @@
 
 import { execFileSync } from "child_process"
 
-export function d1Query(sql, { database = "ntu-mods-dev", local = false } = {}) {
+export function d1Query(
+  sql,
+  { database = process.env.NTU_MODS_D1 ?? "ntu-mods", local = false } = {}
+) {
   const out = execFileSync(
     "npx",
     [

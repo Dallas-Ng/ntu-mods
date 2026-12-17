@@ -16,7 +16,7 @@
  *
  *   node scripts/db/sync-db.mjs --from json
  *   node scripts/db/sync-db.mjs --from json --if-missing
- *   node scripts/db/sync-db.mjs --from d1 [--database ntu-mods-dev] [--out db/ntu-mods.sqlite]
+ *   node scripts/db/sync-db.mjs --from d1 [--database ntu-mods] [--out db/ntu-mods.sqlite]
  */
 
 import { execFileSync } from "child_process"
@@ -175,7 +175,7 @@ function buildFromJson() {
  * export), so this replays it through `node:sqlite`.
  */
 function pullFromD1() {
-  const database = arg("database", process.env.NTU_MODS_D1 ?? "ntu-mods-dev")
+  const database = arg("database", process.env.NTU_MODS_D1 ?? "ntu-mods")
   const dump = path.join(ROOT, "db/out/export.sql")
 
   fs.mkdirSync(path.dirname(dump), { recursive: true })

@@ -1,8 +1,8 @@
 ---
 import {
-  ADMIN_NO_STORE,
-  adminConfigured,
-  isAdminRequest
+  ADMIN_HEADERS,
+  adminEnabled,
+  isSignedIn
 } from "@/lib/server/admin/auth"
 import { getScrapeStatus } from "@/lib/server/admin/scrapes"
 import { getCommandCenterStats } from "@/lib/server/admin/stats"
@@ -16,15 +16,15 @@ import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
 export const prerender = false
 
-for (const [name, value] of Object.entries(ADMIN_NO_STORE)) {
+for (const [name, value] of Object.entries(ADMIN_HEADERS)) {
   Astro.response.headers.set(name, value)
 }
 
-if (!adminConfigured()) {
-  return new Response(null, { status: 404, headers: ADMIN_NO_STORE })
+if (!adminEnabled()) {
+  return new Response(null, { status: 404, headers: ADMIN_HEADERS })
 }
 
-const signedIn = await isAdminRequest(Astro.request)
+const signedIn = await isSignedIn(Astro.request)
 const loginFailed = Astro.url.searchParams.get("error") === "1"
 
 const [stats, scrapes] = signedIn

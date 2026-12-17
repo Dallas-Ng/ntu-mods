@@ -285,23 +285,21 @@ interface Props {
 }
 
 const CommandCenter = ({ stats, scrapes, now }: Props) => {
-  const {
-    build,
-    dataVersion,
-    drift,
-    semesters,
-    switches,
-    tables,
-    topArticles,
-    vacancy
-  } = stats
+  const { build, dataVersion, switches } = stats
+  const d1 = "error" in stats.d1 ? null : stats.d1
+  const d1Error = "error" in stats.d1 ? stats.d1.error : null
+  const semesters = d1?.semesters ?? []
+  const tables = d1?.tables ?? []
+  const vacancy = d1?.vacancy ?? null
+  const topArticles = d1?.articles ?? []
+  const drift: { label: string; build: number; live: number }[] = []
 
   const { pullRequest } = scrapes
   const runsError = "error" in scrapes.runs ? scrapes.runs.error : null
   const newestRun = "error" in scrapes.runs ? null : (scrapes.runs[0] ?? null)
   const runRows = "error" in scrapes.runs ? [] : scrapes.runs
   const recentRuns = useCollapsed(runRows, COLLAPSED_RUNS)
-  const articleRows = "error" in topArticles ? [] : topArticles
+  const articleRows = topArticles
   const topArticleRows = useCollapsed(articleRows, COLLAPSED_ARTICLES)
   const openPr =
     scrapes.pullRequest && !("error" in scrapes.pullRequest)
@@ -309,7 +307,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
       : null
 
   const lastLoad =
-    "error" in semesters
+    d1Error !== null
       ? "Unavailable"
       : (() => {
           const at = latestTimestamp(
@@ -318,12 +316,11 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
           return at === null ? "No load recorded" : formatSg(at)
         })()
 
-  const mode = build
-    ? vacancyMode(now, `${build.year}_${build.semester}`)
-    : null
+  const mode = build ? vacancyMode(now, build.sem) : null
   const paused = mode === "off"
   const stale =
-    "error" in vacancy ||
+    d1Error !== null ||
+    vacancy === null ||
     vacancy.latestAt === null ||
     mode === null ||
     mode === "off"
@@ -334,17 +331,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <Header
-          title="Command center"
-          subtitle={
-            <>
-              Generated{" "}
-              <time dateTime={stats.generatedAt}>
-                {formatSg(stats.generatedAt)}
-              </time>
-            </>
-          }
-        />
+        <Header title="Command center" />
         <form method="post" action="/api/admin/logout">
           <Button type="submit" variant="outline">
             Sign out
@@ -519,9 +506,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
               <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
                 <dt className="text-muted-foreground">Latest semester</dt>
                 <dd className="font-medium tabular-nums">
-                  {build
-                    ? `${build.year} Semester ${build.semester}`
-                    : "Unavailable"}
+                  {build ? build.sem.replace("_", " Semester ") : "Unavailable"}
                 </dd>
               </div>
               <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
@@ -609,9 +594,9 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
                   run in progress.
                 </InfoTip>
               </SectionHeading>
-              {"error" in vacancy ? (
-                <SectionError message={vacancy.error} />
-              ) : (
+              {d1Error !== null ? (
+                <SectionError message={d1Error} />
+              ) : !vacancy ? null : (
                 <dl className="divide-border divide-y text-sm">
                   <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
                     <dt className="text-muted-foreground">Last reading</dt>
@@ -643,7 +628,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
                   <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
                     <dt className="text-muted-foreground">Courses tracked</dt>
                     <dd className="font-medium tabular-nums">
-                      {vacancy.coursesTracked.toLocaleString("en-SG")}
+                      {vacancy.courses.toLocaleString("en-SG")}
                     </dd>
                   </div>
                   <div className={cn(ROW_CLASS, "py-2.5 first:pt-0")}>
@@ -720,8 +705,8 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
                 when the scraper last loaded each one.
               </InfoTip>
             </SectionHeading>
-            {"error" in semesters ? (
-              <SectionError message={semesters.error} />
+            {d1Error !== null ? (
+              <SectionError message={d1Error} />
             ) : semesters.length === 0 ? (
               <p className="text-muted-foreground text-sm">
                 No semesters in D1 yet.
@@ -775,8 +760,8 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
                 site.
               </InfoTip>
             </SectionHeading>
-            {"error" in tables ? (
-              <SectionError message={tables.error} />
+            {d1Error !== null ? (
+              <SectionError message={d1Error} />
             ) : (
               <dl className="grid text-sm sm:grid-cols-2 sm:gap-x-8">
                 {tables.map((table) => (
@@ -807,8 +792,8 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
                 Unique browsers that viewed each article, counted in D1.
               </InfoTip>
             </SectionHeading>
-            {"error" in topArticles ? (
-              <SectionError message={topArticles.error} />
+            {d1Error !== null ? (
+              <SectionError message={d1Error} />
             ) : topArticles.length === 0 ? (
               <p className="text-muted-foreground text-sm">
                 No article views recorded yet.

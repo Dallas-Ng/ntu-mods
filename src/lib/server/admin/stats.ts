@@ -1,274 +1,100 @@
 import { env } from "cloudflare:workers"
-
-import type { DataStatus } from "@/components/nav/data-status"
-
+// prettier-ignore
 export interface CommandCenterStats {
-  generatedAt: string
-  tables: { name: string; rows: number }[] | { error: string }
-  semesters:
-    | {
-        sem: string
-        name: string
-        offerings: number
-        indexes: number
-        exams: number
-        coursesLoadedAt: string | null
-        examsLoadedAt: string | null
-      }[]
-    | { error: string }
-  build: {
-    modules: number
-    indexes: number
-    year: string
-    semester: string
-    updated: string | null
-  } | null
+  d1: { semesters: { sem: string; name: string; offerings: number; indexes: number; exams: number; coursesLoadedAt: string | null; examsLoadedAt: string | null }[]; tables: { name: string; rows: number }[]; vacancy: { latestAt: number | null; courses: number; historyRows: number; breaker: string | null; leaseHeld: boolean }; articles: { slug: string; views: number }[] } | { error: string }
+  build: { sem: string; modules: number; indexes: number; updated: string | null } | null
   dataVersion: string | null
-  drift: { label: string; build: number; live: number }[]
-  vacancy:
-    | {
-        latestAt: number | null
-        coursesTracked: number
-        historyRows: number
-        breaker: string | null
-        leaseHeld: boolean
-      }
-    | { error: string }
   switches: { mcpDisabled: boolean; vacancySweepDisabled: boolean }
-  topArticles: { slug: string; views: number }[] | { error: string }
 }
-
-const TABLES = [
-  "semesters",
-  "offerings",
-  "class_indexes",
-  "class_slots",
-  "exams",
-  "programmes",
-  "prerequisites",
-  "article_views",
-  "walks",
-  "vacancy_latest",
-  "vacancy_history"
-] as const
-
-const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : String(error)
-
-const dbOrError = (): D1Database | { error: string } =>
-  env.DB ?? { error: "D1 binding missing" }
-
-async function readAssetsJson<T>(
-  origin: string,
-  path: string
-): Promise<T | null> {
+// prettier-ignore
+type Semester = { sem: string; name: string; sort_key: number; offerings: number; indexes: number; exams: number; coursesLoadedAt: string | null; examsLoadedAt: string | null }
+// prettier-ignore
+type LoadRow = { sem: string; name: string; sort_key: number; scope: string; loaded_at: string; row_counts: string | null }
+const CACHE_MS = 60_000
+// prettier-ignore
+const KEYS = ["offerings", "offering_programmes", "class_indexes", "class_slots", "prerequisites", "exams"]
+const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0)
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
+let cache: [string, number, CommandCenterStats] | null = null
+// prettier-ignore
+function parseCounts(raw: unknown): Record<string, number> {
+  if (typeof raw !== "string") return {}
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {}
+    return Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, num(value)]))
+  } catch { return {} }
+}
+// prettier-ignore
+async function readAssets<T>(origin: string, path: string): Promise<T | null> {
   if (!env.ASSETS) return null
   try {
     const res = await env.ASSETS.fetch(`${origin}${path}`)
-    if (!res.ok) return null
-    return (await res.json()) as T
-  } catch {
-    return null
-  }
+    return res.ok ? ((await res.json()) as T) : null
+  } catch { return null }
 }
-
-async function readTables(db: D1Database) {
-  const results = await db.batch(
-    TABLES.map((name) => db.prepare(`SELECT COUNT(*) AS n FROM ${name}`))
-  )
-  return TABLES.map((name, i) => ({
-    name,
-    rows: Number(
-      (results[i]?.results?.[0] as { n?: number } | undefined)?.n ?? 0
-    )
-  }))
-}
-
-async function readSemesters(db: D1Database) {
-  const { results = [] } = await db
-    .prepare(
-      `SELECT s.sem, s.name,
-        (SELECT COUNT(*) FROM offerings o WHERE o.sem = s.sem) AS offerings,
-        (SELECT COUNT(*) FROM class_indexes ci WHERE ci.sem = s.sem) AS indexes,
-        (SELECT COUNT(*) FROM exams e WHERE e.sem = s.sem) AS exams,
-        (SELECT loaded_at FROM loads l
-          WHERE l.sem = s.sem AND l.scope = 'courses') AS coursesLoadedAt,
-        (SELECT loaded_at FROM loads l
-          WHERE l.sem = s.sem AND l.scope = 'exams') AS examsLoadedAt
-      FROM semesters s
-      ORDER BY s.sort_key DESC
-      LIMIT 6`
-    )
-    .all<{
-      sem: string
-      name: string
-      offerings: number
-      indexes: number
-      exams: number
-      coursesLoadedAt: string | null
-      examsLoadedAt: string | null
-    }>()
-  return results
-}
-
-async function readDrift(
-  db: D1Database,
-  build: NonNullable<CommandCenterStats["build"]>
-) {
-  const sem = `${build.year}_${build.semester}`
-  const results = await db.batch([
-    db.prepare("SELECT COUNT(*) AS n FROM offerings WHERE sem = ?1").bind(sem),
-    db
-      .prepare("SELECT COUNT(*) AS n FROM class_indexes WHERE sem = ?1")
-      .bind(sem)
-  ])
-  const liveOfferings = Number(
-    (results[0]?.results?.[0] as { n?: number } | undefined)?.n ?? 0
-  )
-  const liveIndexes = Number(
-    (results[1]?.results?.[0] as { n?: number } | undefined)?.n ?? 0
-  )
-  return [
-    { label: "Modules", build: build.modules, live: liveOfferings },
-    { label: "Indexes", build: build.indexes, live: liveIndexes }
-  ]
-}
-
-async function readVacancy(db: D1Database) {
-  const results = await db.batch([
-    db.prepare(
-      "SELECT MAX(at) AS latestAt, COUNT(*) AS coursesTracked FROM vacancy_latest"
-    ),
-    db.prepare("SELECT COUNT(*) AS n FROM vacancy_history"),
-    db.prepare(
-      "SELECT key, value FROM vacancy_state WHERE key IN ('breaker', 'lease')"
-    )
-  ])
-  const latest = (results[0]?.results?.[0] ?? {}) as {
-    latestAt?: number | null
-    coursesTracked?: number
-  }
-  const historyRows = Number(
-    (results[1]?.results?.[0] as { n?: number } | undefined)?.n ?? 0
-  )
-  const stateRows = (results[2]?.results ?? []) as {
-    key: string
-    value: string
-  }[]
-  const breaker = stateRows.find((row) => row.key === "breaker")?.value ?? null
-  const leaseValue = stateRows.find((row) => row.key === "lease")?.value
-  const leaseExpiry = leaseValue === undefined ? NaN : Number(leaseValue)
-  return {
-    latestAt:
-      latest.latestAt === null || latest.latestAt === undefined
-        ? null
-        : Number(latest.latestAt),
-    coursesTracked: Number(latest.coursesTracked ?? 0),
-    historyRows,
-    breaker,
-    leaseHeld: Number.isFinite(leaseExpiry) && leaseExpiry > Date.now()
-  }
-}
-
-async function readTopArticles(db: D1Database) {
-  const { results = [] } = await db
-    .prepare(
-      `SELECT slug, COUNT(*) AS views FROM article_views
-        GROUP BY slug ORDER BY views DESC, slug ASC LIMIT 10`
-    )
-    .all<{ slug: string; views: number }>()
-  return results.map((row) => ({ slug: row.slug, views: Number(row.views) }))
-}
-
-/** `origin` is the request's, as for every other ASSETS read (known-codes.ts). */
-export async function getCommandCenterStats(
-  origin: string
-): Promise<CommandCenterStats> {
-  const generatedAt = new Date().toISOString()
-  const switches = {
-    mcpDisabled: Boolean(env.MCP_DISABLED),
-    vacancySweepDisabled: Boolean(env.VACANCY_SWEEP_DISABLED)
-  }
-
-  const [tables, semesters, build, dataVersion, vacancy, topArticles] =
-    await Promise.all([
-      (async () => {
-        const db = dbOrError()
-        if ("error" in db) return db
-        try {
-          return await readTables(db)
-        } catch (error) {
-          return { error: errorMessage(error) }
-        }
-      })(),
-      (async () => {
-        const db = dbOrError()
-        if ("error" in db) return db
-        try {
-          return await readSemesters(db)
-        } catch (error) {
-          return { error: errorMessage(error) }
-        }
-      })(),
-      (async () => {
-        const status = await readAssetsJson<DataStatus>(
-          origin,
-          "/data/api/status.json"
-        )
-        if (!status) return null
-        return {
-          modules: Number(status.modules),
-          indexes: Number(status.indexes),
-          year: status.year,
-          semester: status.semester,
-          updated: status.updated ?? null
-        }
-      })(),
-      (async () => {
-        const file = await readAssetsJson<{ version?: string }>(
-          origin,
-          "/data-version.json"
-        )
-        return file?.version ?? null
-      })(),
-      (async () => {
-        const db = dbOrError()
-        if ("error" in db) return db
-        try {
-          return await readVacancy(db)
-        } catch (error) {
-          return { error: errorMessage(error) }
-        }
-      })(),
-      (async () => {
-        const db = dbOrError()
-        if ("error" in db) return db
-        try {
-          return await readTopArticles(db)
-        } catch (error) {
-          return { error: errorMessage(error) }
-        }
-      })()
+// prettier-ignore
+async function readD1(): Promise<CommandCenterStats["d1"]> {
+  const db = env.DB
+  if (!db) return { error: "D1 binding missing" }
+  try {
+    const results = await db.batch([
+      db.prepare("SELECT l.sem, s.name, s.sort_key, l.scope, l.loaded_at, l.row_counts FROM loads l JOIN semesters s ON s.sem = l.sem"),
+      db.prepare("SELECT COUNT(*) AS n FROM semesters"),
+      db.prepare("SELECT (SELECT COUNT(*) FROM article_views) AS article_views, (SELECT COUNT(*) FROM walks) AS walks, (SELECT COUNT(*) FROM vacancy_history) AS vacancy_history, (SELECT COUNT(*) FROM vacancy_latest) AS vacancy_latest, (SELECT MAX(at) FROM vacancy_latest) AS latest_at"),
+      db.prepare("SELECT key, value FROM vacancy_state WHERE key IN ('breaker','lease')"),
+      db.prepare("SELECT slug, COUNT(*) AS views FROM article_views GROUP BY slug ORDER BY views DESC, slug LIMIT 5")
     ])
-
-  let drift: CommandCenterStats["drift"] = []
-  if (build && env.DB) {
-    try {
-      drift = await readDrift(env.DB, build)
-    } catch {
-      drift = []
+    const rows = <T>(index: number) => (results[index]?.results ?? []) as T[]
+    const sems = new Map<string, Semester>()
+    const sums = new Map(KEYS.map((key) => [key, 0]))
+    for (const load of rows<LoadRow>(0)) {
+      const counts = parseCounts(load.row_counts)
+      for (const [key, value] of Object.entries(counts)) sums.set(key, (sums.get(key) ?? 0) + value)
+      const sem = sems.get(load.sem) ?? { sem: load.sem, name: load.name, sort_key: load.sort_key, offerings: 0, indexes: 0, exams: 0, coursesLoadedAt: null, examsLoadedAt: null }
+      sems.set(load.sem, sem)
+      if (load.scope === "courses") {
+        sem.offerings = counts.offerings ?? 0
+        sem.indexes = counts.class_indexes ?? 0
+        sem.coursesLoadedAt = load.loaded_at
+      } else if (load.scope === "exams") {
+        sem.exams = counts.exams ?? 0
+        sem.examsLoadedAt = load.loaded_at
+      }
     }
+    const semesters = [...sems.values()].sort((a, b) => b.sort_key - a.sort_key).slice(0, 6).map(({ sort_key: _, ...rest }) => rest)
+    const live = rows<Record<string, unknown>>(2)[0] ?? {}
+    const state = rows<{ key: string; value: string }>(3)
+    const stateValue = (key: string) => state.find((row) => row.key === key)?.value
+    const lease = Number(stateValue("lease"))
+    const liveKeys = ["article_views", "walks", "vacancy_history", "vacancy_latest"]
+    return {
+      semesters,
+      tables: [
+        { name: "semesters", rows: num(rows<{ n: unknown }>(1)[0]?.n) },
+        ...[...sums].map(([name, count]) => ({ name, rows: count })),
+        ...liveKeys.map((name) => ({ name, rows: num(live[name]) }))
+      ],
+      vacancy: { latestAt: live.latest_at == null ? null : num(live.latest_at), courses: num(live.vacancy_latest), historyRows: num(live.vacancy_history), breaker: stateValue("breaker") ?? null, leaseHeld: Number.isFinite(lease) && lease > Date.now() },
+      articles: rows<{ slug: string; views: unknown }>(4).map((row) => ({ slug: row.slug, views: num(row.views) }))
+    }
+  } catch (error) { return { error: msg(error) } }
+}
+// prettier-ignore
+export async function getCommandCenterStats(origin: string): Promise<CommandCenterStats> {
+  const now = Date.now()
+  if (cache && cache[0] === origin && now >= cache[1] && now - cache[1] < CACHE_MS) return cache[2]
+  const [d1, status, version] = await Promise.all([
+    readD1(),
+    readAssets<{ year: string; semester: string; modules: number; indexes: number; updated?: string | null }>(origin, "/data/api/status.json"),
+    readAssets<{ version?: string }>(origin, "/data-version.json")
+  ])
+  const value: CommandCenterStats = {
+    d1,
+    build: status ? { sem: `${status.year}_${status.semester}`, modules: num(status.modules), indexes: num(status.indexes), updated: status.updated ?? null } : null,
+    dataVersion: typeof version?.version === "string" ? version.version : null,
+    switches: { mcpDisabled: Boolean(env.MCP_DISABLED), vacancySweepDisabled: Boolean(env.VACANCY_SWEEP_DISABLED) }
   }
-
-  return {
-    generatedAt,
-    tables,
-    semesters,
-    build,
-    dataVersion,
-    drift,
-    vacancy,
-    switches,
-    topArticles
-  }
+  cache = [origin, now, value]
+  return value
 }

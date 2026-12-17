@@ -260,7 +260,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="data-table w-full tabular-nums">
+              <table className="data-table w-full whitespace-nowrap tabular-nums">
                 <thead>
                   <tr>
                     <th scope="col">Dataset</th>
@@ -366,7 +366,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="data-table w-full tabular-nums">
+              <table className="data-table w-full whitespace-nowrap tabular-nums">
                 <thead>
                   <tr>
                     <th scope="col">Started</th>
@@ -501,7 +501,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="data-table w-full tabular-nums">
+                <table className="data-table w-full whitespace-nowrap tabular-nums">
                   <thead>
                     <tr>
                       <th scope="col">Slug</th>
@@ -542,7 +542,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="data-table w-full tabular-nums">
+              <table className="data-table w-full whitespace-nowrap tabular-nums">
                 <thead>
                   <tr>
                     <th scope="col">Name</th>
@@ -626,7 +626,7 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
                     </p>
                     {semester.diffs.length > 0 && (
                       <div className="overflow-x-auto">
-                        <table className="data-table w-full tabular-nums">
+                        <table className="data-table w-full whitespace-nowrap tabular-nums">
                           <thead>
                             <tr>
                               <th scope="col">Dataset</th>

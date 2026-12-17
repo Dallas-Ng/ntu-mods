@@ -42,15 +42,7 @@ test("lists the public data tools through the deployed endpoint", async ({
   const names = parse(await res.text()).result.tools.map(
     (t: { name: string }) => t.name
   )
-  expect(names.sort()).toEqual([
-    "get_exam",
-    "get_module",
-    "get_module_indexes",
-    "get_vacancies",
-    "list_exams",
-    "list_semesters",
-    "search_modules"
-  ])
+  expect(names.sort()).toEqual([...MCP_TOOL_NAMES].sort())
 })
 
 test("runs a tool", async ({ request }) => {

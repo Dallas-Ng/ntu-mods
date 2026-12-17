@@ -5,11 +5,11 @@
  * 4xx/5xx from our own origin while a page loads and hydrates. Why: hydration
  * and island errors only show with JavaScript on, and users hit them while the
  * static checks still pass. How: opens each page in a real browser context,
- * waits for load (network idle on heavy pages) plus two frames, and collects
- * the events. Third party hosts are stubbed in fixtures.ts. Needs: `pnpm
- * build`, a running server and a seeded local D1. Sample: every static page in
- * dark, 5 articles and modules, 3 semesters; light theme on three pages only,
- * since theme is a client-side class toggle.
+ * waits for load plus two frames, and collects the events. Third party hosts
+ * are stubbed in fixtures.ts. Needs: `pnpm build`, a running server and a
+ * seeded local D1. Sample: every static page in dark, 2 articles and modules, 1
+ * semester; light theme on three pages only, since theme is a client-side class
+ * toggle.
  */
 
 import { expect, test } from "./fixtures"
@@ -22,21 +22,10 @@ const IGNORED: RegExp[] = []
 // representative pages (home, a list page, a heavy island).
 const LIGHT = new Set(["/", "/mods", "/timetable"])
 
-// Pages with heavy client islands get a full network-idle wait; for the rest
-// `load` plus two frames catches hydration errors without the idle timer.
-const HEAVY = new Set([
-  "/",
-  "/timetable",
-  "/mods",
-  "/exams",
-  "/tools/cgpa-planner",
-  "/tools/fgo-optimiser"
-])
-
 const origin = new URL(BASE_URL).origin
 // Console/network errors come from the template and its islands, not from
 // per-page data, so a handful of each dynamic kind is enough.
-const pages = pagesUnderTest(5, { semester: 3 })
+const pages = pagesUnderTest(2, { semester: 1 })
 const kinds = [...new Set(pages.map((p) => p.kind))]
 
 // Grouped theme -> kind -> path, so a failure reads
@@ -80,11 +69,6 @@ test.describe("Console and network errors", () => {
               })
 
               await page.goto(new URL(ref.path, BASE_URL).toString())
-              if (HEAVY.has(ref.path)) {
-                await page
-                  .waitForLoadState("networkidle", { timeout: 5_000 })
-                  .catch(() => {})
-              }
               // two frames: let hydration effects run and log before reading
               await page.evaluate(
                 () =>

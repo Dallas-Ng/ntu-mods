@@ -32,11 +32,9 @@ const chooser = [
     </h2>
     <ul>
       <li>
-        Your assistant lists the tools with <code>tools/list</code>
-        and calls one with <code>tools/call</code>. You do not write either.
-        Both are JSON-RPC messages sent with <code>POST</code> to <code
-          >{mcpUrl}</code
-        >.
+        Your assistant lists the tools with <code>tools/list</code> and calls one
+        with <code>tools/call</code>. You do not write either. Both are JSON-RPC
+        messages sent with <code>POST</code> to <code>{mcpUrl}</code>.
       </li>
       <li>
         All seven tools are read-only. Each one is marked <code
@@ -45,11 +43,10 @@ const chooser = [
         any data.
       </li>
       <li>
-        A result comes back as one block of JSON text. Semesters are written
-        <code>2026;2</code> here, with a semicolon, where the data files use <code
-          >2026_2</code
-        >. Days are names such as <code>Mon</code>, and module links are full
-        URLs.
+        A result comes back as one block of JSON text. Semesters are written <code
+          >2026;2</code
+        > here, with a semicolon, where the data files use <code>2026_2</code>.
+        Days are names such as <code>Mon</code>, and module links are full URLs.
       </li>
       <li>
         Text in module records comes from NTU. The tools mark it as data, and an

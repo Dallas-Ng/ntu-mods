@@ -211,6 +211,14 @@ const ALLOWANCES: {
   }
 ]
 
+// Intended cases where an inline tag sits directly against adjacent text across
+// a line break, so the rendered page has no space between them.
+const INLINE_SPACING_ALLOWANCES: {
+  file: RegExp
+  pair: RegExp
+  reason: string
+}[] = []
+
 const isExempt = (rule: RuleId, file: string, token: string) =>
   EXEMPT_AREAS.some(
     (area) => area.rules.includes(rule) && area.file.test(file)
@@ -421,6 +429,60 @@ describe("design rules policy", () => {
     expect(
       violations,
       "One sentence has no full stop; two sentences do (docs/design.md Copy)."
+    ).toEqual([])
+  })
+
+  it("rule 12: spaces around inline tags are kept across line breaks", () => {
+    const violations: string[] = []
+    const inlineNames = "code|a|strong|em|kbd"
+    const endsWithClosingTag = new RegExp(`</(?:${inlineNames})>$`)
+    const startsWithOpeningTag = new RegExp(`^<(?:${inlineNames})(?=[\\s>/]|$)`)
+    const endsWithWord = /[\p{L}\p{N},.;:)]$/u
+    const startsWithWord = /^[\p{L}\p{N}]/u
+
+    for (const file of sourceFiles([".astro"])) {
+      const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+      const lines = content.split(/\r?\n/)
+
+      let startIndex = 0
+      if (lines[0]?.trim() === "---") {
+        const closeIndex = lines.findIndex(
+          (line, index) => index > 0 && line.trim() === "---"
+        )
+        if (closeIndex !== -1) startIndex = closeIndex + 1
+      }
+
+      for (let index = startIndex; index < lines.length - 1; index++) {
+        const line = lines[index]
+        const next = lines[index + 1]
+        if (/^\s*[{}]/.test(line) || /^\s*[{}]/.test(next)) continue
+
+        const trimmedLine = line.trimEnd()
+        const trimmedNext = next.trimStart()
+        const closingMissingSpace =
+          endsWithClosingTag.test(trimmedLine) &&
+          startsWithWord.test(trimmedNext)
+        const openingMissingSpace =
+          endsWithWord.test(trimmedLine) &&
+          startsWithOpeningTag.test(trimmedNext)
+        if (!closingMissingSpace && !openingMissingSpace) continue
+
+        const pair = `${trimmedLine}\n${trimmedNext}`
+        if (
+          INLINE_SPACING_ALLOWANCES.some(
+            (allowance) =>
+              allowance.file.test(file) && allowance.pair.test(pair)
+          )
+        ) {
+          continue
+        }
+        violations.push(`${file}:${index + 1}: ${trimmedLine} | ${trimmedNext}`)
+      }
+    }
+
+    expect(
+      violations,
+      "Astro drops a newline-containing whitespace edge next to inline tags. Break inside the tag (e.g. `<code\\n  >text</code\\n> more`) or keep the space on the same line as the tag, and do not change any words."
     ).toEqual([])
   })
 })

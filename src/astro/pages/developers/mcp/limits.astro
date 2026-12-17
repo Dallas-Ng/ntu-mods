@@ -214,10 +214,12 @@ const rpcError = `{
       Once a request passes the checks, a problem with the call itself comes
       back with status <code>200</code> in one of two forms.
     </p>
+    <!-- prettier-ignore -->
     <p>
       <strong>A tool error.</strong> The tool ran but could not answer because an
-      argument is invalid or the service is temporarily unavailable. The result has
-      <code>isError: true</code> and a sentence explaining why, and an assistant can
+      argument is invalid or the service is temporarily unavailable. The result has <code
+        >isError: true</code
+      > and a sentence explaining why, and an assistant can
       read that and try again. Empty or not-found lookups, such as an unknown module
       code or a semester with no indexes, vacancies or exam, are normal structured
       results with <code>isError</code> unset and an explanatory <code
@@ -284,10 +286,11 @@ const rpcError = `{
       />
     </h2>
     <p>
-      The owner can turn the server off at any time. Every call then returns
-      <code>503</code> with <code>Retry-After: 3600</code>, and comes back when
-      it is turned on again. There is no status page, and the <a
-        href="/developers/status">status and limits</a
+      The owner can turn the server off at any time. Every call then returns <code
+        >503</code
+      > with <code>Retry-After: 3600</code>, and comes back when it is turned on
+      again. There is no status page, and the <a href="/developers/status"
+        >status and limits</a
       > page explains what to expect.
     </p>
 

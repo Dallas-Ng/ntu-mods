@@ -1,0 +1,60 @@
+---
+import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
+
+export interface Cell {
+  text: string
+  className?: string
+  href?: string
+  external?: boolean
+}
+
+interface Props {
+  columns: string[]
+  rows: (string | Cell)[][]
+}
+
+const { columns, rows } = Astro.props
+const cell = (value: string | Cell): Cell =>
+  typeof value === "string" ? { text: value } : value
+---
+
+<div class="overflow-x-auto">
+  <table class="data-table w-full whitespace-nowrap tabular-nums">
+    <thead>
+      <tr>
+        {columns.map((column) => <th scope="col">{column}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            {row.map((value) => {
+              const { text, className, href, external } = cell(value)
+              return (
+                <td class={className}>
+                  {href ? (
+                    <TextLink
+                      href={href}
+                      target={external ? "_blank" : undefined}
+                      rel={external ? "noreferrer" : undefined}
+                      className={
+                        external ? "inline-flex items-center gap-1" : undefined
+                      }>
+                      {text}
+                      {external && (
+                        <ExternalLinkIcon className="size-3 text-current" />
+                      )}
+                    </TextLink>
+                  ) : (
+                    text
+                  )}
+                </td>
+              )
+            })}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

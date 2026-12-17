@@ -12,7 +12,7 @@ Shared components, type, colour, borders, icons, hover, dialogs and copy rules: 
 
 Cloudflare Workers has no filesystem, so routes prerender at build time except a small on-demand set that reads D1 through [`lib/server/edge/*`](lib/server/edge/). On-demand routes must never import `lib/server/db/repo.ts` or `json-source.ts`: both use `node:fs`, unavailable in Workers. `.oxlintrc.json` enforces this boundary by restricting `node:fs`, `db/repo` and `json-source` imports.
 
-On-demand routes include `/command-center`, `/api/admin/login` and `/api/admin/logout`, the other `/api/*` routes, `/mcp` and the module markdown paths.
+On-demand routes include `/cmd`, the owner-only dashboard with sign-in and sign-out posted to the same route, the `/api/*` routes, `/mcp` and the module markdown paths.
 
 ## Analytics
 

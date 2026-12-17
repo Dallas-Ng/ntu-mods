@@ -1,0 +1,139 @@
+---
+import { cn } from "@/lib/utils"
+import { SectionHeading } from "@/components/header"
+import { ROW_CLASS } from "@/components/mods/mods-info-table"
+import InfoTip from "@/components/timetable/info-tip"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { cardVariants } from "@/components/ui/card"
+import { InlineCode } from "@/components/ui/inline-code"
+import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
+import Table, { type Cell } from "@/components/cmd/Table.astro"
+
+export interface Row {
+  label: string
+  value?: string
+  sub?: string
+  code?: boolean
+  valueClassName?: string
+}
+
+export interface Tile {
+  label: string
+  value?: string
+  sub?: string
+  className?: string
+  href?: string
+  error?: string | null
+}
+
+interface Props {
+  title: string
+  tip: string
+  as?: "h2" | "h3"
+  error?: string | null
+  rows?: Row[]
+  tiles?: Tile[]
+  columns?: string[]
+  tableRows?: (string | Cell)[][]
+  empty?: string
+  rowClassName?: string
+  rowsClassName?: string
+}
+
+const {
+  title,
+  tip,
+  as = "h2",
+  error,
+  rows,
+  tiles,
+  columns,
+  tableRows,
+  empty,
+  rowClassName = "py-2.5 first:pt-0",
+  rowsClassName = "divide-border divide-y"
+} = Astro.props
+---
+
+<div class="space-y-4">
+  <SectionHeading as={as} className="flex items-center">
+    {title}
+    <InfoTip client:idle title={title}>{tip}</InfoTip>
+  </SectionHeading>
+  {
+    error != null ? (
+      <Alert variant="warning">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    ) : tiles ? (
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {tiles.map((tile) => (
+          <div class={cn(cardVariants(), "space-y-1 p-4")}>
+            <p class="text-muted-foreground text-xs">{tile.label}</p>
+            <div class="text-sm font-semibold break-words tabular-nums">
+              {tile.error != null ? (
+                <Alert variant="warning">
+                  <AlertDescription>{tile.error}</AlertDescription>
+                </Alert>
+              ) : tile.href ? (
+                <TextLink
+                  href={tile.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1">
+                  {tile.value}
+                  <ExternalLinkIcon className="size-3 text-current" />
+                </TextLink>
+              ) : tile.sub ? (
+                <div class="space-y-0.5">
+                  <p>{tile.value}</p>
+                  <p class="text-muted-foreground text-xs font-normal">
+                    {tile.sub}
+                  </p>
+                </div>
+              ) : tile.className ? (
+                <span class={tile.className}>{tile.value}</span>
+              ) : (
+                tile.value
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : rows ? (
+      <dl class={cn("text-sm", rowsClassName)}>
+        {rows.map((row) => (
+          <div class={cn(ROW_CLASS, rowClassName)}>
+            <dt class="text-muted-foreground">{row.label}</dt>
+            <dd
+              class={cn(
+                "font-medium tabular-nums",
+                !row.sub && row.valueClassName
+              )}>
+              {row.code ? (
+                <InlineCode className="break-all">{row.value}</InlineCode>
+              ) : row.sub !== undefined ? (
+                <div class="space-y-0.5">
+                  <p class={row.valueClassName}>{row.value}</p>
+                  <p class="text-muted-foreground text-xs font-normal">
+                    {row.sub}
+                  </p>
+                </div>
+              ) : (
+                row.value
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    ) : columns && tableRows ? (
+      tableRows.length === 0 && empty ? (
+        <p class="text-muted-foreground text-sm">{empty}</p>
+      ) : (
+        <Table columns={columns} rows={tableRows} />
+      )
+    ) : (
+      <slot />
+    )
+  }
+</div>

@@ -7,9 +7,9 @@
  * static checks still pass. How: opens each page in a real browser context,
  * waits for load plus two frames, and collects the events. Third party hosts
  * are stubbed in fixtures.ts. Needs: `pnpm build`, a running server and a
- * seeded local D1. Sample: every static page in dark, 2 articles and modules, 1
- * semester; light theme on three pages only, since theme is a client-side class
- * toggle.
+ * seeded local D1. Sample: representative static pages with distinct client
+ * islands plus 1 article, 1 module and 1 semester in dark; light theme on three
+ * pages only, since theme is a client-side class toggle.
  */
 
 import { expect, test } from "./fixtures"
@@ -22,18 +22,31 @@ const IGNORED: RegExp[] = []
 // representative pages (home, a list page, a heavy island).
 const LIGHT = new Set(["/", "/mods", "/timetable"])
 
+// Static pages with distinct client islands (plus one plain text page and one
+// landing page per template). Every other static page is validated over HTTP in
+// pages.spec.ts.
+const STATIC_ISLAND_PAGES = new Set([
+  "/",
+  "/timetable",
+  "/mods",
+  "/exams",
+  "/maps",
+  "/calendar",
+  "/tools/cgpa-planner",
+  "/tools/fgo-optimiser",
+  "/articles",
+  "/faq",
+  "/topics/ai",
+  "/bde/languages"
+])
+
 const origin = new URL(BASE_URL).origin
 // Console/network errors come from the template and its islands, not from
-// per-page data, so sample dynamic routes and keep one representative page per
-// repeated landing-page template (/topics/*, /bde/*, /developers/mcp/*).
-const seenTemplates = new Set<string>()
-const pages = pagesUnderTest(2, { semester: 1 }).filter(({ path }) => {
-  const group = /^\/(topics|bde|developers\/mcp)\/[^/]+$/.exec(path)?.[1]
-  if (!group) return true
-  if (seenTemplates.has(group)) return false
-  seenTemplates.add(group)
-  return true
-})
+// per-page data, so one sample per dynamic kind plus the island-bearing static
+// pages covers every hydrated surface.
+const pages = pagesUnderTest(1, { semester: 1 }).filter(
+  ({ kind, path }) => kind !== "static" || STATIC_ISLAND_PAGES.has(path)
+)
 const kinds = [...new Set(pages.map((p) => p.kind))]
 
 // Grouped theme -> kind -> path, so a failure reads

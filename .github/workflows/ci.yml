@@ -33,11 +33,10 @@ jobs:
     runs-on: ubuntu-24.04 # pinned: ubuntu-latest is migrating to 26, move deliberately
     timeout-minutes: 20
     env:
-      # Prerender an evenly spread subset of module pages (15 codes and 15
-      # offerings); the rest render on demand from the seeded D1 through
-      # 404.astro, the path production keeps for any page a build left out.
-      # The tests sample anyway.
-      PRERENDER_MODULE_LIMIT: 15
+      # Prerender a small subset of module pages (5 codes and 5 offerings);
+      # budget.spec.ts needs 3 built modules, and the rest render on demand
+      # from the seeded D1 through 404.astro, matching production.
+      PRERENDER_MODULE_LIMIT: 5
       # Small fixed sample, so a failing run reproduces locally.
       SEO_SAMPLE: 10
       SEO_SEED: 1
@@ -67,9 +66,11 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           code=true
+          diff_ok=false
           if [ -n "$BASE" ] && [ "${BASE//0/}" != "" ] && git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null; then
             files=$(git diff --name-only "$BASE" HEAD || true)
             if [ -n "$files" ]; then
+              diff_ok=true
               code=false
               while read -r f; do
                 case "$f" in
@@ -78,27 +79,36 @@ jobs:
                   *) code=true ;;
                 esac
               done <<< "$files"
+              git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.ts' '*.tsx' '*.mdx' '*.astro' 'package.json' > "$RUNNER_TEMP/format-files.txt" || true
             fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "diff_ok=$diff_ok" >> "$GITHUB_OUTPUT"
           echo "code changes: $code"
 
       # Everything from here on only runs for code changes.
       # PRs only restore caches: the post-job save steps cost a few seconds and
       # main's warm run owns them, so PRs cannot overwrite main's keys either.
-      - name: Restore corepack (pnpm)
+      # Corepack and node_modules share one cache to save a sequential restore.
+      - name: Restore dependencies
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
+        id: deps
         uses: actions/cache/restore@v5
         with:
-          path: ~/.cache/node/corepack
-          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
+          path: |
+            ~/.cache/node/corepack
+            node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.node-version', 'package.json', 'pnpm-lock.yaml') }}
 
-      - name: Cache corepack (pnpm)
+      - name: Cache dependencies
         if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+        id: deps-main
         uses: actions/cache@v5
         with:
-          path: ~/.cache/node/corepack
-          key: corepack-${{ runner.os }}-${{ hashFiles('package.json') }}
+          path: |
+            ~/.cache/node/corepack
+            node_modules
+          key: deps-${{ runner.os }}-${{ hashFiles('.node-version', 'package.json', 'pnpm-lock.yaml') }}
 
       # Download pnpm once, with retries, so later steps (some run pnpm in
       # parallel) never race on a slow or flaky npm registry. pnpm only: a
@@ -118,51 +128,9 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false # we cache node_modules instead
 
-      # Installs dominate the fast steps, so cache node_modules itself: a
-      # lockfile-unchanged run skips install entirely.
-      - name: Restore node_modules
-        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
-        id: deps
-        uses: actions/cache/restore@v5
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
-
-      - name: Cache node_modules
-        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
-        id: deps-main
-        uses: actions/cache@v5
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
-
       - name: Install dependencies
         if: steps.changes.outputs.code == 'true' && steps.deps.outputs.cache-hit != 'true' && steps.deps-main.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
-
-      # Browser binaries are keyed on the Playwright version; system libs are
-      # not cacheable, so install-deps still runs on a hit. Headless shell only:
-      # the tests never run headed, and it is a much smaller download.
-      - name: Get Playwright version
-        if: steps.changes.outputs.code == 'true'
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Restore Playwright browsers
-        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
-        id: browsers
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      - name: Cache Playwright browsers
-        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
-        id: browsers-main
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
       # The seeded local D1 is a pure function of the data, migrations and
       # seed scripts, so reuse it until one of them changes.
@@ -182,40 +150,21 @@ jobs:
           path: .wrangler/state
           key: d1-${{ runner.os }}-${{ hashFiles('src/data/api/**', 'db/migrations/**', 'scripts/db/**', 'wrangler.jsonc', 'pnpm-lock.yaml') }}
 
-      # main: warm the caches only. Chromium is downloaded without the system
-      # libs (a PR installs those); each step is skipped when its cache hit.
-      - name: Seed caches
-        if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
-        env:
-          BROWSERS_CACHED: ${{ steps.browsers-main.outputs.cache-hit }}
-          D1_CACHED: ${{ steps.d1-main.outputs.cache-hit }}
-        run: |
-          pids=""
-          if [ "$BROWSERS_CACHED" != "true" ]; then
-            npx playwright install --only-shell chromium & pids="$pids $!"
-          fi
-          if [ "$D1_CACHED" != "true" ]; then
-            pnpm db:seed-local & pids="$pids $!"
-          fi
-          for p in $pids; do wait "$p"; done
+      # main: warm the D1 cache only (skipped when hit). PRs use the runner's
+      # pre-installed Google Chrome, so Playwright browsers do not need caching.
+      - name: Seed D1 cache
+        if: steps.changes.outputs.code == 'true' && github.event_name == 'push' && steps.d1-main.outputs.cache-hit != 'true'
+        run: pnpm db:seed-local
 
       # Everything slow runs in parallel: lint, type checks, formatting, build,
-      # D1 seed, unit tests and Chromium setup. Each task logs to a file; any
-      # failure prints its log and fails the step, so the E2E tests do not start.
-      - name: Check code, install Chromium, build, seed D1 and run unit tests
+      # D1 seed and unit tests. Each task logs to a file; any failure prints
+      # its log and fails the step, so the E2E tests do not start.
+      - name: Check code, build, seed D1 and run unit tests
         if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         env:
-          BROWSERS_CACHED: ${{ steps.browsers.outputs.cache-hit }}
           D1_CACHED: ${{ steps.d1.outputs.cache-hit }}
+          DIFF_OK: ${{ steps.changes.outputs.diff_ok }}
         run: |
-          # The runner's Microsoft prod feed can return 403 during apt update.
-          # Chromium's system libraries come from Ubuntu's own repositories.
-          for source in /etc/apt/sources.list.d/*.{list,sources}; do
-            if [ -f "$source" ] && grep -Fq 'https://packages.microsoft.com/' "$source"; then
-              sudo mv -- "$source" "$source.disabled"
-            fi
-          done
-
           log_dir="$RUNNER_TEMP/ci-logs"
           mkdir -p "$log_dir"
           names=()
@@ -227,6 +176,19 @@ jobs:
             pids+=($!)
           }
 
+          # Use the runner's pre-installed Chrome to avoid Playwright browser
+          # downloads and apt-get install-deps; fall back if absent.
+          if [ -x /usr/bin/google-chrome ]; then
+            echo "E2E_CHROMIUM_PATH=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          else
+            for source in /etc/apt/sources.list.d/*.{list,sources}; do
+              if [ -f "$source" ] && grep -Fq 'https://packages.microsoft.com/' "$source"; then
+                sudo mv -- "$source" "$source.disabled"
+              fi
+            done
+            start browsers npx playwright install --with-deps --only-shell chromium
+          fi
+
           # Generate static data and .astro/types.d.ts once before astro check,
           # tsc and build run in parallel, so they do not race on .astro/.
           pnpm data && pnpm exec astro sync
@@ -234,16 +196,17 @@ jobs:
           start oxlint pnpm exec oxlint
           start astro-check pnpm exec astro check
           start tsc pnpm exec tsc
-          start format pnpm format:check
+          if [ "$DIFF_OK" = "true" ]; then
+            if [ -s "$RUNNER_TEMP/format-files.txt" ]; then
+              start format bash -c 'xargs -r pnpm exec prettier --check < "$RUNNER_TEMP/format-files.txt"'
+            fi
+          else
+            start format pnpm format:check
+          fi
           start build bash -c 'ASTRO_REACT_SSR_CACHE=1 pnpm exec astro build --silent && node scripts/build-post.mjs'
           start test pnpm test
           if [ "$D1_CACHED" != "true" ]; then
             start seed pnpm db:seed-local
-          fi
-          if [ "$BROWSERS_CACHED" = "true" ]; then
-            start browsers npx playwright install-deps chromium
-          else
-            start browsers npx playwright install --with-deps --only-shell chromium
           fi
 
           failed=()

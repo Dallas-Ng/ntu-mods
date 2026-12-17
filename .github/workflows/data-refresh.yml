@@ -103,21 +103,42 @@ jobs:
             pushed=true
           fi
 
+          # What changed against main, for a human reader. HEAD is now the
+          # refresh commit, so compare with the main commit this run checked
+          # out. The raw scrape report stays available, folded, below it.
+          python3 scraper/pr_summary.py --base "$GITHUB_SHA" --head HEAD > summary.md
+          if [ ! -s summary.md ]; then
+            echo "No course, index or exam changes in \`src/data/api\`. Only the exam timetable CSV in \`scraper/data/exams\` changed." > summary.md
+          fi
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
           {
             cat <<'EOF'
-          Automated daily refresh of NTU course data. The check passed.
+          Automated daily refresh of NTU course data. The scraper's check passed (row counts, data shape, exam dates).
+
+          ## What changed
+
+          EOF
+            cat summary.md
+            cat <<'EOF'
+
+          <details>
+          <summary>Scrape and check report</summary>
 
           ```
           EOF
-            cat scrape-report.txt
+            tail -n 200 scrape-report.txt
             cat <<'EOF'
           ```
 
-          ### Before merging
+          </details>
 
-          Add a "Data" item to `CHANGELOG` in `src/config/changelog-data.tsx` on this branch.
+          ## Before merging
 
-          ### Merging publishes
+          - Skim the changes above. Large removals or many rescheduled exams are worth a look on NTU's own pages.
+          - Add a "Data" item to `CHANGELOG` in `src/config/changelog-data.tsx` on this branch.
+
+          ## Merging publishes
 
           Merging is the approval. On merge, the **Data publish** workflow loads production D1 from `src/data/api`, runs `pnpm db:verify` and purges the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging; if it fails, D1 still holds the previous data, and the workflow can be rerun by hand with the semester.
 

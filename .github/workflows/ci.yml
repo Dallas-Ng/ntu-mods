@@ -227,11 +227,15 @@ jobs:
             pids+=($!)
           }
 
+          # Generate static data and .astro/types.d.ts once before astro check,
+          # tsc and build run in parallel, so they do not race on .astro/.
+          pnpm data && pnpm exec astro sync
+
           start oxlint pnpm exec oxlint
           start astro-check pnpm exec astro check
           start tsc pnpm exec tsc
           start format pnpm format:check
-          start build pnpm build
+          start build bash -c 'ASTRO_REACT_SSR_CACHE=1 pnpm exec astro build --silent && node scripts/build-post.mjs'
           start test pnpm test
           if [ "$D1_CACHED" != "true" ]; then
             start seed pnpm db:seed-local

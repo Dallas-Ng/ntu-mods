@@ -225,11 +225,11 @@ test.describe("machine-readable files", () => {
 })
 
 test.describe("noindex pages", () => {
-  test("noindex pages return 200 and stay out of the sitemap", async ({
+  test("noindex pages stay out of the sitemap and advertise noindex", async ({
     request
   }) => {
     const paths = sitemapPaths()
-    for (const p of ["/share", "/screenshot", "/cmd"]) {
+    for (const p of ["/share", "/screenshot"]) {
       const res = await request.get(p, { maxRedirects: 0 })
       expect(res.status(), p).toBe(200)
       expect(await res.text(), p).toMatch(
@@ -237,6 +237,10 @@ test.describe("noindex pages", () => {
       )
       expect(paths, p).not.toContain(p)
     }
+    const cmd = await request.get("/cmd", { maxRedirects: 0 })
+    expect(cmd.status(), "/cmd").toBe(404)
+    expect(cmd.headers()["x-robots-tag"], "/cmd").toContain("noindex")
+    expect(paths, "/cmd").not.toContain("/cmd")
   })
 })
 

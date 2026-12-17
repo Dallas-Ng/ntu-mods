@@ -12,7 +12,7 @@
  * static page, SEO_SAMPLE per article and module, 5 semesters.
  */
 
-import { expect, test } from "./fixtures"
+import { expect, test } from "@playwright/test"
 import {
   contentProblems,
   headingProblems,

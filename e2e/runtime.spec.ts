@@ -24,8 +24,16 @@ const LIGHT = new Set(["/", "/mods", "/timetable"])
 
 const origin = new URL(BASE_URL).origin
 // Console/network errors come from the template and its islands, not from
-// per-page data, so a handful of each dynamic kind is enough.
-const pages = pagesUnderTest(2, { semester: 1 })
+// per-page data, so sample dynamic routes and keep one representative page per
+// repeated landing-page template (/topics/*, /bde/*, /developers/mcp/*).
+const seenTemplates = new Set<string>()
+const pages = pagesUnderTest(2, { semester: 1 }).filter(({ path }) => {
+  const group = /^\/(topics|bde|developers\/mcp)\/[^/]+$/.exec(path)?.[1]
+  if (!group) return true
+  if (seenTemplates.has(group)) return false
+  seenTemplates.add(group)
+  return true
+})
 const kinds = [...new Set(pages.map((p) => p.kind))]
 
 // Grouped theme -> kind -> path, so a failure reads

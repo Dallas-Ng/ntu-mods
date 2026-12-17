@@ -70,11 +70,11 @@ Surfaces are fixed tokens:
 | `accent`                                                         | Hover and pressed                           |
 | `card` / `popover`                                               | Things that float: dialogs, menus, popovers |
 | `primary-subtle`                                                 | Blue callouts, active and selected items    |
-| `primary` with `primary-foreground` text                         | The announcement banner                     |
+| `yellow-400` with black text                                     | The announcement banner and `NewBadge`      |
 | `success`, `warning`, `destructive` (each with a `-subtle` fill) | Status: alerts, changelog tags, API status  |
 
-- No opacity tints (`bg-muted/50`, `bg-primary/10`). The exceptions are see-through glass (navbar, docs bar, the floating "On this page" button, dialog backdrop), `Skeleton`'s translucent `bg-foreground/10`, the darker hover of solid buttons (`hover:bg-primary/90`), and the hover of the announcement banner's dismiss button (`hover:bg-primary-foreground/15`).
-- No raw Tailwind palette colours (`emerald-500`, `slate-200`). Exceptions include the exempt areas, `yellow-400` with black text for `NewBadge`, and `rose-500` for the favourite heart. Light and dark mode both have to work; the theme is class-based (`localStorage.theme`), not the system setting.
+- No opacity tints (`bg-muted/50`, `bg-primary/10`). The exceptions are see-through glass (navbar, docs bar, the floating "On this page" button, dialog backdrop), `Skeleton`'s translucent `bg-foreground/10`, the darker hover of solid buttons (`hover:bg-primary/90`), and the hover of the announcement banner's dismiss button (`hover:bg-black/10`).
+- No raw Tailwind palette colours (`emerald-500`, `slate-200`). Exceptions include the exempt areas, `yellow-400` with black text for `NewBadge` and the announcement banner, and `rose-500` for the favourite heart. Light and dark mode both have to work; the theme is class-based (`localStorage.theme`), not the system setting.
 
 ## Borders
 

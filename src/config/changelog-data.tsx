@@ -89,6 +89,83 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Redesigned developer docs and friendlier data freshness",
+    date: "18 Dec 2026",
+    items: [
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Rebuilt the{" "}
+            <ChangelogLink href="/developers">developer docs</ChangelogLink> for
+            students and developers, with a clearer overview, collapsible
+            sidebar groups, breadcrumbs, previous and next page links, and a
+            cleaner mobile menu bar.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Rewrote the{" "}
+            <ChangelogLink href="/developers/freshness">
+              data freshness
+            </ChangelogLink>{" "}
+            page in plain language, showing the three most recent data updates
+            and how long each surface stays cached, including live index
+            vacancies.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Split the{" "}
+            <ChangelogLink href="/developers/api">API reference</ChangelogLink>{" "}
+            (Module API, Vacancies API and JSON files) from the{" "}
+            <ChangelogLink href="/developers/data">data model</ChangelogLink>,
+            and added hover tooltips explaining technical terms across the docs.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Organised the{" "}
+            <ChangelogLink href="/developers/mcp">MCP</ChangelogLink> and{" "}
+            <ChangelogLink href="/developers/webmcp">WebMCP</ChangelogLink>{" "}
+            guides so setup steps come first and tool tables use plain-English
+            summaries.
+          </>
+        )
+      },
+      {
+        category: "Performance",
+        content: (
+          <>
+            Made developer code blocks and MCP setup guides fully static with
+            zero client-side React hydration, and improved the generated
+            Markdown (<code>.md</code>) pages so code blocks keep their
+            formatting and language fences.
+          </>
+        )
+      },
+      {
+        category: "Bug Fix",
+        content: (
+          <>
+            Fixed missing spaces around inline code and links in developer
+            pages, and added a loading placeholder and smooth count-up animation
+            to the GitHub star button.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "AY 2026/2027 Semester 2 data update",
     date: "17 Dec 2026",
     items: [

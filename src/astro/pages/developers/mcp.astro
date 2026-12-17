@@ -7,8 +7,8 @@ import { directoryListings, mcpUrl } from "@/lib/developers/mcp-docs"
 import { cardVariants } from "@/components/ui/card"
 import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 import { CLAUDE_COLOUR, ClaudeIcon, OpenAIIcon } from "@/components/brand-icons"
-import HeadingAnchor from "@/components/heading-anchor"
 import AssistantPreview from "@/components/tools/assistant-preview"
+import DocHeading from "@/astro/components/DocHeading.astro"
 import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
@@ -25,9 +25,7 @@ const { title, desc } = siteConfig.metatags.developersMcp
   heading="MCP server"
   intro="Give your AI assistant real NTU course data. Free, read-only and no sign-in.">
   <div class="flex flex-col gap-4">
-    <h2 id="what-is-mcp">
-      What is MCP?<HeadingAnchor id="what-is-mcp" label="What is MCP?" />
-    </h2>
+    <DocHeading id="what-is-mcp" label="What is MCP?" />
     <p>
       <Term id="mcp" />, the Model Context Protocol, is an open standard that
       lets an AI assistant look things up from a server it does not own. Instead
@@ -48,12 +46,7 @@ const { title, desc } = siteConfig.metatags.developersMcp
       </div>
     </div>
 
-    <h2 id="connect">
-      Connect your assistant<HeadingAnchor
-        id="connect"
-        label="Connect your assistant"
-      />
-    </h2>
+    <DocHeading id="connect" label="Connect your assistant" />
     <p>
       Use Claude or ChatGPT? Install the official NTUMods connector in one
       click:

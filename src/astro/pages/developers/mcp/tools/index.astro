@@ -1,7 +1,8 @@
 ---
 import { mcpUrl } from "@/lib/developers/mcp-docs"
+import { MCP_TOOLS } from "@/lib/mcp/tools"
 import { TextLink } from "@/components/ui/text-link"
-import HeadingAnchor from "@/components/heading-anchor"
+import DocHeading from "@/astro/components/DocHeading.astro"
 import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
@@ -23,18 +24,13 @@ const chooser = [
 
 <DevDocsLayout
   title="NTUMods MCP tools"
-  description="The seven tools the NTUMods MCP server offers: which tool answers what, a full reference and a curl example."
+  description={`The ${MCP_TOOLS.length} tools the NTUMods MCP server offers: which tool answers what, a full reference and a curl example.`}
   path="/developers/mcp/tools"
   eyebrow="MCP"
   heading="MCP tools"
   intro="What your assistant can look up, which tool answers each question, and how to call one yourself.">
   <div class="flex flex-col gap-4">
-    <h2 id="choose">
-      Which tool answers what<HeadingAnchor
-        id="choose"
-        label="Which tool answers what"
-      />
-    </h2>
+    <DocHeading id="choose" label="Which tool answers what" />
     <div class="overflow-x-auto">
       <table class="data-table text-sm!">
         <thead>
@@ -67,12 +63,7 @@ const chooser = [
       > cover those.
     </p>
 
-    <h2 id="how">
-      How assistants call these tools<HeadingAnchor
-        id="how"
-        label="How assistants call these tools"
-      />
-    </h2>
+    <DocHeading id="how" label="How assistants call these tools" />
     <p>
       The NTUMods <Term id="mcp" /> server handles one <Term id="json-rpc" />{
         " "
@@ -89,7 +80,7 @@ const chooser = [
         >.
       </li>
       <li>
-        All seven tools are read-only. Each one is marked <code
+        All {MCP_TOOLS.length} tools are read-only. Each one is marked <code
           >readOnlyHint</code
         >, so a client can run them without asking, and none of them can change
         any data.
@@ -106,9 +97,7 @@ const chooser = [
       </li>
     </ul>
 
-    <h2 id="more">
-      More<HeadingAnchor id="more" label="More" />
-    </h2>
+    <DocHeading id="more" label="More" />
     <ul>
       <li>
         <TextLink href="/developers/mcp/tools/reference"

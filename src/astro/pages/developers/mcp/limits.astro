@@ -1,25 +1,32 @@
 ---
-import { siteConfig } from "@/config/site"
 import { mcpUrl } from "@/lib/developers/mcp-docs"
+import { backtickToCode } from "@/lib/developers/docs-helpers"
+import {
+  MAX_BODY_KB,
+  MCP_DISABLED_RETRY_AFTER,
+  MCP_EXAMS_DEFAULT_LIMIT,
+  MCP_EXAMS_MAX_LIMIT,
+  MCP_RATE_LIMIT_PER_MIN,
+  MCP_SEARCH_DEFAULT_LIMIT,
+  MCP_SEARCH_MAX_LIMIT
+} from "@/lib/mcp/limits"
+import { MAX_QUERY_LENGTH } from "@/lib/mcp/validate"
 import { TextLink } from "@/components/ui/text-link"
-import { Code } from "@/components/developers/code"
-import HeadingAnchor from "@/components/heading-anchor"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import StaticCode from "@/astro/components/StaticCode.astro"
 import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
 
-const { desc } = siteConfig.metatags.developersMcp
-
-// Mirrors MAX_BODY_BYTES in src/lib/server/mcp/endpoint.ts.
-const maxBodySize = "16 KB"
-
-const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
+const maxBodySize = `${MAX_BODY_KB} KB`
+const rateLimit = MCP_RATE_LIMIT_PER_MIN.toLocaleString("en-GB")
+const retryAfter = `Retry-After: ${MCP_DISABLED_RETRY_AFTER}`
 
 const limits = [
   [
     "Request rate",
-    "3,000 requests a minute from one address, counted per Cloudflare location."
+    `${rateLimit} requests a minute from one address, counted per Cloudflare location.`
   ],
   [
     "Request body",
@@ -27,9 +34,13 @@ const limits = [
   ],
   [
     "`search_modules`",
-    "25 results by default and at most 100, set with `limit`. `total` still counts every match."
+    `${MCP_SEARCH_DEFAULT_LIMIT} results by default and at most ${MCP_SEARCH_MAX_LIMIT}, set with \`limit\`. \`total\` still counts every match.`
   ],
-  ["`list_exams`", "50 exams by default and at most 200, set with `limit`."],
+  [
+    "`list_exams`",
+    `${MCP_EXAMS_DEFAULT_LIMIT} exams by default and at most ${MCP_EXAMS_MAX_LIMIT}, set with \`limit\`.`
+  ],
+  ["`query`", `At most ${MAX_QUERY_LENGTH} characters.`],
   [
     "`get_module`, `get_module_indexes`, `get_vacancies`, `get_exam`",
     "One module per call. To cover many modules, search first, then call once per module."
@@ -46,7 +57,7 @@ const limits = [
 
 // The order the server runs its checks in, cheapest first.
 const checks = [
-  ["1", "Switched off", "`503`", "The kill switch is on. `Retry-After: 3600`."],
+  ["1", "Switched off", "`503`", `The kill switch is on. \`${retryAfter}\`.`],
   [
     "2",
     "Method",
@@ -54,7 +65,12 @@ const checks = [
     "Anything but `POST`. `GET` and `DELETE` are not offered."
   ],
   ["3", "Content type", "`415`", "The body is not `application/json`."],
-  ["4", "Declared size", "`413`", "The `Content-Length` is over 16 KB."],
+  [
+    "4",
+    "Declared size",
+    "`413`",
+    `The \`Content-Length\` is over ${maxBodySize}.`
+  ],
   [
     "5",
     "Origin",
@@ -65,9 +81,14 @@ const checks = [
     "6",
     "Rate",
     "`429`",
-    "Over 3,000 requests a minute. Wait the seconds in `Retry-After`."
+    `Over ${rateLimit} requests a minute. Wait the seconds in \`Retry-After\`.`
   ],
-  ["7", "Actual size", "`413`", "The body turned out to be over 16 KB."],
+  [
+    "7",
+    "Actual size",
+    "`413`",
+    `The body turned out to be over ${maxBodySize}.`
+  ],
   ["8", "Body", "`400`", "Not valid JSON, or not a single JSON-RPC message."],
   [
     "9",
@@ -100,19 +121,17 @@ const rpcError = `{
 
 <DevDocsLayout
   title="MCP limits and errors"
-  description={desc}
+  description="The NTUMods MCP server limits and error responses: rate limits, request size caps, search and exam limits, the order of checks and how to read tool errors."
   path="/developers/mcp/limits"
   eyebrow="MCP"
   heading="MCP limits and errors"
   intro="How much one call can ask for, how fast you can call, and what each error means.">
   <div class="flex flex-col gap-4">
-    <h2 id="glance">
-      At a glance<HeadingAnchor id="glance" label="At a glance" />
-    </h2>
+    <DocHeading id="glance" label="At a glance" />
     <div class="bg-primary-subtle space-y-2 rounded-2xl p-5 text-sm">
       <ul class="space-y-1">
         <li>
-          <Term id="rate-limit" />: 3,000 requests a minute from one address,
+          <Term id="rate-limit" />: {rateLimit} requests a minute from one address,
           counted per Cloudflare location.
         </li>
         <li>
@@ -127,9 +146,7 @@ const rpcError = `{
       </ul>
     </div>
 
-    <h2 id="limits">
-      Limits<HeadingAnchor id="limits" label="Limits" />
-    </h2>
+    <DocHeading id="limits" label="Limits" />
     <p>
       The server has no sign-in, so there is no per-user limit. Calls are small
       and cheap by design, and the only cap is a flood limit for one network
@@ -148,10 +165,10 @@ const rpcError = `{
             limits.map(([what, limit]) => (
               <tr>
                 <td>
-                  <Fragment set:html={code(what)} />
+                  <Fragment set:html={backtickToCode(what)} />
                 </td>
                 <td>
-                  <Fragment set:html={code(limit)} />
+                  <Fragment set:html={backtickToCode(limit)} />
                 </td>
               </tr>
             ))
@@ -160,9 +177,7 @@ const rpcError = `{
       </table>
     </div>
 
-    <h2 id="rate">
-      Rate limiting<HeadingAnchor id="rate" label="Rate limiting" />
-    </h2>
+    <DocHeading id="rate" label="Rate limiting" />
     <ul>
       <li>
         The ceiling is high on purpose. Calls from Claude and ChatGPT come from
@@ -184,14 +199,9 @@ const rpcError = `{
       </li>
     </ul>
 
-    <h2 id="order">
-      What happens to a request<HeadingAnchor
-        id="order"
-        label="What happens to a request"
-      />
-    </h2>
+    <DocHeading id="order" label="What happens to a request" />
     <p>
-      The server handles every call as an <Term id="http" />
+      The server handles every call as an <Term id="http" />{" "}
       <code>POST</code> request and runs these checks in order, cheapest first. It
       stops at the first one that fails.
     </p>
@@ -212,10 +222,10 @@ const rpcError = `{
                 <td>{n}</td>
                 <td class="whitespace-nowrap">{check}</td>
                 <td class="whitespace-nowrap">
-                  <Fragment set:html={code(result)} />
+                  <Fragment set:html={backtickToCode(result)} />
                 </td>
                 <td>
-                  <Fragment set:html={code(when)} />
+                  <Fragment set:html={backtickToCode(when)} />
                 </td>
               </tr>
             ))
@@ -232,12 +242,7 @@ const rpcError = `{
       >.
     </p>
 
-    <h2 id="errors">
-      Errors inside a call<HeadingAnchor
-        id="errors"
-        label="Errors inside a call"
-      />
-    </h2>
+    <DocHeading id="errors" label="Errors inside a call" />
     <p>
       Once a request passes the checks, a problem with the call itself comes
       back with status <code>200</code> in one of two forms. For the <Term
@@ -259,17 +264,15 @@ const rpcError = `{
         >note</code
       >.
     </p>
-    <Code client:visible lang="json" code={toolError} />
+    <StaticCode lang="json" code={toolError} />
     <p>
       <strong>A protocol error.</strong> The call named a tool that does not exist,
       or the message was malformed JSON-RPC. It carries an <code>error</code> object
       with a code such as <code>-32602</code> instead of a result.
     </p>
-    <Code client:visible lang="json" code={rpcError} />
+    <StaticCode lang="json" code={rpcError} />
 
-    <h2 id="data">
-      Data and caching<HeadingAnchor id="data" label="Data and caching" />
-    </h2>
+    <DocHeading id="data" label="Data and caching" />
     <ul>
       <li>
         Every response is sent with <code>Cache-Control: no-store</code>. Do not{
@@ -293,9 +296,7 @@ const rpcError = `{
       </li>
     </ul>
 
-    <h2 id="safety">
-      Safety and privacy<HeadingAnchor id="safety" label="Safety and privacy" />
-    </h2>
+    <DocHeading id="safety" label="Safety and privacy" />
     <ul>
       <li>
         Every tool is marked read-only and only reads data NTUMods already
@@ -315,24 +316,17 @@ const rpcError = `{
       </li>
     </ul>
 
-    <h2 id="off">
-      When the server is switched off<HeadingAnchor
-        id="off"
-        label="When the server is switched off"
-      />
-    </h2>
+    <DocHeading id="off" label="When the server is switched off" />
     <p>
       The owner can turn the server off at any time. Every call then returns <code
         >503</code
-      > with <code>Retry-After: 3600</code>, and comes back when it is turned on
+      > with <code>{retryAfter}</code>, and comes back when it is turned on
       again. There is no live status page. The <TextLink
         href="/developers/status">status and limits</TextLink
       > page explains what to expect.
     </p>
 
-    <h2 id="fair">
-      Fair use<HeadingAnchor id="fair" label="Fair use" />
-    </h2>
+    <DocHeading id="fair" label="Fair use" />
     <p>
       The server is free and public. Use it to answer questions, not to copy the
       dataset. For everything at once, download the data files once, as the <TextLink

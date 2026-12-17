@@ -1,18 +1,8 @@
 ---
-import { siteConfig } from "@/config/site"
 import { MCP_CLIENTS } from "@/lib/developers/mcp-clients"
-import {
-  claudeCodeCommand,
-  claudeCodeUserCommand,
-  codexCommand,
-  codexToml,
-  cursorConfig,
-  mcpRemoteCommand,
-  mcpUrl,
-  vscodeConfig
-} from "@/lib/developers/mcp-docs"
+import { mcpUrl } from "@/lib/developers/mcp-docs"
 import { TextLink } from "@/components/ui/text-link"
-import McpClientSteps from "@/components/developers/mcp-client-steps"
+import McpClientSteps from "@/astro/components/McpClientSteps.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
@@ -36,19 +26,7 @@ const title = `Add NTUMods to ${client.label}`
   heading={client.label}
   intro={`Setup steps for ${client.label}. The server address is ${mcpUrl}, with no sign-in and no key.`}>
   <div class="flex flex-col gap-6">
-    <McpClientSteps
-      client:load
-      id={client.id}
-      mcpUrl={mcpUrl}
-      directoryUrl={siteConfig.links.claudeDirectory}
-      claudeCodeCommand={claudeCodeCommand}
-      claudeCodeUserCommand={claudeCodeUserCommand}
-      codexCommand={codexCommand}
-      codexToml={codexToml}
-      cursorConfig={cursorConfig}
-      vscodeConfig={vscodeConfig}
-      mcpRemoteCommand={mcpRemoteCommand}
-    />
+    <McpClientSteps client={client} />
     <p>
       Next, see what your assistant can ask in the <TextLink
         href="/developers/mcp/tools">MCP tools</TextLink

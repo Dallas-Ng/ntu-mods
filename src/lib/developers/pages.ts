@@ -142,7 +142,7 @@ export const DEV_NAV: { title: string; items: NavItem[] }[] = [
         label: "WebMCP tools",
         children: [
           { href: "/developers/webmcp/tools/data", label: "Read data" },
-          { href: "/developers/webmcp/tools/plans", label: "Change your plans" }
+          { href: "/developers/webmcp/tools/plans", label: "Plans and grades" }
         ]
       }
     ]

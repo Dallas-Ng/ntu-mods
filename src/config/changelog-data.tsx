@@ -97,25 +97,11 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Rebuilt the{" "}
-            <ChangelogLink href="/developers">developer docs</ChangelogLink> for
-            students and developers, with a clearer overview, collapsible
-            sidebar groups, breadcrumbs, previous and next page links, and a
-            cleaner mobile menu bar.
-          </>
-        )
-      },
-      {
-        category: "Improvement",
-        content: (
-          <>
-            Rewrote the{" "}
-            <ChangelogLink href="/developers/freshness">
-              data freshness
-            </ChangelogLink>{" "}
-            page in plain language, showing the three most recent data updates
-            and how long each surface stays cached, including live index
-            vacancies.
+            Redesigned the{" "}
+            <ChangelogLink href="/developers">developer docs</ChangelogLink> in
+            plain language, with a clearer overview, collapsible sidebar groups,
+            breadcrumbs, hover tooltips for technical terms and a cleaner mobile
+            menu bar.
           </>
         )
       },
@@ -125,21 +111,16 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           <>
             Split the{" "}
             <ChangelogLink href="/developers/api">API reference</ChangelogLink>{" "}
-            (Module API, Vacancies API and JSON files) from the{" "}
+            from the{" "}
             <ChangelogLink href="/developers/data">data model</ChangelogLink>,
-            and added hover tooltips explaining technical terms across the docs.
-          </>
-        )
-      },
-      {
-        category: "Improvement",
-        content: (
-          <>
-            Organised the{" "}
+            refreshed{" "}
+            <ChangelogLink href="/developers/freshness">
+              data freshness
+            </ChangelogLink>{" "}
+            with recent updates and live vacancy caching, and reorganised the{" "}
             <ChangelogLink href="/developers/mcp">MCP</ChangelogLink> and{" "}
             <ChangelogLink href="/developers/webmcp">WebMCP</ChangelogLink>{" "}
-            guides so setup steps come first and tool tables use plain-English
-            summaries.
+            guides so setup comes first.
           </>
         )
       },
@@ -148,19 +129,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             Made developer code blocks and MCP setup guides fully static with
-            zero client-side React hydration, and improved the generated
-            Markdown (<code>.md</code>) pages so code blocks keep their
-            formatting and language fences.
-          </>
-        )
-      },
-      {
-        category: "Bug Fix",
-        content: (
-          <>
-            Fixed missing spaces around inline code and links in developer
-            pages, and added a loading placeholder and smooth count-up animation
-            to the GitHub star button.
+            zero client-side React hydration, improved generated Markdown (
+            <code>.md</code>) output, and polished the GitHub star button with a
+            loading placeholder and count-up animation.
           </>
         )
       }

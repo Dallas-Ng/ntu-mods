@@ -50,7 +50,7 @@ const delivery = [
   [
     "Data files, `/data/api/*`",
     "Built with the site as static files.",
-    "Their headers keep a short-lived copy and refresh it in the background. Download each file once and store your own copy."
+    "Their headers keep a short-lived copy, refresh it in the background and include an `X-Data-Version` header that changes whenever any published data file changes."
   ],
   [
     "Module API, `/api/modules/{code}`",

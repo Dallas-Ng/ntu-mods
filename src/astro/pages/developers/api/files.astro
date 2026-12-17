@@ -146,8 +146,12 @@ const structuredData = dataCatalogJsonLd({
         >{siteConfig.url}</code
       > through the <Term id="cdn" />. Semester files include their <Term
         id="semester-code"
-      /> in the name, such as <code>2026_2</code>. For what each field means and
-      how the files join, read the{" "}
+      /> in the name, such as <code>2026_2</code>. Every response under{" "}
+      <code>/data/api/*</code> includes an <code>X-Data-Version</code> header (on
+      both <code>200</code> and <code>304</code>) that changes whenever any
+      published data file changes, so your project can store it and skip
+      re-downloading while it stays the same. For what each field means and how
+      the files join, read the{" "}
       <TextLink href="/developers/data">data model</TextLink>. The reference
       below lists the exact field schemas for the endpoints.
     </p>

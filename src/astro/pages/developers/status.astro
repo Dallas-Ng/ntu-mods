@@ -205,10 +205,15 @@ const codes = [
               <code>/data/api/*</code>
             </td>
             <td>
-              Static files with their own cache headers. Download each file once
-              and store your own copy.
+              Static files with their own cache headers and an{" "}
+              <code>X-Data-Version</code> header (on <code>200</code> and{" "}
+              <code>304</code>) that changes whenever any published data file
+              changes. Store <code>X-Data-Version</code> to skip re-downloading while
+              it stays the same.
             </td>
-            <td>Set by the site's static headers</td>
+            <td>
+              <code>public, max-age=300, stale-while-revalidate=604800</code>
+            </td>
           </tr>
         </tbody>
       </table>

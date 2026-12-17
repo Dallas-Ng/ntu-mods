@@ -778,13 +778,15 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
             {"error" in tables ? (
               <SectionError message={tables.error} />
             ) : (
-              <dl className="divide-border divide-y text-sm sm:columns-2 sm:gap-8">
+              <dl className="grid text-sm sm:grid-cols-2 sm:gap-x-8">
                 {tables.map((table) => (
                   <div
                     key={table.name}
                     className={cn(
                       ROW_CLASS,
-                      "break-inside-avoid py-2.5 first:pt-0"
+                      // Row-major grid: the top row of each column starts flush
+                      // and has no divider, so both columns line up.
+                      "border-border border-t py-2.5 first:border-t-0 first:pt-0 sm:nth-2:border-t-0 sm:nth-2:pt-0"
                     )}>
                     <dt className="text-muted-foreground">{table.name}</dt>
                     <dd className="font-medium tabular-nums">

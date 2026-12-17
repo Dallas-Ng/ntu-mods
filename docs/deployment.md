@@ -62,6 +62,8 @@ Previews do not declare the binding, so they fall back to Astro/D1. Occasionally
 
 `.github/workflows/data-publish.yml` loads production D1 when course data lands on `main` (any change under `src/data/api/metadata`, `indexes` or `exams`), so merging the daily data PR publishes it. It rebuilds the loader's input from the committed JSON, pulls D1, loads each changed semester and scope, runs `pnpm db:verify`, and purges the cache once D1 has the new data. That purge matters because Workers Builds deploys the same commit in parallel, and pages rendered from D1 before the load would otherwise stay cached for up to a day. Each run loads every semester that changed since the last successful publish run, so a failed run, or a queued one GitHub replaced with a newer push, is caught up by the next. Run it by hand (Actions, Data publish, Run workflow) with a semester code to reload one, ticking `force` only when a large row drop is real.
 
+The repository is public, so its Actions logs are too. Keep every Cloudflare value in environment secrets (GitHub masks them in logs), never in workflow files or repository variables, and pipe any tool output that can print infrastructure identifiers through `scripts/ci/redact-log.sed`, as the D1 pull and load steps do. It replaces database, account and zone IDs, emails and signed URLs with placeholders.
+
 One-time setup, in GitHub Settings, Environments: create `production-data`, limit its deployment branches to `main`, and add these environment secrets.
 
 | Secret                   | Notes                                                                  |

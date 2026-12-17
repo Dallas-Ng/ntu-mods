@@ -164,12 +164,17 @@ jobs:
           ls -la "$src"
 
       # The load is staged in a local copy of D1, so it must mirror production.
+      # This repo is public and so are its Actions logs: wrangler's output in
+      # this step and the next goes through scripts/ci/redact-log.sed, which
+      # drops database, account and zone IDs, emails and signed URLs.
       - name: Pull production D1
         if: steps.plan.outputs.load == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm db:pull
+        run: |
+          set -o pipefail
+          pnpm db:pull 2>&1 | sed -E -f scripts/ci/redact-log.sed
 
       - name: Load D1
         if: steps.plan.outputs.load == 'true'
@@ -183,7 +188,7 @@ jobs:
             args=(--sem "$code" --source "$RUNNER_TEMP/source")
             if [ "$scope" != "all" ]; then args+=(--scope "$scope"); fi
             if [ -n "$FORCE" ]; then args+=("$FORCE"); fi
-            node scripts/db/load-semester.mjs "${args[@]}"
+            node scripts/db/load-semester.mjs "${args[@]}" 2>&1 | sed -E -f scripts/ci/redact-log.sed
           done < "$RUNNER_TEMP/plan.txt"
 
       # Purge as soon as D1 has the data, then verify: the verify reads the

@@ -100,6 +100,20 @@ const structuredData = dataCatalogJsonLd({
   heading="JSON files"
   intro="The data files, what each holds and how to download them.">
   <div class="flex flex-col gap-4">
+    <Alert variant="warning" role="note">
+      <AlertTitle>Prefer fetching over saving static copies</AlertTitle>
+      <AlertDescription>
+        <p>
+          We prefer that you call the{" "}
+          <TextLink href="/developers/api/modules">Module API</TextLink> or load these
+          files with <Term id="fetch" /> rather than keeping a permanent local download.
+          NTUMods routinely updates its data files, including older semesters, whenever
+          we improve parsing, fix text matching or correct earlier records. Fetching
+          from the site ensures your project stays in step with those fixes.
+        </p>
+      </AlertDescription>
+    </Alert>
+
     <h2 id="files">
       The files<HeadingAnchor id="files" label="The files" />
     </h2>
@@ -141,19 +155,6 @@ const structuredData = dataCatalogJsonLd({
     <h2 id="downloads">
       JSON downloads<HeadingAnchor id="downloads" label="JSON downloads" />
     </h2>
-    <Alert variant="warning" role="note">
-      <AlertTitle>Prefer fetching over saving static copies</AlertTitle>
-      <AlertDescription>
-        <p>
-          We prefer that you call the{" "}
-          <TextLink href="/developers/api/modules">Module API</TextLink> or load these
-          files with <Term id="fetch" /> rather than keeping a permanent local download.
-          NTUMods routinely updates its data files, including older semesters, whenever
-          we improve parsing, fix text matching or correct earlier records. Fetching
-          from the site ensures your project stays in step with those fixes.
-        </p>
-      </AlertDescription>
-    </Alert>
     <ul>
       {
         catalogue.map(({ id, name, url }) => (

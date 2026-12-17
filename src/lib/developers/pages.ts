@@ -54,9 +54,13 @@ export const DEV_GROUPS = DEV_PAGES.reduce<
 }, [])
 
 // The developer side nav. "Adding to" stands for the MCP client pages, which
-// DevDocsLayout fills in from MCP_CLIENTS. Pages not in DEV_PAGES (data
-// reference, freshness, status, MCP troubleshooting) are reached from here.
-type NavLink = { href: string; label: string }
+// DevDocsLayout fills in from MCP_CLIENTS. A link may have `children`, shown as
+// a collapsible group under the parent (the parent stays a real page link).
+type NavLink = {
+  href: string
+  label: string
+  children?: { href: string; label: string }[]
+}
 type NavItem = NavLink | { clients: true } | { subheading: string }
 
 export const DEV_NAV: { title: string; items: NavItem[] }[] = [
@@ -70,10 +74,15 @@ export const DEV_NAV: { title: string; items: NavItem[] }[] = [
   {
     title: "Community",
     items: [
-      { href: "/developers/github", label: "GitHub" },
       {
-        href: "/developers/github/first-contribution",
-        label: "Your first contribution"
+        href: "/developers/github",
+        label: "GitHub",
+        children: [
+          {
+            href: "/developers/github/first-contribution",
+            label: "Your first contribution"
+          }
+        ]
       }
     ]
   },
@@ -83,7 +92,20 @@ export const DEV_NAV: { title: string; items: NavItem[] }[] = [
       { href: "/developers/mcp", label: "What is MCP" },
       { clients: true },
       { subheading: "Reference" },
-      { href: "/developers/mcp/tools", label: "MCP tools" },
+      {
+        href: "/developers/mcp/tools",
+        label: "MCP tools",
+        children: [
+          {
+            href: "/developers/mcp/tools/reference",
+            label: "Tool reference"
+          },
+          {
+            href: "/developers/mcp/tools/call",
+            label: "Call a tool yourself"
+          }
+        ]
+      },
       { href: "/developers/mcp/limits", label: "MCP limits and errors" },
       { href: "/developers/mcp/troubleshooting", label: "Troubleshooting" }
     ]
@@ -91,9 +113,20 @@ export const DEV_NAV: { title: string; items: NavItem[] }[] = [
   {
     title: "Build with the data",
     items: [
-      { href: "/developers/api", label: "REST API" },
-      { href: "/developers/data", label: "Data reference" },
       { href: "/developers/freshness", label: "Data freshness" },
+      {
+        href: "/developers/api",
+        label: "REST API",
+        children: [
+          { href: "/developers/api/modules", label: "Modules" },
+          { href: "/developers/api/vacancies", label: "Vacancies" }
+        ]
+      },
+      {
+        href: "/developers/data",
+        label: "Data reference",
+        children: [{ href: "/developers/data/schema", label: "Schema" }]
+      },
       { href: "/developers/status", label: "Status and limits" },
       { href: "/developers/discovery", label: "AI discovery files" }
     ]
@@ -104,12 +137,28 @@ export const DEV_NAV: { title: string; items: NavItem[] }[] = [
       { href: "/developers/webmcp", label: "What is WebMCP" },
       { href: "/developers/webmcp/examples", label: "What you can ask" },
       { href: "/developers/webmcp/try", label: "Try it" },
-      { href: "/developers/webmcp/tools", label: "WebMCP tools" }
+      {
+        href: "/developers/webmcp/tools",
+        label: "WebMCP tools",
+        children: [
+          { href: "/developers/webmcp/tools/data", label: "Read data" },
+          { href: "/developers/webmcp/tools/plans", label: "Change your plans" }
+        ]
+      }
     ]
   }
 ]
 
-/** Every plain link in the side nav, in order, for the phone page pills. */
-export const DEV_LINKS = DEV_NAV.flatMap((section) => section.items).filter(
-  (item): item is NavLink => "href" in item
+/**
+ * Every link in the side nav, in order, including nested children. Used for the
+ * phone page label, the markdown build and the sibling page map.
+ */
+export const DEV_LINKS = DEV_NAV.flatMap((section) => section.items).flatMap(
+  (item) =>
+    "href" in item
+      ? [
+          item,
+          ...(item.children ?? []).map(({ href, label }) => ({ href, label }))
+        ]
+      : []
 )

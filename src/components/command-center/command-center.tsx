@@ -216,195 +216,393 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
         </form>
       </div>
 
-      <section className="space-y-4">
-        <SectionHeading className="flex items-center">
-          Data freshness
-          <InfoTip title="Data freshness">
-            When the course data last changed. Latest semester and last data
-            update come from the deployed build. D1 last load is when the
-            scraper last wrote to the database.
-          </InfoTip>
-        </SectionHeading>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label="Latest semester">
-            {build ? `${build.year} Semester ${build.semester}` : "Unavailable"}
-          </StatTile>
-          <StatTile label="Last data update">
-            {build
-              ? build.updated
-                ? formatSg(build.updated, true)
-                : "Unknown"
-              : "Unavailable"}
-          </StatTile>
-          <StatTile label="Data version">
-            {dataVersion ? dataVersion.slice(0, 12) : "Not deployed"}
-          </StatTile>
-          <StatTile label="D1 last load">{lastLoad}</StatTile>
-        </div>
+      <div className="grid gap-x-8 gap-y-10 lg:grid-cols-2">
+        <section className="min-w-0 space-y-4">
+          <SectionHeading className="flex items-center">
+            Data freshness
+            <InfoTip title="Data freshness">
+              When the course data last changed. Latest semester and last data
+              update come from the deployed build. D1 last load is when the
+              scraper last wrote to the database.
+            </InfoTip>
+          </SectionHeading>
+          <div className="grid grid-cols-2 gap-4">
+            <StatTile label="Latest semester">
+              {build
+                ? `${build.year} Semester ${build.semester}`
+                : "Unavailable"}
+            </StatTile>
+            <StatTile label="Last data update">
+              {build
+                ? build.updated
+                  ? formatSg(build.updated, true)
+                  : "Unknown"
+                : "Unavailable"}
+            </StatTile>
+            <StatTile label="Data version">
+              {dataVersion ? dataVersion.slice(0, 12) : "Not deployed"}
+            </StatTile>
+            <StatTile label="D1 last load">{lastLoad}</StatTile>
+          </div>
 
-        <SectionHeading as="h3" className="flex items-center">
-          Build drift
-          <InfoTip title="Build drift">
-            Compares the module and index counts the site was built from with
-            what D1 holds now. A difference means the deployed pages and D1
-            disagree, usually a load without a deploy or a deploy without a
-            load.
-          </InfoTip>
-        </SectionHeading>
-        {drift.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            No build data to compare.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table w-full tabular-nums">
-              <thead>
-                <tr>
-                  <th scope="col">Dataset</th>
-                  <th scope="col">Build</th>
-                  <th scope="col">Live</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {drift.map((row) => {
-                  const matches = row.build === row.live
-                  return (
-                    <tr key={row.label}>
-                      <td>{row.label}</td>
-                      <td>{row.build.toLocaleString("en-SG")}</td>
-                      <td>{row.live.toLocaleString("en-SG")}</td>
-                      <td
-                        className={
-                          matches ? "text-success" : "text-destructive"
-                        }>
-                        {matches ? "Match" : "Differs"}
+          <SectionHeading as="h3" className="flex items-center">
+            Build drift
+            <InfoTip title="Build drift">
+              Compares the module and index counts the site was built from with
+              what D1 holds now. A difference means the deployed pages and D1
+              disagree, usually a load without a deploy or a deploy without a
+              load.
+            </InfoTip>
+          </SectionHeading>
+          {drift.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              No build data to compare.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="data-table w-full tabular-nums">
+                <thead>
+                  <tr>
+                    <th scope="col">Dataset</th>
+                    <th scope="col">Build</th>
+                    <th scope="col">Live</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {drift.map((row) => {
+                    const matches = row.build === row.live
+                    return (
+                      <tr key={row.label}>
+                        <td>{row.label}</td>
+                        <td>{row.build.toLocaleString("en-SG")}</td>
+                        <td>{row.live.toLocaleString("en-SG")}</td>
+                        <td
+                          className={
+                            matches ? "text-success" : "text-destructive"
+                          }>
+                          {matches ? "Match" : "Differs"}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="min-w-0 space-y-4">
+          <SectionHeading className="flex items-center">
+            Scrapers
+            <InfoTip title="Scrapers">
+              The daily scrape runs on GitHub Actions at 3am Singapore time. It
+              checks NTU&apos;s data against what is live and opens a pull
+              request when something changed; publishing that pull request is
+              still manual. Runs you start on your own machine only show up here
+              once loaded into D1.
+            </InfoTip>
+          </SectionHeading>
+          <div className="grid grid-cols-2 gap-4">
+            <StatTile label="Last run">
+              {newestRun ? (
+                <div className="space-y-0.5">
+                  <p>{relativeTime(Date.parse(newestRun.startedAt), now)}</p>
+                  <p className="text-muted-foreground text-xs font-normal">
+                    {formatSg(newestRun.startedAt)}
+                  </p>
+                </div>
+              ) : runsError ? (
+                "Unavailable"
+              ) : (
+                "No runs yet"
+              )}
+            </StatTile>
+            <StatTile label="Last result">
+              {newestRun ? (
+                <ResultLabel
+                  outcome={newestRun.outcome}
+                  failedStep={newestRun.failedStep}
+                />
+              ) : runsError ? (
+                "Unavailable"
+              ) : (
+                "No runs yet"
+              )}
+            </StatTile>
+            <StatTile label="Next run">{formatSg(scrapes.nextRunAt)}</StatTile>
+            <StatTile label="Refresh pull request">
+              {!pullRequest ? (
+                "None open"
+              ) : "error" in pullRequest ? (
+                <SectionError message={pullRequest.error} />
+              ) : (
+                <TextLink
+                  href={pullRequest.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1">
+                  #{pullRequest.number}
+                  <ExternalLinkIcon className="size-3 text-current" />
+                </TextLink>
+              )}
+            </StatTile>
+          </div>
+
+          <SectionHeading as="h3" className="flex items-center">
+            Recent runs
+            <InfoTip title="Recent runs">
+              The last 10 runs of the data refresh workflow. Check failed means
+              the scraper&apos;s safety check refused the data, so nothing was
+              published.
+            </InfoTip>
+          </SectionHeading>
+          {"error" in scrapes.runs ? (
+            <SectionError message={scrapes.runs.error} />
+          ) : scrapes.runs.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              No runs yet. The first scheduled run is at{" "}
+              {formatSg(scrapes.nextRunAt)}.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="data-table w-full tabular-nums">
+                <thead>
+                  <tr>
+                    <th scope="col">Started</th>
+                    <th scope="col">Duration</th>
+                    <th scope="col">Trigger</th>
+                    <th scope="col">Result</th>
+                    <th scope="col">Run</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {scrapes.runs.map((run) => (
+                    <tr key={run.id}>
+                      <td>{formatSg(run.startedAt)}</td>
+                      <td>{formatDuration(run.durationMs)}</td>
+                      <td>{triggerLabel(run.event)}</td>
+                      <td>
+                        <ResultLabel
+                          outcome={run.outcome}
+                          failedStep={run.failedStep}
+                        />
+                      </td>
+                      <td>
+                        <TextLink
+                          href={run.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1">
+                          View
+                          <ExternalLinkIcon className="size-3 text-current" />
+                        </TextLink>
                       </td>
                     </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-      <section className="space-y-4">
-        <SectionHeading className="flex items-center">
-          Scrapers
-          <InfoTip title="Scrapers">
-            The daily scrape runs on GitHub Actions at 3am Singapore time. It
-            checks NTU&apos;s data against what is live and opens a pull request
-            when something changed; publishing that pull request is still
-            manual. Runs you start on your own machine only show up here once
-            loaded into D1.
-          </InfoTip>
-        </SectionHeading>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label="Last run">
-            {newestRun ? (
-              <div className="space-y-0.5">
-                <p>{relativeTime(Date.parse(newestRun.startedAt), now)}</p>
-                <p className="text-muted-foreground text-xs font-normal">
-                  {formatSg(newestRun.startedAt)}
-                </p>
+        <section className="min-w-0 space-y-4">
+          <SectionHeading className="flex items-center">
+            Vacancy sweep
+            <InfoTip title="Vacancy sweep">
+              A scheduled job that reads NTU&apos;s public vacancy page between
+              9am and 10pm, every 10 minutes during registration and hourly
+              during term, and stores index vacancies in D1. The breaker pauses
+              it after repeated failures; the lease shows a run in progress.
+            </InfoTip>
+          </SectionHeading>
+          {"error" in vacancy ? (
+            <SectionError message={vacancy.error} />
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <StatTile label="Last reading">
+                {vacancy.latestAt === null ? (
+                  <div className="space-y-0.5">
+                    <p>No reading yet</p>
+                    {paused && (
+                      <p className="text-muted-foreground text-xs font-normal">
+                        Paused outside registration and term
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-0.5">
+                    <p className={cn(stale && "text-warning")}>
+                      {relativeTime(vacancy.latestAt, now)}
+                      {stale ? " (stale)" : ""}
+                    </p>
+                    <p className="text-muted-foreground text-xs font-normal">
+                      {paused
+                        ? "Paused outside registration and term"
+                        : formatSg(vacancy.latestAt)}
+                    </p>
+                  </div>
+                )}
+              </StatTile>
+              <StatTile label="Courses tracked">
+                {vacancy.coursesTracked.toLocaleString("en-SG")}
+              </StatTile>
+              <StatTile label="History rows">
+                {vacancy.historyRows.toLocaleString("en-SG")}
+              </StatTile>
+              <StatTile label="Breaker">
+                {vacancy.breaker === null ? (
+                  "Closed"
+                ) : (
+                  <InlineCode className="break-all">
+                    {vacancy.breaker}
+                  </InlineCode>
+                )}
+              </StatTile>
+              <StatTile label="Lease">
+                {vacancy.leaseHeld ? "Running" : "Idle"}
+              </StatTile>
+            </div>
+          )}
+        </section>
+
+        <div className="min-w-0 space-y-10">
+          <section className="min-w-0 space-y-4">
+            <SectionHeading className="flex items-center">
+              Kill switches
+              <InfoTip title="Kill switches">
+                Worker secrets that turn a feature off without a deploy.
+                MCP_DISABLED makes /mcp answer 503; VACANCY_SWEEP_DISABLED stops
+                the vacancy sweep.
+              </InfoTip>
+            </SectionHeading>
+            <div className="grid grid-cols-2 gap-4">
+              <StatTile label="MCP server">
+                {switches.mcpDisabled ? "Off" : "On"}
+              </StatTile>
+              <StatTile label="Vacancy sweep">
+                {switches.vacancySweepDisabled ? "Off" : "On"}
+              </StatTile>
+            </div>
+          </section>
+
+          <section className="min-w-0 space-y-4">
+            <SectionHeading className="flex items-center">
+              Top articles
+              <InfoTip title="Top articles">
+                Unique browsers that viewed each article, counted in D1.
+              </InfoTip>
+            </SectionHeading>
+            {"error" in topArticles ? (
+              <SectionError message={topArticles.error} />
+            ) : topArticles.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                No article views recorded yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="data-table w-full tabular-nums">
+                  <thead>
+                    <tr>
+                      <th scope="col">Slug</th>
+                      <th scope="col">Views</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {topArticles.map((article) => (
+                      <tr key={article.slug}>
+                        <td>
+                          <TextLink href={`/articles/${article.slug}`}>
+                            {article.slug}
+                          </TextLink>
+                        </td>
+                        <td>{article.views.toLocaleString("en-SG")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ) : runsError ? (
-              "Unavailable"
-            ) : (
-              "No runs yet"
             )}
-          </StatTile>
-          <StatTile label="Last result">
-            {newestRun ? (
-              <ResultLabel
-                outcome={newestRun.outcome}
-                failedStep={newestRun.failedStep}
-              />
-            ) : runsError ? (
-              "Unavailable"
-            ) : (
-              "No runs yet"
-            )}
-          </StatTile>
-          <StatTile label="Next run">{formatSg(scrapes.nextRunAt)}</StatTile>
-          <StatTile label="Refresh pull request">
-            {!pullRequest ? (
-              "None open"
-            ) : "error" in pullRequest ? (
-              <SectionError message={pullRequest.error} />
-            ) : (
-              <TextLink
-                href={pullRequest.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1">
-                #{pullRequest.number}
-                <ExternalLinkIcon className="size-3 text-current" />
-              </TextLink>
-            )}
-          </StatTile>
+          </section>
         </div>
 
-        <SectionHeading as="h3" className="flex items-center">
-          Recent runs
-          <InfoTip title="Recent runs">
-            The last 10 runs of the data refresh workflow. Check failed means
-            the scraper&apos;s safety check refused the data, so nothing was
-            published.
-          </InfoTip>
-        </SectionHeading>
-        {"error" in scrapes.runs ? (
-          <SectionError message={scrapes.runs.error} />
-        ) : scrapes.runs.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            No runs yet. The first scheduled run is at{" "}
-            {formatSg(scrapes.nextRunAt)}.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table w-full tabular-nums">
-              <thead>
-                <tr>
-                  <th scope="col">Started</th>
-                  <th scope="col">Duration</th>
-                  <th scope="col">Trigger</th>
-                  <th scope="col">Result</th>
-                  <th scope="col">Run</th>
-                </tr>
-              </thead>
-              <tbody>
-                {scrapes.runs.map((run) => (
-                  <tr key={run.id}>
-                    <td>{formatSg(run.startedAt)}</td>
-                    <td>{formatDuration(run.durationMs)}</td>
-                    <td>{triggerLabel(run.event)}</td>
-                    <td>
-                      <ResultLabel
-                        outcome={run.outcome}
-                        failedStep={run.failedStep}
-                      />
-                    </td>
-                    <td>
-                      <TextLink
-                        href={run.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1">
-                        View
-                        <ExternalLinkIcon className="size-3 text-current" />
-                      </TextLink>
-                    </td>
+        <section className="min-w-0 space-y-4 lg:col-span-2">
+          <SectionHeading className="flex items-center">
+            Semesters in D1
+            <InfoTip title="Semesters in D1">
+              The six newest semesters in the database, with row counts and when
+              the scraper last loaded each one.
+            </InfoTip>
+          </SectionHeading>
+          {"error" in semesters ? (
+            <SectionError message={semesters.error} />
+          ) : semesters.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              No semesters in D1 yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="data-table w-full tabular-nums">
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Offerings</th>
+                    <th scope="col">Indexes</th>
+                    <th scope="col">Exams</th>
+                    <th scope="col">Courses loaded</th>
+                    <th scope="col">Exams loaded</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {semesters.map((semester) => (
+                    <tr key={semester.sem}>
+                      <td>{semester.name}</td>
+                      <td>{semester.offerings.toLocaleString("en-SG")}</td>
+                      <td>{semester.indexes.toLocaleString("en-SG")}</td>
+                      <td>{semester.exams.toLocaleString("en-SG")}</td>
+                      <td>
+                        {semester.coursesLoadedAt
+                          ? formatSg(semester.coursesLoadedAt)
+                          : "Not loaded"}
+                      </td>
+                      <td>
+                        {semester.examsLoadedAt
+                          ? formatSg(semester.examsLoadedAt)
+                          : "Not loaded"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="min-w-0 space-y-4 lg:col-span-2">
+          <SectionHeading className="flex items-center">
+            Table sizes
+            <InfoTip title="Table sizes">
+              Rows in each D1 table. Course tables change with data refreshes.
+              Article views, walks and vacancy tables grow as people use the
+              site.
+            </InfoTip>
+          </SectionHeading>
+          {"error" in tables ? (
+            <SectionError message={tables.error} />
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              {tables.map((table) => (
+                <StatTile key={table.name} label={table.name}>
+                  {table.rows.toLocaleString("en-SG")}
+                </StatTile>
+              ))}
+            </div>
+          )}
+        </section>
 
         {openPr && openPr.report.length > 0 && (
-          <>
-            <SectionHeading as="h3" className="flex items-center">
+          <section className="min-w-0 space-y-4 lg:col-span-2">
+            <SectionHeading className="flex items-center">
               Latest check report
               <InfoTip title="Latest check report">
                 What the scraper found in the open refresh pull request,
@@ -412,272 +610,74 @@ const CommandCenter = ({ stats, scrapes, now }: Props) => {
                 counts of courses, indexes or exams.
               </InfoTip>
             </SectionHeading>
-            {openPr.report.map((semester) => {
-              const problemCount =
-                semester.problems.length + semester.moreProblems
-              return (
-                <div key={semester.acadsem} className="space-y-3">
-                  <p
-                    className={cn(
-                      "text-sm font-semibold",
-                      semester.ok ? "text-success" : "text-destructive"
-                    )}>
-                    {semester.acadsem} ·{" "}
-                    {semester.ok ? "OK" : `${problemCount} problems`}
-                  </p>
-                  {semester.diffs.length > 0 && (
-                    <div className="overflow-x-auto">
-                      <table className="data-table w-full tabular-nums">
-                        <thead>
-                          <tr>
-                            <th scope="col">Dataset</th>
-                            <th scope="col">Live</th>
-                            <th scope="col">New</th>
-                            <th scope="col">Added</th>
-                            <th scope="col">Removed</th>
-                            <th scope="col">Changed</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {semester.diffs.map((diff) => (
-                            <tr key={diff.kind}>
-                              <td>{datasetLabel(diff.kind)}</td>
-                              <td>{diff.live.toLocaleString("en-SG")}</td>
-                              <td>{diff.next.toLocaleString("en-SG")}</td>
-                              <td>{diff.added.toLocaleString("en-SG")}</td>
-                              <td>{diff.removed.toLocaleString("en-SG")}</td>
-                              <td>{diff.changed.toLocaleString("en-SG")}</td>
+            <div className="grid gap-6 xl:grid-cols-2">
+              {openPr.report.map((semester) => {
+                const problemCount =
+                  semester.problems.length + semester.moreProblems
+                return (
+                  <div key={semester.acadsem} className="min-w-0 space-y-3">
+                    <p
+                      className={cn(
+                        "text-sm font-semibold",
+                        semester.ok ? "text-success" : "text-destructive"
+                      )}>
+                      {semester.acadsem} ·{" "}
+                      {semester.ok ? "OK" : `${problemCount} problems`}
+                    </p>
+                    {semester.diffs.length > 0 && (
+                      <div className="overflow-x-auto">
+                        <table className="data-table w-full tabular-nums">
+                          <thead>
+                            <tr>
+                              <th scope="col">Dataset</th>
+                              <th scope="col">Live</th>
+                              <th scope="col">New</th>
+                              <th scope="col">Added</th>
+                              <th scope="col">Removed</th>
+                              <th scope="col">Changed</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                  {semester.notes.length > 0 && (
-                    <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
-                      {semester.notes.map((note, index) => (
-                        <li key={index}>{note}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {semester.problems.length > 0 && (
-                    <ul className="text-destructive list-disc space-y-1 pl-5 text-sm">
-                      {semester.problems.map((problem, index) => (
-                        <li key={index}>{problem}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {semester.moreProblems > 0 && (
-                    <p className="text-destructive text-sm">
-                      and {semester.moreProblems} more
-                    </p>
-                  )}
-                </div>
-              )
-            })}
-          </>
+                          </thead>
+                          <tbody>
+                            {semester.diffs.map((diff) => (
+                              <tr key={diff.kind}>
+                                <td>{datasetLabel(diff.kind)}</td>
+                                <td>{diff.live.toLocaleString("en-SG")}</td>
+                                <td>{diff.next.toLocaleString("en-SG")}</td>
+                                <td>{diff.added.toLocaleString("en-SG")}</td>
+                                <td>{diff.removed.toLocaleString("en-SG")}</td>
+                                <td>{diff.changed.toLocaleString("en-SG")}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    {semester.notes.length > 0 && (
+                      <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
+                        {semester.notes.map((note, index) => (
+                          <li key={index}>{note}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {semester.problems.length > 0 && (
+                      <ul className="text-destructive list-disc space-y-1 pl-5 text-sm">
+                        {semester.problems.map((problem, index) => (
+                          <li key={index}>{problem}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {semester.moreProblems > 0 && (
+                      <p className="text-destructive text-sm">
+                        and {semester.moreProblems} more
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </section>
         )}
-      </section>
-
-      <section className="space-y-4">
-        <SectionHeading className="flex items-center">
-          Semesters in D1
-          <InfoTip title="Semesters in D1">
-            The six newest semesters in the database, with row counts and when
-            the scraper last loaded each one.
-          </InfoTip>
-        </SectionHeading>
-        {"error" in semesters ? (
-          <SectionError message={semesters.error} />
-        ) : semesters.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            No semesters in D1 yet.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table w-full tabular-nums">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Offerings</th>
-                  <th scope="col">Indexes</th>
-                  <th scope="col">Exams</th>
-                  <th scope="col">Courses loaded</th>
-                  <th scope="col">Exams loaded</th>
-                </tr>
-              </thead>
-              <tbody>
-                {semesters.map((semester) => (
-                  <tr key={semester.sem}>
-                    <td>{semester.name}</td>
-                    <td>{semester.offerings.toLocaleString("en-SG")}</td>
-                    <td>{semester.indexes.toLocaleString("en-SG")}</td>
-                    <td>{semester.exams.toLocaleString("en-SG")}</td>
-                    <td>
-                      {semester.coursesLoadedAt
-                        ? formatSg(semester.coursesLoadedAt)
-                        : "Not loaded"}
-                    </td>
-                    <td>
-                      {semester.examsLoadedAt
-                        ? formatSg(semester.examsLoadedAt)
-                        : "Not loaded"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-4">
-        <SectionHeading className="flex items-center">
-          Table sizes
-          <InfoTip title="Table sizes">
-            Rows in each D1 table. Course tables change with data refreshes.
-            Article views, walks and vacancy tables grow as people use the site.
-          </InfoTip>
-        </SectionHeading>
-        {"error" in tables ? (
-          <SectionError message={tables.error} />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table w-full tabular-nums">
-              <thead>
-                <tr>
-                  <th scope="col">Table</th>
-                  <th scope="col">Rows</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tables.map((table) => (
-                  <tr key={table.name}>
-                    <td>{table.name}</td>
-                    <td>{table.rows.toLocaleString("en-SG")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-4">
-        <SectionHeading className="flex items-center">
-          Vacancy sweep
-          <InfoTip title="Vacancy sweep">
-            A scheduled job that reads NTU&apos;s public vacancy page between
-            9am and 10pm, every 10 minutes during registration and hourly during
-            term, and stores index vacancies in D1. The breaker pauses it after
-            repeated failures; the lease shows a run in progress.
-          </InfoTip>
-        </SectionHeading>
-        {"error" in vacancy ? (
-          <SectionError message={vacancy.error} />
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StatTile label="Last reading">
-              {vacancy.latestAt === null ? (
-                <div className="space-y-0.5">
-                  <p>No reading yet</p>
-                  {paused && (
-                    <p className="text-muted-foreground text-xs font-normal">
-                      Paused outside registration and term
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-0.5">
-                  <p className={cn(stale && "text-warning")}>
-                    {relativeTime(vacancy.latestAt, now)}
-                    {stale ? " (stale)" : ""}
-                  </p>
-                  <p className="text-muted-foreground text-xs font-normal">
-                    {paused
-                      ? "Paused outside registration and term"
-                      : formatSg(vacancy.latestAt)}
-                  </p>
-                </div>
-              )}
-            </StatTile>
-            <StatTile label="Courses tracked">
-              {vacancy.coursesTracked.toLocaleString("en-SG")}
-            </StatTile>
-            <StatTile label="History rows">
-              {vacancy.historyRows.toLocaleString("en-SG")}
-            </StatTile>
-            <StatTile label="Breaker">
-              {vacancy.breaker === null ? (
-                "Closed"
-              ) : (
-                <InlineCode className="break-all">{vacancy.breaker}</InlineCode>
-              )}
-            </StatTile>
-            <StatTile label="Lease">
-              {vacancy.leaseHeld ? "Running" : "Idle"}
-            </StatTile>
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-4">
-        <SectionHeading className="flex items-center">
-          Kill switches
-          <InfoTip title="Kill switches">
-            Worker secrets that turn a feature off without a deploy.
-            MCP_DISABLED makes /mcp answer 503; VACANCY_SWEEP_DISABLED stops the
-            vacancy sweep.
-          </InfoTip>
-        </SectionHeading>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <StatTile label="MCP server">
-            {switches.mcpDisabled ? "Off" : "On"}
-          </StatTile>
-          <StatTile label="Vacancy sweep">
-            {switches.vacancySweepDisabled ? "Off" : "On"}
-          </StatTile>
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <SectionHeading className="flex items-center">
-          Top articles
-          <InfoTip title="Top articles">
-            Unique browsers that viewed each article, counted in D1.
-          </InfoTip>
-        </SectionHeading>
-        {"error" in topArticles ? (
-          <SectionError message={topArticles.error} />
-        ) : topArticles.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            No article views recorded yet.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table w-full tabular-nums">
-              <thead>
-                <tr>
-                  <th scope="col">Slug</th>
-                  <th scope="col">Views</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topArticles.map((article) => (
-                  <tr key={article.slug}>
-                    <td>
-                      <TextLink href={`/articles/${article.slug}`}>
-                        {article.slug}
-                      </TextLink>
-                    </td>
-                    <td>{article.views.toLocaleString("en-SG")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      </div>
     </div>
   )
 }

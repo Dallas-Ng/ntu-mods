@@ -26,7 +26,7 @@ export const DEV_GLOSSARY = {
   },
   cache: {
     label: "cache",
-    tip: "A saved copy of a response held so the next request can be answered without asking the origin again. Copies expire after a set time or when new data is published."
+    tip: "A saved copy of a response held so the next request can be answered without asking the main server again. Copies expire after a set time or when new data is published."
   },
   swr: {
     label: "SWR",
@@ -42,7 +42,7 @@ export const DEV_GLOSSARY = {
   },
   mcp: {
     label: "MCP",
-    tip: "Model Context Protocol, an open standard that lets an AI assistant call tools offered by another service. The NTUMods MCP server exposes course data and timetable tools to supported assistants."
+    tip: "Model Context Protocol, an open standard that lets an AI assistant call tools offered by another service. The NTUMods MCP server exposes course details, class indexes, exam dates and live vacancies to supported assistants."
   },
   webmcp: {
     label: "WebMCP",
@@ -102,7 +102,7 @@ export const DEV_GLOSSARY = {
   },
   index: {
     label: "index",
-    tip: "A teaching slot such as a lecture, tutorial or laboratory that belongs to a module. Students choose indexes to build a timetable without clashes."
+    tip: "A five-digit registration group for an NTU module that bundles its lecture, tutorial and laboratory times together. Students register by index number to build a clash-free timetable."
   },
   bde: {
     label: "BDE",

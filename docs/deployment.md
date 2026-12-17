@@ -58,6 +58,21 @@ pnpm build:archive && pnpm deploy:archive
 
 Previews do not declare the binding, so they fall back to Astro/D1. Occasionally refresh the archive from a Workers Builds project for `ntu-mods-archive` with watch paths limited to the files it serves, so rebuilds only run when its content changes.
 
+## Data publish
+
+`.github/workflows/data-publish.yml` loads production D1 when course data lands on `main` (any change under `src/data/api/metadata`, `indexes` or `exams`), so merging the daily data PR publishes it. It rebuilds the loader's input from the committed JSON, pulls D1, loads each changed semester and scope, runs `pnpm db:verify`, and purges the cache once D1 has the new data. That purge matters because Workers Builds deploys the same commit in parallel, and pages rendered from D1 before the load would otherwise stay cached for up to a day. Run it by hand (Actions, Data publish, Run workflow) with a semester code to reload one, ticking `force` only when a large row drop is real.
+
+One-time setup, in GitHub Settings, Environments: create `production-data`, limit its deployment branches to `main`, and add these environment secrets.
+
+| Secret                   | Notes                                                                  |
+| ------------------------ | ---------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`   | Account > D1 > Edit; add Workers Scripts > Edit if the archive step runs |
+| `CLOUDFLARE_ACCOUNT_ID`  | The account that owns `ntu-mods`                                       |
+| `CLOUDFLARE_ZONE_ID`     | Optional, for the purge; same value as the Workers Builds variable     |
+| `CLOUDFLARE_PURGE_TOKEN` | Optional, Zone > Cache Purge                                           |
+
+If `ntu-mods-archive` is not connected to Git, set the repository variable `ARCHIVE_FROM_ACTIONS` to `true` and the workflow also runs `pnpm build:archive && pnpm deploy:archive && pnpm verify:archive`.
+
 ## Secrets
 
 Set these as Worker secrets (not in `.env`); they are read through `locals.runtime.env`.
@@ -69,7 +84,7 @@ Set these as Worker secrets (not in `.env`); they are read through `locals.runti
 
 ## Vacancy sweep
 
-A cron trigger (`* * * * *` in `wrangler.jsonc`) reads NTU's vacancy page in slices; see [vacancies.md](vacancies.md). Its tables come from `db/migrations/0005_vacancies.sql`, which must be applied to production before the first run that should store data:
+A cron trigger (`* 1-13 * * *` in `wrangler.jsonc`, 09:00 to 21:59 SGT) reads NTU's vacancy page in slices; see [vacancies.md](vacancies.md). Its tables come from `db/migrations/0005_vacancies.sql`, which must be applied to production before the first run that should store data:
 
 ```bash
 npx wrangler d1 migrations apply DB --remote

@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write # dispatch CI on the bot PR
   contents: write
   pull-requests: write
 
@@ -89,16 +90,17 @@ jobs:
           git commit -m "$title"
 
           # Only rewrite the branch when the data differs from what the PR
-          # already holds, so commits added by hand (the changelog item, an
-          # empty commit to run CI) survive days where NTU changed nothing new.
+          # already holds, so commits added by hand (the changelog item) survive
+          # days where NTU changed nothing new.
+          pushed=false
           if git fetch --quiet origin data/auto-refresh 2>/dev/null &&
             [ "$(git rev-parse HEAD:src/data/api)" = "$(git rev-parse FETCH_HEAD:src/data/api)" ] &&
             [ "$(git rev-parse HEAD:scraper/data/exams)" = "$(git rev-parse FETCH_HEAD:scraper/data/exams)" ]; then
-            # Still refresh the body below: it points at this run's artifact,
-            # and older artifacts expire after 7 days.
+            # Still refresh the body below: it carries today's scrape report.
             echo "The open refresh PR already has this data. Keeping its commits."
           else
             git push --force origin data/auto-refresh
+            pushed=true
           fi
 
           {
@@ -111,27 +113,13 @@ jobs:
             cat <<'EOF'
           ```
 
-          ### Publish before merging
+          ### Before merging
 
-          Check out this PR, load production D1 from this run's scrape, and verify:
+          Add a "Data" item to `CHANGELOG` in `src/config/changelog-data.tsx` on this branch.
 
-          ```bash
-          gh pr checkout data/auto-refresh
-          gh run download ${{ github.run_id }} -n scrape -D scraper/data
-          NTU_MODS_D1=ntu-mods pnpm db:pull
-          (cd scraper && python3 main.py --load)
-          pnpm db:verify
-          ```
+          ### Merging publishes
 
-          If `ntu-mods-archive` is not connected to Git, refresh it from the same checkout before merging, so pages for the semester that just became historical are served from the archive:
-
-          ```bash
-          pnpm build:archive && pnpm deploy:archive && pnpm verify:archive
-          ```
-
-          Last, add a "Data" item to `CHANGELOG` in `src/config/changelog-data.tsx` on this branch, then merge. The merge deploys `src/data/api`, and the deploy purges the Cloudflare cache because the data changed.
-
-          **CI note:** PRs opened with `GITHUB_TOKEN` do not trigger the CI workflow. Close and reopen this PR (or push a commit) to run CI.
+          Merging is the approval. On merge, the **Data publish** workflow loads production D1 from `src/data/api`, runs `pnpm db:verify` and purges the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging; if it fails, D1 still holds the previous data, and the workflow can be rerun by hand with the semester.
 
           🤖 Generated with [Claude Code](https://claude.com/claude-code)
           EOF
@@ -142,4 +130,11 @@ jobs:
             gh pr edit "$number" --title "$title" --body-file pr-body.md
           else
             gh pr create --base main --head data/auto-refresh --title "$title" --body-file pr-body.md
+          fi
+
+          # A PR opened or pushed with GITHUB_TOKEN does not trigger
+          # pull_request, but a dispatch does. CI then runs on the new head
+          # commit and reports the required check on the PR.
+          if [ "$pushed" = true ]; then
+            gh workflow run ci.yml --ref data/auto-refresh
           fi

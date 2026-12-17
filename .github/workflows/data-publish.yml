@@ -1,0 +1,176 @@
+name: Data publish
+
+# Loads production D1 from the committed src/data/api once course data lands on
+# main, so merging the data PR is the one approval a refresh needs. Workers
+# Builds deploys the same commit in parallel; the cache purge at the end of
+# this job clears any page rendered from D1 before the load finished.
+#
+# Needs the `production-data` environment (Settings, Environments), limited
+# to the main branch, with these secrets:
+#   CLOUDFLARE_API_TOKEN    D1 Edit (plus Workers Scripts Edit if the archive step runs)
+#   CLOUDFLARE_ACCOUNT_ID
+#   CLOUDFLARE_ZONE_ID      optional, with CLOUDFLARE_PURGE_TOKEN, for the purge
+#   CLOUDFLARE_PURGE_TOKEN  Zone > Cache Purge
+# Set the repository variable ARCHIVE_FROM_ACTIONS to `true` only if
+# ntu-mods-archive is not connected to Git. See docs/deployment.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/data/api/metadata/**
+      - src/data/api/indexes/**
+      - src/data/api/exams/**
+  workflow_dispatch:
+    inputs:
+      semester:
+        description: Semester to load, like 2026;2 (both scopes)
+        required: true
+        type: string
+      force:
+        description: Load even if row counts drop sharply (the drop is real)
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production-data
+    env:
+      NTU_MODS_D1: ntu-mods
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the diff below compares against the previous main
+
+      - name: Enable pnpm (version from packageManager)
+        run: |
+          corepack enable pnpm
+          for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
+          exit 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # One line per load: "<semester code> <scope|all>". A metadata or
+      # indexes change loads courses; an exams change loads exams.
+      - name: Work out what to load
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+          INPUT_SEMESTER: ${{ inputs.semester }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if ! [[ "$INPUT_SEMESTER" =~ ^[0-9]{4}\;[12ST]$ ]]; then
+              echo "::error::'$INPUT_SEMESTER' is not a semester code like 2026;2"
+              exit 1
+            fi
+            echo "$INPUT_SEMESTER all" > "$RUNNER_TEMP/plan.txt"
+          else
+            if [ -z "$BEFORE" ] || [ "${BEFORE//0/}" = "" ] || ! git cat-file -e "$BEFORE^{commit}"; then
+              echo "::error::Cannot diff against the previous main. Run this workflow by hand with the semester."
+              exit 1
+            fi
+            git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
+              src/data/api/metadata src/data/api/indexes src/data/api/exams |
+              sed -nE 's#^src/data/api/(metadata|indexes|exams)/([0-9]{4})_([12ST])\.json$#\2;\3 \1#p' |
+              sed -E 's/ (metadata|indexes)$/ courses/' | sort -u > "$RUNNER_TEMP/raw.txt"
+            # A semester with both scopes changed loads once, with both.
+            awk '{ s[$1] = ($1 in s && s[$1] != $2) ? "all" : $2 } END { for (k in s) print k, s[k] }' \
+              "$RUNNER_TEMP/raw.txt" | sort > "$RUNNER_TEMP/plan.txt"
+          fi
+          echo "Plan:"; cat "$RUNNER_TEMP/plan.txt"
+          if [ -s "$RUNNER_TEMP/plan.txt" ]; then
+            echo "load=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "load=false" >> "$GITHUB_OUTPUT"
+            echo "No semester data changed (a deletion or rename only). Nothing to load."
+          fi
+
+      # Regenerates semesters.json from the metadata files, as the site build
+      # does, so a new semester has the same name in D1 as on the site.
+      - name: Build semester list
+        if: steps.plan.outputs.load == 'true'
+        run: pnpm data
+
+      # The loader reads the scraper's file names. src/data/api holds
+      # byte-for-byte copies of them (main.py --upsync), so rebuild that layout.
+      - name: Stage loader input from src/data/api
+        if: steps.plan.outputs.load == 'true'
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/source"
+          mkdir -p "$src"
+          cp src/data/api/semesters.json "$src/01_semesters.json"
+          while read -r code scope; do
+            key="${code/;/_}"
+            if ! node -e 'process.exit(require("./src/data/api/semesters.json").some((s) => s.code === process.argv[1]) ? 0 : 1)' "$code"; then
+              echo "::error::$code is missing from src/data/api/semesters.json after pnpm data."
+              exit 1
+            fi
+            for pair in metadata:03_mdata indexes:04_indexes exams:05_exams; do
+              f="src/data/api/${pair%%:*}/$key.json"
+              if [ -f "$f" ]; then cp "$f" "$src/${pair##*:}_$key.json"; fi
+            done
+          done < "$RUNNER_TEMP/plan.txt"
+          ls -la "$src"
+
+      # The load is staged in a local copy of D1, so it must mirror production.
+      - name: Pull production D1
+        if: steps.plan.outputs.load == 'true'
+        run: pnpm db:pull
+
+      - name: Load D1
+        if: steps.plan.outputs.load == 'true'
+        env:
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          set -euo pipefail
+          while read -r code scope; do
+            args=(--sem "$code" --source "$RUNNER_TEMP/source")
+            if [ "$scope" != "all" ]; then args+=(--scope "$scope"); fi
+            if [ -n "$FORCE" ]; then args+=("$FORCE"); fi
+            node scripts/db/load-semester.mjs "${args[@]}"
+          done < "$RUNNER_TEMP/plan.txt"
+
+      - name: Verify D1 matches src/data/api
+        if: steps.plan.outputs.load == 'true'
+        run: pnpm db:verify
+
+      - name: Refresh archive worker
+        if: steps.plan.outputs.load == 'true' && vars.ARCHIVE_FROM_ACTIONS == 'true'
+        run: pnpm build:archive && pnpm deploy:archive && pnpm verify:archive
+
+      - name: Purge Cloudflare cache
+        if: steps.plan.outputs.load == 'true'
+        env:
+          ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+        run: |
+          if [ -z "$ZONE" ] || [ -z "$PURGE_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_ZONE_ID or CLOUDFLARE_PURGE_TOKEN is not set; cache not purged. Pages expire within a day."
+            exit 0
+          fi
+          curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE/purge_cache" \
+            -H "Authorization: Bearer $PURGE_TOKEN" -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}' > /dev/null
+          echo "Cache purged."

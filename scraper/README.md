@@ -35,7 +35,7 @@ Two independent destinations; both are needed:
 
 A load is a `DELETE` of that scope's rows followed by `INSERT`s, applied atomically through `wrangler d1 execute`. Replace rather than merge, because merging cannot express a cancelled index. The loader stages into `db/ntu-mods.sqlite`, which must be a replica of the database being loaded. `pnpm db:pull` pulls `ntu-mods-dev` by default while the loader writes `ntu-mods`, so pull the one you intend to load (`NTU_MODS_D1=ntu-mods pnpm db:pull`). It refuses a >20% row drop without `--force`.
 
-`src/data/api/semesters.json` is generated at build time from the metadata files; a new semester appears once its metadata lands. Afterwards verify from the repo root with `pnpm db:verify`: D1 must match `src/data/api` exactly.
+`src/data/api/semesters.json` is generated at build time from the metadata files; a new semester appears once its metadata lands. Afterwards verify from the repo root with `pnpm db:verify`: D1 must match `src/data/api` exactly. On `main`, the Data publish workflow does the load and the verify from the committed JSON after a merge ([deployment.md](../docs/deployment.md#data-publish)).
 
 ## Academic calendar
 

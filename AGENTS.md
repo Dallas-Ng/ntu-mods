@@ -46,24 +46,19 @@ to Git, also run `pnpm build:archive && pnpm deploy:archive`, then `pnpm verify:
 ### Automated daily PR
 
 `.github/workflows/data-refresh.yml` scrapes at 08:00 SGT and opens or updates a `data/auto-refresh`
-PR with a `scrape` artifact when data changed. PRs opened with `GITHUB_TOKEN` do not trigger CI:
-close and reopen the PR (or push a commit) to run CI.
+PR when data changed, then dispatches CI on it (a PR opened with `GITHUB_TOKEN` does not trigger
+`pull_request` by itself).
 
-Publish from that PR before merging (CI has no Cloudflare secrets); the PR body has the exact run id:
+Add the changelog "Data" item (below) on the branch, then merge. **Merging is the publish approval:**
+`.github/workflows/data-publish.yml` runs on every push to `main` that changes
+`src/data/api/{metadata,indexes,exams}`. It loads production D1 from the committed JSON, runs
+`pnpm db:verify`, refreshes the archive worker when `ARCHIVE_FROM_ACTIONS` is `true`, and purges
+the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging. If it
+fails (for example the >20% row-drop guard), D1 keeps the previous data; rerun it by hand with the
+semester, and `force` only if the drop is real. Setup: [deployment.md](docs/deployment.md#data-publish).
 
-```bash
-gh pr checkout data/auto-refresh               # db:verify compares against this src/data/api
-gh run download <run id> -n scrape -D scraper/data
-NTU_MODS_D1=ntu-mods pnpm db:pull
-(cd scraper && python3 main.py --load)
-pnpm db:verify
-```
-
-If `ntu-mods-archive` is not connected to Git, run
-`pnpm build:archive && pnpm deploy:archive && pnpm verify:archive` from the same checkout. Add the
-changelog "Data" item (below) on the branch last, then merge. The merge deploys `src/data/api`,
-and the deploy purges the Cloudflare cache when data changed
-([deployment.md](docs/deployment.md#cache-purge)).
+A local `--load --upsync` publish still works; its push to `main` triggers the same workflow, which
+reloads the same data harmlessly.
 
 ## Other datasets
 

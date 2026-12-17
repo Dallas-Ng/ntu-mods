@@ -90,10 +90,12 @@ def bullets(items: list[str], noun: str) -> list[str]:
 
 
 def course_name(code: str, *sources: dict) -> str:
+    """The code, linked to its page on the live site, then the title."""
+    linked = f"[`{code}`](https://ntumods.com/mods/{code})"
     for s in sources:
         if code in s and (s[code].get("title") or s[code].get("name")):
-            return f"`{code}` {s[code].get('title') or s[code].get('name')}"
-    return f"`{code}`"
+            return f"{linked} {s[code].get('title') or s[code].get('name')}"
+    return linked
 
 
 def diff_keys(old: dict, new: dict) -> tuple[list[str], list[str], list[str]]:
@@ -140,9 +142,13 @@ def slot_fields(a: list[dict], b: list[dict]) -> set[str]:
     return fields
 
 
-def index_changes(old: dict, new: dict, meta: dict) -> tuple[list[str], dict[str, int]]:
+def index_changes(old: dict, new: dict, meta: dict) -> tuple[list[str], dict[str, int], int]:
+    """Per-course timetable lines for courses on both sides, the index totals
+    (new and dropped courses included, for the table), and how many indexes
+    belong to new or dropped courses, which the Courses section already lists."""
     lines = []
     totals = {"added": 0, "removed": 0, "changed": 0}
+    whole_course = 0
     for code in sorted(set(old) | set(new)):
         a, b = old.get(code, {}), new.get(code, {})
         if a == b:
@@ -151,21 +157,19 @@ def index_changes(old: dict, new: dict, meta: dict) -> tuple[list[str], dict[str
         totals["added"] += len(added)
         totals["removed"] += len(removed)
         totals["changed"] += len(changed)
-        if not a:
-            parts = [f"new course, {len(added)} index{'es' if len(added) != 1 else ''}"]
-        elif not b:
-            parts = [f"course dropped, {len(removed)} index{'es' if len(removed) != 1 else ''}"]
-        else:
-            parts = []
-            if added:
-                parts.append("added " + ", ".join(added))
-            if removed:
-                parts.append("removed " + ", ".join(removed))
-            if changed:
-                fields = sorted(set().union(*(slot_fields(a[i], b[i]) for i in changed)))
-                parts.append(f"{len(changed)} changed ({', '.join(fields)})")
+        if not a or not b:
+            whole_course += len(added) + len(removed)
+            continue
+        parts = []
+        if added:
+            parts.append("added " + ", ".join(added))
+        if removed:
+            parts.append("removed " + ", ".join(removed))
+        if changed:
+            fields = sorted(set().union(*(slot_fields(a[i], b[i]) for i in changed)))
+            parts.append(f"{len(changed)} changed ({', '.join(fields)})")
         lines.append(f"{course_name(code, meta)}: {'; '.join(parts)}")
-    return lines, totals
+    return lines, totals, whole_course
 
 
 def exam_when(e: dict) -> str:
@@ -193,7 +197,7 @@ def summarise_semester(year: str, sem: str, base: str, head: str | None) -> list
 
     m_add, m_rem, m_chg = diff_keys(old["metadata"], new["metadata"])
     meta = {**old["metadata"], **new["metadata"]}  # titles for dropped courses too
-    idx_lines, idx = index_changes(old["indexes"], new["indexes"], meta)
+    idx_lines, idx, whole_course = index_changes(old["indexes"], new["indexes"], meta)
     e_add, e_rem, e_chg = exam_changes(old["exams"], new["exams"], meta)
     n_idx = lambda d: sum(len(v) for v in d.values())  # noqa: E731
 
@@ -215,9 +219,12 @@ def summarise_semester(year: str, sem: str, base: str, head: str | None) -> list
     out += bullets([course_name(c, new["metadata"]) for c in m_add], "Added")
     out += bullets([course_name(c, old["metadata"]) for c in m_rem], "Removed")
     out += bullets(metadata_changes(old["metadata"], new["metadata"]), "Changed")
-    if idx_lines:
+    if idx_lines or whole_course:
         out += ["#### Timetables (indexes and classes)", ""]
         out += bullets(idx_lines, "Courses with timetable changes")
+        if whole_course:
+            what = "index" if whole_course == 1 else "indexes"
+            out += [f"Plus {whole_course:,} {what} from the new or dropped courses listed above.", ""]
     if e_add or e_rem or e_chg:
         out += ["#### Exams", ""]
         out += bullets(e_add, "Added")

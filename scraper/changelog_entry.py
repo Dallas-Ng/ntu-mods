@@ -26,7 +26,7 @@ import re
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
-from pr_summary import API, FILE_RE, KINDS, REPO_ROOT, changed_files, diff_keys, read
+from pr_summary import API, FILE_RE, KINDS, REPO_ROOT, changed_files, diff_keys, read, slot_fields
 
 CHANGELOG = REPO_ROOT / "src" / "config" / "changelog-data.tsx"
 ANCHOR = 'const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [\n'
@@ -98,38 +98,87 @@ def exam_date(e: dict) -> datetime | None:
         return None
 
 
-def courses_item(label: str, old: dict, new: dict) -> str | None:
-    if not old:
+#: One course: the field with its article, as in "SC2005 has an updated AU".
+FIELD_ONE = {
+    "prerequisite": "updated prerequisites",
+    "description": "an updated description",
+    "searchKeys": "updated programmes",
+    "title": "a new title",
+    "au": "an updated AU",
+    "gradeType": "updated grading",
+    "mutuallyExclusiveWith": "updated mutually exclusive courses",
+    "notAvailableToProgramme": "updated programme restrictions",
+    "notAvailableToAll": "updated restrictions",
+    "notAvailableWith": "updated restrictions",
+}
+#: Class attributes (pr_summary.slot_fields) as singular and plural nouns.
+SLOT_NOUNS = {
+    "day": ("day", "days"),
+    "time": ("time", "times"),
+    "venue": ("venue", "venues"),
+    "group": ("group", "groups"),
+    "type": ("class type", "class types"),
+    "remarks": ("remark", "remarks"),
+}
+
+
+def is_new_semester(old: dict, new: dict) -> bool:
+    """No courses on main yet, or so few that this refresh adds most of them."""
+    added = set(new["metadata"]) - set(old["metadata"])
+    return not old["metadata"] or len(added) > len(old["metadata"])
+
+
+def changed_fields(old: dict, new: dict, codes: list[str]) -> list[str]:
+    """Metadata fields that changed across these courses, most common first."""
+    counts = Counter(
+        f
+        for c in codes
+        for f in set(old[c]) | set(new[c])
+        if old[c].get(f) != new[c].get(f)
+    )
+    return [f for f, _ in counts.most_common()]
+
+
+def courses_item(label: str, old: dict, new: dict, first: bool) -> str | None:
+    """Names the semester once, in the first sentence."""
+    if first:
         n_idx = sum(len(v) for v in new["indexes"].values())
         return (
             f"{label} courses are out: {plural(len(new['metadata']), 'course')} and "
             f"{plural(n_idx, 'class index', 'class indexes')}, ready to plan on the "
             f"{link('/timetable', 'timetable')}."
         )
-    added, removed, changed = diff_keys(old["metadata"], new["metadata"])
-    sentences = []
+    om, nm = old["metadata"], new["metadata"]
+    added, removed, changed = diff_keys(om, nm)
+    sentences: list[str] = []
+    in_label = lambda: "" if sentences else f" in {label}"  # noqa: E731
+    of_label = lambda: "" if sentences else f"{label} "  # noqa: E731
     if added:
-        sentences.append(f"{plural(len(added), 'new course')} in {label}: {named(added, new['metadata'], True)}.")
+        sentences.append(f"{plural(len(added), 'new course')}{in_label()}: {named(added, nm, True)}.")
     if removed:
         verb = "is" if len(removed) == 1 else "are"
-        sentences.append(f"{plural(len(removed), 'course')} {verb} no longer offered: {named(removed, old['metadata'], False)}.")
+        noun = plural(len(removed), of_label() + "course")
+        sentences.append(f"{noun} {verb} no longer offered: {named(removed, om, False)}.")
     if changed:
-        fields = Counter(
-            f
-            for c in changed
-            for f in set(old["metadata"][c]) | set(new["metadata"][c])
-            if old["metadata"][c].get(f) != new["metadata"][c].get(f)
-        )
-        words = list(dict.fromkeys(FIELD_WORDS.get(f, "other details") for f, _ in fields.most_common()))[:3]
-        lead = f"{plural(len(changed), 'course')} {'has' if len(changed) == 1 else 'have'} updated {join(words)}"
-        sentences.append(f"{lead}." if added or removed else f"{lead} in {label}.")
+        fields = changed_fields(om, nm, changed)
+        if len(changed) <= NAME_CAP:
+            who = join([course(c) for c in changed])
+            if len(changed) == 1:
+                what = "has " + join(list(dict.fromkeys(FIELD_ONE.get(f, "other updated details") for f in fields))[:3])
+            else:
+                what = "have updated " + join(list(dict.fromkeys(FIELD_WORDS.get(f, "other details") for f in fields))[:3])
+            lead = f"In {label}, " if not sentences else ""
+            sentences.append(f"{lead}{who} {what}.")
+        else:
+            words = join(list(dict.fromkeys(FIELD_WORDS.get(f, "other details") for f in fields))[:3])
+            sentences.append(f"{plural(len(changed), of_label() + 'course')} have updated {words}.")
     return " ".join(sentences) or None
 
 
 def timetables_item(label: str, old: dict, new: dict) -> str | None:
-    if not old:
-        return None  # covered by the "courses are out" item
     added = removed = changed = 0
+    nouns: set[str] = set()
+    count_changed = False
     courses = []
     for code in sorted(set(old["indexes"]) | set(new["indexes"])):
         a, b = old["indexes"].get(code, {}), new["indexes"].get(code, {})
@@ -137,15 +186,32 @@ def timetables_item(label: str, old: dict, new: dict) -> str | None:
             continue  # new and dropped courses are already in the courses item
         x, y, z = diff_keys(a, b)
         added, removed, changed = added + len(x), removed + len(y), changed + len(z)
+        for i in z:
+            for f in slot_fields(a[i], b[i]):
+                if f in SLOT_NOUNS:
+                    nouns.add(f)
+                else:
+                    count_changed = True
         courses.append(code)
     if not courses:
         return None
+    # Specific while it stays short ("a new venue", "new times and venues"),
+    # otherwise one plain phrase.
+    order = [f for f in SLOT_NOUNS if f in nouns]
+    if len(order) + count_changed > 2 or (order and count_changed):
+        what = ["changed classes"]
+    elif count_changed:
+        what = ["classes added or removed"]
+    elif changed == 1:
+        what = ["a new " + join([SLOT_NOUNS[f][0] for f in order])]
+    else:
+        what = ["new " + join([SLOT_NOUNS[f][1] for f in order])]
     parts = [
         p
         for p in (
             f"{plural(added, 'index', 'indexes')} added" if added else "",
             f"{removed:,} removed" if removed else "",
-            f"{changed:,} with new days, times, venues or groups" if changed else "",
+            f"{plural(changed, 'index', 'indexes')} with {join(what)}" if changed else "",
         )
         if p
     ]
@@ -156,8 +222,8 @@ def timetables_item(label: str, old: dict, new: dict) -> str | None:
     )
 
 
-def exams_item(label: str, old: dict, new: dict) -> str | None:
-    o, n = old.get("exams", {}) if old else {}, new["exams"]
+def exams_item(label: str, old: dict | None, new: dict) -> str | None:
+    o, n = (old or {}).get("exams", {}), new["exams"]
     schedule = link("/exams", "exam schedule")
     if not o and n:
         dates = sorted(d for d in (exam_date(e) for e in n.values()) if d)
@@ -169,23 +235,23 @@ def exams_item(label: str, old: dict, new: dict) -> str | None:
     added, removed, changed = diff_keys(o, n)
     when = ("date", "start_time", "end_time")
     moved = [c for c in changed if any(o[c].get(f) != n[c].get(f) for f in when)]
-    if not (added or removed or moved):
+    kinds = [(added, "added to"), (moved, "rescheduled on"), (removed, "removed from")]
+    present = [(codes, verb) for codes, verb in kinds if codes]
+    if not present:
         return None
-    parts = [
-        p
-        for p in (
-            f"{plural(len(added), 'exam')} added" if added else "",
-            f"{len(moved):,} rescheduled" if moved else "",
-            f"{len(removed):,} removed" if removed else "",
-        )
-        if p
-    ]
-    detail = ""
+    details = []
     if moved and len(moved) <= 3:
-        detail = " " + " ".join(
-            course(c) + " " + js("is now on %s, %s." % (n[c].get("date"), n[c].get("start_time"))) for c in moved
-        )
-    return f"{label} exams: {join(parts)} on the {schedule}.{detail}"
+        details = [
+            course(c) + " " + js("is now on %s, %s" % (n[c].get("date"), n[c].get("start_time"))) for c in moved
+        ]
+    if len(present) == 1:
+        codes, verb = present[0]
+        be = "is" if len(codes) == 1 else "are"
+        tail = ": " + "; ".join(details) if details else ""
+        return f"{plural(len(codes), label + ' exam')} {be} {verb} the {schedule}{tail}."
+    parts = [f"{len(codes):,} {verb.split()[0]}" for codes, verb in present]
+    tail = " " + " ".join(d + "." for d in details) if details else ""
+    return f"{label} exams on the {schedule}: {join(parts)}.{tail}"
 
 
 def build(base: str, head: str | None) -> str | None:
@@ -196,10 +262,10 @@ def build(base: str, head: str | None) -> str | None:
         old = {k: read(f"{API}/{k}/{key}.json", base) for k in KINDS}
         new = {k: read(f"{API}/{k}/{key}.json", head) for k in KINDS}
         label = semester_label(year, sem)
-        first = not old["metadata"]
+        first = is_new_semester(old, new)
         made = [
-            courses_item(label, old, new),
-            timetables_item(label, old, new),
+            courses_item(label, old, new, first),
+            None if first else timetables_item(label, old, new),  # "courses are out" covers it
             exams_item(label, None if first else old, new),
         ]
         made = [m for m in made if m]

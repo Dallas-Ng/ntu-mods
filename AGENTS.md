@@ -40,30 +40,14 @@ pnpm -C .. db:verify                        # D1 matches src/data/api exactly
 
 `--load --upsync` writes D1 and `src/data/api`; stopping halfway leaves them disagreeing, so say
 so if it happens. Then commit and push `src/data/api` (plus `scraper/data/exams/*.csv` if it
-changed): the push is what makes the site show new data. `ntu-mods-archive` is connected to Git,
-so the same push rebuilds it.
+changed): the push is what makes the site show new data.
 
 ### Automated daily PR
 
-`.github/workflows/data-refresh.yml` scrapes at 08:00 SGT and opens or updates a `data/auto-refresh`
-PR when data changed, then dispatches CI on it (a PR opened with `GITHUB_TOKEN` does not trigger
-`pull_request` by itself).
-There is only ever one refresh PR: each day with new data rebuilds the branch from the latest
-`main`, so merge whichever is open. Commits pushed to the branch by hand are replaced on the next
-rebuild; merge first and follow up separately.
-
-The PR already holds the changelog release for the refresh, written by
-`scraper/changelog_entry.py` from a fixed template (one "Data" item each for courses, class
-timetables and exams, only where they changed). Change the wording in the template, not the PR. **Merging is the publish approval:**
-`.github/workflows/data-publish.yml` runs on every push to `main` that changes
-`src/data/api/{metadata,indexes,exams}`. It loads production D1 from the committed JSON, runs
-`pnpm db:verify` and purges the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging. If it
-fails (for example the >20% row-drop guard), D1 keeps the previous data; rerun it by hand with the
-semester, and `force` only if the drop is real. Each run loads everything that changed since the
-last successful publish, so a failed or skipped run is caught up by the next one. Setup: [deployment.md](docs/deployment.md#data-publish).
-
-A local `--load --upsync` publish still works; its push to `main` triggers the same workflow, which
-reloads the same data harmlessly.
+`data-refresh.yml` (08:00 SGT) keeps one `data/auto-refresh` PR, rebuilt from `main` with the
+newest scrape and its changelog entry; hand commits on it are overwritten. Merging publishes:
+`data-publish.yml` loads D1, verifies and purges the cache, and catches up failed runs
+([deployment.md](docs/deployment.md#data-publish)).
 
 ## Other datasets
 
@@ -73,9 +57,9 @@ reloads the same data harmlessly.
 - **Academic calendar (once a year):** `cd scraper && python3 academic_calendar.py`, read the check,
   then add `--upsync` and commit `src/data/api/calendar.json`. Details:
   [scraper/README.md](scraper/README.md#academic-calendar).
-- **Changelog:** after a data refresh add a "Data" item to `CHANGELOG` in
-  `src/config/changelog-data.tsx`. The daily PR does this itself; after a local refresh run
-  `python3 scraper/changelog_entry.py --write` before committing, then `pnpm format:write`. `/developers/freshness` and the navbar's "Updated" date read the
+- **Changelog:** a data refresh needs a "Data" item in `CHANGELOG` (`src/config/changelog-data.tsx`).
+  The daily PR adds it; after a local refresh run `python3 scraper/changelog_entry.py --write && pnpm format:write`.
+  `/developers/freshness` and the navbar's "Updated" date read the
   newest one; CI clones are shallow, so only the changelog moves the date there ([data-updates.ts](src/lib/server/data-updates.ts)).
   Note: release IDs include `items.length`, so appending an item to an existing release re-flags it
   as unseen for users who already saw that release.

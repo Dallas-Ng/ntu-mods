@@ -9,7 +9,7 @@
  *   node scripts/db/load-semester.mjs --sem 2025;2 --scope exams
  *   node scripts/db/load-semester.mjs --sem all --from 2025;1
  *   node scripts/db/load-semester.mjs --sem 2025;2 --dry-run
- *   node scripts/db/load-semester.mjs --sem 2025;2 --database ntu-mods-dev
+ *   node scripts/db/load-semester.mjs --sem 2025;2 --database <name>   # default $NTU_MODS_D1, else ntu-mods
  *
  * The unit of work is (semester, scope), because courses and exams have
  * independent sources and independent triggers — re-running `courses` must not

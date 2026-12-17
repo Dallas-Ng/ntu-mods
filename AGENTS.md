@@ -33,7 +33,7 @@ to production D1 and the push below triggers a site rebuild. One approval covers
 If the check failed, report it and do not reach for `--force` unless the user says so.
 
 ```bash
-NTU_MODS_D1=ntu-mods pnpm -C .. db:pull   # local sqlite must mirror the DB being loaded
+pnpm -C .. db:pull                          # local sqlite must mirror the DB being loaded
 python3 main.py --load --upsync             # reuses the scrape; check runs again
 pnpm -C .. db:verify                        # D1 matches src/data/api exactly
 ```

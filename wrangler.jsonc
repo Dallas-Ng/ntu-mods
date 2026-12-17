@@ -67,9 +67,8 @@
   // "remote": true makes `astro dev` query this binding over the network
   // rather than an empty local D1 — without it the on-demand route errors in
   // dev with "no such table: offerings". Safe because that route only ever
-  // reads. (Unrelated: the loader scripts default writes to a separate
-  // ntu-mods-dev database, so experiments never touch what is serving
-  // traffic — that database has no binding here.)
+  // reads. The db:* scripts (load, pull, verify --remote) also default to
+  // ntu-mods; set NTU_MODS_D1 to point them at a scratch database instead.
   "d1_databases": [
     {
       "binding": "DB",

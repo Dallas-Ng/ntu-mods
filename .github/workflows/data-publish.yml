@@ -2,8 +2,8 @@ name: Data publish
 
 # Loads production D1 from the committed src/data/api once course data lands on
 # main, so merging the data PR is the one approval a refresh needs. Workers
-# Builds deploys the same commit in parallel; the cache purge at the end of
-# this job clears any page rendered from D1 before the load finished.
+# Builds deploys the same commit in parallel; the cache purge after the load
+# clears any page rendered from D1 before the load finished.
 #
 # Needs the `production-data` environment (Settings, Environments), limited
 # to the main branch, with these secrets:
@@ -34,6 +34,7 @@ on:
         type: boolean
 
 permissions:
+  actions: read # find the last successful publish
   contents: read
 
 concurrency:
@@ -47,8 +48,6 @@ jobs:
     environment: production-data
     env:
       NTU_MODS_D1: ntu-mods
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Checkout repo
         uses: actions/checkout@v5
@@ -59,6 +58,7 @@ jobs:
       - name: Work out what to load
         id: plan
         env:
+          GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
           INPUT_SEMESTER: ${{ inputs.semester }}
         run: |
@@ -70,13 +70,21 @@ jobs:
             fi
             echo "$INPUT_SEMESTER all" > "$RUNNER_TEMP/plan.txt"
           else
-            # The checkout is shallow: fetch just the previous main commit.
-            if [ -z "$BEFORE" ] || [ "${BEFORE//0/}" = "" ] ||
-              ! git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
-              echo "::error::Cannot diff against the previous main. Run this workflow by hand with the semester."
+            # Diff from the last push this workflow published, not just this
+            # push's parent: a queued run that GitHub replaced with a newer one,
+            # or a run that failed, is then picked up here. Reloading a semester
+            # D1 already has is harmless.
+            base=$(gh run list --workflow data-publish.yml --branch main --event push --status success \
+              --limit 1 --json headSha --jq '.[0].headSha // empty')
+            base="${base:-$BEFORE}"
+            echo "Comparing $base..$GITHUB_SHA"
+            # The checkout is shallow: fetch just that one commit.
+            if [ -z "$base" ] || [ "${base//0/}" = "" ] ||
+              ! git fetch --quiet --no-tags --depth=1 origin "$base"; then
+              echo "::error::Cannot diff against the last published main. Run this workflow by hand with the semester."
               exit 1
             fi
-            git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
+            git diff --name-only "$base" "$GITHUB_SHA" -- \
               src/data/api/metadata src/data/api/indexes src/data/api/exams |
               sed -nE 's#^src/data/api/(metadata|indexes|exams)/([0-9]{4})_([12ST])\.json$#\2;\3 \1#p' |
               sed -E 's/ (metadata|indexes)$/ courses/' | sort -u > "$RUNNER_TEMP/raw.txt"
@@ -158,11 +166,16 @@ jobs:
       # The load is staged in a local copy of D1, so it must mirror production.
       - name: Pull production D1
         if: steps.plan.outputs.load == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm db:pull
 
       - name: Load D1
         if: steps.plan.outputs.load == 'true'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           FORCE: ${{ inputs.force && '--force' || '' }}
         run: |
           set -euo pipefail

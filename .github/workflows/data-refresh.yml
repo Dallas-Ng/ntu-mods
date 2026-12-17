@@ -113,58 +113,12 @@ jobs:
           git add src/data/api scraper/data/exams src/config/changelog-data.tsx
           git commit -m "$title"
 
-          # There is only ever one refresh PR: this branch. An unmerged day's
-          # data is replaced by today's, so merging the PR always ships the
-          # newest scrape. Only rewrite the branch when the data differs from
-          # what the PR already holds.
-          pushed=false
-          carried=""
-          dropped=""
-          has_branch=false
-          if git fetch --quiet --depth=30 origin data/auto-refresh 2>/dev/null; then has_branch=true; fi
-          if [ "$has_branch" = true ] &&
-            [ "$(git rev-parse HEAD:src/data/api)" = "$(git rev-parse FETCH_HEAD:src/data/api)" ] &&
-            [ "$(git rev-parse HEAD:scraper/data/exams)" = "$(git rev-parse FETCH_HEAD:scraper/data/exams)" ]; then
-            # Still refresh the body below: it carries today's scrape report.
-            echo "The open refresh PR already has this data. Keeping its commits."
-          else
-            # Carry over commits added by hand since the last bot commit (a
-            # reworded changelog entry, say), so new data does not wipe them. Only while the
-            # PR is open: a closed PR's commits are not wanted. Merge commits
-            # and commits that touch the data itself are left behind, since
-            # today's scrape replaces that data.
-            open_pr=$(gh pr list --head data/auto-refresh --base main --state open --json number --jq '.[0].number')
-            if [ "$has_branch" = true ] && [ -n "$open_pr" ]; then
-              picks=()
-              found_bot=false
-              for c in $(git log --format='%H' FETCH_HEAD); do
-                if [ "$(git log -1 --format='%ae' "$c")" = "41898282+github-actions[bot]@users.noreply.github.com" ]; then
-                  found_bot=true
-                  break
-                fi
-                if [ "$(git rev-list --parents -n 1 "$c" | wc -w)" -gt 2 ]; then continue; fi
-                if [ -n "$(git diff-tree --no-commit-id --name-only -r "$c" -- src/data/api scraper/data/exams)" ]; then
-                  dropped="$dropped"$'\n'"- $(git log -1 --format='%h %s' "$c") (touches the data)"
-                  continue
-                fi
-                picks=("$c" ${picks[@]+"${picks[@]}"}) # oldest first
-              done
-              # Without the bot commit in view, the walk may have reached main's
-              # history; carry nothing rather than replay main.
-              if [ "$found_bot" != true ]; then picks=(); dropped=""; fi
-              for c in ${picks[@]+"${picks[@]}"}; do
-                subject=$(git log -1 --format='%h %s' "$c")
-                if git cherry-pick "$c" >/dev/null 2>&1; then
-                  carried="$carried"$'\n'"- $subject"
-                else
-                  git cherry-pick --abort
-                  dropped="$dropped"$'\n'"- $subject (did not apply)"
-                fi
-              done
-            fi
-            git push --force origin data/auto-refresh
-            pushed=true
-          fi
+          # There is only ever one refresh PR: this branch, rebuilt from the
+          # latest main on every day with new data. Merging it always ships the
+          # newest scrape, the changelog entry is regenerated on top of main's
+          # changelog (no merge conflicts), and nothing older lingers. Commits
+          # pushed to the branch by hand are replaced, which the PR body says.
+          git push --force origin data/auto-refresh
 
           # What changed against main, for a human reader. HEAD is now the
           # refresh commit, so compare with the main commit this run checked
@@ -183,12 +137,6 @@ jobs:
 
           EOF
             cat summary.md
-            if [ -n "$carried" ]; then
-              printf '\n**Kept from the previous version of this PR:**\n%s\n' "$carried"
-            fi
-            if [ -n "$dropped" ]; then
-              printf '\n**Left behind when today'"'"'s data replaced the previous version. Re-add if still needed:**\n%s\n' "$dropped"
-            fi
             cat <<'EOF'
 
           <details>
@@ -205,7 +153,8 @@ jobs:
           ## Before merging
 
           - Skim the changes above. Large removals or many rescheduled exams are worth a look on NTU's own pages.
-          - The changelog release for this refresh is already in `src/config/changelog-data.tsx`, written from the template in `scraper/changelog_entry.py`. Reword it on this branch if you like; it is regenerated, with today's date, whenever newer data replaces this PR.
+          - The changelog release for this refresh is already in `src/config/changelog-data.tsx`, written from the template in `scraper/changelog_entry.py`.
+          - This branch is rebuilt from `main` each day NTU's data changes, so a commit pushed here (a reworded changelog, say) only survives if you merge the same day. Otherwise merge first and follow up in a separate PR.
 
           ## Merging publishes
 
@@ -225,6 +174,4 @@ jobs:
           # A PR opened or pushed with GITHUB_TOKEN does not trigger
           # pull_request, but a dispatch does. CI then runs on the new head
           # commit and reports the required check on the PR.
-          if [ "$pushed" = true ]; then
-            gh workflow run ci.yml --ref data/auto-refresh
-          fi
+          gh workflow run ci.yml --ref data/auto-refresh

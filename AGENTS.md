@@ -48,18 +48,19 @@ so the same push rebuilds it.
 `.github/workflows/data-refresh.yml` scrapes at 08:00 SGT and opens or updates a `data/auto-refresh`
 PR when data changed, then dispatches CI on it (a PR opened with `GITHUB_TOKEN` does not trigger
 `pull_request` by itself).
-There is only ever one refresh PR: each day with new data replaces the branch with the newest
-scrape, so merge whichever is open. Commits added by hand that do not touch the data are carried
-over; the PR body lists anything left behind.
+There is only ever one refresh PR: each day with new data rebuilds the branch from the latest
+`main`, so merge whichever is open. Commits pushed to the branch by hand are replaced on the next
+rebuild; merge first and follow up separately.
 
 The PR already holds the changelog release for the refresh, written by
 `scraper/changelog_entry.py` from a fixed template (one "Data" item each for courses, class
-timetables and exams, only where they changed). Reword it on the branch if needed, then merge. **Merging is the publish approval:**
+timetables and exams, only where they changed). Change the wording in the template, not the PR. **Merging is the publish approval:**
 `.github/workflows/data-publish.yml` runs on every push to `main` that changes
 `src/data/api/{metadata,indexes,exams}`. It loads production D1 from the committed JSON, runs
 `pnpm db:verify` and purges the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging. If it
 fails (for example the >20% row-drop guard), D1 keeps the previous data; rerun it by hand with the
-semester, and `force` only if the drop is real. Setup: [deployment.md](docs/deployment.md#data-publish).
+semester, and `force` only if the drop is real. Each run loads everything that changed since the
+last successful publish, so a failed or skipped run is caught up by the next one. Setup: [deployment.md](docs/deployment.md#data-publish).
 
 A local `--load --upsync` publish still works; its push to `main` triggers the same workflow, which
 reloads the same data harmlessly.

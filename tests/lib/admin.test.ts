@@ -86,7 +86,12 @@ describe("handleAdminPost", () => {
   it("rejects tampered and expired cookies", async () => {
     const ok = await login(PASSWORD)
     const pair = ok.headers.get("set-cookie")?.split(";")[0] ?? ""
-    const tampered = pair.slice(0, -1) + (pair.endsWith("A") ? "B" : "A")
+    // Flip the signature's first character: all 6 of its bits are significant.
+    // The last one carries 2 padding bits that base64 decoding ignores, so
+    // swapping A for B there left the signature unchanged 1 run in 16.
+    const dot = pair.indexOf(".") + 1
+    const tampered =
+      pair.slice(0, dot) + (pair[dot] === "A" ? "B" : "A") + pair.slice(dot + 1)
     expect(await isSignedIn(req(tampered))).toBe(false)
     vi.useFakeTimers()
     vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60 * 1000)

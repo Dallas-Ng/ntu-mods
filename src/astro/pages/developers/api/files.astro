@@ -12,7 +12,6 @@ import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 export const prerender = true
 
 const files = [
-  ["/api/modules/{code}", "One module, in full.", "A single object."],
   [
     "/data/api/modules.json",
     "Every module since AY2014, one summary row each, with its latest offering.",
@@ -48,8 +47,8 @@ const catalogue = [
   {
     id: "module-summaries",
     name: "NTU module summaries",
-    description: files[1][1],
-    url: files[1][0]
+    description: files[0][1],
+    url: files[0][0]
   },
   {
     id: "class-indexes",
@@ -72,8 +71,8 @@ const catalogue = [
   {
     id: "academic-calendar",
     name: "NTU academic calendar",
-    description: files[4][1],
-    url: files[4][0]
+    description: files[3][1],
+    url: files[3][0]
   }
 ]
 

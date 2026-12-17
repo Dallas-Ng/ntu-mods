@@ -24,7 +24,7 @@ const plainText = (node: ReactNode): string => {
  * itself because the entries hold JSX, which cannot be passed in as a prop from
  * an .astro page.
  */
-const DataUpdates = ({ limit = 5 }: { limit?: number }) => (
+const DataUpdates = ({ limit = 3 }: { limit?: number }) => (
   <>
     <ol className="list-none space-y-4 pl-0">
       {getDataUpdates()

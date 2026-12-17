@@ -4,6 +4,7 @@ import { getApiGroups } from "@/lib/developers/api-groups"
 import { dataCatalogJsonLd } from "@/lib/json-ld"
 import { formatSemesterLong } from "@/lib/semesters"
 import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import ApiExplorer from "@/components/developers/api-explorer"
 import { TextLink } from "@/components/ui/text-link"
 import HeadingAnchor from "@/components/heading-anchor"
@@ -140,6 +141,17 @@ const structuredData = dataCatalogJsonLd({
     <h2 id="downloads">
       JSON downloads<HeadingAnchor id="downloads" label="JSON downloads" />
     </h2>
+    <Alert variant="warning" role="note">
+      <AlertTitle>Prefer fetching over saving static copies</AlertTitle>
+      <AlertDescription>
+        We prefer that you call the{" "}
+        <TextLink href="/developers/api/modules">Module API</TextLink> or load these
+        files with <Term id="fetch" /> rather than keeping a permanent local download.
+        NTUMods routinely updates its data files, including older semesters, whenever
+        we improve parsing, fix text matching or correct earlier records. Fetching
+        from the site ensures your project stays in step with those fixes.
+      </AlertDescription>
+    </Alert>
     <ul>
       {
         catalogue.map(({ id, name, url }) => (

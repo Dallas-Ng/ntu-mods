@@ -119,7 +119,11 @@ const showOnThisPage = headings.length >= 2
           )
         }
 
-        <Header eyebrow={eyebrow} title={heading} subtitle={intro} />
+        <Header
+          eyebrow={breadcrumbs.length > 1 ? undefined : eyebrow}
+          title={heading}
+          subtitle={intro}
+        />
       </div>
 
       <div class="dev-docs space-y-8">

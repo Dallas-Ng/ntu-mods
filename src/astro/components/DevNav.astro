@@ -131,23 +131,36 @@ const CLIENT_ICONS: Record<
                     data-nav-toggle
                     data-nav-label={item.label}>
                     <ChevronDown
-                      className="size-4 transition-transform group-aria-expanded:rotate-180"
+                      className="size-4 transition-transform duration-200 ease-[var(--ease-out-strong)] group-aria-expanded:rotate-180 motion-reduce:transition-none"
                       aria-hidden="true"
                     />
                   </button>
                 </div>
-                <ul id={listId} class="mt-0.5 space-y-0.5 pl-3" hidden={!open}>
-                  {item.children.map((child) => (
-                    <li>
-                      <a
-                        href={child.href}
-                        aria-current={child.href === path ? "page" : undefined}
-                        class={sideNavItem({ active: child.href === path })}>
-                        {child.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <div
+                  id={listId}
+                  data-nav-panel
+                  data-open={open ? "true" : "false"}
+                  inert={!open || undefined}
+                  class="dev-nav-panel">
+                  <div class="overflow-hidden">
+                    <ul class="mt-0.5 space-y-0.5 pl-3">
+                      {item.children.map((child) => (
+                        <li>
+                          <a
+                            href={child.href}
+                            aria-current={
+                              child.href === path ? "page" : undefined
+                            }
+                            class={sideNavItem({
+                              active: child.href === path
+                            })}>
+                            {child.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </li>
             )
           })}
@@ -165,10 +178,13 @@ const CLIENT_ICONS: Record<
     if (!toggle) return
     const open = toggle.getAttribute("aria-expanded") !== "true"
     toggle.setAttribute("aria-expanded", String(open))
-    const list = document.getElementById(
+    const panel = document.getElementById(
       toggle.getAttribute("aria-controls") ?? ""
     )
-    if (list) list.hidden = !open
+    if (panel) {
+      panel.dataset.open = String(open)
+      panel.toggleAttribute("inert", !open)
+    }
     const label = toggle.dataset.navLabel ?? ""
     toggle.setAttribute(
       "aria-label",

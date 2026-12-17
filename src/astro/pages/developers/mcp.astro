@@ -41,6 +41,12 @@ const { title, desc } = siteConfig.metatags.developersMcp
         href="/developers/api">REST API and data files</TextLink
       >, and it needs no sign-in or key.
     </p>
+    <div class={`${cardVariants()} rounded-3xl p-3 md:p-6`}>
+      <div
+        class="bg-background flex items-center justify-center rounded-2xl p-2 md:p-8">
+        <AssistantPreview client:visible />
+      </div>
+    </div>
 
     <h2 id="connect">
       Connect your assistant<HeadingAnchor
@@ -113,12 +119,6 @@ const { title, desc } = siteConfig.metatags.developersMcp
           </a>
         ))
       }
-    </div>
-    <div class={`${cardVariants()} rounded-3xl p-3 md:p-6`}>
-      <div
-        class="bg-background flex items-center justify-center rounded-2xl p-2 md:p-8">
-        <AssistantPreview client:visible />
-      </div>
     </div>
     <p>
       Want to know what your assistant can ask? See the <TextLink

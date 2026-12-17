@@ -34,14 +34,17 @@ const featured = [
   }
 ]
 
-const startPages = DEV_PAGES.filter(
-  (page) =>
-    page.href !== "/developers" &&
-    !featured.some((item) => item.href === page.href)
-)
+const exploreHrefs = new Set([
+  "/developers/quickstart",
+  "/developers/api",
+  "/developers/data",
+  "/developers/webmcp"
+])
+
+const startPages = DEV_PAGES.filter((page) => exploreHrefs.has(page.href))
 
 const pageTitle = (page: (typeof DEV_PAGES)[number]) =>
-  page.label === "Overview" ? `${page.group} overview` : page.label
+  page.href === "/developers/webmcp" ? "WebMCP (Preview)" : page.label
 ---
 
 <DevDocsLayout
@@ -113,7 +116,7 @@ const pageTitle = (page: (typeof DEV_PAGES)[number]) =>
     <h2 id="start">
       More to explore<HeadingAnchor id="start" label="More to explore" />
     </h2>
-    <div class="grid gap-3">
+    <div class="grid gap-3 sm:grid-cols-2">
       {
         startPages.map((page) => (
           <a

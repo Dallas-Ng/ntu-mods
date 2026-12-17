@@ -5,11 +5,11 @@
  * JSON-LD shape for its type, heading outline, images, real content, and an
  * og:image that resolves. Why: these are the tags and markup crawlers rely on,
  * and they break quietly when a template or data change reaches only some
- * pages. How: loads each page once with JavaScript off, so what is checked is
- * what crawlers that skip JS see. One test per page runs every check as a soft
- * assertion, so a failure names the page and each check. Needs: `pnpm build`, a
- * running server and a seeded local D1. Sample: every static page, SEO_SAMPLE
- * per article and module, 5 semesters.
+ * pages. How: fetches each page over plain HTTP and parses the raw HTML, so
+ * what is checked is what crawlers that skip JS see. One test per page runs
+ * every check as a soft assertion, so a failure names the page and each check.
+ * Needs: `pnpm build`, a running server and a seeded local D1. Sample: every
+ * static page, SEO_SAMPLE per article and module, 5 semesters.
  */
 
 import { expect, test } from "./fixtures"
@@ -20,7 +20,7 @@ import {
   jsonLdProblems,
   meta,
   metaProblems,
-  readSeo,
+  parseSeo,
   warnings,
   type SeoSnapshot
 } from "./lib/seo"
@@ -35,25 +35,23 @@ interface Loaded {
 const loaded = new Map<string, Promise<Loaded>>()
 
 const load = (
-  noJs: import("@playwright/test").BrowserContext,
+  request: import("@playwright/test").APIRequestContext,
   ref: PageRef
 ): Promise<Loaded> => {
   if (!loaded.has(ref.path)) {
     loaded.set(
       ref.path,
       (async () => {
-        const page = await noJs.newPage()
-        const res = await page.goto(new URL(ref.path, BASE_URL).toString(), {
-          waitUntil: "domcontentloaded"
+        const res = await request.get(new URL(ref.path, BASE_URL).toString(), {
+          maxRedirects: 0
         })
-        const out = {
-          seo: await readSeo(page),
-          status: res?.status() ?? 0,
-          robotsHeader: (await res?.headerValue("x-robots-tag")) ?? "",
-          snapshotHeader: (await res?.headerValue("x-module-snapshot")) ?? ""
+        const headers = res.headers()
+        return {
+          seo: parseSeo(await res.text()),
+          status: res.status(),
+          robotsHeader: headers["x-robots-tag"] ?? "",
+          snapshotHeader: headers["x-module-snapshot"] ?? ""
         }
-        await page.close()
-        return out
       })()
     )
   }
@@ -107,8 +105,8 @@ const checks: Array<
 for (const kind of kinds) {
   test.describe(kind, () => {
     for (const ref of pages.filter((p) => p.kind === kind)) {
-      test(ref.path, async ({ noJs, request }) => {
-        const loadedPage = await load(noJs, ref)
+      test(ref.path, async ({ request }) => {
+        const loadedPage = await load(request, ref)
         for (const [name, run] of checks) {
           expect.soft(await run(loadedPage, ref), name).toEqual([])
         }

@@ -1,13 +1,14 @@
 /**
  * SEO readers and checks (lib/seo.ts)
  *
- * Provides: `readSeo` (one DOM pass for title, meta, JSON-LD, headings, images,
- * links) and the problem lists built on it: meta tags, JSON-LD, heading
+ * Provides: `parseSeo` (one DOM pass for title, meta, JSON-LD, headings,
+ * images, links) and the problem lists built on it: meta tags, JSON-LD, heading
  * outline, images, rendered content, warnings. Why: keeps the rules in one
  * place so the specs only decide which pages to load. Used by: pages.spec.ts.
  */
 
-import type { Page } from "@playwright/test"
+// @ts-expect-error -- package types declare "domino", not "@mixmark-io/domino"
+import { createDocument } from "@mixmark-io/domino"
 
 import { SITE, type PageRef } from "./urls"
 
@@ -25,50 +26,60 @@ export interface SeoSnapshot {
     h: string | null
   }[]
   hrefs: { href: string; rel: string }[]
+  markdownAlternates: string[]
   insecure: string[]
   hreflangs: number
   text: string
 }
 
-/** One DOM pass; run it with JS disabled to see exactly what crawlers get. */
-export const readSeo = (page: Page): Promise<SeoSnapshot> =>
-  page.evaluate(() => {
-    const all = <T extends Element>(sel: string) =>
-      Array.from(document.querySelectorAll<T>(sel))
-    return {
-      title: document.title,
-      lang: document.documentElement.getAttribute("lang"),
-      metas: all("meta").map((m) => [
-        m.getAttribute("name") ?? m.getAttribute("property") ?? "",
-        m.getAttribute("content") ?? ""
-      ]) as [string, string][],
-      canonicals: all("link[rel=canonical]").map(
-        (l) => l.getAttribute("href") ?? ""
-      ),
-      jsonld: all('script[type="application/ld+json"]').map(
-        (s) => s.textContent ?? ""
-      ),
-      headings: all("h1,h2,h3,h4,h5,h6").map((h) => ({
-        level: Number(h.tagName[1]),
-        text: (h.textContent ?? "").trim()
-      })),
-      imgs: all<HTMLImageElement>("img").map((i) => ({
-        src: i.getAttribute("src") ?? "",
-        alt: i.getAttribute("alt"),
-        w: i.getAttribute("width"),
-        h: i.getAttribute("height")
-      })),
-      hrefs: all("a[href]").map((a) => ({
-        href: a.getAttribute("href") ?? "",
-        rel: a.getAttribute("rel") ?? ""
-      })),
-      insecure: all("link[href],script[src],img[src],source[src],iframe[src]")
-        .map((e) => e.getAttribute("href") ?? e.getAttribute("src") ?? "")
-        .filter((u) => u.startsWith("http://")),
-      hreflangs: all("link[hreflang]").length,
-      text: document.body.innerText
-    }
-  })
+/** One parse of the raw HTML, as crawlers that skip JS see it. */
+export function parseSeo(html: string): SeoSnapshot {
+  const doc: Document = createDocument(html)
+  const all = <T extends Element>(sel: string) =>
+    Array.from(doc.querySelectorAll<T>(sel))
+  const body = doc.body.cloneNode(true) as HTMLElement
+  for (const el of Array.from(
+    body.querySelectorAll("script, style, noscript, template")
+  )) {
+    el.remove()
+  }
+  return {
+    title: doc.title,
+    lang: doc.documentElement.getAttribute("lang"),
+    metas: all("meta").map((m) => [
+      m.getAttribute("name") ?? m.getAttribute("property") ?? "",
+      m.getAttribute("content") ?? ""
+    ]) as [string, string][],
+    canonicals: all("link[rel=canonical]").map(
+      (l) => l.getAttribute("href") ?? ""
+    ),
+    jsonld: all('script[type="application/ld+json"]').map(
+      (s) => s.textContent ?? ""
+    ),
+    headings: all("h1,h2,h3,h4,h5,h6").map((h) => ({
+      level: Number(h.tagName[1]),
+      text: (h.textContent ?? "").trim()
+    })),
+    imgs: all<HTMLImageElement>("img").map((i) => ({
+      src: i.getAttribute("src") ?? "",
+      alt: i.getAttribute("alt"),
+      w: i.getAttribute("width"),
+      h: i.getAttribute("height")
+    })),
+    hrefs: all("a[href]").map((a) => ({
+      href: a.getAttribute("href") ?? "",
+      rel: a.getAttribute("rel") ?? ""
+    })),
+    markdownAlternates: all<HTMLLinkElement>(
+      'link[rel=alternate][type="text/markdown"]'
+    ).map((l) => l.getAttribute("href") ?? ""),
+    insecure: all("link[href],script[src],img[src],source[src],iframe[src]")
+      .map((e) => e.getAttribute("href") ?? e.getAttribute("src") ?? "")
+      .filter((u) => u.startsWith("http://")),
+    hreflangs: all("link[hreflang]").length,
+    text: body.textContent ?? ""
+  }
+}
 
 export const meta = (s: SeoSnapshot, key: string) =>
   s.metas.find(([k]) => k === key)?.[1]
@@ -105,6 +116,12 @@ export function metaProblems(s: SeoSnapshot, ref: PageRef): string[] {
     out.push(`canonical ${s.canonicals[0]} != ${want}`)
   }
   if (/noindex/i.test(meta(s, "robots") ?? "")) out.push("page is noindex")
+  for (const href of s.markdownAlternates) {
+    if (!href) out.push("markdown alternate has empty href")
+    else if (!href.endsWith(".md")) {
+      out.push(`markdown alternate not .md: ${href}`)
+    }
+  }
 
   need("og:title")
   need("og:description")

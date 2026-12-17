@@ -66,12 +66,12 @@ One-time setup, in GitHub Settings, Environments: create `production-data`, limi
 
 | Secret                   | Notes                                                                  |
 | ------------------------ | ---------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`   | Account > D1 > Edit; add Workers Scripts > Edit if the archive step runs |
+| `CLOUDFLARE_API_TOKEN`   | Account > D1 > Edit                                                    |
 | `CLOUDFLARE_ACCOUNT_ID`  | The account that owns `ntu-mods`                                       |
 | `CLOUDFLARE_ZONE_ID`     | Optional, for the purge; same value as the Workers Builds variable     |
 | `CLOUDFLARE_PURGE_TOKEN` | Optional, Zone > Cache Purge                                           |
 
-If `ntu-mods-archive` is not connected to Git, set the repository variable `ARCHIVE_FROM_ACTIONS` to `true` and the workflow also runs `pnpm build:archive && pnpm deploy:archive && pnpm verify:archive`.
+`ntu-mods-archive` is connected to Git, so its own Workers Builds project rebuilds from the same push; the workflow does not deploy it.
 
 ## Secrets
 

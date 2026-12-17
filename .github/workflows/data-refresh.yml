@@ -64,6 +64,30 @@ jobs:
             fi
           fi
 
+      # The changelog release for this refresh, from a fixed template filled
+      # in with what changed (scraper/changelog_entry.py). Prettier lays out
+      # the JSX so CI's format check passes.
+      - name: Enable pnpm (version from packageManager)
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          corepack enable pnpm
+          for i in 1 2 3 4 5; do pnpm --version && exit 0; sleep $((i * 10)); done
+          exit 1
+
+      - name: Set up Node.js
+        if: steps.changes.outputs.changed == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Write changelog entry
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          python3 scraper/changelog_entry.py --write
+          pnpm exec prettier --write src/config/changelog-data.tsx
+
       - name: Upload scrape artifact
         if: steps.changes.outputs.changed == 'true'
         uses: actions/upload-artifact@v7
@@ -86,7 +110,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B data/auto-refresh
-          git add src/data/api scraper/data/exams
+          git add src/data/api scraper/data/exams src/config/changelog-data.tsx
           git commit -m "$title"
 
           # There is only ever one refresh PR: this branch. An unmerged day's
@@ -104,8 +128,8 @@ jobs:
             # Still refresh the body below: it carries today's scrape report.
             echo "The open refresh PR already has this data. Keeping its commits."
           else
-            # Carry over commits added by hand since the last bot commit (the
-            # changelog item), so new data does not wipe them. Only while the
+            # Carry over commits added by hand since the last bot commit (a
+            # reworded changelog entry, say), so new data does not wipe them. Only while the
             # PR is open: a closed PR's commits are not wanted. Merge commits
             # and commits that touch the data itself are left behind, since
             # today's scrape replaces that data.
@@ -181,7 +205,7 @@ jobs:
           ## Before merging
 
           - Skim the changes above. Large removals or many rescheduled exams are worth a look on NTU's own pages.
-          - Add a "Data" item to `CHANGELOG` in `src/config/changelog-data.tsx` on this branch.
+          - The changelog release for this refresh is already in `src/config/changelog-data.tsx`, written from the template in `scraper/changelog_entry.py`. Reword it on this branch if you like; it is regenerated, with today's date, whenever newer data replaces this PR.
 
           ## Merging publishes
 

@@ -40,8 +40,8 @@ pnpm -C .. db:verify                        # D1 matches src/data/api exactly
 
 `--load --upsync` writes D1 and `src/data/api`; stopping halfway leaves them disagreeing, so say
 so if it happens. Then commit and push `src/data/api` (plus `scraper/data/exams/*.csv` if it
-changed): the push is what makes the site show new data. If `ntu-mods-archive` is not connected
-to Git, also run `pnpm build:archive && pnpm deploy:archive`, then `pnpm verify:archive`.
+changed): the push is what makes the site show new data. `ntu-mods-archive` is connected to Git,
+so the same push rebuilds it.
 
 ### Automated daily PR
 
@@ -49,14 +49,15 @@ to Git, also run `pnpm build:archive && pnpm deploy:archive`, then `pnpm verify:
 PR when data changed, then dispatches CI on it (a PR opened with `GITHUB_TOKEN` does not trigger
 `pull_request` by itself).
 There is only ever one refresh PR: each day with new data replaces the branch with the newest
-scrape, so merge whichever is open. Commits added by hand that do not touch the data (the changelog
-item) are carried over; the PR body lists anything left behind.
+scrape, so merge whichever is open. Commits added by hand that do not touch the data are carried
+over; the PR body lists anything left behind.
 
-Add the changelog "Data" item (below) on the branch, then merge. **Merging is the publish approval:**
+The PR already holds the changelog release for the refresh, written by
+`scraper/changelog_entry.py` from a fixed template (one "Data" item each for courses, class
+timetables and exams, only where they changed). Reword it on the branch if needed, then merge. **Merging is the publish approval:**
 `.github/workflows/data-publish.yml` runs on every push to `main` that changes
 `src/data/api/{metadata,indexes,exams}`. It loads production D1 from the committed JSON, runs
-`pnpm db:verify`, refreshes the archive worker when `ARCHIVE_FROM_ACTIONS` is `true`, and purges
-the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging. If it
+`pnpm db:verify` and purges the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging. If it
 fails (for example the >20% row-drop guard), D1 keeps the previous data; rerun it by hand with the
 semester, and `force` only if the drop is real. Setup: [deployment.md](docs/deployment.md#data-publish).
 
@@ -72,7 +73,8 @@ reloads the same data harmlessly.
   then add `--upsync` and commit `src/data/api/calendar.json`. Details:
   [scraper/README.md](scraper/README.md#academic-calendar).
 - **Changelog:** after a data refresh add a "Data" item to `CHANGELOG` in
-  `src/config/changelog-data.tsx`. `/developers/freshness` and the navbar's "Updated" date read the
+  `src/config/changelog-data.tsx`. The daily PR does this itself; after a local refresh run
+  `python3 scraper/changelog_entry.py --write` before committing, then `pnpm format:write`. `/developers/freshness` and the navbar's "Updated" date read the
   newest one; CI clones are shallow, so only the changelog moves the date there ([data-updates.ts](src/lib/server/data-updates.ts)).
   Note: release IDs include `items.length`, so appending an item to an existing release re-flags it
   as unseen for users who already saw that release.

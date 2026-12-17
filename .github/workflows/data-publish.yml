@@ -7,12 +7,12 @@ name: Data publish
 #
 # Needs the `production-data` environment (Settings, Environments), limited
 # to the main branch, with these secrets:
-#   CLOUDFLARE_API_TOKEN    D1 Edit (plus Workers Scripts Edit if the archive step runs)
+#   CLOUDFLARE_API_TOKEN    D1 Edit
 #   CLOUDFLARE_ACCOUNT_ID
 #   CLOUDFLARE_ZONE_ID      optional, with CLOUDFLARE_PURGE_TOKEN, for the purge
 #   CLOUDFLARE_PURGE_TOKEN  Zone > Cache Purge
-# Set the repository variable ARCHIVE_FROM_ACTIONS to `true` only if
-# ntu-mods-archive is not connected to Git. See docs/deployment.md.
+# ntu-mods-archive is connected to Git and rebuilds from the same push.
+# See docs/deployment.md.
 
 on:
   push:
@@ -155,10 +155,6 @@ jobs:
       - name: Verify D1 matches src/data/api
         if: steps.plan.outputs.load == 'true'
         run: pnpm db:verify
-
-      - name: Refresh archive worker
-        if: steps.plan.outputs.load == 'true' && vars.ARCHIVE_FROM_ACTIONS == 'true'
-        run: pnpm build:archive && pnpm deploy:archive && pnpm verify:archive
 
       - name: Purge Cloudflare cache
         if: steps.plan.outputs.load == 'true'

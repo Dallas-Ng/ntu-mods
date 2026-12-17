@@ -1,4 +1,5 @@
 import type React from "react"
+import { createContext, useContext } from "react"
 
 import { TextLink } from "@/components/ui/text-link"
 
@@ -32,13 +33,29 @@ const hashRelease = ({
   return `${baseHash}:${items.length}`
 }
 
+/**
+ * Supplied by a pre-render-only renderer (the changelog page) with the
+ * build-time module check. The default accepts every href, so the worker and
+ * client bundles never import the course data behind the check.
+ */
+const ChangelogLinkCheck = createContext<(href: string) => boolean>(() => true)
+
+export const ChangelogLinkCheckProvider = ChangelogLinkCheck.Provider
+
 export const ChangelogLink = ({
   href,
   children
 }: {
   href: string
   children: React.ReactNode
-}) => <TextLink href={href}>{children}</TextLink>
+}) => {
+  const isKnownModulePath = useContext(ChangelogLinkCheck)
+  return isKnownModulePath(href) ? (
+    <TextLink href={href}>{children}</TextLink>
+  ) : (
+    <>{children}</>
+  )
+}
 
 export const MONTHS = [
   "Jan",
@@ -71,6 +88,50 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 }
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
+  {
+    title: "AY 2026/2027 Semester 2 data update",
+    date: "17 Dec 2026",
+    items: [
+      {
+        category: "Data",
+        content: (
+          <>
+            10 new courses in AY 2026/2027 Semester 2:{" "}
+            <ChangelogLink href="/mods/AAL28E">AAL28E</ChangelogLink>{" "}
+            {"(Identities in a Diverse World)"},{" "}
+            <ChangelogLink href="/mods/AB5202">AB5202</ChangelogLink>{" "}
+            {"(Finance Workshop II: Corporate Finance & Advisory)"},{" "}
+            <ChangelogLink href="/mods/AC1103">AC1103</ChangelogLink>{" "}
+            {"(Accounting I)"},{" "}
+            <ChangelogLink href="/mods/AED38B">AED38B</ChangelogLink>{" "}
+            {"(Facilitating Asynchronous Online Discussion)"} and 6 more. 8
+            courses are no longer offered: BS3355, BS3356, BS3357, BS4206 and 4
+            more. 101 courses have updated programmes, programme restrictions
+            and other details.
+          </>
+        )
+      },
+      {
+        category: "Data",
+        content: (
+          <>
+            Class timetables changed for 36 courses in AY 2026/2027 Semester 2
+            (15 indexes added, 8 removed and 101 indexes with changed classes).
+          </>
+        )
+      },
+      {
+        category: "Data",
+        content: (
+          <>
+            AY 2026/2027 Semester 2 exams on the{" "}
+            <ChangelogLink href="/exams">exam schedule</ChangelogLink>: 1 added
+            and 2 removed.
+          </>
+        )
+      }
+    ]
+  },
   {
     title: "More filters on BDE and topic pages, and a faster MCP server",
     date: "16 Dec 2026",

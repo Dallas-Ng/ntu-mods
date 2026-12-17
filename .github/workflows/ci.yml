@@ -5,6 +5,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main] # caches only, no tests: PRs can read main's caches, not each other's
+  # Runs the PR checks on a branch head. data-refresh.yml dispatches this for
+  # its bot PR, because a PR opened with GITHUB_TOKEN does not trigger
+  # pull_request. The check run lands on the PR's head commit.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +19,7 @@ concurrency:
   # caches too: their keys hash content, so the last merge seeds the same keys.
   cancel-in-progress: true
 
-# On a PR this builds and tests. On main it only warms the caches PRs restore
+# On a PR (or a dispatch) this builds and tests. On main it only warms the caches PRs restore
 # (dependencies, Chromium, seeded D1): GitHub lets a PR read caches from the
 # default branch but not from other PRs. Merged code was already tested on its PR.
 #
@@ -165,7 +169,7 @@ jobs:
       # Start Chromium setup alongside lint. A failed check still prevents
       # the build, seed and unit tests from starting.
       - name: Check code, install Chromium, build, seed D1 and run unit tests
-        if: steps.changes.outputs.code == 'true' && github.event_name == 'pull_request'
+        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         env:
           BROWSERS_CACHED: ${{ steps.browsers.outputs.cache-hit }}
           D1_CACHED: ${{ steps.d1.outputs.cache-hit }}
@@ -197,7 +201,7 @@ jobs:
           wait $browser && wait $build && wait $seed && wait $unit
 
       - name: Run E2E SEO tests
-        if: steps.changes.outputs.code == 'true' && github.event_name == 'pull_request'
+        if: steps.changes.outputs.code == 'true' && github.event_name != 'push'
         run: |
           echo "::notice title=E2E sample::SEO_SEED=$SEO_SEED SEO_SAMPLE=$SEO_SAMPLE PRERENDER_MODULE_LIMIT=$PRERENDER_MODULE_LIMIT"
           pnpm test:e2e --fully-parallel --workers=4

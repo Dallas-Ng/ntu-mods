@@ -58,6 +58,23 @@ pnpm build:archive && pnpm deploy:archive
 
 Previews do not declare the binding, so they fall back to Astro/D1. Occasionally refresh the archive from a Workers Builds project for `ntu-mods-archive` with watch paths limited to the files it serves, so rebuilds only run when its content changes.
 
+## Data publish
+
+`.github/workflows/data-publish.yml` loads production D1 when course data lands on `main` (any change under `src/data/api/metadata`, `indexes` or `exams`), so merging the daily data PR publishes it. It rebuilds the loader's input from the committed JSON, pulls D1, loads each changed semester and scope, runs `pnpm db:verify`, and purges the cache once D1 has the new data. That purge matters because Workers Builds deploys the same commit in parallel, and pages rendered from D1 before the load would otherwise stay cached for up to a day. Each run loads every semester that changed since the last successful publish run, so a failed run, or a queued one GitHub replaced with a newer push, is caught up by the next. Run it by hand (Actions, Data publish, Run workflow) with a semester code to reload one, ticking `force` only when a large row drop is real.
+
+The repository is public, so its Actions logs are too. Keep every Cloudflare value in environment secrets (GitHub masks them in logs), never in workflow files or repository variables, and pipe any tool output that can print infrastructure identifiers through `scripts/ci/redact-log.sed`, as the D1 pull and load steps do. It replaces database, account and zone IDs, emails and signed URLs with placeholders.
+
+One-time setup, in GitHub Settings, Environments: create `production-data`, limit its deployment branches to `main`, and add these environment secrets.
+
+| Secret                   | Notes                                                                  |
+| ------------------------ | ---------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`   | Account > D1 > Edit                                                    |
+| `CLOUDFLARE_ACCOUNT_ID`  | The account that owns `ntu-mods`                                       |
+| `CLOUDFLARE_ZONE_ID`     | Optional, for the purge; same value as the Workers Builds variable     |
+| `CLOUDFLARE_PURGE_TOKEN` | Optional, Zone > Cache Purge                                           |
+
+`ntu-mods-archive` is connected to Git, so its own Workers Builds project rebuilds from the same push; the workflow does not deploy it.
+
 ## Secrets
 
 Set these as Worker secrets (not in `.env`); they are read through `locals.runtime.env`.
@@ -69,7 +86,7 @@ Set these as Worker secrets (not in `.env`); they are read through `locals.runti
 
 ## Vacancy sweep
 
-A cron trigger (`* * * * *` in `wrangler.jsonc`) reads NTU's vacancy page in slices; see [vacancies.md](vacancies.md). Its tables come from `db/migrations/0005_vacancies.sql`, which must be applied to production before the first run that should store data:
+A cron trigger (`* 1-13 * * *` in `wrangler.jsonc`, 09:00 to 21:59 SGT) reads NTU's vacancy page in slices; see [vacancies.md](vacancies.md). Its tables come from `db/migrations/0005_vacancies.sql`, which must be applied to production before the first run that should store data:
 
 ```bash
 npx wrangler d1 migrations apply DB --remote

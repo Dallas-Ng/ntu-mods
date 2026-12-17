@@ -40,30 +40,14 @@ pnpm -C .. db:verify                        # D1 matches src/data/api exactly
 
 `--load --upsync` writes D1 and `src/data/api`; stopping halfway leaves them disagreeing, so say
 so if it happens. Then commit and push `src/data/api` (plus `scraper/data/exams/*.csv` if it
-changed): the push is what makes the site show new data. If `ntu-mods-archive` is not connected
-to Git, also run `pnpm build:archive && pnpm deploy:archive`, then `pnpm verify:archive`.
+changed): the push is what makes the site show new data.
 
 ### Automated daily PR
 
-`.github/workflows/data-refresh.yml` scrapes at 08:00 SGT and opens or updates a `data/auto-refresh`
-PR with a `scrape` artifact when data changed. PRs opened with `GITHUB_TOKEN` do not trigger CI:
-close and reopen the PR (or push a commit) to run CI.
-
-Publish from that PR before merging (CI has no Cloudflare secrets); the PR body has the exact run id:
-
-```bash
-gh pr checkout data/auto-refresh               # db:verify compares against this src/data/api
-gh run download <run id> -n scrape -D scraper/data
-NTU_MODS_D1=ntu-mods pnpm db:pull
-(cd scraper && python3 main.py --load)
-pnpm db:verify
-```
-
-If `ntu-mods-archive` is not connected to Git, run
-`pnpm build:archive && pnpm deploy:archive && pnpm verify:archive` from the same checkout. Add the
-changelog "Data" item (below) on the branch last, then merge. The merge deploys `src/data/api`,
-and the deploy purges the Cloudflare cache when data changed
-([deployment.md](docs/deployment.md#cache-purge)).
+`data-refresh.yml` (08:00 SGT) keeps one `data/auto-refresh` PR, rebuilt from `main` with the
+newest scrape and its changelog entry; hand commits on it are overwritten. Merging publishes:
+`data-publish.yml` loads D1, verifies and purges the cache, and catches up failed runs
+([deployment.md](docs/deployment.md#data-publish)).
 
 ## Other datasets
 
@@ -73,8 +57,9 @@ and the deploy purges the Cloudflare cache when data changed
 - **Academic calendar (once a year):** `cd scraper && python3 academic_calendar.py`, read the check,
   then add `--upsync` and commit `src/data/api/calendar.json`. Details:
   [scraper/README.md](scraper/README.md#academic-calendar).
-- **Changelog:** after a data refresh add a "Data" item to `CHANGELOG` in
-  `src/config/changelog-data.tsx`. `/developers/freshness` and the navbar's "Updated" date read the
+- **Changelog:** a data refresh needs a "Data" item in `CHANGELOG` (`src/config/changelog-data.tsx`).
+  The daily PR adds it; after a local refresh run `python3 scraper/changelog_entry.py --write && pnpm format:write`.
+  `/developers/freshness` and the navbar's "Updated" date read the
   newest one; CI clones are shallow, so only the changelog moves the date there ([data-updates.ts](src/lib/server/data-updates.ts)).
   Note: release IDs include `items.length`, so appending an item to an existing release re-flags it
   as unseen for users who already saw that release.

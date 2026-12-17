@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write # dispatch CI on the bot PR
   contents: write
   pull-requests: write
 
@@ -21,30 +22,31 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v5
 
+      # The runner image already has 3.12, so this only puts it on PATH.
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: scraper/requirements.txt
 
+      # Only what main.py imports (requests, BeautifulSoup and their
+      # dependencies), at the versions pinned in requirements.txt. The rest
+      # (anthropic, liteparse, dotenv) is for academic_calendar.py and
+      # compare_agent.py, which this workflow never runs. A few small wheels
+      # install in about the time a pip cache takes to restore and save.
       - name: Install scraper dependencies
-        run: pip install -r scraper/requirements.txt
+        run: |
+          grep -E '^(requests|beautifulsoup4|soupsieve|urllib3|certifi|idna|charset-normalizer|typing_extensions)==' \
+            scraper/requirements.txt > "$RUNNER_TEMP/requirements-scrape.txt"
+          pip install --disable-pip-version-check -q -r "$RUNNER_TEMP/requirements-scrape.txt"
 
-      - name: Scrape and check
+      # One run: scrape, check, and copy into src/data/api when the check
+      # passes. A failed check exits 1 here, so nothing is synced or opened.
+      - name: Scrape, check and sync into src/data/api
         shell: bash
         run: |
           set -o pipefail
           cd scraper
-          python3 main.py --refetch --workers 2 2>&1 | tee ../scrape-report.txt
-
-      # Without --refetch this reuses 02_courses / 02b_content / exams CSV from
-      # the step above, reruns conversion and the check, then copies 03/04/05
-      # into src/data/api.
-      - name: Sync into src/data/api
-        run: |
-          cd scraper
-          python3 main.py --upsync
+          python3 main.py --refetch --upsync --workers 2 2>&1 | tee ../scrape-report.txt
 
       - name: Detect data changes
         id: changes
@@ -63,15 +65,38 @@ jobs:
             fi
           fi
 
-      - name: Upload scrape artifact
+      # The changelog release for this refresh, from a fixed template filled
+      # in with what changed (scraper/changelog_entry.py). Prettier lays out
+      # the JSX so CI's format check passes. Prettier and its plugins come
+      # from the node_modules cache CI keeps warm on main (same key as
+      # ci.yml), so no pnpm or install is needed unless the lockfile changed
+      # since CI last ran on main.
+      - name: Set up Node.js
         if: steps.changes.outputs.changed == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/setup-node@v7
         with:
-          name: scrape
-          path: |
-            scraper/data/*.json
-            scraper/data/exams
-          retention-days: 7
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Restore node_modules
+        if: steps.changes.outputs.changed == 'true'
+        id: deps
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+
+      - name: Install dependencies (cache miss only)
+        if: steps.changes.outputs.changed == 'true' && steps.deps.outputs.cache-hit != 'true'
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      - name: Write changelog entry
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          python3 scraper/changelog_entry.py --write
+          node_modules/.bin/prettier --write src/config/changelog-data.tsx
 
       - name: Open or update pull request
         if: steps.changes.outputs.changed == 'true'
@@ -85,53 +110,55 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B data/auto-refresh
-          git add src/data/api scraper/data/exams
+          git add src/data/api scraper/data/exams src/config/changelog-data.tsx
           git commit -m "$title"
 
-          # Only rewrite the branch when the data differs from what the PR
-          # already holds, so commits added by hand (the changelog item, an
-          # empty commit to run CI) survive days where NTU changed nothing new.
-          if git fetch --quiet origin data/auto-refresh 2>/dev/null &&
-            [ "$(git rev-parse HEAD:src/data/api)" = "$(git rev-parse FETCH_HEAD:src/data/api)" ] &&
-            [ "$(git rev-parse HEAD:scraper/data/exams)" = "$(git rev-parse FETCH_HEAD:scraper/data/exams)" ]; then
-            # Still refresh the body below: it points at this run's artifact,
-            # and older artifacts expire after 7 days.
-            echo "The open refresh PR already has this data. Keeping its commits."
-          else
-            git push --force origin data/auto-refresh
+          # There is only ever one refresh PR: this branch, rebuilt from the
+          # latest main on every day with new data. Merging it always ships the
+          # newest scrape, the changelog entry is regenerated on top of main's
+          # changelog (no merge conflicts), and nothing older lingers. Commits
+          # pushed to the branch by hand are replaced, which the PR body says.
+          git push --force origin data/auto-refresh
+
+          # What changed against main, for a human reader. HEAD is now the
+          # refresh commit, so compare with the main commit this run checked
+          # out. The raw scrape report stays available, folded, below it.
+          python3 scraper/pr_summary.py --base "$GITHUB_SHA" --head HEAD > summary.md
+          if [ ! -s summary.md ]; then
+            echo "No course, index or exam changes in \`src/data/api\`. Only the exam timetable CSV in \`scraper/data/exams\` changed." > summary.md
           fi
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
           {
             cat <<'EOF'
-          Automated daily refresh of NTU course data. The check passed.
+          Automated daily refresh of NTU course data. The scraper's check passed (row counts, data shape, exam dates).
+
+          ## What changed
+
+          EOF
+            cat summary.md
+            cat <<'EOF'
+
+          <details>
+          <summary>Scrape and check report</summary>
 
           ```
           EOF
-            cat scrape-report.txt
+            tail -n 200 scrape-report.txt
             cat <<'EOF'
           ```
 
-          ### Publish before merging
+          </details>
 
-          Check out this PR, load production D1 from this run's scrape, and verify:
+          ## Before merging
 
-          ```bash
-          gh pr checkout data/auto-refresh
-          gh run download ${{ github.run_id }} -n scrape -D scraper/data
-          NTU_MODS_D1=ntu-mods pnpm db:pull
-          (cd scraper && python3 main.py --load)
-          pnpm db:verify
-          ```
+          - Skim the changes above. Large removals or many rescheduled exams are worth a look on NTU's own pages.
+          - The changelog release for this refresh is already in `src/config/changelog-data.tsx`, written from the template in `scraper/changelog_entry.py`.
+          - This branch is rebuilt from `main` each day NTU's data changes, so a commit pushed here (a reworded changelog, say) only survives if you merge the same day. Otherwise merge first and follow up in a separate PR.
 
-          If `ntu-mods-archive` is not connected to Git, refresh it from the same checkout before merging, so pages for the semester that just became historical are served from the archive:
+          ## Merging publishes
 
-          ```bash
-          pnpm build:archive && pnpm deploy:archive && pnpm verify:archive
-          ```
-
-          Last, add a "Data" item to `CHANGELOG` in `src/config/changelog-data.tsx` on this branch, then merge. The merge deploys `src/data/api`, and the deploy purges the Cloudflare cache because the data changed.
-
-          **CI note:** PRs opened with `GITHUB_TOKEN` do not trigger the CI workflow. Close and reopen this PR (or push a commit) to run CI.
+          Merging is the approval. On merge, the **Data publish** workflow loads production D1 from `src/data/api`, runs `pnpm db:verify` and purges the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging; if it fails, D1 still holds the previous data, and the workflow can be rerun by hand with the semester.
 
           🤖 Generated with [Claude Code](https://claude.com/claude-code)
           EOF
@@ -143,3 +170,8 @@ jobs:
           else
             gh pr create --base main --head data/auto-refresh --title "$title" --body-file pr-body.md
           fi
+
+          # A PR opened or pushed with GITHUB_TOKEN does not trigger
+          # pull_request, but a dispatch does. CI then runs on the new head
+          # commit and reports the required check on the PR.
+          gh workflow run ci.yml --ref data/auto-refresh

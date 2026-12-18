@@ -25,6 +25,8 @@ related: ["ntu-timetable-planner-guide", "ntu-campus-map-guide", "custom-courses
 
 # NTU Timetable Planner Redesign: Walking Times, Named Plans and a Cleaner Layout
 
+> **This is an archived release post from October 2026.** For how the planner works today, read the [NTU Timetable Planner Guide](/articles/ntu-timetable-planner-guide). For walking times and floor plans, see the [NTU Campus Map Guide](/articles/ntu-campus-map-guide), and for adding your own classes, [How to Add Custom Courses to Your NTU Timetable](/articles/custom-courses-timetable-ntu).
+
 The [NTUMods timetable planner](/timetable) has been rebuilt around one idea: planning a semester should answer two questions, not one. The first is whether your classes clash. The second is whether you can actually get from one to the next in time. The old page could only help with the first.
 
 This post covers what changed and what you can now do that you could not do before. The smaller changes are listed at the end.

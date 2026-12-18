@@ -2,12 +2,12 @@
 title: "NTU Grading System: Grade Scale, CGPA and Honours Classes"
 description: "The NTU grading system explained: the 5.0 grade scale, how CGPA is calculated, and the CGPA needed for Highest Distinction, Distinction and Merit."
 date: "2026-10-08"
-updated: "2026-12-06"
+updated: "2026-12-18"
 author: "NTUMods"
 category: "General"
 thumbnailText: "Honours and CGPA"
 tags: ["ntu cgpa", "ntu gpa calculator", "ntu honours classification", "ntu grade scale", "ntu highest distinction", "ntu distinction cgpa", "ntu merit cgpa", "ntu cgpa planner", "ntu grading system", "ntu grade system", "ntu grading", "ntu grades", "ntu degree classification"]
-related: ["ntu-cgpa-planner-guide", "ntu-fgo-su-option-guide", "ntu-results-release-date-check-gpa"]
+related: ["ntu-fgo-su-option-guide", "ntu-results-release-date-check-gpa", "ntu-fgo-optimiser-guide"]
 ---
 
 # NTU Honours Classification and CGPA: Grade Scale, Bands and How to Plan
@@ -16,7 +16,7 @@ Your Nanyang Technological University (NTU) degree class depends on one number, 
 
 > **Quick summary:** NTU uses a 5.0 scale where A+ and A are both 5.0. CGPA is the AU-weighted average over letter-graded modules. For most honours degrees, Highest Distinction needs 4.50 or above, Distinction 4.00, Merit 3.50 and Honours 3.00. Modules graded Pass or No Record are not counted.
 
-> **Want the answer for your own grades?** Use the [NTUMods CGPA Planner](/tools/cgpa-planner), then follow the [step-by-step guide to the CGPA Planner](/articles/ntu-cgpa-planner-guide) if you would like a worked example.
+> **Want the answer for your own grades?** Use the [NTUMods CGPA Planner](/tools/cgpa-planner), which has a step-by-step worked example under the tool.
 
 ## The NTU grade scale
 
@@ -37,6 +37,24 @@ Your Nanyang Technological University (NTU) degree class depends on one number, 
 
 Multiply each module's grade points by its academic units (AU), add the results, and divide by the total AU of those modules. A 4 AU module at grade A counts for more than a 2 AU module at the same grade. Modules graded Pass (P) or No Record (NR), including those you have put under the [Flexible Grading Option](/articles/ntu-fgo-su-option-guide), are left out of both the top and the bottom of the sum.
 
+## GPA vs CGPA at NTU
+
+Your semester GPA covers only the modules graded that semester. Your CGPA is the same AU-weighted average across every letter-graded module you have taken so far, failed modules included. Both use the 5.0 scale above, and honours classes are set by your final CGPA. To see your GPA each semester, check [NTU Results Release Date and How to Check Your GPA](/articles/ntu-results-release-date-check-gpa).
+
+## Pass, No Record and the old S/U grades
+
+Pass (P) and No Record (NR) are not letter grades. They come from the [Flexible Grading Option](/articles/ntu-fgo-su-option-guide), which replaced the S/U (Satisfactory/Unsatisfactory) option from AY2024/25.
+
+| Grade | When you get it | Counts towards AU | Counts in CGPA |
+|---|---|---|---|
+| Pass (P) | You declare FGO on a module graded A to D | Yes | No |
+| No Record (NR) | You declare FGO on a module graded F | No | No |
+| F | You fail a module and do not declare FGO | No | Yes, as 0.0 |
+
+## NTU grades and marks: is there a percentage scale?
+
+No. NTU's [Academic Handbook for AY2026-27](https://www.ntu.edu.sg/media/docs/default-source/office-of-academic-services/academic-handbook-(undergraduate-studies)-ay2026-27v3.pdf) grades undergraduates on the grade point system above, from A+ and A at 5.00 to F at 0.00, and publishes no university-wide table that turns marks or percentages into letter grades. For how a module is assessed, check its course outline. If an application asks for a percentage, give your CGPA out of 5.00 and the scale.
+
 ## Honours classes
 
 | Class | CGPA |
@@ -56,7 +74,7 @@ If you have completed D AU at a CGPA of C, and plan to take R more AU, the avera
 
 For example, 3.50 over 60 AU with 60 AU to go. To finish on 4.00, the remaining modules need an average of (4.00 × 120 − 3.50 × 60) ÷ 60 = 4.50, which means about an A- across the board. If the answer is above 5.0, the class is out of reach. If it is zero or less, it is already secured.
 
-The [NTUMods CGPA Planner](/tools/cgpa-planner) does this for every class at once. Enter your CGPA and AU, or upload your transcript from the [Self-Help Transcript System](/articles/ntu-student-portal-links) and it reads them for you in your browser. The [CGPA Planner guide](/articles/ntu-cgpa-planner-guide) walks through it with a worked example.
+The [NTU GPA calculator](/tools/cgpa-planner) on NTUMods does this for every class at once. Enter your CGPA and AU, or upload your transcript from the [Self-Help Transcript System](/articles/ntu-student-portal-links) and it reads them for you in your browser. A worked example sits under the tool.
 
 ## Tips
 

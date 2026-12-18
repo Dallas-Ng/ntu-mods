@@ -1,8 +1,8 @@
 ---
-title: "NTU LDAP and Network Account: Password Reset and Login"
-description: "What NTU LDAP and your network account are, how to reset your password, the username format for NTULearn and STARS, and where the student intranet is."
+title: "NTU LDAP Login: Reset Your Network Password (pwd.ntu.edu.sg)"
+description: "NTU LDAP is the network account you use for STARS and Degree Audit. Reset or change the password at pwd.ntu.edu.sg, pick the Student domain and fix lockouts."
 date: "2026-09-11"
-updated: "2026-12-06"
+updated: "2026-12-18"
 author: "NTUMods"
 category: "General"
 thumbnailText: "Password reset"
@@ -10,11 +10,13 @@ tags: ["ntu password reset", "ntulearn change password", "ntu network account", 
 related: ["ntu-ntulearn-guide", "ntu-student-portal-links", "ntu-stars-guide"]
 ---
 
-# NTU Network Account: Password Reset, Login Format and Student Intranet
+# NTU LDAP Login and Network Account Password Reset
 
 Almost every Nanyang Technological University (NTU Singapore) system uses one login: your network account. That includes [NTULearn](/articles/ntu-ntulearn-guide), [STARS](/articles/ntu-stars-guide), your [degree audit](/articles/ntu-degree-audit-guide), Wi-Fi and student email. This guide explains the login formats, how to change or reset the password, and where the student intranet fits in.
 
 > **Quick summary:** Change or reset your password at NTU's password page at [pwd.ntu.edu.sg](https://pwd.ntu.edu.sg). Choose the Student domain. If a page asks for a full identity, use `username@student.main.ntu.edu.sg`.
+
+**What is the NTU LDAP login?** The LDAP login is the older sign-in page used by STARS and the degree audit. It takes your network username and password with the domain set to Student.
 
 ## Which login format to use
 
@@ -56,10 +58,6 @@ NTULearn uses your NTU network account, so you change it at the NTU password pag
 ### What is my NTU username format?
 
 Your network username. If a Microsoft sign-in asks for a full identity, use `username@student.main.ntu.edu.sg` as a student.
-
-### What is the NTU LDAP login?
-
-The LDAP login is the older sign-in page used by STARS and the degree audit. It takes your network username and password with the domain set to Student.
 
 ### Why can I not log in even though my password is correct?
 

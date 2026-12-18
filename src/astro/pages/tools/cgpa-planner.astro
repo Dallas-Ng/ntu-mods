@@ -23,10 +23,9 @@ const MAIN_GUIDE = {
 
 const RELATED_GUIDES = [
   {
-    href: "/articles/ntu-cgpa-planner-guide",
-    title: "How to Use the CGPA Planner",
-    description:
-      "A step-by-step walkthrough with screenshots and a worked example."
+    href: "/articles/ntu-results-release-date-check-gpa",
+    title: "NTU Results Release Date",
+    description: "When grades come out and where to check your GPA."
   },
   {
     href: "/articles/ntu-fgo-su-option-guide",
@@ -37,6 +36,34 @@ const RELATED_GUIDES = [
     href: "/articles/ntu-degree-audit-guide",
     title: "NTU Degree Audit",
     description: "Check your graduation requirements and AU progress."
+  }
+]
+
+// The how-to that used to live in /articles/ntu-cgpa-planner-guide. The worked
+// example matches the "Try with sample data" button.
+const STEPS = [
+  {
+    title: "1. Enter your grades so far",
+    body: [
+      "Current CGPA: your CGPA out of 5.00, as shown on your transcript or in Degree Audit.",
+      "AU done: the AU behind that CGPA. Count letter-graded modules only and leave out Pass, No Record and exempted modules.",
+      "AU left: the AU you still expect to take for a letter grade, minus any you plan to Flexible-Grade.",
+      "Or choose a PDF of your official transcript or Degree Audit: the planner reads your CGPA and letter-graded AU in your browser. You still enter AU left yourself. Try with sample data fills in a CGPA of 3.72, 78 AU done and 54 AU left."
+    ]
+  },
+  {
+    title: "2. Pick a goal",
+    body: [
+      "Each card is an honours class, marked Secured (no grades can take you below it), Within reach (the panel shows the average it needs) or Out of reach (it would need more than an A average).",
+      "With the sample data, Distinction needs 4.40 grade points over the remaining 54 AU, so the panel reads Average A- or better. Merit needs 3.18 (about a B), Honours 1.96 (about a C), and Highest Distinction would need 5.63, which is out of reach."
+    ]
+  },
+  {
+    title: "3. See where you would finish",
+    body: [
+      "Drag the slider to the average grade you expect. It snaps to letter grades and starts near your current CGPA. The right side shows your final CGPA and its class, and the marker shows what your goal needs.",
+      "With the sample data, an A- average (4.5) finishes on 4.04, just inside Distinction. A B+ average finishes on 3.83, which is Merit."
+    ]
   }
 ]
 
@@ -55,6 +82,11 @@ const FAQ = [
     question: "What number do I put under AU left?",
     answer:
       "The AU you still expect to take for a grade. Subtract any you plan to Flexible-Grade, because those leave your CGPA. The planner assumes the same average grade across all of them."
+  },
+  {
+    question: "How is the grade I need worked out?",
+    answer:
+      "The average needed over your remaining AU is (target × (AU done + AU left) − current CGPA × AU done) ÷ AU left. For the sample and Distinction: (4.00 × 132 − 3.72 × 78) ÷ 54 = 4.40. It assumes one average across every remaining AU, so a high-AU module such as the Final Year Project moves your CGPA more than a 2 AU elective."
   },
   {
     question: "Is my transcript uploaded anywhere?",
@@ -111,14 +143,34 @@ const breadcrumbs = [
   </div>
 
   <ToolGuideCallout
-    href="/articles/ntu-cgpa-planner-guide"
+    href="#how-to-use"
     title="How to use the CGPA Planner"
-    description="Enter your grades, pick an honours class and drag the slider. Three steps with a worked example, about 5 minutes."
+    description="Enter your grades, pick an honours class and drag the slider. Three steps with a worked example, below the planner."
   />
 
   <div>
     <CgpaPlanner client:load />
   </div>
+
+  <section class="space-y-4 pt-4" aria-labelledby="how-to-use">
+    <SectionHeading id="how-to-use">How to use the CGPA Planner</SectionHeading>
+    {
+      STEPS.map(({ title, body }) => (
+        <div class="space-y-1">
+          <SectionHeading as="h3">{title}</SectionHeading>
+          {body.map((line) => (
+            <p class="text-sm leading-relaxed">{line}</p>
+          ))}
+        </div>
+      ))
+    }
+    <p class="text-muted-foreground text-sm leading-relaxed">
+      The planner uses the bands most NTU honours degrees follow; a few
+      programmes publish their own, so check your Academic Handbook. To decide
+      which modules to Flexible-Grade, use the{" "}
+      <TextLink href="/tools/fgo-optimiser">FGO Optimiser</TextLink>.
+    </p>
+  </section>
 
   <section class="space-y-3 pt-4" aria-labelledby="about-cgpa">
     <SectionHeading id="about-cgpa">

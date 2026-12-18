@@ -7,7 +7,7 @@ author: "NTUMods"
 category: "BDE"
 thumbnailText: "Popular BDEs"
 tags: ["NTU BDE", "popular BDE NTU", "NTU electives", "NTUMods", "NTU electives guide", "ntu bde list", "bde list ntu", "bde courses ntu", "bde ntu"]
-related: ["complete-ntu-bde-list", "easy-bde-at-ntu", "language-bde-at-ntu"]
+related: ["complete-ntu-bde-list", "easy-bde-at-ntu", "bde-for-computing-students-ntu"]
 ---
 
 # Most Popular BDEs at NTU (AY2026/27): What Students Pick and Why

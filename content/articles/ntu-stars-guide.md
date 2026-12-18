@@ -32,7 +32,7 @@ STARS is at [wish.wis.ntu.edu.sg](https://wish.wis.ntu.edu.sg/pls/webexe/ldap_lo
 
 ## How STARS registration works
 
-Registration happens in stages each semester. The exact dates change every year, so check your personalised schedule in STARS and the [academic calendar](/articles/ntu-academic-calendar-ay2026).
+Registration happens in stages each semester. The exact dates change every year, so check your personalised schedule in STARS and the [academic calendar](/articles/ntu-academic-calendar-ay2026). The [NTU course registration guide](/articles/ntu-course-registration-guide) puts every stage, from Degree Audit to add/drop, in order.
 
 ### Your registration slot
 

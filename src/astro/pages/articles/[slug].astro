@@ -5,6 +5,7 @@ import { render } from "astro:content"
 
 import { siteConfig } from "@/config/site"
 import { formatLongDate } from "@/lib/format"
+import { NOINDEX_CATEGORY_SLUGS } from "@/lib/server/articles"
 import {
   articleJsonLd,
   breadcrumbListJsonLd,
@@ -224,6 +225,7 @@ const pageDescription =
   description={pageDescription}
   canonical={`/articles/${slug}`}
   size={kind === "category" ? "sm" : "md"}
+  noindex={kind === "category" && NOINDEX_CATEGORY_SLUGS.has(slug)}
   article={article && {
     publishedTime: article.date,
     modifiedTime: article.updated || article.date

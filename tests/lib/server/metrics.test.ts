@@ -2,7 +2,9 @@ import { env } from "cloudflare:workers"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
+  httpOutcome,
   MAX_BLOB_LENGTH,
+  METRIC_SCHEMA_VERSION,
   metricsSink,
   recordApiMetric,
   resetMetricsBreaker,
@@ -20,20 +22,25 @@ afterEach(() => {
 })
 
 describe("recordApiMetric", () => {
-  it("maps a point to one index, five blobs and two doubles", () => {
+  // Columns are positional and permanent in Analytics Engine. If this test
+  // fails, you moved or repurposed a column: append instead, and bump
+  // METRIC_SCHEMA_VERSION if a meaning changed (see metrics.ts).
+  it("keeps the schema v1 column layout", () => {
     const ds = dataset()
     recordApiMetric(ds, {
       surface: "module_api",
       route: "get_module",
-      outcome: "200",
+      outcome: "ok",
+      status: 200,
       client: "curl",
       detail: "miss",
       durationMs: 12.6
     })
+    expect(METRIC_SCHEMA_VERSION).toBe("1")
     expect(ds.writeDataPoint).toHaveBeenCalledExactlyOnceWith({
       indexes: ["module_api"],
-      blobs: ["module_api", "get_module", "200", "curl", "miss"],
-      doubles: [13, 1]
+      blobs: ["module_api", "get_module", "ok", "curl", "miss", "1"],
+      doubles: [13, 1, 200]
     })
   })
 
@@ -51,7 +58,8 @@ describe("recordApiMetric", () => {
       "list_semesters",
       "ok",
       "",
-      ""
+      "",
+      "1"
     ])
   })
 
@@ -62,7 +70,6 @@ describe("recordApiMetric", () => {
       route: "r".repeat(80),
       outcome: "ok",
       client: "c".repeat(80),
-      detail: "d".repeat(80),
       durationMs: 1
     })
     const blobs = ds.writeDataPoint.mock.calls[0][0].blobs as string[]
@@ -87,13 +94,26 @@ describe("recordApiMetric", () => {
     const base = {
       surface: "vacancies",
       route: "feed",
-      outcome: "200"
+      outcome: "ok"
     } as const
     recordApiMetric(ds, { ...base, durationMs: Number.NaN })
     recordApiMetric(ds, { ...base, durationMs: -5 })
     expect(ds.writeDataPoint.mock.calls.map((c) => c[0].doubles)).toEqual([
-      [0, 1],
-      [0, 1]
+      [0, 1, 0],
+      [0, 1, 0]
+    ])
+  })
+
+  it("classes HTTP statuses the same way on every surface", () => {
+    expect([200, 308, 400, 404, 413, 429, 500, 503].map(httpOutcome)).toEqual([
+      "ok",
+      "ok",
+      "client_error",
+      "client_error",
+      "client_error",
+      "rate_limited",
+      "server_error",
+      "server_error"
     ])
   })
 
@@ -189,7 +209,15 @@ describe("withApiMetric", () => {
     })
     expect(res.status).toBe(200)
     const point = ds.writeDataPoint.mock.calls[0][0]
-    expect(point.blobs).toEqual(["vacancies", "feed", "200", "Mozilla", "hit"])
+    expect(point.blobs).toEqual([
+      "vacancies",
+      "feed",
+      "ok",
+      "Mozilla",
+      "hit",
+      "1"
+    ])
+    expect(point.doubles[2]).toBe(200)
     expect(JSON.stringify(point)).not.toMatch(/203\.0\.113\.7|secret/)
   })
 
@@ -201,7 +229,8 @@ describe("withApiMetric", () => {
         throw new Error("D1 down")
       })
     ).rejects.toThrow("D1 down")
-    expect(ds.writeDataPoint.mock.calls[0][0].blobs[2]).toBe("500")
+    expect(ds.writeDataPoint.mock.calls[0][0].blobs[2]).toBe("server_error")
+    expect(ds.writeDataPoint.mock.calls[0][0].doubles[2]).toBe(500)
   })
 
   it("does not touch the request when metrics are off", async () => {

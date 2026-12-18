@@ -408,8 +408,8 @@ describe("metrics", () => {
     const blobs = points()
     await handle()(call("search_modules", { query: "secret-text-123" }))
     expect(blobs()).toEqual([
-      ["mcp", "search_modules", "ok", "modern-client", ""],
-      ["mcp_http", "tools/call", "200", "modern-client", ""]
+      ["mcp", "search_modules", "ok", "modern-client", "", "1"],
+      ["mcp_http", "tools/call", "ok", "modern-client", "", "1"]
     ])
     expect(JSON.stringify(blobs())).not.toContain("secret-text-123")
   })
@@ -418,7 +418,9 @@ describe("metrics", () => {
     const blobs = points()
     env.MCP_DISABLED = "1"
     await handle()(modern("tools/list"))
-    expect(blobs()).toEqual([["mcp_http", "tools/list", "503", "", ""]])
+    expect(blobs()).toEqual([
+      ["mcp_http", "tools/list", "server_error", "", "", "1"]
+    ])
   })
 
   it("records tool errors by outcome", async () => {

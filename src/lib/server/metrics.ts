@@ -4,20 +4,24 @@ import { env } from "cloudflare:workers"
 // Analytics Engine dataset `ntu_mods_api_metrics` (binding `API_METRICS`).
 // Queries and the full schema: docs/metrics.md.
 //
-// One data point per measured request or tool call:
+// One data point per measured request or tool call. Columns are positional
+// and permanent: APPEND new blobs/doubles at the end, never reorder or reuse
+// one, and bump METRIC_SCHEMA_VERSION when a column's meaning changes. Any new
+// field needs a privacy policy check (/privacy). tests/lib/server/metrics.test.ts
+// pins this layout.
 //
-//   index1   surface   "mcp" | "mcp_http" | "module_api" | "vacancies" | "vacancy_history"
-//   blob1    surface   same as index1, so it can be grouped and filtered on
-//   blob2    route     tool name for "mcp", JSON-RPC method for "mcp_http"
-//                      ("" if rejected before the body was parsed),
-//                      else a fixed name ("get_module", "feed", "history")
-//   blob3    outcome   HTTP status as a string, or "ok" | "tool_error" | "error"
-//                      for MCP tool calls
+//   index1   surface   sampling key; one of MetricSurface
+//   blob1    surface   copy of index1, so it survives if the index ever changes
+//   blob2    route     tool name ("mcp"), JSON-RPC method ("mcp_http"; "" if
+//                      rejected before parsing), else an ApiRoute
+//   blob3    outcome   MetricOutcome, the same set on every surface
 //   blob4    client    MCP client name, else the User-Agent product token
 //   blob5    detail    "hit" | "miss" where the worker checks its own cache, else ""
-//   double1  duration  milliseconds of wall time; Workers clocks only move on
-//                      I/O, so CPU-only work reads as 0
-//   double2  count     always 1, so SUM(_sample_interval * double2) counts requests
+//   blob6    schema    METRIC_SCHEMA_VERSION
+//   double1  duration  ms of wall time; Workers clocks only move on I/O, so
+//                      CPU-only work reads as 0
+//   double2  count     always 1: SUM(_sample_interval * double2) counts requests
+//   double3  status    HTTP status, or 0 for a tool call (it has none)
 //
 // Privacy, as with logCall() in mcp/server.ts: never IPs, cookies, arguments,
 // search text, request bodies or raw path segments such as module codes. Every
@@ -27,16 +31,40 @@ import { env } from "cloudflare:workers"
 // metricsSink() turns writes off without a binding, with API_METRICS_DISABLED,
 // or for a minute after writeDataPoint throws.
 
+export const METRIC_SCHEMA_VERSION = "1"
+
 export type MetricSurface =
   "mcp" | "mcp_http" | "module_api" | "vacancies" | "vacancy_history"
+
+/** Route names for the non-MCP surfaces; tool and method names come from MCP. */
+export type ApiRoute = "get_module" | "feed" | "history"
+
+export type MetricOutcome =
+  | "ok" // 2xx/3xx, or a tool call that returned a result
+  | "client_error" // 4xx other than 429
+  | "rate_limited" // 429
+  | "server_error" // 5xx
+  | "tool_error" // tool rejected the input (e.g. unknown semester)
+  | "error" // tool failed unexpectedly
+
+export type MetricDetail = "" | "hit" | "miss"
 
 export interface ApiMetricPoint {
   surface: MetricSurface
   route: string
-  outcome: string
+  outcome: MetricOutcome
+  /** HTTP status; omit for tool calls. */
+  status?: number
   client?: string | null
-  detail?: string
+  detail?: MetricDetail
   durationMs: number
+}
+
+/** The outcome class of an HTTP status. */
+export function httpOutcome(status: number): MetricOutcome {
+  if (status < 400) return "ok"
+  if (status === 429) return "rate_limited"
+  return status < 500 ? "client_error" : "server_error"
 }
 
 /** Longest stored blob. Keeps points compact and labels from carrying payloads. */
@@ -94,9 +122,10 @@ export function recordApiMetric(
         clip(point.route),
         clip(point.outcome),
         clip(point.client),
-        clip(point.detail)
+        clip(point.detail),
+        METRIC_SCHEMA_VERSION
       ],
-      doubles: [Number.isFinite(ms) ? ms : 0, 1]
+      doubles: [Number.isFinite(ms) ? ms : 0, 1, point.status ?? 0]
     })
   } catch {
     pausedUntil = Date.now() + BREAKER_MS
@@ -120,12 +149,12 @@ export function uaProduct(headers: Headers | undefined | null): string {
  */
 export async function withApiMetric(
   surface: MetricSurface,
-  route: string,
+  route: ApiRoute,
   request: Request,
-  run: (point: { detail: string }) => Promise<Response>
+  run: (point: { detail: MetricDetail }) => Promise<Response>
 ): Promise<Response> {
   const sink = metricsSink()
-  const point = { detail: "" }
+  const point: { detail: MetricDetail } = { detail: "" }
   if (!sink) return run(point)
   const started = performance.now()
   let status = 500
@@ -138,7 +167,8 @@ export async function withApiMetric(
       recordApiMetric(sink, {
         surface,
         route,
-        outcome: String(status),
+        outcome: httpOutcome(status),
+        status,
         client: uaProduct(request.headers),
         detail: point.detail,
         durationMs: performance.now() - started

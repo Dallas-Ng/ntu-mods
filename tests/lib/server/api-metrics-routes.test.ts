@@ -25,9 +25,10 @@ describe("/api/vacancies metrics", () => {
     expect(ds.writeDataPoint.mock.calls[0][0].blobs).toEqual([
       "vacancies",
       "feed",
-      "200",
+      "ok",
       "curl",
-      "hit"
+      "hit",
+      "1"
     ])
   })
 })

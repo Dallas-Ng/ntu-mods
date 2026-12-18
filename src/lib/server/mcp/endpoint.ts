@@ -13,7 +13,12 @@ import {
   rateLimit,
   readTextLimited
 } from "@/lib/server/guard"
-import { metricsSink, recordApiMetric, uaProduct } from "@/lib/server/metrics"
+import {
+  httpOutcome,
+  metricsSink,
+  recordApiMetric,
+  uaProduct
+} from "@/lib/server/metrics"
 
 import { clientProperties, createMcpCapture, newSessionId } from "./analytics"
 import type { McpHandlers } from "./handlers"
@@ -137,7 +142,8 @@ export function createMcpEndpoint(handlers: McpHandlers) {
           route: methodLabel(
             parsed ? seen.method : request.headers.get("mcp-method")
           ),
-          outcome: String(status),
+          outcome: httpOutcome(status),
+          status,
           client: parsed
             ? clientLabel(seen.params, request.headers)
             : uaProduct(request.headers),

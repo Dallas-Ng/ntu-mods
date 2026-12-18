@@ -419,6 +419,32 @@ describe("metrics", () => {
     expect(blobs()).toEqual([["mcp_http", "tools/list", "503", "", ""]])
   })
 
+  it("records tool errors by outcome", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const blobs = points()
+    await handle()(
+      call("get_exam", { code: "AB1000", year: "1999", semester: "2" })
+    )
+    expect(blobs()[0].slice(0, 3)).toEqual(["mcp", "get_exam", "tool_error"])
+  })
+
+  it("writes no tool point for arguments the schema rejects", async () => {
+    const blobs = points()
+    await handle()(call("get_module", { code: "AB1000", extra: 1 }))
+    expect(blobs().map((b) => b[0])).toEqual(["mcp_http"])
+  })
+
+  it("ignores the Mcp-Method header once the body is parsed", async () => {
+    const blobs = points()
+    await handle()(
+      post(
+        { jsonrpc: "2.0", id: 1, result: {} },
+        { "mcp-method": "tools/list" }
+      )
+    )
+    expect(blobs()[0][1]).toBe("")
+  })
+
   it("buckets unknown methods as other", async () => {
     const blobs = points()
     await handle()(modern("made/up-method"))

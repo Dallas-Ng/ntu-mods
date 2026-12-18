@@ -65,6 +65,18 @@ describe("recordApiMetric", () => {
     expect(blobs[3]).toBe("c".repeat(MAX_BLOB_LENGTH))
   })
 
+  it("drops control and non-ASCII characters from labels", () => {
+    const ds = dataset()
+    recordApiMetric(ds, {
+      surface: "mcp",
+      route: "x",
+      outcome: "ok",
+      client: "bad\nclient\u0000🙂é",
+      durationMs: 1
+    })
+    expect(ds.writeDataPoint.mock.calls[0][0].blobs[3]).toBe("badclient")
+  })
+
   it("clamps bad durations to a non-negative number", () => {
     const ds = dataset()
     const base = {

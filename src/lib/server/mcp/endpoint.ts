@@ -77,7 +77,8 @@ const methodLabel = (method: unknown) =>
 function clientLabel(params: unknown, headers: Headers): string {
   const p = (params ?? {}) as Record<string, unknown>
   const meta = (p._meta ?? {}) as Record<string, unknown>
-  const info = (p.clientInfo ?? meta[CLIENT_INFO_META_KEY]) as
+  // _meta first, as createMcpServer reads it, so both points agree.
+  const info = (meta[CLIENT_INFO_META_KEY] ?? p.clientInfo) as
     { name?: unknown } | undefined
   return typeof info?.name === "string" ? info.name : uaProduct(headers)
 }
@@ -125,7 +126,10 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     } finally {
       recordApiMetric(env.API_METRICS, {
         surface: "mcp_http",
-        route: methodLabel(seen.method ?? request.headers.get("mcp-method")),
+        // The Mcp-Method header only stands in when no body was parsed.
+        route: methodLabel(
+          "method" in seen ? seen.method : request.headers.get("mcp-method")
+        ),
         outcome: String(status),
         client: seen.client ?? uaProduct(request.headers),
         durationMs: performance.now() - started

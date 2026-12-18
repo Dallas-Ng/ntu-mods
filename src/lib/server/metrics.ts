@@ -8,13 +8,15 @@ import { env } from "cloudflare:workers"
 //
 //   index1   surface   "mcp" | "mcp_http" | "module_api" | "vacancies" | "vacancy_history"
 //   blob1    surface   same as index1, so it can be grouped and filtered on
-//   blob2    route     tool name for "mcp", JSON-RPC method for "mcp_http",
+//   blob2    route     tool name for "mcp", JSON-RPC method for "mcp_http"
+//                      ("" if rejected before the body was parsed),
 //                      else a fixed name ("get_module", "feed", "history")
 //   blob3    outcome   HTTP status as a string, or "ok" | "tool_error" | "error"
 //                      for MCP tool calls
 //   blob4    client    MCP client name, else the User-Agent product token
 //   blob5    detail    "hit" | "miss" where the worker checks its own cache, else ""
-//   double1  duration  milliseconds, as the worker measured it
+//   double1  duration  milliseconds of wall time; Workers clocks only move on
+//                      I/O, so CPU-only work reads as 0
 //   double2  count     always 1, so SUM(_sample_interval * double2) counts requests
 //
 // Privacy, as with logCall() in mcp/server.ts: never IPs, cookies, arguments,
@@ -39,8 +41,12 @@ export interface ApiMetricPoint {
 /** Longest stored blob. Keeps points compact and labels from carrying payloads. */
 export const MAX_BLOB_LENGTH = 40
 
+// Printable ASCII only: drops control characters and never splits a
+// surrogate pair. Client labels are caller-supplied.
 const clip = (value: string | null | undefined) =>
-  typeof value === "string" ? value.slice(0, MAX_BLOB_LENGTH) : ""
+  typeof value === "string"
+    ? value.replace(/[^\x20-\x7E]/g, "").slice(0, MAX_BLOB_LENGTH)
+    : ""
 
 /** Writes one point. Never throws, so metrics can never break a response. */
 export function recordApiMetric(

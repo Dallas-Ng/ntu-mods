@@ -122,7 +122,7 @@ Open Appearance and turn on Granular control. Tap a class type (LEC, LAB, SEM, T
 
 ## Name your plans and change the layout
 
-The planner holds up to five plans. Open the plan menu and choose Rename this plan to give one a name of up to 20 characters, such as a backup with no Friday classes. Sharing, importing and duplicating use the names, and the planner asks before it overwrites a plan that already has modules.
+The planner holds up to five plans. Open the plan menu and choose Rename this plan to give one a name of up to 20 characters, such as a backup with no Friday classes. Importing, duplicating and copying a shared timetable into your plans use the names, and the planner asks before it overwrites a plan that already has modules or custom blocks.
 
 When your week is wide, the layout button in the toolbar moves the side panel below the grid so the timetable gets the full width. The Standardised scale table setting gives every half-hour the same height, so classes of the same length look the same length.
 

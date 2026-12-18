@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { createMcpEndpoint, MAX_BODY_BYTES } from "@/lib/server/mcp/endpoint"
+import { resetMetricsBreaker } from "@/lib/server/metrics"
 
 import { setup } from "./fixtures"
 
@@ -54,6 +55,7 @@ const toolText = async (res: Response) =>
 
 afterEach(() => {
   delete env.API_METRICS
+  delete env.API_METRICS_DISABLED
   delete env.MCP_LIMITER
   delete env.MCP_DISABLED
   vi.restoreAllMocks()
@@ -443,6 +445,27 @@ describe("metrics", () => {
       )
     )
     expect(blobs()[0][1]).toBe("")
+  })
+
+  it("writes nothing with the kill switch on", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const blobs = points()
+    env.API_METRICS_DISABLED = "1"
+    const res = await handle()(call("list_semesters"))
+    expect(res.status).toBe(200)
+    expect(blobs()).toEqual([])
+  })
+
+  it("still answers when writeDataPoint throws", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    env.API_METRICS = {
+      writeDataPoint: () => {
+        throw new Error("boom")
+      }
+    }
+    const res = await handle()(call("list_semesters"))
+    expect(res.status).toBe(200)
+    resetMetricsBreaker()
   })
 
   it("buckets unknown methods as other", async () => {

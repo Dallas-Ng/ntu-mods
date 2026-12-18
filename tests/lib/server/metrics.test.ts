@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
   MAX_BLOB_LENGTH,
+  metricsSink,
   recordApiMetric,
+  resetMetricsBreaker,
   uaProduct,
   withApiMetric
 } from "@/lib/server/metrics"
@@ -12,6 +14,9 @@ const dataset = () => ({ writeDataPoint: vi.fn() })
 
 afterEach(() => {
   delete env.API_METRICS
+  delete env.API_METRICS_DISABLED
+  resetMetricsBreaker()
+  vi.useRealTimers()
 })
 
 describe("recordApiMetric", () => {
@@ -120,7 +125,41 @@ describe("recordApiMetric", () => {
   })
 })
 
+describe("metricsSink", () => {
+  it("is off without a binding or with the kill switch", () => {
+    expect(metricsSink()).toBeUndefined()
+    env.API_METRICS = dataset()
+    expect(metricsSink()).toBe(env.API_METRICS)
+    env.API_METRICS_DISABLED = "1"
+    expect(metricsSink()).toBeUndefined()
+  })
+
+  it("pauses writes for a minute after writeDataPoint throws", () => {
+    vi.useFakeTimers()
+    const ds = {
+      writeDataPoint: vi.fn(() => {
+        throw new Error("boom")
+      })
+    }
+    env.API_METRICS = ds
+    recordApiMetric(metricsSink(), {
+      surface: "mcp",
+      route: "x",
+      outcome: "ok",
+      durationMs: 1
+    })
+    expect(metricsSink()).toBeUndefined()
+    vi.advanceTimersByTime(60_001)
+    expect(metricsSink()).toBe(ds)
+  })
+})
+
 describe("uaProduct", () => {
+  it("does constant work on a huge User-Agent", () => {
+    const headers = new Headers({ "user-agent": "x".repeat(16_000) })
+    expect(uaProduct(headers)).toBe("x".repeat(MAX_BLOB_LENGTH))
+  })
+
   it("keeps only the first product token", () => {
     const headers = new Headers({ "user-agent": "curl/8.5.0 (x86_64)" })
     expect(uaProduct(headers)).toBe("curl")
@@ -163,6 +202,15 @@ describe("withApiMetric", () => {
       })
     ).rejects.toThrow("D1 down")
     expect(ds.writeDataPoint.mock.calls[0][0].blobs[2]).toBe("500")
+  })
+
+  it("does not touch the request when metrics are off", async () => {
+    const get = vi.fn()
+    const req = { headers: { get } } as unknown as Request
+    await withApiMetric("module_api", "get_module", req, () =>
+      Promise.resolve(new Response(null))
+    )
+    expect(get).not.toHaveBeenCalled()
   })
 
   it("serves normally without a binding", async () => {

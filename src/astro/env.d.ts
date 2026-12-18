@@ -77,6 +77,8 @@ interface WorkerEnv {
   // API and MCP usage counts (docs/metrics.md). Absent
   // in local dev and previews, where writes are skipped.
   API_METRICS?: AnalyticsEngineDataset
+  // Any value stops metric writes, like MCP_DISABLED.
+  API_METRICS_DISABLED?: string
   // Service binding to the ntu-mods-archive worker. Absent in previews and
   // local dev, in which case requests fall through to Astro/D1.
   ARCHIVE?: {

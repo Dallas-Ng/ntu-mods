@@ -1,6 +1,6 @@
 # API and MCP metrics
 
-`/mcp`, `/api/modules/:code`, `/api/vacancies` and `/api/vacancy-history` write one Workers Analytics Engine point per request to `ntu_mods_api_metrics` (binding `API_METRICS`). Schema and privacy rules: `src/lib/server/metrics.ts`. No binding in previews or local dev, so writes are skipped. Data is kept three months.
+`/mcp`, `/api/modules/:code`, `/api/vacancies` and `/api/vacancy-history` write one Workers Analytics Engine point per request to `ntu_mods_api_metrics` (binding `API_METRICS`). Schema and privacy rules: `src/lib/server/metrics.ts`. No binding in previews or local dev, so writes are skipped. Kill switch: the `API_METRICS_DISABLED` secret, set like `MCP_DISABLED`. Writes never block or retry (`writeDataPoint` only queues; the runtime sends after the response), and a throw pauses them for a minute. Data is kept three months.
 
 Columns: `index1`/`blob1` surface (`mcp` per tool call, `mcp_http` per `/mcp` request incl. rejections, `module_api`, `vacancies`, `vacancy_history`; never add `mcp` and `mcp_http`), `blob2` tool/method/route, `blob3` HTTP status or `ok`/`tool_error`/`error`, `blob4` client, `blob5` `hit`/`miss` of the worker's own `caches.default` (vacancy routes), `double1` I/O wait in ms (CPU time reads as 0), `double2` = 1. Workers Cache hits skip the worker, so every surface but `/mcp` counts edge misses only. `mcp` counts calls that reached a tool; bad arguments and unknown tools show only in `mcp_http`, as `tools/call` 200 (JSON-RPC errors are HTTP 200). Route `""` = rejected before the body was parsed.
 

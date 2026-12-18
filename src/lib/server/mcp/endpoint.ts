@@ -13,7 +13,7 @@ import {
   rateLimit,
   readTextLimited
 } from "@/lib/server/guard"
-import { recordApiMetric, uaProduct } from "@/lib/server/metrics"
+import { metricsSink, recordApiMetric, uaProduct } from "@/lib/server/metrics"
 
 import { clientProperties, createMcpCapture, newSessionId } from "./analytics"
 import type { McpHandlers } from "./handlers"
@@ -73,6 +73,9 @@ const methodLabel = (method: unknown) =>
       ? method
       : "other"
 
+/** What serve() learnt from the parsed body; read only if metrics are on. */
+type Seen = { method?: unknown; params?: unknown }
+
 /** What the request says about its client: clientInfo name, else User-Agent. */
 function clientLabel(params: unknown, headers: Headers): string {
   const p = (params ?? {}) as Record<string, unknown>
@@ -101,7 +104,7 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     )
   const mcp = withoutJsonModeWarning(() =>
     createMcpHandler(
-      () => createMcpServer(handlers, capture, reportError, env.API_METRICS),
+      () => createMcpServer(handlers, capture, reportError, metricsSink()),
       {
         legacy: "stateless",
         responseMode: "json",
@@ -116,31 +119,40 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     request: Request,
     origin?: string
   ): Promise<Response> {
+    const sink = metricsSink()
+    const seen: Seen = {}
+    if (!sink) return serve(request, origin, seen)
     const started = performance.now()
-    const seen: { method?: unknown; client?: string } = {}
     let status = 500
     try {
       const response = await serve(request, origin, seen)
       status = response.status
       return response
     } finally {
-      recordApiMetric(env.API_METRICS, {
-        surface: "mcp_http",
-        // The Mcp-Method header only stands in when no body was parsed.
-        route: methodLabel(
-          "method" in seen ? seen.method : request.headers.get("mcp-method")
-        ),
-        outcome: String(status),
-        client: seen.client ?? uaProduct(request.headers),
-        durationMs: performance.now() - started
-      })
+      try {
+        const parsed = "method" in seen
+        recordApiMetric(sink, {
+          surface: "mcp_http",
+          // The Mcp-Method header only stands in when no body was parsed.
+          route: methodLabel(
+            parsed ? seen.method : request.headers.get("mcp-method")
+          ),
+          outcome: String(status),
+          client: parsed
+            ? clientLabel(seen.params, request.headers)
+            : uaProduct(request.headers),
+          durationMs: performance.now() - started
+        })
+      } catch {
+        // Never let a metric replace the response or the error.
+      }
     }
   }
 
   async function serve(
     request: Request,
     origin: string | undefined,
-    seen: { method?: unknown; client?: string }
+    seen: Seen
   ): Promise<Response> {
     // Kill switch: a Worker secret, so it survives deploys and flips in
     // seconds from the dashboard, with no build and no paid plan.
@@ -182,7 +194,7 @@ export function createMcpEndpoint(handlers: McpHandlers) {
 
     const message = body as { method?: unknown; params?: unknown }
     seen.method = message.method
-    seen.client = clientLabel(message.params, request.headers)
+    seen.params = message.params
 
     const timestamp = new Date()
     const response = await mcp.fetch(request, { parsedBody: body })

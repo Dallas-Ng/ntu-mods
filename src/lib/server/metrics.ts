@@ -23,8 +23,9 @@ import { env } from "cloudflare:workers"
 // search text, request bodies or raw path segments such as module codes. Every
 // blob is a bounded value or a client label cut to 40 characters.
 //
-// writeDataPoint() is fire-and-forget (no await, no I/O on the response path),
-// and a missing binding (local dev, previews, tests) is a silent no-op.
+// writeDataPoint() is fire-and-forget (no await, no I/O on the response path).
+// metricsSink() turns writes off without a binding, with API_METRICS_DISABLED,
+// or for a minute after writeDataPoint throws.
 
 export type MetricSurface =
   "mcp" | "mcp_http" | "module_api" | "vacancies" | "vacancy_history"
@@ -41,23 +42,51 @@ export interface ApiMetricPoint {
 /** Longest stored blob. Keeps points compact and labels from carrying payloads. */
 export const MAX_BLOB_LENGTH = 40
 
-// Printable ASCII only: drops control characters and never splits a
-// surrogate pair. Client labels are caller-supplied.
-const clip = (value: string | null | undefined) =>
-  typeof value === "string"
-    ? value.replace(/[^\x20-\x7E]/g, "").slice(0, MAX_BLOB_LENGTH)
-    : ""
+// Caller-supplied text (User-Agent, clientInfo.name) can be kilobytes, so it is
+// cut to a small window before any regex runs: constant work per request.
+const SCAN_WINDOW = MAX_BLOB_LENGTH * 4
+const NON_PRINTABLE = /[^\x20-\x7E]/g
 
-/** Writes one point. Never throws, so metrics can never break a response. */
+// Printable ASCII only: no control characters, no split surrogate pairs.
+const clip = (value: string | null | undefined): string => {
+  if (typeof value !== "string" || value === "") return ""
+  const head = value.length > SCAN_WINDOW ? value.slice(0, SCAN_WINDOW) : value
+  return head.replace(NON_PRINTABLE, "").slice(0, MAX_BLOB_LENGTH)
+}
+
+// If writeDataPoint ever throws (bad binding, runtime limit), stop calling it
+// for a while instead of paying for an exception on every request.
+const BREAKER_MS = 60_000
+let pausedUntil = 0
+
+/** Test hook: closes the breaker. */
+export const resetMetricsBreaker = () => {
+  pausedUntil = 0
+}
+
+/**
+ * The dataset to write to, or undefined when metrics are off: no binding (dev,
+ * previews, tests), the `API_METRICS_DISABLED` kill switch, or the breaker.
+ */
+export function metricsSink(): AnalyticsEngineDataset | undefined {
+  const dataset = env.API_METRICS
+  if (!dataset || env.API_METRICS_DISABLED) return undefined
+  if (pausedUntil !== 0 && Date.now() < pausedUntil) return undefined
+  return dataset
+}
+
+/**
+ * Writes one point. Synchronous and never throws: writeDataPoint only queues
+ * the point, and the runtime sends it after the response, so there is nothing
+ * to await or retry.
+ */
 export function recordApiMetric(
   dataset: AnalyticsEngineDataset | undefined,
   point: ApiMetricPoint
 ): void {
   if (!dataset) return
   try {
-    const ms = Number.isFinite(point.durationMs)
-      ? Math.max(0, Math.round(point.durationMs))
-      : 0
+    const ms = point.durationMs > 0 ? Math.round(point.durationMs) : 0
     dataset.writeDataPoint({
       indexes: [point.surface],
       blobs: [
@@ -67,22 +96,27 @@ export function recordApiMetric(
         clip(point.client),
         clip(point.detail)
       ],
-      doubles: [ms, 1]
+      doubles: [Number.isFinite(ms) ? ms : 0, 1]
     })
   } catch {
-    // Metrics are best effort.
+    pausedUntil = Date.now() + BREAKER_MS
   }
 }
 
 /** The User-Agent's first product token ("curl/8.5" gives "curl"), clipped. */
 export function uaProduct(headers: Headers | undefined | null): string {
-  return clip(headers?.get("user-agent")?.split(/[\s/]/)[0])
+  const ua = headers?.get("user-agent")
+  if (!ua) return ""
+  const head = ua.length > SCAN_WINDOW ? ua.slice(0, SCAN_WINDOW) : ua
+  const end = head.search(/[\s/]/)
+  return clip(end === -1 ? head : head.slice(0, end))
 }
 
 /**
  * Runs an API route handler and records one point for it. `point.detail` can be
  * set by the handler (e.g. a cache hit). A thrown error is recorded as 500 and
- * rethrown, so the route behaves exactly as without metrics.
+ * rethrown, so the route behaves exactly as without metrics. With metrics off
+ * the handler runs with no extra work at all.
  */
 export async function withApiMetric(
   surface: MetricSurface,
@@ -90,21 +124,27 @@ export async function withApiMetric(
   request: Request,
   run: (point: { detail: string }) => Promise<Response>
 ): Promise<Response> {
-  const started = performance.now()
+  const sink = metricsSink()
   const point = { detail: "" }
+  if (!sink) return run(point)
+  const started = performance.now()
   let status = 500
   try {
     const response = await run(point)
     status = response.status
     return response
   } finally {
-    recordApiMetric(env.API_METRICS, {
-      surface,
-      route,
-      outcome: String(status),
-      client: uaProduct(request.headers),
-      detail: point.detail,
-      durationMs: performance.now() - started
-    })
+    try {
+      recordApiMetric(sink, {
+        surface,
+        route,
+        outcome: String(status),
+        client: uaProduct(request.headers),
+        detail: point.detail,
+        durationMs: performance.now() - started
+      })
+    } catch {
+      // Never let a metric replace the route's own result or error.
+    }
   }
 }

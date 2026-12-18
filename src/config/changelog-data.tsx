@@ -89,6 +89,45 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "AY 2026/2027 Semester 2 data update",
+    date: "18 Dec 2026",
+    items: [
+      {
+        category: "Data",
+        content: (
+          <>
+            5 AY 2026/2027 Semester 2 courses have updated programme
+            restrictions and programmes.
+          </>
+        )
+      },
+      {
+        category: "Data",
+        content: (
+          <>
+            Class timetables changed for 3 courses in AY 2026/2027 Semester 2 (1
+            removed and 11 indexes with new times and venues):{" "}
+            <ChangelogLink href="/mods/MA2009">MA2009</ChangelogLink>,{" "}
+            <ChangelogLink href="/mods/MA3006">MA3006</ChangelogLink> and{" "}
+            <ChangelogLink href="/mods/SC2006">SC2006</ChangelogLink>.
+          </>
+        )
+      },
+      {
+        category: "Data",
+        content: (
+          <>
+            AY 2026/2027 Semester 2 exams on the{" "}
+            <ChangelogLink href="/exams">exam schedule</ChangelogLink>: 3 added
+            and 1 rescheduled.{" "}
+            <ChangelogLink href="/mods/PH3414">PH3414</ChangelogLink>{" "}
+            {"is now on 5 May 2027, 9.00 am"}.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Redesigned developer docs and friendlier data freshness",
     date: "18 Dec 2026",
     note: "Thank you to everyone using the NTUMods MCP server, with 72 installs on ChatGPT and 149 installs on Claude so far!",

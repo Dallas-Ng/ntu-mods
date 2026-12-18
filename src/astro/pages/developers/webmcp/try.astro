@@ -1,9 +1,13 @@
 ---
 import { webmcpToolCount } from "@/lib/developers/webmcp-docs"
-import HeadingAnchor from "@/components/heading-anchor"
+import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
+
+const externalLink = "inline-flex items-center gap-0.5"
 ---
 
 <DevDocsLayout
@@ -15,17 +19,22 @@ export const prerender = true
   intro="Turn on a Chrome flag, add a test extension, and ask for something on the timetable planner.">
   <div class="flex flex-col gap-4">
     <p>
-      WebMCP is an early preview, so setup takes a few minutes and suits people
-      comfortable installing a browser extension. If you would rather wait,
-      nothing is lost: it will get easier as browsers and assistants catch up.
+      <Term id="webmcp" /> is an early browser preview. Setup takes a few minutes
+      and suits people who are comfortable installing a browser extension. If you
+      would rather wait, nothing is lost: browsers and assistants will make it easier
+      over time.
     </p>
-    <h2 id="steps">
-      Steps<HeadingAnchor id="steps" label="Steps" />
-    </h2>
+    <p>
+      For an assistant you can use today, connect to the NTUMods <Term
+        id="mcp"
+      /> server. It is ready to use and needs no browser flags or extensions. Read
+      the <TextLink href="/developers/mcp">MCP server setup guide</TextLink>.
+    </p>
+    <DocHeading id="steps" label="Steps" />
     <ol>
       <li>
-        <strong>Use a recent Chrome.</strong> Chrome's origin trial starts from Chrome
-        149, and these steps work for local testing.
+        <strong>Use a recent Chrome.</strong> Testing support starts from Chrome 149,
+        and these steps work for local testing.
       </li>
       <li>
         <strong>Turn WebMCP on.</strong> Open <code
@@ -34,48 +43,56 @@ export const prerender = true
       </li>
       <li>
         <strong>Add an assistant that can use website tools.</strong> Chrome does
-        not include one that is documented to call WebMCP tools yet, so testers use
+        not yet include one that is documented to call WebMCP tools, so testers use
         an extension. Chrome's documentation lists two:
         <ul class="mt-2">
           <li>
-            The <a
+            The <TextLink
               href="https://chromewebstore.google.com/detail/model-context-tool-inspec/gbpdfapgefenggkahomfgkhfehlcenpd"
-              >Model Context Tool Inspector</a
-            > from the Chrome Web Store. It shows the tools a page offers and lets
-            you try them with prompts. It needs a Gemini API key.
+              className={externalLink}
+              >Model Context Tool Inspector<ExternalLinkIcon
+                className="size-4"
+              /></TextLink
+            >{" "}
+            from the Chrome Web Store. It shows the tools a page offers and lets you
+            try them with prompts. It needs a Gemini API key.
           </li>
           <li>
-            The <a href="https://github.com/GoogleChromeLabs/webmcp-extension/"
-              >Example Agentic Chrome Extension</a
-            > on GitHub. It needs a small local server and your own API key, so it
-            suits developers more than most students.
+            The <TextLink
+              href="https://github.com/GoogleChromeLabs/webmcp-extension/"
+              className={externalLink}
+              >Example Agentic Chrome Extension<ExternalLinkIcon
+                className="size-4"
+              /></TextLink
+            >{" "}
+            on GitHub. It needs a small local server and your own API key, so it suits
+            developers more than most students.
           </li>
         </ul>
       </li>
       <li>
-        <strong>Open NTUMods and check the tools appear.</strong> Go to the <a
-          href="/timetable">timetable planner</a
+        <strong>Open NTUMods and check the tools appear.</strong> Go to the <TextLink
+          href="/timetable">timetable planner</TextLink
         > and open the extension. You should see about {webmcpToolCount} NTUMods tools
         listed. If you see none, check that the flag is enabled and that you relaunched
         Chrome.
       </li>
       <li>
-        <strong>Ask for something specific</strong>, such as the <a
-          href="/developers/webmcp/examples">examples</a
+        <strong>Ask for something specific</strong>, such as one of the <TextLink
+          href="/developers/webmcp#what-you-can-ask">example requests</TextLink
         >, and check the result on the page.
       </li>
     </ol>
     <p>
-      New to this? Run the <a
+      New to this? Run the <TextLink
         href="https://googlechromelabs.github.io/webmcp-tools/demos/explainer/#compare"
-        >comparison demo</a
+        className={externalLink}
+        >comparison demo<ExternalLinkIcon className="size-4" /></TextLink
       > with the same extension first. It is a small page with two tools, so it is
       an easy way to confirm your setup works before you try NTUMods.
     </p>
 
-    <h2 id="cautions">
-      Before you start<HeadingAnchor id="cautions" label="Before you start" />
-    </h2>
+    <DocHeading id="cautions" label="Before you start" />
     <ul>
       <li>
         An API key is tied to your own account and usage. Only paste it into an
@@ -86,31 +103,42 @@ export const prerender = true
         not say it can call WebMCP tools.
       </li>
       <li>
-        You can read the full list of NTUMods tools with no setup in <a
-          href="/.well-known/webmcp.json">webmcp.json</a
-        >, or on the <a href="/developers/webmcp/tools">tools page</a>.
+        You can read the full list of NTUMods tools with no setup in <TextLink
+          href="/.well-known/webmcp.json">webmcp.json</TextLink
+        >, or on the <TextLink href="/developers/webmcp/tools"
+          >tools page</TextLink
+        >.
       </li>
     </ul>
 
-    <h2 id="read">
-      What to read<HeadingAnchor id="read" label="What to read" />
-    </h2>
+    <DocHeading id="read" label="What to read" />
     <ul>
       <li>
-        <a href="https://developer.chrome.com/docs/ai/webmcp"
-          >WebMCP on Chrome for Developers</a
+        <TextLink
+          href="https://developer.chrome.com/docs/ai/webmcp"
+          className={externalLink}
+          >WebMCP on Chrome for Developers<ExternalLinkIcon
+            className="size-4"
+          /></TextLink
         >: the overview, with setup and testing tools. Start here.
       </li>
       <li>
-        <a href="https://developer.chrome.com/docs/ai/webmcp/imperative-api"
-          >Imperative API guide</a
+        <TextLink
+          href="https://developer.chrome.com/docs/ai/webmcp/imperative-api"
+          className={externalLink}
+          >Imperative API guide<ExternalLinkIcon className="size-4" /></TextLink
         >: how a site registers tools, which is the approach NTUMods uses.
       </li>
       <li>
-        <a href="https://github.com/webmachinelearning/webmcp"
-          >WebMCP on GitHub</a
-        > and the <a href="https://webmachinelearning.github.io/webmcp/"
-          >specification</a
+        <TextLink
+          href="https://github.com/webmachinelearning/webmcp"
+          className={externalLink}
+          >WebMCP on GitHub<ExternalLinkIcon className="size-4" /></TextLink
+        >{" "}
+        and the <TextLink
+          href="https://webmachinelearning.github.io/webmcp/"
+          className={externalLink}
+          >specification<ExternalLinkIcon className="size-4" /></TextLink
         >: the standard itself, where you can follow progress and report issues.
       </li>
     </ul>

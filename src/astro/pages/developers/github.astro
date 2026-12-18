@@ -1,8 +1,9 @@
 ---
 import { siteConfig } from "@/config/site"
 import GithubStars from "@/components/developers/github-stars"
-import HeadingAnchor from "@/components/heading-anchor"
+import DocHeading from "@/astro/components/DocHeading.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+import Term from "@/astro/components/Term.astro"
 
 export const prerender = true
 
@@ -17,36 +18,28 @@ const repo = siteConfig.links.repo
   heading="GitHub"
   intro="NTUMods is open source. Explore the code, suggest an improvement or help make it better.">
   <div class="flex flex-col gap-4">
-    <h2 id="repository">
-      Explore the repository<HeadingAnchor
-        id="repository"
-        label="Explore the repository"
-      />
-    </h2>
+    <DocHeading id="repository" label="Explore the repository" />
     <p>
-      The <a href={repo}>NTUMods repository on GitHub</a> contains the site, course
-      data and documentation. If you find NTUMods useful, you can give the repository
-      a star.
+      Visit the <a href={repo}>NTUMods repository on GitHub</a> to browse the site,
+      course data and documentation. A <Term id="repo" /> holds every file and its
+      full history, so you can see how the project has changed. If you find NTUMods
+      useful, you can give it a star.
     </p>
 
     <GithubStars client:load repoUrl={repo} />
 
-    <h2 id="ways-to-help">
-      Ways to help<HeadingAnchor id="ways-to-help" label="Ways to help" />
-    </h2>
+    <DocHeading id="ways-to-help" label="Ways to help" />
     <p>
       You do not need to be an experienced programmer or an NTU student to
-      contribute. You can report a bug, suggest an idea, fix a typo, improve
+      contribute. You can report a bug, suggest an idea, fix a typo, improve the
       documentation or write an article. You can also help with accessibility,
       performance or how the site works on a phone.
     </p>
 
-    <h2 id="report-an-issue">
-      Report a problem or suggest an idea<HeadingAnchor
-        id="report-an-issue"
-        label="Report a problem or suggest an idea"
-      />
-    </h2>
+    <DocHeading
+      id="report-an-issue"
+      label="Report a problem or suggest an idea"
+    />
     <p>
       An issue is a way to start a conversation about a problem or improvement.
       You will need a free GitHub account. Visit the <a
@@ -63,12 +56,7 @@ const repo = siteConfig.links.repo
       > instead of a public issue.
     </p>
 
-    <h2 id="first-contribution">
-      Make your first contribution<HeadingAnchor
-        id="first-contribution"
-        label="Make your first contribution"
-      />
-    </h2>
+    <DocHeading id="first-contribution" label="Make your first contribution" />
     <p>
       A contribution can be a small change, such as fixing a typo. If you have
       an idea beyond a small fix, open an issue first so you can discuss the
@@ -77,37 +65,14 @@ const repo = siteConfig.links.repo
     <p>
       New to GitHub? Follow the <a href="/developers/github/first-contribution"
         >first contribution walkthrough</a
-      > to fix a typo in your browser.
+      > to fix a typo in your browser. It explains the basics as you go: a <Term
+        id="fork"
+      />, a <Term id="branch" /> and a <Term id="pr" />.
     </p>
-    <ol>
-      <li>
-        <strong>Fork the repository.</strong> On the <a href={repo}
-          >repository page</a
-        >, select Fork to create your own copy on GitHub.
-      </li>
-      <li>
-        <strong>Set up the project.</strong> Follow the <a
-          href={`${repo}#getting-started`}>getting started instructions</a
-        > to download your copy and run NTUMods on your computer. You will need Node.js
-        and pnpm, but no Cloudflare account or secrets.
-      </li>
-      <li>
-        <strong>Create a branch and make your change.</strong> A branch keeps your
-        work separate from the main version. Keep your change focused, and run the
-        checks in the <a href={`${repo}/blob/main/CONTRIBUTING.md`}
-          >contribution guide</a
-        > before submitting it.
-      </li>
-      <li>
-        <strong>Open a pull request.</strong> Push your branch to GitHub, then open
-        a pull request to propose your change for review. Describe what you changed
-        and why. For a visual change, include a screenshot.
-      </li>
-    </ol>
     <p>
-      The <a href={`${repo}/blob/main/CONTRIBUTING.md`}>contribution guide</a>
-      has the full setup and checklist. If you get stuck, ask in an issue or your
-      pull request. Questions are welcome.
+      The <a href={`${repo}/blob/main/CONTRIBUTING.md`}>contribution guide</a> has
+      the full setup and checklist. If you get stuck, ask in an issue or your pull
+      request. Questions are welcome.
     </p>
   </div>
 </DevDocsLayout>

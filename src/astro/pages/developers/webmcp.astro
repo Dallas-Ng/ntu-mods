@@ -2,7 +2,10 @@
 import { siteConfig } from "@/config/site"
 import { webmcpToolCount } from "@/lib/developers/webmcp-docs"
 import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
-import HeadingAnchor from "@/components/heading-anchor"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import Term from "@/astro/components/Term.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
@@ -18,33 +21,33 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
   heading="What is WebMCP"
   intro="Browser tools that let an AI assistant work on your own saved plans, in your own browser. Early preview.">
   <div class="flex flex-col gap-4">
-    <div class="bg-primary-subtle space-y-2 rounded-2xl p-5 text-sm">
-      <p class="font-semibold">Early developer preview</p>
-      <p>
-        WebMCP is a new browser standard that is still being drafted, and
-        browsers and assistants are only starting to support it. Today it is for
-        testers and developers. Most students will not see any change, and
-        NTUMods works exactly as before.
-      </p>
-    </div>
+    <Alert variant="warning" role="note">
+      <AlertTitle>Early developer preview</AlertTitle>
+      <AlertDescription>
+        <p>
+          <Term id="webmcp" /> is a new browser standard still being drafted, and
+          browsers and assistants are only starting to support it. Today it is for
+          testers and developers. Most students will not see any change, and NTUMods
+          works exactly as before.
+        </p>
+      </AlertDescription>
+    </Alert>
 
-    <h2 id="what">
-      What is WebMCP?<HeadingAnchor id="what" label="What is WebMCP?" />
-    </h2>
+    <DocHeading id="what" label="What is WebMCP?" />
     <p>
-      WebMCP lets a website tell a browser assistant what it can do. Today an
-      assistant that wants to use a site has to look at the page and guess which
-      buttons to press, which is slow and often wrong. With WebMCP the site
-      offers a list of actions with clear descriptions, such as "search modules"
-      or "add a module to the plan". The assistant picks the right action and
-      the site carries it out.
+      WebMCP lets a website tell a browser assistant what it can do. Instead of
+      an assistant looking at a page and guessing which buttons to press, the
+      site offers a list of actions with clear descriptions, such as “search
+      modules” or “add a module to the plan”. The assistant picks the right
+      action and the site carries it out.
     </p>
     <p>
-      To see the difference, try Google's <a
+      To see the difference, try Google's <TextLink
         href="https://googlechromelabs.github.io/webmcp-tools/demos/explainer/#compare"
-        >WebMCP comparison demo</a
-      >. An assistant books the same appointment twice, once by guessing at the
-      page and once by calling the actions the page offers.
+        className="inline-flex items-center gap-0.5"
+        >WebMCP comparison demo<ExternalLinkIcon className="size-4" /></TextLink
+      >. An assistant books the same appointment twice, once without WebMCP and
+      once by calling the actions the page offers.
     </p>
     <p>
       The standard is being drafted by a W3C community group, with Google and
@@ -54,12 +57,11 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
       so an assistant can never do more than you could do yourself.
     </p>
 
-    <h2 id="versus">
-      WebMCP and the MCP server<HeadingAnchor
-        id="versus"
-        label="WebMCP and the MCP server"
-      />
-    </h2>
+    <DocHeading id="versus" label="WebMCP and the MCP server" />
+    <p>
+      Both let an assistant read NTUMods data, but they run in different places
+      and can do different things.
+    </p>
     <div class="overflow-x-auto">
       <table class="data-table text-sm!">
         <thead>
@@ -82,7 +84,7 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
           </tr>
           <tr>
             <td>Sees</td>
-            <td>Public module, index and exam data</td>
+            <td>Public module, class <Term id="index" /> and exam data</td>
             <td>The same data, plus your own saved plans</td>
           </tr>
           <tr>
@@ -99,17 +101,119 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
       </table>
     </div>
     <p>
-      For asking about modules and exams from your own assistant, use the <a
-        href="/developers/mcp">MCP server</a
-      >. WebMCP is for working on your timetable.
+      For asking about modules and exams from your own assistant, use the <TextLink
+        href="/developers/mcp">MCP server</TextLink
+      >. It is ready to use today. WebMCP is for working on your timetable in a
+      browser tab.
     </p>
 
-    <h2 id="control">
-      What stays in your control<HeadingAnchor
-        id="control"
-        label="What stays in your control"
-      />
-    </h2>
+    <DocHeading id="what-you-can-ask" label="What you can ask" />
+    <p>
+      These examples work in a test setup with the NTUMods page open in the same
+      browser. The wording does not need to match exactly.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="data-table text-sm!">
+        <thead>
+          <tr>
+            <th>You want to</th>
+            <th>You could ask</th>
+            <th>What the assistant does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Find modules</td>
+            <td>
+              “Which Year 2 CSC modules are offered this semester, which are 3{
+                " "
+              }
+              <Term id="au" /> and which are <Term id="bde" /> modules?”
+            </td>
+            <td>
+              Searches the full module list and reads prerequisites, exclusions
+              and programme restrictions.
+            </td>
+          </tr>
+          <tr>
+            <td>Fit a module around your plan</td>
+            <td>
+              “I want to add SC1001. Which of its indexes clash with what I
+              already have?”
+            </td>
+            <td>
+              Lists every index, marks the ones that fit your plan and names the
+              module each clash is with.
+            </td>
+          </tr>
+          <tr>
+            <td>Build a plan from preferences</td>
+            <td>
+              “Add these six modules, keep Fridays free, and no classes before
+              10am.”
+            </td>
+            <td>
+              Adds the modules, then uses the same generator as the site to find
+              clash-free combinations. It reports the options, and you can ask
+              it to apply a different one.
+            </td>
+          </tr>
+          <tr>
+            <td>Check your exams</td>
+            <td>“Do any of my exams fall on the same day or overlap?”</td>
+            <td>
+              Compares your plan with the exam timetable and flags overlaps
+              early.
+            </td>
+          </tr>
+          <tr>
+            <td>Protect your own commitments</td>
+            <td>
+              “Add gym on Monday and Wednesday from 6pm to 7pm and plan around
+              it.”
+            </td>
+            <td>Adds personal blocks that are clash-checked like modules.</td>
+          </tr>
+          <tr>
+            <td>Work out your grades</td>
+            <td>
+              “My CGPA is 4.1 with 80 AU done and 60 left. What do I need for
+              Distinction?”
+            </td>
+            <td>
+              Gives the average grade needed for each honours class and the
+              lowest letter grade that gets you there. It uses the same maths as
+              the CGPA Planner and is unofficial, because some programmes set
+              their own bands.
+            </td>
+          </tr>
+          <tr>
+            <td>Share and export</td>
+            <td>
+              “Give me a share link for plan 2 and export it to my calendar.”
+            </td>
+            <td>
+              Creates a link your friends can open, and can produce your plan as
+              calendar (.ics) text to import into Google Calendar, Apple
+              Calendar or Outlook. Whether it can hand you a file depends on the
+              assistant.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Check the result on the page, since assistants can misread a request. The{
+        " "
+      }
+      <TextLink href="/articles/ntu-timetable-planner-guide"
+        >timetable planner guide</TextLink
+      > explains the features the assistant is using, and the <TextLink
+        href="/developers/webmcp/tools">tools page</TextLink
+      > lists every action behind these requests.
+    </p>
+
+    <DocHeading id="control" label="What stays in your control" />
     <ul>
       <li>
         <strong>Your plans stay in your browser.</strong> The assistant works on the
@@ -132,39 +236,28 @@ const { title, desc } = siteConfig.metatags.developersWebmcp
       </li>
     </ul>
 
-    <h2 id="limits">
-      What it does not do<HeadingAnchor
-        id="limits"
-        label="What it does not do"
-      />
-    </h2>
+    <DocHeading id="limits" label="What it does not do" />
     <p>
       NTUMods does not register you for modules. STARS does that. Index
-      vacancies from the tools come from NTU's public vacancy page.
-      {VACANCY_CADENCE_SHORT} They can lag STARS, and the data has no exam venues.
-      Treat any plan an assistant builds as a draft, and check it against STARS before
-      registration opens. Assistants can misread a request, so look at the plan on
-      screen before you rely on it.
+      vacancies from the tools come from NTU's public vacancy page.{" "}
+      {VACANCY_CADENCE_SHORT} They can lag behind STARS, and the data has no exam
+      venues. Treat any plan an assistant builds as a draft, and check it against
+      STARS before registration opens. Assistants can misread a request, so look at
+      the plan on screen before you rely on it.
     </p>
 
-    <h2 id="why">
-      Why NTUMods offers it<HeadingAnchor
-        id="why"
-        label="Why NTUMods offers it"
-      />
-    </h2>
+    <DocHeading id="why" label="Why NTUMods offers it" />
     <p>
       More students now ask an AI assistant for help with planning, and
-      assistants are getting better at doing tasks, not only answering
-      questions. When an assistant guesses at a web page, it can pick the wrong
-      index, miss a clash or quote last semester's data. When it uses actions
-      the site provides, it uses the same data and the same clash checks you see
-      on screen.
+      assistants are getting better at doing tasks as well as answering
+      questions. WebMCP gives them a clear, supported way to work with the same
+      data and the same clash checks you see on screen.
     </p>
     <p>
-      Next: see <a href="/developers/webmcp/examples">what you can ask</a>, <a
-        href="/developers/webmcp/try">try it yourself</a
-      >, or read the <a href="/developers/webmcp/tools">list of tools</a>.
+      Next: <TextLink href="/developers/webmcp/try">try it yourself</TextLink>,
+      or read the <TextLink href="/developers/webmcp/tools"
+        >list of tools</TextLink
+      >.
     </p>
   </div>
 </DevDocsLayout>

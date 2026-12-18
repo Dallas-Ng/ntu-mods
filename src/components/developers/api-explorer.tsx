@@ -91,7 +91,7 @@ const Operation = ({ op }: { op: ApiOp }) => {
               {op.params.map((p) => (
                 <tr key={p.name}>
                   <td>
-                    <code className="text-sm">{p.name}</code>
+                    <code>{p.name}</code>
                     <div className="text-muted-foreground text-sm font-normal">
                       {p.where}, required
                     </div>
@@ -135,7 +135,7 @@ const Operation = ({ op }: { op: ApiOp }) => {
                 key={r.status}
                 className="flex items-baseline gap-3 border-t py-2 text-sm first:border-t-0">
                 <span
-                  className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-sm font-semibold ${STATUS_STYLE[r.status[0]]}`}>
+                  className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${STATUS_STYLE[r.status[0]]}`}>
                   {r.status}
                 </span>
                 <span className="text-foreground">
@@ -168,8 +168,8 @@ const Operation = ({ op }: { op: ApiOp }) => {
                 {op.fields.map(([name, type, description]) => (
                   <tr key={name}>
                     <td>
-                      <code className="text-sm break-all">{name}</code>
-                      <div className="text-muted-foreground font-mono text-sm font-normal break-all">
+                      <code className="break-all">{name}</code>
+                      <div className="text-muted-foreground font-mono text-xs font-normal break-all">
                         {type}
                       </div>
                     </td>
@@ -208,7 +208,7 @@ const ApiExplorer = ({ groups }: { groups: ApiGroup[] }) => {
   const [open, setOpen] = useState<string[]>([])
   const hydrated = useHydrated()
 
-  // A link like /developers/api#getModule opens that endpoint and scrolls to it.
+  // A link like /developers/api/modules#getModule opens that endpoint and scrolls to it.
   useEffect(() => {
     const openFromHash = () => {
       const id = window.location.hash.slice(1)
@@ -256,9 +256,7 @@ const ApiExplorer = ({ groups }: { groups: ApiGroup[] }) => {
                       <span className="bg-primary text-primary-foreground shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold">
                         GET
                       </span>
-                      <code className="text-sm font-semibold break-all">
-                        {op.path}
-                      </code>
+                      <code className="break-all">{op.path}</code>
                     </span>
                     <span className="text-foreground text-sm font-normal">
                       {op.summary}

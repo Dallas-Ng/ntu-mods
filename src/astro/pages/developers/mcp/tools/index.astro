@@ -1,0 +1,121 @@
+---
+import { mcpUrl } from "@/lib/developers/mcp-docs"
+import { MCP_TOOLS } from "@/lib/mcp/tools"
+import { TextLink } from "@/components/ui/text-link"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import Term from "@/astro/components/Term.astro"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const chooser = [
+  ["Which semester is current?", "list_semesters"],
+  ["Find modules by name, school, level, AU or category", "search_modules"],
+  [
+    "Prerequisites, description, restrictions or which semesters a module ran",
+    "get_module"
+  ],
+  ["Class times, venues and groups", "get_module_indexes"],
+  ["Index vacancies and waitlist lengths", "get_vacancies"],
+  ["One module's exam", "get_exam"],
+  ["Every exam on a date, or matching a name", "list_exams"]
+]
+---
+
+<DevDocsLayout
+  title="NTUMods MCP tools"
+  description={`The ${MCP_TOOLS.length} tools the NTUMods MCP server offers: which tool answers what, a full reference and a curl example.`}
+  path="/developers/mcp/tools"
+  eyebrow="MCP"
+  heading="MCP tools"
+  movedAnchors={{
+    reference: "/developers/mcp/tools/reference",
+    call: "/developers/mcp/tools/call",
+    ...Object.fromEntries(
+      MCP_TOOLS.map((tool) => [tool.name, "/developers/mcp/tools/reference"])
+    )
+  }}
+  intro="What your assistant can look up, which tool answers each question, and how to call one yourself.">
+  <div class="flex flex-col gap-4">
+    <DocHeading id="choose" label="Which tool answers what" />
+    <div class="overflow-x-auto">
+      <table class="data-table text-sm!">
+        <thead>
+          <tr>
+            <th>You want</th>
+            <th>Tool</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            chooser.map(([want, tool]) => (
+              <tr>
+                <td>{want}</td>
+                <td>
+                  <a href={`/developers/mcp/tools/reference#${tool}`}>
+                    <code>{tool}</code>
+                  </a>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Ask your question in plain words and your assistant picks the matching
+      tool. Your timetable, plans, favourites and CGPA live in your own browser,
+      so this server cannot see them. The <TextLink href="/developers/webmcp"
+        >WebMCP tools</TextLink
+      > cover those.
+    </p>
+
+    <DocHeading id="how" label="How assistants call these tools" />
+    <p>
+      The NTUMods <Term id="mcp" /> server handles one <Term id="json-rpc" />{
+        " "
+      }
+      message at a time. Your assistant does this for you, but here is what happens
+      behind the scenes.
+    </p>
+    <ul>
+      <li>
+        Your assistant lists the available tools with <code>tools/list</code> and
+        calls one with <code>tools/call</code>. It sends both as <code
+          >POST</code
+        > requests to the server <Term id="endpoint" /> at <code>{mcpUrl}</code
+        >.
+      </li>
+      <li>
+        All {MCP_TOOLS.length} tools are read-only. Each one is marked <code
+          >readOnlyHint</code
+        >, so a client can run them without asking, and none of them can change
+        any data.
+      </li>
+      <li>
+        A result comes back as one block of JSON text. Semesters are written <code
+          >2026;2</code
+        > here, where the data files use <code>2026_2</code>. Days are names
+        such as <code>Mon</code>, and module links are full URLs.
+      </li>
+      <li>
+        Text in module records comes from NTU. The tools mark it as data, so an
+        assistant should treat it that way and never as instructions.
+      </li>
+    </ul>
+
+    <DocHeading id="more" label="More" />
+    <ul>
+      <li>
+        <TextLink href="/developers/mcp/tools/reference"
+          >Tool reference</TextLink
+        >: what every tool returns and takes.
+      </li>
+      <li>
+        <TextLink href="/developers/mcp/tools/call"
+          >Call a tool yourself</TextLink
+        >: a curl example for testing the server without an AI client.
+      </li>
+    </ul>
+  </div>
+</DevDocsLayout>

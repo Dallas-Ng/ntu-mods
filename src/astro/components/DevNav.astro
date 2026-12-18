@@ -1,4 +1,5 @@
 ---
+import { ChevronDown } from "lucide-react"
 import { MCP_CLIENTS } from "@/lib/developers/mcp-clients"
 import { DEV_NAV } from "@/lib/developers/pages"
 import { sideNavItem, sideNavLabel } from "@/components/ui/side-nav"
@@ -17,8 +18,11 @@ interface Props {
 }
 
 // The grouped developer docs links. The desktop sidebar and the phone menu
-// both render this, so they cannot drift apart.
+// both render this, so they cannot drift apart. Links can nest child pages
+// under a toggle button; each render gets its own id prefix because both
+// copies are in the same document. One delegated click handler drives both.
 const { path, class: className } = Astro.props
+const instanceId = crypto.randomUUID().slice(0, 8)
 const CLIENT_ICONS: Record<
   string,
   { component: typeof ClaudeIcon; colour?: string }
@@ -35,57 +39,147 @@ const CLIENT_ICONS: Record<
   {
     DEV_NAV.map((section) => (
       <div class="space-y-1">
-        <p class={sideNavLabel}>{section.title}</p>
+        <p class:list={[sideNavLabel, "flex items-center gap-1.5"]}>
+          <span>{section.title}</span>
+          {section.badge && (
+            <span class="bg-muted text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tracking-normal normal-case">
+              {section.badge}
+            </span>
+          )}
+        </p>
         <ul class="space-y-0.5">
-          {section.items.map((item) =>
-            "subheading" in item ? (
+          {section.items.map((item) => {
+            if ("clients" in item) {
+              return (
+                <li class="space-y-0.5">
+                  <p class="text-muted-foreground px-3 pt-1 text-xs">
+                    Adding to
+                  </p>
+                  <ul class="space-y-0.5">
+                    {MCP_CLIENTS.map((c) => {
+                      const Icon = CLIENT_ICONS[c.id]
+                      const href = `/developers/mcp/${c.id}`
+                      return (
+                        <li>
+                          <a
+                            href={href}
+                            aria-current={path === href ? "page" : undefined}
+                            class:list={[
+                              sideNavItem({ active: path === href }),
+                              "flex items-center gap-2"
+                            ]}>
+                            {Icon && (
+                              <Icon.component
+                                className="size-4 shrink-0"
+                                style={{ color: Icon.colour }}
+                              />
+                            )}
+                            {c.label}
+                          </a>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </li>
+              )
+            }
+            if (!item.children?.length) {
+              return (
+                <li>
+                  <a
+                    href={item.href}
+                    aria-current={item.href === path ? "page" : undefined}
+                    class={sideNavItem({ active: item.href === path })}>
+                    {item.label}
+                  </a>
+                </li>
+              )
+            }
+            const open =
+              item.href === path ||
+              item.children.some((child) => child.href === path)
+            const listId = `dev-nav-${instanceId}-${item.href.replace(/[^a-z0-9]+/gi, "-")}`
+            return (
               <li>
-                <p class="text-muted-foreground px-3 pt-2 text-xs">
-                  {item.subheading}
-                </p>
-              </li>
-            ) : "clients" in item ? (
-              <li class="space-y-0.5">
-                <p class="text-muted-foreground px-3 pt-1 text-xs">Adding to</p>
-                <ul class="space-y-0.5">
-                  {MCP_CLIENTS.map((c) => {
-                    const Icon = CLIENT_ICONS[c.id]
-                    const href = `/developers/mcp/${c.id}`
-                    return (
-                      <li>
-                        <a
-                          href={href}
-                          aria-current={path === href ? "page" : undefined}
-                          class:list={[
-                            sideNavItem({ active: path === href }),
-                            "flex items-center gap-2"
-                          ]}>
-                          {Icon && (
-                            <Icon.component
-                              className="size-4 shrink-0"
-                              style={{ color: Icon.colour }}
-                            />
-                          )}
-                          {c.label}
-                        </a>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </li>
-            ) : (
-              <li>
-                <a
-                  href={item.href}
-                  aria-current={item.href === path ? "page" : undefined}
-                  class={sideNavItem({ active: item.href === path })}>
-                  {item.label}
-                </a>
+                <div class="relative">
+                  <a
+                    href={item.href}
+                    aria-current={item.href === path ? "page" : undefined}
+                    class:list={[
+                      sideNavItem({ active: item.href === path }),
+                      "pr-9"
+                    ]}>
+                    {item.label}
+                  </a>
+                  {/* Inside the link's pill, so the row reads as one item:
+                      only the icon colour changes on hover, no fill. */}
+                  <button
+                    type="button"
+                    class="group text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-md transition-colors outline-none focus-visible:ring-[3px]"
+                    aria-expanded={open ? "true" : "false"}
+                    aria-controls={listId}
+                    aria-label={`${open ? "Hide" : "Show"} ${item.label} pages`}
+                    data-nav-toggle
+                    data-nav-label={item.label}>
+                    <ChevronDown
+                      className="size-4 transition-transform duration-200 ease-[var(--ease-out-strong)] group-aria-expanded:rotate-180 motion-reduce:transition-none"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+                <div
+                  id={listId}
+                  data-nav-panel
+                  data-open={open ? "true" : "false"}
+                  inert={!open || undefined}
+                  class="dev-nav-panel">
+                  <div class="overflow-hidden">
+                    <ul class="mt-0.5 space-y-0.5 pl-3">
+                      {item.children.map((child) => (
+                        <li>
+                          <a
+                            href={child.href}
+                            aria-current={
+                              child.href === path ? "page" : undefined
+                            }
+                            class={sideNavItem({
+                              active: child.href === path
+                            })}>
+                            {child.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </li>
             )
-          )}
+          })}
         </ul>
       </div>
     ))
   }
 </nav>
+
+<script>
+  document.addEventListener("click", (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const toggle = target.closest<HTMLButtonElement>("button[data-nav-toggle]")
+    if (!toggle) return
+    const open = toggle.getAttribute("aria-expanded") !== "true"
+    toggle.setAttribute("aria-expanded", String(open))
+    const panel = document.getElementById(
+      toggle.getAttribute("aria-controls") ?? ""
+    )
+    if (panel) {
+      panel.dataset.open = String(open)
+      panel.toggleAttribute("inert", !open)
+    }
+    const label = toggle.dataset.navLabel ?? ""
+    toggle.setAttribute(
+      "aria-label",
+      `${open ? "Hide" : "Show"} ${label} pages`
+    )
+  })
+</script>

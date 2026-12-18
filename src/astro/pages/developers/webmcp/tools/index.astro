@@ -1,0 +1,100 @@
+---
+import {
+  WEBMCP_PAGES,
+  webmcpGroups,
+  webmcpSlug,
+  webmcpToolCount
+} from "@/lib/developers/webmcp-docs"
+import { TextLink } from "@/components/ui/text-link"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import Term from "@/astro/components/Term.astro"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const pageFor = (groupName: string) =>
+  WEBMCP_PAGES.find((page) => page.groups.includes(groupName))
+
+// The groups and their tools used to be on this page; send old links on.
+const movedAnchors = Object.fromEntries(
+  WEBMCP_PAGES.flatMap((page) =>
+    webmcpGroups
+      .filter((group) => page.groups.includes(group.name))
+      .flatMap((group) => [
+        [webmcpSlug(group.name), page.href],
+        ...group.tools.map((tool) => [tool.name, page.href])
+      ])
+  )
+)
+---
+
+<DevDocsLayout
+  title="NTUMods WebMCP tools"
+  description="Every WebMCP tool NTUMods registers in the browser, with a summary of what each does and where to read the full reference."
+  path="/developers/webmcp/tools"
+  eyebrow="WebMCP"
+  heading="WebMCP tools"
+  movedAnchors={movedAnchors}
+  intro={`The ${webmcpToolCount} actions NTUMods offers to a browser assistant.`}>
+  <div class="flex flex-col gap-4">
+    <p>
+      These <Term id="webmcp" /> tools run only in a browser tab on ntumods.com that
+      supports WebMCP, so they can work with your own saved plans. Read-only tools
+      change nothing. The rest edit your plans in your browser like using the site,
+      and a few ask for confirmation first.
+    </p>
+    <p>
+      For read-only module, index, vacancy and exam data in any supported
+      assistant, use the <Term id="mcp" /> server instead. Input schemas for every
+      tool are in <TextLink href="/.well-known/webmcp.json"
+        >webmcp.json</TextLink
+      >. See <TextLink href="/developers/mcp/tools"
+        >MCP tools and limits</TextLink
+      > for the server-side tools.
+    </p>
+
+    <section class="space-y-3" aria-labelledby="all-tools">
+      <DocHeading id="all-tools" label="All tools" />
+      <div class="overflow-x-auto">
+        <table class="data-table text-sm!">
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>What it does</th>
+              <th>Page</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              webmcpGroups.flatMap((group) =>
+                group.tools.map((tool) => {
+                  const page = pageFor(group.name)
+                  const href = page
+                    ? `${page.href}#${tool.name}`
+                    : `#${tool.name}`
+                  return (
+                    <tr>
+                      <td class="break-words">
+                        <TextLink href={href}>
+                          <code>{tool.name}</code>
+                        </TextLink>
+                      </td>
+                      <td class="break-words">{tool.description}</td>
+                      <td class="break-words">
+                        {page ? (
+                          <TextLink href={page.href}>{page.name}</TextLink>
+                        ) : (
+                          "This page"
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })
+              )
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</DevDocsLayout>

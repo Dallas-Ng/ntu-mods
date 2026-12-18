@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react"
 
 import { siteConfig } from "@/config/site"
 import { getModulePrefix } from "@/lib/format"
+import { MCP_TOOLS } from "@/lib/mcp/tools"
 import { getModuleTitles } from "@/lib/server/db/repo"
 import { moduleYearCutoff } from "@/lib/sitemap-policy"
 import { cn } from "@/lib/utils"
@@ -108,9 +109,15 @@ const TOOL_LINKS = [
     description: "Make your first API request in a minute"
   },
   {
-    label: "REST API and open data",
+    label: "API reference",
     href: "/developers/api",
-    description: "The module API and whole-dataset JSON files, with OpenAPI"
+    description: "Module API, vacancies API and JSON files, with OpenAPI"
+  },
+  {
+    label: "JSON files",
+    href: "/developers/api/files",
+    description:
+      "Whole-dataset JSON files for modules, class indexes, exams and the calendar"
   },
   {
     label: "MCP server",
@@ -118,9 +125,9 @@ const TOOL_LINKS = [
     description: "Add NTUMods to Claude, ChatGPT, Claude Code or Cursor"
   },
   {
-    label: "Data reference",
+    label: "Data model",
     href: "/developers/data",
-    description: "File layout, semester codes and what each field means"
+    description: "Semester codes, how the files join and what each field means"
   },
   {
     label: "Data freshness",
@@ -140,7 +147,7 @@ const TOOL_LINKS = [
   {
     label: "MCP tools",
     href: "/developers/mcp/tools",
-    description: "The six MCP tools, what each returns, and how to call one"
+    description: `All ${MCP_TOOLS.length} MCP tools, what each returns, and how to call one`
   },
   {
     label: "MCP limits and errors",
@@ -151,11 +158,6 @@ const TOOL_LINKS = [
     label: "WebMCP",
     href: "/developers/webmcp",
     description: "Early preview: browser tools for your own saved plans"
-  },
-  {
-    label: "What you can ask through WebMCP",
-    href: "/developers/webmcp/examples",
-    description: "Example requests for a browser assistant"
   },
   {
     label: "Try WebMCP",

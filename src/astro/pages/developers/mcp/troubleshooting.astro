@@ -1,8 +1,10 @@
 ---
 import { siteConfig } from "@/config/site"
 import { mcpUrl } from "@/lib/developers/mcp-docs"
-import { Code } from "@/components/developers/code"
-import HeadingAnchor from "@/components/heading-anchor"
+import { MAX_BODY_KB } from "@/lib/mcp/limits"
+import { TextLink } from "@/components/ui/text-link"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import StaticCode from "@/astro/components/StaticCode.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 
 export const prerender = true
@@ -10,17 +12,17 @@ export const prerender = true
 const problems = [
   {
     id: "connect",
-    title: "The client says it cannot connect",
+    title: "The client cannot connect",
     body: [
       `Check that the URL is exactly ${mcpUrl}, with https and nothing after it.`,
       "Choose Streamable HTTP as the transport. A client set to SSE or stdio will fail.",
       "Choose no authentication. The server has no sign-in, so a client that insists on signing in is set to the wrong mode.",
-      "Run the test below. If it works, the server is fine and the problem is in the client's setup."
+      "Run the test above. If it works, the server is fine and the problem is in the client's setup."
     ]
   },
   {
     id: "tools",
-    title: "It connected, but the tools do not show up",
+    title: "The tools do not show up after connecting",
     body: [
       "Turn the connector on for the chat. In Claude, click + in the chat box, open Connectors and switch NTUMods on.",
       "In Cursor, open Customize and check the toggle. In VS Code, open Configure Tools in the Chat view and tick ntumods. In Codex, type /mcp.",
@@ -37,29 +39,11 @@ const problems = [
   },
   {
     id: "wrong",
-    title: "The answer is wrong or out of date",
+    title: "The answer looks wrong or out of date",
     body: [
       "Ask which semester the answer is for. Every answer names one, and an assistant can pick an older one if you do not say.",
-      "Class changes made by NTU after the last data refresh are missing. The freshness page explains when the data updates.",
+      "Class changes made by NTU after the last data refresh are missing. The data freshness page explains when the data updates.",
       "Always check STARS before you register, bid or drop a module."
-    ]
-  },
-  {
-    id: "rate",
-    title: "429 or 503",
-    body: [
-      "429 means too many requests from your network. Wait the seconds in the Retry-After header and try again.",
-      "503 means the server is switched off or temporarily unavailable. Try again in a few minutes."
-    ]
-  },
-  {
-    id: "other",
-    title: "403, 405, 413 or 415 from your own code",
-    body: [
-      "403: the request came from a browser page on another site. Call the server from a backend or a client, not page JavaScript.",
-      "405: you used GET or another method. Every call is a POST.",
-      "413: the body is over 16 KB. Send one JSON-RPC message, not a batch.",
-      "415: the body is not JSON. Send Content-Type: application/json."
     ]
   },
   {
@@ -71,6 +55,27 @@ const problems = [
       "An official listing in the Claude or ChatGPT directory avoids most of these limits once it is available for your plan."
     ]
   }
+]
+
+const statusRows = [
+  [
+    "403",
+    "A browser page on another site tried to call the server. Call it from a backend or a client, not page JavaScript."
+  ],
+  ["405", "The request used GET or another method. Every call is a POST."],
+  [
+    "413",
+    `The body is over ${MAX_BODY_KB} KB. Send one JSON-RPC message, not a batch.`
+  ],
+  ["415", "The body is not JSON. Send Content-Type: application/json."],
+  [
+    "429",
+    "Too many requests from your network. Wait the seconds in the Retry-After header, then try again."
+  ],
+  [
+    "503",
+    "The server is switched off or briefly unavailable. Try again later or check the status page."
+  ]
 ]
 
 const testCommand = `curl -s ${mcpUrl} \\
@@ -87,30 +92,25 @@ const testCommand = `curl -s ${mcpUrl} \\
   heading="Troubleshooting"
   intro="What to check when the connector will not add, the tools are missing or an answer looks wrong.">
   <div class="flex flex-col gap-4">
-    <h2 id="test">
-      Test the server<HeadingAnchor id="test" label="Test the server" />
-    </h2>
+    <DocHeading id="test" label="Test the server" />
     <p>
       This asks the server for its tool list, with no client in between. It
       should answer with <code>event: message</code> and a list that includes <code
         >search_modules</code
       > and <code>get_exam</code>.
     </p>
-    <Code client:visible lang="bash" code={testCommand} />
+    <StaticCode lang="bash" code={testCommand} />
     <p>
-      If that works, the server is up and the problem is in your client. If it
-      fails with a status code, see <a href="/developers/mcp/limits"
-        >MCP limits and errors</a
+      If that works, the server is up and the problem is in your client setup.
+      If it fails with a status code, see <TextLink
+        href="/developers/mcp/limits">MCP limits and errors</TextLink
       >.
     </p>
 
     {
       problems.map((problem) => (
         <>
-          <h2 id={problem.id}>
-            {problem.title}
-            <HeadingAnchor id={problem.id} label={problem.title} />
-          </h2>
+          <DocHeading id={problem.id} label={problem.title} />
           <ul>
             {problem.body.map((line) => (
               <li>{line}</li>
@@ -120,14 +120,43 @@ const testCommand = `curl -s ${mcpUrl} \\
       ))
     }
 
-    <h2 id="still">
-      Still stuck<HeadingAnchor id="still" label="Still stuck" />
-    </h2>
+    <DocHeading id="other" label="Your own code gets a status code" />
+    <div class="overflow-x-auto">
+      <table class="data-table text-sm!">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>What it means and what to do</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            statusRows.map(([status, fix]) => (
+              <tr>
+                <td>{status}</td>
+                <td>{fix}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
     <p>
-      Tell me which client you use and what you see, through the <a
-        href="/feedback">feedback page</a
-      > or <a href={siteConfig.links.repo}>a GitHub issue</a>. The steps for
-      each client are under <a href="/developers/mcp">Adding to</a>.
+      For the full check order and error shapes, see <TextLink
+        href="/developers/mcp/limits">MCP limits and errors</TextLink
+      >. For the status codes shared with the rest of the API, see <TextLink
+        href="/developers/status">status and limits</TextLink
+      >.
+    </p>
+
+    <DocHeading id="still" label="Still stuck" />
+    <p>
+      Tell us which client you use and what you see, through the <TextLink
+        href="/feedback">feedback page</TextLink
+      > or <TextLink href={siteConfig.links.repo}>a GitHub issue</TextLink>.
+      Setup steps for each client are on the <TextLink href="/developers/mcp"
+        >MCP server overview</TextLink
+      >.
     </p>
   </div>
 </DevDocsLayout>

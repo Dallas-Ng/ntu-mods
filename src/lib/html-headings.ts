@@ -39,7 +39,11 @@ export const htmlHeadings = (html: string): ArticleHeading[] =>
       id,
       depth: 2,
       text: decode(
-        stripTags(inner.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, "")).trim()
+        stripTags(
+          inner
+            .replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, "")
+            .replace(/<span\b[^>]*data-term-tooltip[^>]*>[\s\S]*?<\/span>/g, "")
+        ).trim()
       )
     })
   )

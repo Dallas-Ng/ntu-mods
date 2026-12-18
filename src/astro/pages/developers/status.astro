@@ -1,25 +1,45 @@
 ---
 import { siteConfig } from "@/config/site"
-import HeadingAnchor from "@/components/heading-anchor"
+import { backtickToCode } from "@/lib/developers/docs-helpers"
+import DocHeading from "@/astro/components/DocHeading.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
-import { ON_DEMAND_CACHE_COPY } from "@/lib/edge-cache"
+import Term from "@/astro/components/Term.astro"
+import { TextLink } from "@/components/ui/text-link"
+import {
+  MAX_BODY_KB,
+  MCP_EXAMS_MAX_LIMIT,
+  MCP_RATE_LIMIT_PER_MIN,
+  MCP_SEARCH_MAX_LIMIT,
+  MODULE_API_RATE_LIMIT_PER_MIN
+} from "@/lib/mcp/limits"
+import {
+  ON_DEMAND_CACHE_CONTROL,
+  ON_DEMAND_CACHE_COPY,
+  VACANCY_CACHE_CONTROL,
+  VACANCY_CACHE_COPY
+} from "@/lib/edge-cache"
 
 export const prerender = true
 
 const limits = [
   [
     "Module API, `/api/modules/{code}`",
-    "About 60 requests a minute from one address, counted per Cloudflare location. Cached responses do not count.",
+    `${MODULE_API_RATE_LIMIT_PER_MIN} requests a minute from one address, counted per Cloudflare location. Cached responses do not count.`,
     "`429` with `Retry-After`"
   ],
   [
+    "Vacancies API, `/api/vacancies`",
+    `No fixed request limit. Each response is cached for ${VACANCY_CACHE_COPY} at the edge, so repeated calls cost little.`,
+    "Heavy use may be blocked"
+  ],
+  [
     "Data files, `/data/api/*`",
-    "No fixed limit. They are static files cached for a day, so download each one once.",
+    "No fixed limit. They are static files served with their own cache headers, so download each one once.",
     "Heavy use may be blocked"
   ],
   [
     "MCP server, `/mcp`",
-    "3,000 requests a minute from one address. A body over 16 KB is refused, and results are capped at 100 modules or 200 exams.",
+    `${MCP_RATE_LIMIT_PER_MIN.toLocaleString("en-US")} requests a minute from one address. A body over ${MAX_BODY_KB} KB is refused, and results are capped at ${MCP_SEARCH_MAX_LIMIT} modules or ${MCP_EXAMS_MAX_LIMIT} exams.`,
     "`429` with `Retry-After`"
   ]
 ]
@@ -41,15 +61,13 @@ const codes = [
   ],
   [
     "503",
-    "The service is temporarily unavailable or switched off. Wait the seconds in `Retry-After`. Do not retry in a tight loop."
+    "The service is temporarily unavailable or switched off. Wait the seconds in `Retry-After`, and do not retry in a tight loop."
   ],
   [
     "403, 405, 413, 415",
-    "MCP only: a browser on another site, a method other than POST, a body over 16 KB, or a body that is not JSON."
+    `MCP only: a browser on another site, a method other than POST, a body over ${MAX_BODY_KB} KB, or a body that is not JSON.`
   ]
 ]
-
-const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
 ---
 
 <DevDocsLayout
@@ -60,13 +78,14 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
   heading="Status and limits"
   intro="How much you can ask for, what the error codes mean, and what to expect when something is slow or down.">
   <div class="flex flex-col gap-4">
-    <h2 id="limits">
-      Rate limits<HeadingAnchor id="limits" label="Rate limits" />
-    </h2>
+    <DocHeading id="limits" label="Rate limits" />
     <p>
-      There is no key, so limits are per network address. Many students share
-      one address on campus Wi-Fi, so the numbers are generous. They are there
-      to stop floods, not to ration normal use.
+      Every request is plain <Term id="http" /> over <code>GET</code> or <code
+        >POST</code
+      >. A <Term id="rate-limit" /> caps how many requests one network address can
+      make in a set time. There is no key, so limits are per address. Many students
+      share one address on campus Wi-Fi, so the numbers are generous. They stop floods
+      rather than ration normal use.
     </p>
     <div class="overflow-x-auto">
       <table class="data-table text-sm!">
@@ -82,13 +101,13 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
             limits.map(([surface, limit, result]) => (
               <tr>
                 <td>
-                  <Fragment set:html={code(surface)} />
+                  <Fragment set:html={backtickToCode(surface)} />
                 </td>
                 <td>
-                  <Fragment set:html={code(limit)} />
+                  <Fragment set:html={backtickToCode(limit)} />
                 </td>
                 <td>
-                  <Fragment set:html={code(result)} />
+                  <Fragment set:html={backtickToCode(result)} />
                 </td>
               </tr>
             ))
@@ -98,14 +117,18 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
     </div>
 
     <p>
-      The MCP server's limits, in order of checks, are on the <a
-        href="/developers/mcp/limits">MCP limits and errors</a
-      > page.
+      The MCP server's limits, in order of checks, are on the{" "}
+      <TextLink href="/developers/mcp/limits">MCP limits and errors</TextLink>{
+        " "
+      }
+      page.
     </p>
 
-    <h2 id="codes">
-      Status codes<HeadingAnchor id="codes" label="Status codes" />
-    </h2>
+    <DocHeading id="codes" label="Status codes" />
+    <p>
+      A <Term id="status-code" /> tells you how a request went. Codes starting with
+      2 mean success, 4 mean a problem with the request and 5 mean a server error.
+    </p>
     <div class="overflow-x-auto">
       <table class="data-table text-sm!">
         <thead>
@@ -122,7 +145,7 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
                   <code>{status}</code>
                 </td>
                 <td>
-                  <Fragment set:html={code(meaning)} />
+                  <Fragment set:html={backtickToCode(meaning)} />
                 </td>
               </tr>
             ))
@@ -131,35 +154,89 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
       </table>
     </div>
 
-    <h2 id="caching">
-      Caching and CORS<HeadingAnchor id="caching" label="Caching and CORS" />
-    </h2>
+    <DocHeading id="caching" label="Caching and CORS" />
+    <p>
+      A <Term id="cache" /> is a saved copy of a response. Browsers keep one, and
+      the edge keeps another for a set time. <Term id="swr" /> means <code
+        >stale-while-revalidate</code
+      >: a browser can use an older copy while a fresh one loads in the
+      background.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="data-table text-sm!">
+        <thead>
+          <tr>
+            <th>Surface</th>
+            <th>How long a copy can last</th>
+            <th><code>Cache-Control</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <code>/api/modules/{"{code}"}</code>
+            </td>
+            <td>
+              Browsers keep it for {ON_DEMAND_CACHE_COPY.browser}, and the edge
+              for {ON_DEMAND_CACHE_COPY.edge}. A stale copy can be served for{
+                " "
+              }
+              {ON_DEMAND_CACHE_COPY.stale} while a fresh one loads. A deploy that
+              changes course data clears the edge copy.
+            </td>
+            <td>
+              <code>{ON_DEMAND_CACHE_CONTROL}</code>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>/api/vacancies</code>
+            </td>
+            <td>
+              Browsers and the edge keep it for {VACANCY_CACHE_COPY}. The edge
+              reads the database at most once every {VACANCY_CACHE_COPY}.
+            </td>
+            <td>
+              <code>{VACANCY_CACHE_CONTROL}</code>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>/data/api/*</code>
+            </td>
+            <td>
+              Static files with their own cache headers and an{" "}
+              <code>X-Data-Version</code> header (on <code>200</code> and{" "}
+              <code>304</code>) that changes whenever any published data file
+              changes. Store <code>X-Data-Version</code> to skip re-downloading while
+              it stays the same.
+            </td>
+            <td>
+              <code>public, max-age=300, stale-while-revalidate=604800</code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      <Term id="cors" /> lets JavaScript on one site read a response from another.
+      The module API and the data files send <code
+        >Access-Control-Allow-Origin: *</code
+      >, so any site can read them. The MCP server does not send that header and
+      refuses browser requests from other sites.
+    </p>
     <ul>
-      <li>
-        Module API responses are cached for {ON_DEMAND_CACHE_COPY.browser} in the
-        browser and {ON_DEMAND_CACHE_COPY.edge} at the edge. Data files are cached
-        for a day.
-      </li>
-      <li>
-        The module API and the data files send <code
-          >Access-Control-Allow-Origin: *</code
-        >, so JavaScript on any site can read them. The MCP server does not, and
-        refuses browsers on other sites.
-      </li>
       <li>
         Unknown module codes are cached too, so a repeated miss is cheap for you
         and for the server.
       </li>
       <li>
-        How current the data itself is, is on the <a
-          href="/developers/freshness">data freshness</a
-        > page.
+        How current the data itself is, and when it changes, is on the{" "}
+        <TextLink href="/developers/freshness">data freshness</TextLink> page.
       </li>
     </ul>
 
-    <h2 id="retry">
-      When to retry<HeadingAnchor id="retry" label="When to retry" />
-    </h2>
+    <DocHeading id="retry" label="When to retry" />
     <ul>
       <li>
         Retry only <code>429</code> and <code>503</code>, and wait the seconds
@@ -178,19 +255,18 @@ const code = (text: string) => text.replace(/`([^`]+)`/g, "<code>$1</code>")
       </li>
     </ul>
 
-    <h2 id="availability">
-      Availability<HeadingAnchor id="availability" label="Availability" />
-    </h2>
+    <DocHeading id="availability" label="Availability" />
     <p>
       NTUMods is built and run by one person, and it is free. There is no uptime
-      promise, no support contract and no status page. Under the <a
-        href="/developers#terms">terms of use</a
-      >, any API or dataset can change or go away without notice, so build in a
-      fallback for the day it does.
+      promise, no support contract and no status page. Under the{" "}
+      <TextLink href="/developers#terms">terms of use</TextLink>, any API or
+      dataset can change or go away without notice, so build in a fallback for
+      the day it does.
     </p>
     <p>
       If something looks broken, wait a minute and try again. If it stays
-      broken, tell me through the <a href="/feedback">feedback page</a> or <a
+      broken, tell me through the{" "}
+      <TextLink href="/feedback">feedback page</TextLink> or <a
         href={siteConfig.links.repo}>open an issue on GitHub</a
       >.
     </p>

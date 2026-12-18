@@ -24,6 +24,79 @@ converter.addRule("singleLineTableCell", {
   }
 })
 
+function islandLang(block) {
+  const island = block.closest?.("astro-island")
+  const raw = island?.getAttribute("props")
+  if (!raw) return ""
+  try {
+    const props = JSON.parse(raw)
+    const lang = props?.lang
+    if (Array.isArray(lang)) return typeof lang[1] === "string" ? lang[1] : ""
+    return typeof lang === "string" ? lang : ""
+  } catch {
+    return ""
+  }
+}
+
+// Rebuild CodeBlock wrappers before Turndown sees them. StaticCode carries the
+// exact source and language in data attributes. React CodeBlocks render one
+// line per span, with no newlines between them, so join the line contents and
+// keep their title as a heading paragraph.
+export function convertCodeBlocks({ document, content }) {
+  for (const block of Array.from(
+    content.querySelectorAll('[data-slot="code-block"]')
+  )) {
+    let code
+    if (block.hasAttribute("data-code")) {
+      code = block.getAttribute("data-code") ?? ""
+    } else {
+      const lines = Array.from(
+        block.querySelectorAll('[data-slot="code-block-line"]')
+      ).map((line) => {
+        const lineContent =
+          line.querySelector('[data-slot="code-block-line-content"]') ?? line
+        return (lineContent.textContent ?? "").replace(/\n$/, "")
+      })
+      code = lines.length
+        ? lines.join("\n")
+        : (block.querySelector("pre")?.textContent ?? "").replace(/\n$/, "")
+    }
+    const codeElement = block.querySelector("pre code")
+    const classLang =
+      /(?:^|\s)language-([^\s]+)/.exec(
+        codeElement?.getAttribute("class") ?? ""
+      )?.[1] ?? ""
+    const lang = (
+      block.getAttribute("data-code-lang") ||
+      classLang ||
+      islandLang(block) ||
+      "text"
+    ).trim()
+    const title = (
+      block.getAttribute("data-code-title") ||
+      block.querySelector('[data-slot="code-block-title"]')?.textContent ||
+      ""
+    ).trim()
+
+    const pre = document.createElement("pre")
+    const element = document.createElement("code")
+    element.setAttribute("class", `language-${lang}`)
+    element.textContent = code
+    pre.appendChild(element)
+
+    const parent = block.parentNode
+    if (!parent) continue
+    if (title) {
+      const heading = document.createElement("p")
+      const strong = document.createElement("strong")
+      strong.textContent = title
+      heading.appendChild(strong)
+      parent.insertBefore(heading, block)
+    }
+    parent.replaceChild(pre, block)
+  }
+}
+
 export function prepareDocument(content) {
   for (const node of Array.from(
     content.querySelectorAll(
@@ -41,6 +114,7 @@ export function renderDocument({
   navigation,
   pageSources
 }) {
+  convertCodeBlocks({ document, content })
   for (const node of Array.from(
     content.querySelectorAll(
       "button, input, select, textarea, [role=tablist], h3:empty"

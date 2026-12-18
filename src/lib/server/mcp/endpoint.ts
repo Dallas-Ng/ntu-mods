@@ -1,6 +1,8 @@
 import { createMcpHandler } from "@modelcontextprotocol/server"
-import { env } from "cloudflare:workers"
+import { env, waitUntil } from "cloudflare:workers"
 
+import { MAX_BODY_BYTES, MCP_DISABLED_RETRY_AFTER } from "@/lib/mcp/limits"
+import { reportServerError } from "@/lib/posthog-server"
 import {
   bodyTooLarge,
   isCrossSite,
@@ -9,10 +11,11 @@ import {
   readTextLimited
 } from "@/lib/server/guard"
 
+import { clientProperties, createMcpCapture, newSessionId } from "./analytics"
 import type { McpHandlers } from "./handlers"
 import { createMcpServer } from "./server"
 
-export const MAX_BODY_BYTES = 16 * 1024
+export { MAX_BODY_BYTES }
 
 const reply = (status: number, error: string, extra: HeadersInit = {}) =>
   new Response(JSON.stringify({ error }), {
@@ -53,8 +56,17 @@ function withoutJsonModeWarning<T>(build: () => T): T {
  * every tool is cheap by construction (see docs/mcp.md).
  */
 export function createMcpEndpoint(handlers: McpHandlers) {
+  const capture = createMcpCapture(env.PUBLIC_POSTHOG_TOKEN, waitUntil)
+  const reportError = (error: unknown, properties: Record<string, unknown>) =>
+    reportServerError(
+      env.PUBLIC_POSTHOG_TOKEN,
+      waitUntil,
+      "mcp",
+      error,
+      properties
+    )
   const mcp = withoutJsonModeWarning(() =>
-    createMcpHandler(() => createMcpServer(handlers), {
+    createMcpHandler(() => createMcpServer(handlers, capture, reportError), {
       legacy: "stateless",
       responseMode: "json",
       onerror: (error) => console.error("[mcp] protocol error", error.message)
@@ -69,7 +81,7 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     // seconds from the dashboard, with no build and no paid plan.
     if (env.MCP_DISABLED) {
       return reply(503, "The MCP server is switched off.", {
-        "Retry-After": "3600"
+        "Retry-After": String(MCP_DISABLED_RETRY_AFTER)
       })
     }
     // GET and DELETE are SSE and session calls; this server offers neither.
@@ -103,7 +115,22 @@ export function createMcpEndpoint(handlers: McpHandlers) {
       return reply(400, "Send a single JSON-RPC message.")
     }
 
+    const timestamp = new Date()
     const response = await mcp.fetch(request, { parsedBody: body })
+    // The 2025 handshake. Each request is its own session (see analytics.ts),
+    // so this mainly counts clients and protocol versions.
+    const message = body as { method?: unknown; params?: unknown }
+    if (capture && message.method === "initialize" && response.ok) {
+      const params = (message.params ?? {}) as Record<string, unknown>
+      capture("$mcp_initialize", newSessionId(), timestamp, {
+        ...clientProperties({
+          clientInfo: params.clientInfo,
+          protocolVersion: params.protocolVersion,
+          capabilities: params.capabilities,
+          headers: request.headers
+        })
+      })
+    }
     const headers = new Headers(response.headers)
     headers.set("Cache-Control", "no-store")
     headers.set("X-Content-Type-Options", "nosniff")

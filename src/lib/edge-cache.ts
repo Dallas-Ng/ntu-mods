@@ -12,6 +12,10 @@ export const ON_DEMAND_SWR_SECONDS = 2592000
 
 export const ON_DEMAND_CACHE_CONTROL = `public, max-age=${ON_DEMAND_BROWSER_MAX_AGE_SECONDS}, s-maxage=${ON_DEMAND_EDGE_MAX_AGE_SECONDS}, stale-while-revalidate=${ON_DEMAND_SWR_SECONDS}`
 
+/** The edge copy of the vacancy feed is refreshed at most once a minute. */
+export const VACANCY_CACHE_MAX_AGE_SECONDS = 60
+export const VACANCY_CACHE_CONTROL = `public, max-age=${VACANCY_CACHE_MAX_AGE_SECONDS}, s-maxage=${VACANCY_CACHE_MAX_AGE_SECONDS}`
+
 const formatCacheDuration = (seconds: number): string => {
   if (seconds % 86400 === 0) {
     const days = seconds / 86400
@@ -31,3 +35,7 @@ export const ON_DEMAND_CACHE_COPY = {
   edge: formatCacheDuration(ON_DEMAND_EDGE_MAX_AGE_SECONDS),
   stale: `up to ${formatCacheDuration(ON_DEMAND_SWR_SECONDS)}`
 } as const
+
+export const VACANCY_CACHE_COPY = formatCacheDuration(
+  VACANCY_CACHE_MAX_AGE_SECONDS
+)

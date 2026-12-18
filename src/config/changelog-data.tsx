@@ -89,6 +89,55 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Redesigned developer docs and friendlier data freshness",
+    date: "18 Dec 2026",
+    note: "Thank you to everyone using the NTUMods MCP server, with 72 installs on ChatGPT and 149 installs on Claude so far!",
+    items: [
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Redesigned the{" "}
+            <ChangelogLink href="/developers">developer docs</ChangelogLink> in
+            plain language, with a clearer overview, collapsible sidebar groups,
+            breadcrumbs, hover tooltips for technical terms and a cleaner mobile
+            menu bar.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Split the{" "}
+            <ChangelogLink href="/developers/api">API reference</ChangelogLink>{" "}
+            from the{" "}
+            <ChangelogLink href="/developers/data">data model</ChangelogLink>,
+            refreshed{" "}
+            <ChangelogLink href="/developers/freshness">
+              data freshness
+            </ChangelogLink>{" "}
+            with recent updates and live vacancy caching, and reorganised the{" "}
+            <ChangelogLink href="/developers/mcp">MCP</ChangelogLink> and{" "}
+            <ChangelogLink href="/developers/webmcp">WebMCP</ChangelogLink>{" "}
+            guides so setup comes first.
+          </>
+        )
+      },
+      {
+        category: "Performance",
+        content: (
+          <>
+            Made developer code blocks and MCP setup guides fully static with
+            zero client-side React hydration, improved generated Markdown (
+            <code>.md</code>) output, and polished the GitHub star button with a
+            loading placeholder and count-up animation.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "AY 2026/2027 Semester 2 data update",
     date: "17 Dec 2026",
     items: [

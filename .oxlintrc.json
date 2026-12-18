@@ -92,8 +92,13 @@
   },
   "overrides": [
     {
-      // These two are where the raw calls are meant to live.
-      "files": ["src/lib/analytics.ts", "src/astro/pages/api/feedback.ts"],
+      // Where the raw calls are meant to live. The MCP analytics events are
+      // PostHog's own $mcp_* schema, not ANALYTICS_EVENTS.
+      "files": [
+        "src/lib/analytics.ts",
+        "src/astro/pages/api/feedback.ts",
+        "src/lib/server/mcp/analytics.ts"
+      ],
       "rules": {
         "no-restricted-properties": "off"
       }

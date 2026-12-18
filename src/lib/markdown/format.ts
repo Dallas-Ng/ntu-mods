@@ -8,6 +8,34 @@ export function escapeMarkdown(value: string) {
     .replace(/[\\`*_{}[\]|]/g, "\\$&")
 }
 
+// Table cells are prose that may already use inline code spans. Keep those
+// backticks so Markdown renders code instead of literal \` escapes, but still
+// escape table-breaking pipes and ordinary Markdown punctuation around it.
+function escapeTableCell(value: string) {
+  let escaped = ""
+  let index = 0
+  while (index < value.length) {
+    const tick = value.indexOf("`", index)
+    if (tick === -1) {
+      escaped += escapeMarkdown(value.slice(index))
+      break
+    }
+    escaped += escapeMarkdown(value.slice(index, tick))
+    let end = tick
+    while (value[end] === "`") end++
+    const marker = value.slice(tick, end)
+    const close = value.indexOf(marker, end)
+    if (close === -1) {
+      escaped += `\\${marker}`
+      index = end
+      continue
+    }
+    escaped += marker + value.slice(end, close).replaceAll("|", "\\|") + marker
+    index = close + marker.length
+  }
+  return escaped
+}
+
 export function markdownTable(
   headers: string[],
   rows: Cell[][],
@@ -19,7 +47,7 @@ export function markdownTable(
         const text = String(cell ?? "")
           .replace(/\s+/g, " ")
           .trim()
-        return formatted.includes(column) ? text : escapeMarkdown(text)
+        return formatted.includes(column) ? text : escapeTableCell(text)
       })
       .join(" | ")} |`
   return [

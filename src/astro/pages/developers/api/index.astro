@@ -1,0 +1,134 @@
+---
+import { siteConfig } from "@/config/site"
+import { getApiGroups } from "@/lib/developers/api-groups"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+import Term from "@/astro/components/Term.astro"
+import { TextLink } from "@/components/ui/text-link"
+
+export const prerender = true
+
+const { title, desc } = siteConfig.metatags.developersApi
+
+// The endpoints used to live on this page, so an old link such as
+// /developers/api#getModule is sent on to the page that now holds it.
+const GROUP_PAGES: Record<string, string> = {
+  Modules: "/developers/api/modules",
+  Vacancies: "/developers/api/vacancies",
+  "Open data": "/developers/api/files"
+}
+const movedAnchors: Record<string, string> = {
+  modules: GROUP_PAGES.Modules,
+  vacancies: GROUP_PAGES.Vacancies,
+  "open-data": GROUP_PAGES["Open data"],
+  ...Object.fromEntries(
+    (await getApiGroups()).flatMap((group) =>
+      GROUP_PAGES[group.name]
+        ? group.ops.map((op) => [op.id, GROUP_PAGES[group.name]])
+        : []
+    )
+  )
+}
+---
+
+<DevDocsLayout
+  title={title}
+  description={desc}
+  path="/developers/api"
+  eyebrow="Build with the data"
+  heading="API reference"
+  movedAnchors={movedAnchors}
+  intro="Every URL you can call for NTU modules, class indexes, vacancies and exams. Free, read-only and no key.">
+  <p>
+    Every <Term id="endpoint" /> is a plain <code>GET</code> that returns{" "}
+    <Term id="json" />. The <Term id="api" /> and data files send <code
+      >Access-Control-Allow-Origin: *</code
+    >, so <Term id="cors" /> lets JavaScript on any site read them. For tools that
+    read descriptions automatically, there is a machine-readable <a
+      href="/developers/openapi.json"><Term id="openapi" /> 3.1 file</a
+    >. For an AI assistant, see the{" "}
+    <TextLink href="/developers/mcp">MCP server</TextLink>.
+  </p>
+
+  <section class="space-y-3" aria-labelledby="choose">
+    <DocHeading id="choose" label="Choose a surface" />
+    <div class="overflow-x-auto">
+      <table class="data-table text-sm!">
+        <thead>
+          <tr>
+            <th>Surface</th>
+            <th>Best for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <TextLink href="/developers/api/files">JSON files</TextLink>
+            </td>
+            <td>
+              Whole-dataset downloads for local search, offline work or bulk
+              imports.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <TextLink href="/developers/api/modules">Module API</TextLink>
+            </td>
+            <td>
+              One module by code, including its title, AU, prerequisites and
+              exam.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <TextLink href="/developers/api/vacancies">Vacancies API</TextLink
+              >
+            </td>
+            <td>
+              Index vacancies and waitlist lengths for the current registration
+              period.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <TextLink href="/developers/mcp">MCP server</TextLink>
+            </td>
+            <td>
+              Letting an AI assistant query modules, class indexes, vacancies
+              and exams.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <TextLink href="/developers/discovery"
+                >AI discovery files</TextLink
+              >
+            </td>
+            <td>
+              Plain files that point crawlers and AI tools to the public data
+              and OpenAPI description.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="learn">
+    <DocHeading id="learn" label="Learn more" />
+    <ul>
+      <li>
+        <TextLink href="/developers/data">Data model</TextLink>: what each field
+        means and how the files join.
+      </li>
+      <li>
+        <TextLink href="/developers/freshness">Data freshness</TextLink>: when
+        the data changes and how long a copy can last.
+      </li>
+      <li>
+        <TextLink href="/developers/status">Status and limits</TextLink>: cache
+        lifetimes, rate limits, CORS and status codes.
+      </li>
+    </ul>
+  </section>
+</DevDocsLayout>

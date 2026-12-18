@@ -13,6 +13,8 @@
 
   /* Strong ease-out for UI entrances: fast start, long soft landing. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Developer docs code blocks sit at 13px to balance monospace with 14px Inter. */
+  --text-dev-code: 0.8125rem;
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -621,6 +623,29 @@ html {
   }
 }
 
+/* Collapsible child list in DevNav: CSS grid-row disclosure + opacity fade on
+   the shared strong ease-out curve, interruptible on rapid clicks and instant
+   under prefers-reduced-motion. */
+.dev-nav-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 200ms var(--ease-out-strong),
+    opacity 160ms var(--ease-out-strong);
+}
+
+.dev-nav-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dev-nav-panel {
+    transition: none;
+  }
+}
+
 /* Developer docs typography. Every page under /developers renders inside
    .dev-docs (DevDocsLayout), so headings, paragraphs, lists, links and inline
    code look the same everywhere without repeating utility classes on each
@@ -651,8 +676,17 @@ html {
   /* One inline code style for the developer docs and InlineCode. Articles get
      the same rule from prose.css, beside the typography plugin it overrides.
      taste-skill-ignore: inline code is literal code */
+  /* The system monospace font is wider and heavier than Inter, so at the same
+     size code reads larger than the text around it. 0.875em brings it level
+     with 14px body text and still scales inside a 16px heading. */
   .dev-docs :not(pre) > code,
   [data-slot="inline-code"] {
     @apply bg-accent text-foreground rounded px-1 py-0.5 font-mono font-normal;
+    font-size: 0.875em;
+  }
+  /* Code blocks in the developer docs sit at 13px (--text-dev-code), splitting
+     the difference between 12px monospace and 14px Inter body text. */
+  .dev-docs [data-slot="code-block-content"] {
+    font-size: var(--text-dev-code);
   }
 }

@@ -1,0 +1,32 @@
+---
+import { WEBMCP_PAGES, webmcpGroupsFor } from "@/lib/developers/webmcp-docs"
+import { TextLink } from "@/components/ui/text-link"
+import WebmcpToolGroups from "@/astro/components/WebmcpToolGroups.astro"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+
+export const prerender = true
+
+const groups = webmcpGroupsFor(WEBMCP_PAGES[1].groups)
+---
+
+<DevDocsLayout
+  title="NTUMods WebMCP tools for timetables, plans and grades"
+  description="WebMCP tools that edit your timetable, generate options, share or export plans, use favourites and project your CGPA."
+  path="/developers/webmcp/tools/plans"
+  eyebrow="WebMCP"
+  heading="Timetable, plans and grades"
+  intro="Tools for your timetable, plans, sharing, export, favourites and grades.">
+  <div class="flex flex-col gap-4">
+    <p>
+      These tools act on your own saved plans in your browser. Tools that ask
+      first open a confirmation before changing anything. For read-only module,
+      index, vacancy and exam lookups, see <TextLink
+        href="/developers/webmcp/tools/data">read data</TextLink
+      >, or the <TextLink href="/developers/webmcp/tools"
+        >summary of all tools</TextLink
+      >.
+    </p>
+
+    <WebmcpToolGroups groups={groups} />
+  </div>
+</DevDocsLayout>

@@ -1,0 +1,177 @@
+---
+import { siteConfig } from "@/config/site"
+import { getApiGroups } from "@/lib/developers/api-groups"
+import { dataCatalogJsonLd } from "@/lib/json-ld"
+import { EARLIEST_YEAR } from "@/lib/developers/docs-helpers"
+import { formatSemesterLong } from "@/lib/semesters"
+import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import ApiExplorer from "@/components/developers/api-explorer"
+import { TextLink } from "@/components/ui/text-link"
+import ApiCrossLinks from "@/astro/components/ApiCrossLinks.astro"
+import DocHeading from "@/astro/components/DocHeading.astro"
+import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
+import Term from "@/astro/components/Term.astro"
+
+export const prerender = true
+
+const files = [
+  [
+    "/data/api/modules.json",
+    `Every module since ${EARLIEST_YEAR}, one summary row each, with its latest offering.`,
+    "An object with a list called modules."
+  ],
+  [
+    "/data/api/indexes/{year_semester}.json",
+    "Every class index in one semester.",
+    "Module code, then index number, then a list of class slots."
+  ],
+  [
+    "/data/api/exams/{year_semester}.json",
+    "The exam timetable for one semester.",
+    "Module code, then one exam."
+  ],
+  [
+    "/data/api/calendar.json",
+    "The NTU academic calendar: teaching weeks, recess, exam weeks, holidays and no-class days.",
+    "Academic year, then its semesters, holidays and events. Dates are YYYY-MM-DD."
+  ]
+]
+
+const path = "/developers/api/files"
+const title = "NTUMods JSON files"
+const description =
+  "The NTUMods data files: file layout, JSON downloads and the endpoints that serve them."
+const [classes, exams] = await Promise.all([
+  getLatestSemester(),
+  getLatestExamSemester()
+])
+const groups = (await getApiGroups()).filter((g) => g.name === "Open data")
+const catalogue = [
+  {
+    id: "module-summaries",
+    name: "NTU module summaries",
+    description: files[0][1],
+    url: files[0][0]
+  },
+  {
+    id: "class-indexes",
+    name: `NTU class indexes for ${formatSemesterLong(classes.year, classes.semester)}`,
+    description:
+      "Class indexes for one semester, keyed by module code and index number, with the times and venues for each class slot.",
+    url: `/data/api/indexes/${classes.year}_${classes.semester}.json`
+  },
+  ...(exams
+    ? [
+        {
+          id: "exam-timetable",
+          name: `NTU exam timetable for ${formatSemesterLong(exams.year, exams.semester)}`,
+          description:
+            "Exam dates, times and durations for one semester, keyed by module code.",
+          url: `/data/api/exams/${exams.year}_${exams.semester}.json`
+        }
+      ]
+    : []),
+  {
+    id: "academic-calendar",
+    name: "NTU academic calendar",
+    description: files[3][1],
+    url: files[3][0]
+  }
+]
+
+const structuredData = dataCatalogJsonLd({
+  name: title,
+  description,
+  path,
+  datasets: catalogue.map(({ id, name, description, url }) => ({
+    name,
+    description,
+    path: `${path}#${id}`,
+    downloads: [{ name, url }]
+  }))
+})
+---
+
+<DevDocsLayout
+  title={title}
+  description={description}
+  path={path}
+  structuredData={structuredData}
+  eyebrow="Build with the data"
+  heading="JSON files"
+  intro="The data files, what each holds and how to download them.">
+  <div class="flex flex-col gap-4">
+    <Alert variant="warning" role="note">
+      <AlertTitle>Prefer fetching over saving static copies</AlertTitle>
+      <AlertDescription>
+        <p>
+          We prefer that you call the{" "}
+          <TextLink href="/developers/api/modules">Module API</TextLink> or load these
+          files with <Term id="fetch" /> rather than keeping a permanent local download.
+          NTUMods routinely updates its data files, including older semesters, whenever
+          we improve parsing, fix text matching or correct earlier records. Fetching
+          from the site ensures your project stays in step with those fixes.
+        </p>
+      </AlertDescription>
+    </Alert>
+
+    <DocHeading id="files" label="The files" />
+    <div class="overflow-x-auto">
+      <table class="data-table text-sm!">
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>What it holds</th>
+            <th>Shape</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            files.map(([path, what, shape]) => (
+              <tr>
+                <td class="whitespace-nowrap">
+                  <code>{path}</code>
+                </td>
+                <td>{what}</td>
+                <td>{shape}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The files are <Term id="json" /> and are served from <code
+        >{siteConfig.url}</code
+      > through the <Term id="cdn" />. Semester files include their <Term
+        id="semester-code"
+      /> in the name, such as <code>2026_2</code>. Every response under{" "}
+      <code>/data/api/*</code> includes an <code>X-Data-Version</code> header (on
+      both <code>200</code> and <code>304</code>) that changes whenever any
+      published data file changes, so your project can store it and skip
+      re-downloading while it stays the same. For what each field means and how
+      the files join, read the{" "}
+      <TextLink href="/developers/data">data model</TextLink>. The reference
+      below lists the exact field schemas for the endpoints.
+    </p>
+
+    <DocHeading id="downloads" label="JSON downloads" />
+    <ul>
+      {
+        catalogue.map(({ id, name, url }) => (
+          <li>
+            <TextLink id={id} href={url}>
+              {name} (JSON)
+            </TextLink>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div>
+      <ApiExplorer client:load groups={groups} />
+    </div>
+    <ApiCrossLinks />
+  </div>
+</DevDocsLayout>

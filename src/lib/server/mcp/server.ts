@@ -10,6 +10,14 @@ import { MCP_TOOLS, type McpToolName } from "@/lib/mcp/tools"
 import type { Args } from "@/lib/mcp/validate"
 import { isToolError } from "@/lib/webmcp/core"
 
+import {
+  MCP_SERVER_NAME,
+  MCP_SERVER_VERSION,
+  newSessionId,
+  toolCallClientProperties,
+  toolProperties,
+  type McpCapture
+} from "./analytics"
 import type { McpHandlers } from "./handlers"
 
 // Compiled once per isolate on the first MCP request, so non-MCP cold starts
@@ -49,9 +57,20 @@ export function logCall(
   )
 }
 
-/** A fresh server per request, as stateless serving needs. */
-export function createMcpServer(handlers: McpHandlers) {
-  const server = new McpServer({ name: "ntumods", version: "1.0.0" })
+/**
+ * A fresh server per request, as stateless serving needs. `capture` sends one
+ * PostHog `$mcp_tool_call` per finished call; `reportError` sends unexpected
+ * failures to error tracking.
+ */
+export function createMcpServer(
+  handlers: McpHandlers,
+  capture?: McpCapture,
+  reportError?: (error: unknown, properties: Record<string, unknown>) => void
+) {
+  const server = new McpServer({
+    name: MCP_SERVER_NAME,
+    version: MCP_SERVER_VERSION
+  })
   const schemas = getSchemas()
 
   for (const tool of MCP_TOOLS) {
@@ -71,27 +90,53 @@ export function createMcpServer(handlers: McpHandlers) {
         }
       },
       async (args, ctx) => {
-        const started = Date.now()
+        const timestamp = new Date()
+        const started = performance.now()
+        const meta = ctx.mcpReq.envelope as Record<string, unknown> | undefined
+        const headers = ctx.http?.req?.headers
         const metaName = (
-          (ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[
-            CLIENT_INFO_META_KEY
-          ] as { name?: unknown } | undefined
+          meta?.[CLIENT_INFO_META_KEY] as { name?: unknown } | undefined
         )?.name
         const client =
           typeof metaName === "string"
             ? metaName
-            : ctx.http?.req?.headers.get("user-agent")?.split(/[\s/]/)[0]
+            : headers?.get("user-agent")?.split(/[\s/]/)[0]
+        const sessionId = newSessionId()
+
+        const finish = (
+          status: "ok" | "tool_error" | "error",
+          errorType?: string
+        ) => {
+          const ms = Math.round(performance.now() - started)
+          logCall(tool.name, status, ms, client)
+          capture?.("$mcp_tool_call", sessionId, timestamp, {
+            ...toolCallClientProperties(meta, headers),
+            ...toolProperties(tool.name, tool.description),
+            $mcp_is_error: status !== "ok",
+            $mcp_duration_ms: ms,
+            $mcp_error_type: errorType
+          })
+        }
+
         try {
           const result = await run((args ?? {}) as Args)
-          logCall(tool.name, "ok", Date.now() - started, client)
+          finish("ok")
           return text(JSON.stringify(result))
         } catch (error) {
           if (isToolError(error)) {
-            logCall(tool.name, "tool_error", Date.now() - started, client)
+            finish("tool_error", "ToolError")
             return text(error.message, true)
           }
-          console.error(`[mcp] ${tool.name} failed`, error)
-          logCall(tool.name, "error", Date.now() - started, client)
+          if (reportError) {
+            reportError(error, {
+              $session_id: sessionId,
+              $mcp_tool_name: tool.name,
+              $exception_source: "mcp.tool_call"
+            })
+          } else {
+            console.error(`[mcp] ${tool.name} failed`, error)
+          }
+          finish("error", "internal")
           return text("The tool failed unexpectedly.", true)
         }
       }

@@ -34,11 +34,21 @@ export async function exams(context) {
   }
 }
 
+// Each docs page lists the API groups it owns. The REST API overview has none.
+const PAGE_GROUPS = {
+  "/developers/api": [],
+  "/developers/api/modules": ["Modules"],
+  "/developers/api/vacancies": ["Vacancies"],
+  "/developers/api/files": ["Open data"],
+  "/developers/discovery": ["Discovery"]
+}
+
 export async function apiReference(context) {
+  const names = PAGE_GROUPS[context.page]
+  if (!names?.length) return
   discardIslands(context, ["api-explorer"])
-  const discovery = context.page === "/developers/discovery"
-  for (const group of (await getApiGroups()).filter(
-    (group) => (group.name === "Discovery") === discovery
+  for (const group of (await getApiGroups()).filter((group) =>
+    names.includes(group.name)
   )) {
     context.append.push(`## ${group.name}`, group.description)
     for (const op of group.ops) {

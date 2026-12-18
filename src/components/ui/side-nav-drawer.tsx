@@ -74,15 +74,19 @@ export const SideNavDrawer = ({
           type="button"
           // Below the navbar (z-10): at the end of the page the bar scrolls
           // up with its column and must slide under the navbar, not over it.
-          className="bg-background/80 sticky top-[4.5rem] z-[5] flex w-full min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-2 text-left shadow-sm backdrop-blur-xl lg:hidden">
+          className="bg-background/80 sticky top-[4.5rem] z-[5] flex w-full min-w-0 flex-1 items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left shadow-sm backdrop-blur-xl sm:gap-3 sm:px-4 lg:hidden">
           <PanelLeft className="text-muted-foreground size-4 shrink-0" />
-          {/* The section name gives way first; the page name never shrinks and
-              only truncates past 70% of the bar. */}
-          <span className="text-muted-foreground min-w-0 truncate text-sm">
+          {/* On narrow phones, skip the "Developer docs >" prefix so it never
+              crushes down to "D..." beside the page name. On sm+ the section
+              name truncates first while the page name stays whole. */}
+          <span className="text-muted-foreground hidden min-w-0 truncate text-sm sm:inline">
             {title}
           </span>
-          <ChevronRight className="text-muted-foreground size-4 shrink-0" />
-          <span className="max-w-[70%] shrink-0 truncate text-sm font-medium">
+          <ChevronRight
+            className="text-muted-foreground hidden size-4 shrink-0 sm:block"
+            aria-hidden="true"
+          />
+          <span className="min-w-0 truncate text-sm font-medium sm:max-w-[70%] sm:shrink-0">
             {label}
           </span>
         </button>

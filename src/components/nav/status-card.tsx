@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactNode } from "react"
+
 import { Skeleton } from "@/components/ui/skeleton"
 import { TextLink } from "@/components/ui/text-link"
 import { formatUpdatedTooltip } from "@/lib/freshness"
@@ -19,26 +21,43 @@ const Pending = ({ text }: { text: string }) => (
   </span>
 )
 
-const Row = ({
+/** The grey panel that holds `StatusRow`s. */
+export const statusListClass =
+  "bg-muted divide-background divide-y-2 rounded-lg"
+
+/**
+ * One label and value of the data status, as in the navbar's semester popover
+ * and on /developers/freshness. `children` is a detail line that fills in after
+ * mount (the live "Updated today"), so its line is held from the first paint.
+ */
+export const StatusRow = ({
   label,
   value,
   detail,
-  pendingDetail
+  pendingDetail,
+  children
 }: {
   label: string
   value?: string
   detail?: string
   /** Hold a detail line while loading, as the loaded row will have one. */
   pendingDetail?: string
+  children?: ReactNode
 }) => (
   <div className="flex items-baseline justify-between gap-4 px-3 py-2">
     <dt className="text-muted-foreground text-sm">{label}</dt>
     <dd className="text-right text-sm font-medium tabular-nums">
       {value ?? <Pending text="0,000" />}
-      {(detail || (value === undefined && pendingDetail)) && (
-        <span className="text-muted-foreground block text-xs font-normal">
-          {detail ?? <Pending text={pendingDetail!} />}
+      {children ? (
+        <span className="text-muted-foreground block min-h-4 text-xs font-normal">
+          {children}
         </span>
+      ) : (
+        (detail || (value === undefined && pendingDetail)) && (
+          <span className="text-muted-foreground block text-xs font-normal">
+            {detail ?? <Pending text={pendingDetail!} />}
+          </span>
+        )
       )}
     </dd>
   </div>
@@ -78,16 +97,16 @@ export const StatusCard = () => {
           Could not load the numbers. Try again later.
         </p>
       ) : (
-        <dl className="bg-muted divide-background divide-y-2 rounded-lg">
-          <Row
+        <dl className={statusListClass}>
+          <StatusRow
             label="Modules"
             value={status ? formatCount(status.modules) : undefined}
           />
-          <Row
+          <StatusRow
             label="Class indexes"
             value={status ? formatCount(status.indexes) : undefined}
           />
-          <Row
+          <StatusRow
             label="Exams"
             value={examsValue}
             detail={examsDetail}

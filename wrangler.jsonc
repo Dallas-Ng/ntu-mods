@@ -59,6 +59,11 @@
   // production deploy that references it here. Deliberately not in "previews":
   // previews must deploy without depending on the archive worker.
   "services": [{ "binding": "ARCHIVE", "service": "ntu-mods-archive" }],
+  // API and MCP usage counts (docs/metrics.md). Not in "previews", so preview
+  // traffic stays out of production counts.
+  "analytics_engine_datasets": [
+    { "binding": "API_METRICS", "dataset": "ntu_mods_api_metrics" }
+  ],
   // Source of truth for all module data. The on-demand snapshot route
   // (src/lib/server/edge/get-module-snapshot.ts) queries it at request time
   // through this binding; prerendered routes query the same schema at build

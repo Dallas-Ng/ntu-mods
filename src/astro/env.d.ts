@@ -34,6 +34,14 @@ interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>
 }
 
+interface AnalyticsEngineDataset {
+  writeDataPoint(point: {
+    indexes?: string[]
+    blobs?: string[]
+    doubles?: number[]
+  }): void
+}
+
 interface WorkerEnv {
   ASSETS: {
     fetch(input: string | URL | Request): Promise<Response>
@@ -63,6 +71,9 @@ interface WorkerEnv {
   // MCP_DISABLED, so deploys keep it.
   VACANCY_SWEEP_DISABLED?: string
   PUBLIC_POSTHOG_TOKEN?: string
+  // docs/metrics.md. Absent in local dev and previews.
+  API_METRICS?: AnalyticsEngineDataset
+  API_METRICS_DISABLED?: string
   // Service binding to the ntu-mods-archive worker. Absent in previews and
   // local dev, in which case requests fall through to Astro/D1.
   ARCHIVE?: {

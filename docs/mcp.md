@@ -17,6 +17,7 @@ Each finished tool call sends one PostHog `$mcp_tool_call`, and each 2025 `initi
 - **Sent:** tool name and description, duration, error flag, server name and version, and what the client says about itself (`clientInfo`, protocol version, capabilities, `User-Agent`, `X-Anthropic-Client`).
 - Unexpected failures also go to error tracking via `reportServerError` (feature `mcp`, at most one a minute per isolate).
 - Off without `PUBLIC_POSTHOG_TOKEN` (local dev, forks). Sending happens after the response via `waitUntil`, and any failure is swallowed.
+- Usage counts also go to Workers Analytics Engine: [metrics.md](metrics.md).
 
 ## Kill switch
 

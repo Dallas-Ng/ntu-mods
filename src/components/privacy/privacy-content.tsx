@@ -10,7 +10,7 @@ const PrivacyContent = () => {
       <div>
         <Header
           title="Privacy Policy"
-          subtitle="Last updated: 16 December 2026"
+          subtitle="Last updated: 18 December 2026"
         />
       </div>
 
@@ -239,8 +239,13 @@ const PrivacyContent = () => {
           callers for an account or an API key. To limit abuse, we count
           requests to the API per IP address using Cloudflare&apos;s rate
           limiting. We do not store those addresses or counts in our own
-          database. The &quot;Try it&quot; box on that page only sends a request
-          to our own API, with the module code you type.
+          database. We also keep anonymous usage counts for the API in
+          Cloudflare Workers Analytics Engine: which endpoint was called, the
+          response status, how long it took, whether our cache answered, and the
+          start of the caller&apos;s User-Agent. They never include an IP
+          address, cookies or the module code requested. The &quot;Try it&quot;
+          box on that page only sends a request to our own API, with the module
+          code you type.
         </p>
 
         <SectionHeading as="h3" className="mt-4">
@@ -253,17 +258,20 @@ const PrivacyContent = () => {
           no account or key and does not read or change anything stored in your
           browser. For each call we log the tool name, the result status, how
           long it took, and the name of the client (the MCP client name, or the
-          start of its User-Agent). We do not log what you or the assistant
-          searched for or asked about, and we do not store calls in our own
-          database. We do not share these logs, and we do not use them for
-          advertising. As with the API, we count requests per IP address using
-          Cloudflare&apos;s rate limiting, and Cloudflare may keep standard
-          server logs, including IP addresses. The assistant you connect is a
-          separate service, and what you tell it is handled by its provider
-          under that provider&apos;s own privacy policy. We keep no account or
-          profile for MCP users, so we have nothing of ours to look up or
-          delete. Server logs held by Cloudflare follow its retention settings.
-          For questions or requests, use our{" "}
+          start of its User-Agent). The same details, without an IP address, are
+          kept as anonymous usage counts in Cloudflare Workers Analytics Engine,
+          and sent to PostHog with what the client reports about itself (its
+          name, version and protocol details). We do not log what you or the
+          assistant searched for or asked about, and we do not store calls in
+          our own database. We do not share these logs beyond those providers,
+          and we do not use them for advertising. As with the API, we count
+          requests per IP address using Cloudflare&apos;s rate limiting, and
+          Cloudflare may keep standard server logs, including IP addresses. The
+          assistant you connect is a separate service, and what you tell it is
+          handled by its provider under that provider&apos;s own privacy policy.
+          We keep no account or profile for MCP users, so we have nothing of
+          ours to look up or delete. Server logs held by Cloudflare follow its
+          retention settings. For questions or requests, use our{" "}
           <TextLink href="/feedback">feedback page</TextLink>.
         </p>
 
@@ -416,6 +424,10 @@ const PrivacyContent = () => {
           <li>
             <strong>Server logs</strong>: retained according to the log settings
             of our hosting provider (Cloudflare) for our account.
+          </li>
+          <li>
+            <strong>API and MCP usage counts</strong>: three months, the fixed
+            retention of Cloudflare Workers Analytics Engine.
           </li>
         </ul>
       </section>

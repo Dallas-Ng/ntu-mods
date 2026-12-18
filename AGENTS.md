@@ -12,6 +12,7 @@ Astro + Cloudflare Workers site for NTU course data. Package manager: **pnpm**.
 - Workers Builds, preview deploys, secrets, archive worker, cache purge, MCP/vacancy kill switches, or crawler access → [docs/deployment.md](docs/deployment.md).
 - Changing a font, weight, OpenType feature, `src/assets/fonts/` or `scripts/fonts/subset-fonts.py` → [docs/fonts.md](docs/fonts.md).
 - Adding a Markdown renderer for a page layout, `/.well-known/search`, `Accept: text/markdown` rewrites or `scripts/markdown/` → [docs/markdown.md](docs/markdown.md).
+- API/MCP usage metrics (`API_METRICS`, Analytics Engine) → [docs/metrics.md](docs/metrics.md).
 - Adding or changing an MCP/WebMCP tool, input schema, rate limit, logging or `/mcp` behaviour → [docs/mcp.md](docs/mcp.md).
 - Vacancy sweep scheduling, NTU vacancy parsing, `VACANCY_SWEEP_DISABLED`, back-off, storage or `/api/vacancies` → [docs/vacancies.md](docs/vacancies.md).
 - Opening a pull request → fill in every section of [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md); human-facing orientation → [README.md](README.md).

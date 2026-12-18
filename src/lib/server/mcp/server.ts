@@ -8,6 +8,7 @@ import {
 
 import { MCP_TOOLS, type McpToolName } from "@/lib/mcp/tools"
 import type { Args } from "@/lib/mcp/validate"
+import { recordApiMetric, uaProduct } from "@/lib/server/metrics"
 import { isToolError } from "@/lib/webmcp/core"
 
 import {
@@ -60,12 +61,13 @@ export function logCall(
 /**
  * A fresh server per request, as stateless serving needs. `capture` sends one
  * PostHog `$mcp_tool_call` per finished call; `reportError` sends unexpected
- * failures to error tracking.
+ * failures to error tracking; `metrics` gets one point per finished call.
  */
 export function createMcpServer(
   handlers: McpHandlers,
   capture?: McpCapture,
-  reportError?: (error: unknown, properties: Record<string, unknown>) => void
+  reportError?: (error: unknown, properties: Record<string, unknown>) => void,
+  metrics?: AnalyticsEngineDataset
 ) {
   const server = new McpServer({
     name: MCP_SERVER_NAME,
@@ -98,9 +100,7 @@ export function createMcpServer(
           meta?.[CLIENT_INFO_META_KEY] as { name?: unknown } | undefined
         )?.name
         const client =
-          typeof metaName === "string"
-            ? metaName
-            : headers?.get("user-agent")?.split(/[\s/]/)[0]
+          typeof metaName === "string" ? metaName : uaProduct(headers)
         const sessionId = newSessionId()
 
         const finish = (
@@ -109,6 +109,13 @@ export function createMcpServer(
         ) => {
           const ms = Math.round(performance.now() - started)
           logCall(tool.name, status, ms, client)
+          recordApiMetric(metrics, {
+            surface: "mcp",
+            route: tool.name,
+            outcome: status,
+            client,
+            durationMs: ms
+          })
           capture?.("$mcp_tool_call", sessionId, timestamp, {
             ...toolCallClientProperties(meta, headers),
             ...toolProperties(tool.name, tool.description),

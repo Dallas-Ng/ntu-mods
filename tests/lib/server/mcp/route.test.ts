@@ -53,6 +53,7 @@ const toolText = async (res: Response) =>
   JSON.parse((await message(res)).result.content[0].text)
 
 afterEach(() => {
+  delete env.API_METRICS
   delete env.MCP_LIMITER
   delete env.MCP_DISABLED
   vi.restoreAllMocks()
@@ -387,5 +388,60 @@ describe("logging", () => {
       status: "error"
     })
     expect(error).toHaveBeenCalled()
+  })
+})
+
+describe("metrics", () => {
+  const points = () => {
+    const ds = { writeDataPoint: vi.fn() }
+    env.API_METRICS = ds
+    return () =>
+      ds.writeDataPoint.mock.calls.map(
+        (c) => (c[0] as { blobs: string[] }).blobs
+      )
+  }
+
+  it("writes a tool point and a request point, without the arguments", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const blobs = points()
+    await handle()(call("search_modules", { query: "secret-text-123" }))
+    expect(blobs()).toEqual([
+      ["mcp", "search_modules", "ok", "modern-client", "", "1"],
+      ["mcp_http", "tools/call", "ok", "modern-client", "", "1"]
+    ])
+    expect(JSON.stringify(blobs())).not.toContain("secret-text-123")
+  })
+
+  it("records rejected requests at the endpoint", async () => {
+    const blobs = points()
+    env.MCP_DISABLED = "1"
+    await handle()(modern("tools/list"))
+    expect(blobs()).toEqual([
+      ["mcp_http", "tools/list", "server_error", "", "", "1"]
+    ])
+  })
+
+  it("records tool errors by outcome", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const blobs = points()
+    await handle()(
+      call("get_exam", { code: "AB1000", year: "1999", semester: "2" })
+    )
+    expect(blobs()[0].slice(0, 3)).toEqual(["mcp", "get_exam", "tool_error"])
+  })
+
+  it("writes no tool point for arguments the schema rejects", async () => {
+    const blobs = points()
+    await handle()(call("get_module", { code: "AB1000", extra: 1 }))
+    expect(blobs().map((b) => b[0])).toEqual(["mcp_http"])
+  })
+
+  it("labels methods from the body, never made-up names", async () => {
+    const blobs = points()
+    await handle()(modern("made/up-method"))
+    await handle()(
+      post({ jsonrpc: "2.0", id: 1, result: {} }, { "mcp-method": "ping" })
+    )
+    expect(blobs().map((b) => b[1])).toEqual(["other", ""])
   })
 })

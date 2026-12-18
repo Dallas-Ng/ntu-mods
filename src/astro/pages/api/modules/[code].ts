@@ -5,6 +5,7 @@ import { toModuleJson } from "@/lib/module-json"
 import { getLatestModuleSnapshot } from "@/lib/server/edge/get-module-snapshot"
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { rateLimit } from "@/lib/server/guard"
+import { withApiMetric } from "@/lib/server/metrics"
 
 export const prerender = false
 
@@ -37,10 +38,15 @@ const reply = (body: unknown, status: number, extra: HeadersInit = {}) =>
  * D1 queries, so it is hardened: one canonical URL per module (uppercase code,
  * no query string) so the edge cache key cannot be varied to force misses, a
  * format check before any query, cached 404s, a per-IP limit on what does reach
- * the worker, and a 503 rather than an uncaught error if D1 fails.
+ * the worker, and a 503 rather than an uncaught error if D1 fails. Edge cache
+ * hits never reach here, so metrics see misses only.
  */
-export const GET: APIRoute = async ({ params, url, request }) => {
-  const raw = params.code ?? ""
+export const GET: APIRoute = ({ params, url, request }) =>
+  withApiMetric("module_api", "get_module", request, () =>
+    serve(params.code ?? "", url, request)
+  )
+
+async function serve(raw: string, url: URL, request: Request) {
   const code = raw.toUpperCase()
 
   // Before the cheap branches too, so a flood of unique junk URLs (each one a

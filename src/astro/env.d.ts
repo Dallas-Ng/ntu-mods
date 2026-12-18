@@ -34,15 +34,12 @@ interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>
 }
 
-// Workers Analytics Engine; only writeDataPoint is used (src/lib/server/metrics.ts).
-interface AnalyticsEngineDataPoint {
-  indexes?: string[]
-  blobs?: (string | null)[]
-  doubles?: number[]
-}
-
 interface AnalyticsEngineDataset {
-  writeDataPoint(point?: AnalyticsEngineDataPoint): void
+  writeDataPoint(point: {
+    indexes?: string[]
+    blobs?: string[]
+    doubles?: number[]
+  }): void
 }
 
 interface WorkerEnv {
@@ -74,10 +71,8 @@ interface WorkerEnv {
   // MCP_DISABLED, so deploys keep it.
   VACANCY_SWEEP_DISABLED?: string
   PUBLIC_POSTHOG_TOKEN?: string
-  // API and MCP usage counts (docs/metrics.md). Absent
-  // in local dev and previews, where writes are skipped.
+  // docs/metrics.md. Absent in local dev and previews.
   API_METRICS?: AnalyticsEngineDataset
-  // Any value stops metric writes, like MCP_DISABLED.
   API_METRICS_DISABLED?: string
   // Service binding to the ntu-mods-archive worker. Absent in previews and
   // local dev, in which case requests fall through to Astro/D1.

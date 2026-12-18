@@ -61,8 +61,7 @@ export function logCall(
 /**
  * A fresh server per request, as stateless serving needs. `capture` sends one
  * PostHog `$mcp_tool_call` per finished call; `reportError` sends unexpected
- * failures to error tracking; `metrics` gets one Analytics Engine point per
- * finished call (src/lib/server/metrics.ts).
+ * failures to error tracking; `metrics` gets one point per finished call.
  */
 export function createMcpServer(
   handlers: McpHandlers,

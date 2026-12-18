@@ -59,10 +59,8 @@
   // production deploy that references it here. Deliberately not in "previews":
   // previews must deploy without depending on the archive worker.
   "services": [{ "binding": "ARCHIVE", "service": "ntu-mods-archive" }],
-  // Long-term API and MCP usage counts (src/lib/server/metrics.ts; schema and
-  // queries in docs/metrics.md). The dataset is created
-  // on first write. Deliberately not in "previews", so preview traffic never
-  // mixes with production counts; the code treats a missing binding as a no-op.
+  // API and MCP usage counts (docs/metrics.md). Not in "previews", so preview
+  // traffic stays out of production counts.
   "analytics_engine_datasets": [
     { "binding": "API_METRICS", "dataset": "ntu_mods_api_metrics" }
   ],

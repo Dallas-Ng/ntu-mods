@@ -4,7 +4,7 @@ import { env, waitUntil } from "cloudflare:workers"
 import { rateLimit } from "@/lib/server/guard"
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { json } from "@/lib/server/json"
-import { type MetricDetail, withApiMetric } from "@/lib/server/metrics"
+import { type MetricContext, withApiMetric } from "@/lib/server/metrics"
 import { readVacancyHistory } from "@/lib/server/vacancy/history"
 import { timeToFull } from "@/lib/vacancy/history"
 
@@ -23,11 +23,7 @@ export const GET: APIRoute = ({ url, request }) =>
     serve(url, request, metric)
   )
 
-async function serve(
-  url: URL,
-  request: Request,
-  metric: { detail: MetricDetail }
-) {
+async function serve(url: URL, request: Request, metric: MetricContext) {
   // One canonical cache key per module, whatever the query string's case.
   const code = (url.searchParams.get("code") ?? "").trim().toUpperCase()
   if (!CODE.test(code)) return json({ error: "Invalid module code" }, 400)

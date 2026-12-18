@@ -3,7 +3,7 @@ import { env, waitUntil } from "cloudflare:workers"
 
 import { VACANCY_CACHE_CONTROL } from "@/lib/edge-cache"
 import { json } from "@/lib/server/json"
-import { type MetricDetail, withApiMetric } from "@/lib/server/metrics"
+import { type MetricContext, withApiMetric } from "@/lib/server/metrics"
 import { readVacancyFeed } from "@/lib/server/vacancy/feed"
 
 export const prerender = false
@@ -16,7 +16,7 @@ export const prerender = false
 export const GET: APIRoute = ({ url, request }) =>
   withApiMetric("vacancies", "feed", request, (metric) => serve(url, metric))
 
-async function serve(url: URL, metric: { detail: MetricDetail }) {
+async function serve(url: URL, metric: MetricContext) {
   const cacheKey = new Request(`${url.origin}/api/vacancies`)
   const hit = await caches.default.match(cacheKey)
   metric.detail = hit ? "hit" : "miss"

@@ -38,10 +38,8 @@ const reply = (body: unknown, status: number, extra: HeadersInit = {}) =>
  * D1 queries, so it is hardened: one canonical URL per module (uppercase code,
  * no query string) so the edge cache key cannot be varied to force misses, a
  * format check before any query, cached 404s, a per-IP limit on what does reach
- * the worker, and a 503 rather than an uncaught error if D1 fails.
- *
- * Edge-cached responses never run the worker, so metrics here count only worker
- * runs, by status; the code itself is never recorded.
+ * the worker, and a 503 rather than an uncaught error if D1 fails. Edge cache
+ * hits never reach here, so metrics see misses only.
  */
 export const GET: APIRoute = ({ params, url, request }) =>
   withApiMetric("module_api", "get_module", request, () =>

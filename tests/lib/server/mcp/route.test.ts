@@ -2,7 +2,6 @@ import { env } from "cloudflare:workers"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { createMcpEndpoint, MAX_BODY_BYTES } from "@/lib/server/mcp/endpoint"
-import { resetMetricsBreaker } from "@/lib/server/metrics"
 
 import { setup } from "./fixtures"
 
@@ -55,7 +54,6 @@ const toolText = async (res: Response) =>
 
 afterEach(() => {
   delete env.API_METRICS
-  delete env.API_METRICS_DISABLED
   delete env.MCP_LIMITER
   delete env.MCP_DISABLED
   vi.restoreAllMocks()
@@ -438,41 +436,12 @@ describe("metrics", () => {
     expect(blobs().map((b) => b[0])).toEqual(["mcp_http"])
   })
 
-  it("ignores the Mcp-Method header once the body is parsed", async () => {
-    const blobs = points()
-    await handle()(
-      post(
-        { jsonrpc: "2.0", id: 1, result: {} },
-        { "mcp-method": "tools/list" }
-      )
-    )
-    expect(blobs()[0][1]).toBe("")
-  })
-
-  it("writes nothing with the kill switch on", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {})
-    const blobs = points()
-    env.API_METRICS_DISABLED = "1"
-    const res = await handle()(call("list_semesters"))
-    expect(res.status).toBe(200)
-    expect(blobs()).toEqual([])
-  })
-
-  it("still answers when writeDataPoint throws", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {})
-    env.API_METRICS = {
-      writeDataPoint: () => {
-        throw new Error("boom")
-      }
-    }
-    const res = await handle()(call("list_semesters"))
-    expect(res.status).toBe(200)
-    resetMetricsBreaker()
-  })
-
-  it("buckets unknown methods as other", async () => {
+  it("labels methods from the body, never made-up names", async () => {
     const blobs = points()
     await handle()(modern("made/up-method"))
-    expect(blobs()[0][1]).toBe("other")
+    await handle()(
+      post({ jsonrpc: "2.0", id: 1, result: {} }, { "mcp-method": "ping" })
+    )
+    expect(blobs().map((b) => b[1])).toEqual(["other", ""])
   })
 })

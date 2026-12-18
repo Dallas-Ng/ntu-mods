@@ -14,10 +14,9 @@ import {
   readTextLimited
 } from "@/lib/server/guard"
 import {
-  httpOutcome,
   metricsSink,
-  recordApiMetric,
-  uaProduct
+  withApiMetric,
+  type MetricContext
 } from "@/lib/server/metrics"
 
 import { clientProperties, createMcpCapture, newSessionId } from "./analytics"
@@ -58,17 +57,13 @@ function withoutJsonModeWarning<T>(build: () => T): T {
   }
 }
 
-// JSON-RPC methods recorded by name in the "mcp_http" metric; anything else is
-// "other", so a caller cannot fill the dataset with made-up method names.
+// Anything else is "other", so callers cannot invent method labels.
 const KNOWN_METHODS = new Set([
   "initialize",
   "notifications/initialized",
-  "notifications/cancelled",
   "ping",
   "tools/list",
-  "tools/call",
-  "resources/list",
-  "prompts/list"
+  "tools/call"
 ])
 
 const methodLabel = (method: unknown) =>
@@ -78,17 +73,13 @@ const methodLabel = (method: unknown) =>
       ? method
       : "other"
 
-/** What serve() learnt from the parsed body; read only if metrics are on. */
-type Seen = { method?: unknown; params?: unknown }
-
-/** What the request says about its client: clientInfo name, else User-Agent. */
-function clientLabel(params: unknown, headers: Headers): string {
+function clientName(params: unknown): string | undefined {
   const p = (params ?? {}) as Record<string, unknown>
   const meta = (p._meta ?? {}) as Record<string, unknown>
   // _meta first, as createMcpServer reads it, so both points agree.
   const info = (meta[CLIENT_INFO_META_KEY] ?? p.clientInfo) as
     { name?: unknown } | undefined
-  return typeof info?.name === "string" ? info.name : uaProduct(headers)
+  return typeof info?.name === "string" ? info.name : undefined
 }
 
 /**
@@ -118,47 +109,21 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     )
   )
 
-  // One "mcp_http" point per request, rejected ones included, next to the
-  // per-tool "mcp" points that createMcpServer writes.
-  return async function handle(
-    request: Request,
-    origin?: string
-  ): Promise<Response> {
-    const sink = metricsSink()
-    const seen: Seen = {}
-    if (!sink) return serve(request, origin, seen)
-    const started = performance.now()
-    let status = 500
-    try {
-      const response = await serve(request, origin, seen)
-      status = response.status
-      return response
-    } finally {
-      try {
-        const parsed = "method" in seen
-        recordApiMetric(sink, {
-          surface: "mcp_http",
-          // The Mcp-Method header only stands in when no body was parsed.
-          route: methodLabel(
-            parsed ? seen.method : request.headers.get("mcp-method")
-          ),
-          outcome: httpOutcome(status),
-          status,
-          client: parsed
-            ? clientLabel(seen.params, request.headers)
-            : uaProduct(request.headers),
-          durationMs: performance.now() - started
-        })
-      } catch {
-        // Never let a metric replace the response or the error.
-      }
-    }
-  }
+  // One "mcp_http" point per request, rejections included; createMcpServer
+  // adds one "mcp" point per tool call. The Mcp-Method header labels requests
+  // rejected before the body is parsed.
+  return (request: Request, origin?: string) =>
+    withApiMetric(
+      "mcp_http",
+      methodLabel(request.headers.get("mcp-method")),
+      request,
+      (metric) => serve(request, origin, metric)
+    )
 
   async function serve(
     request: Request,
     origin: string | undefined,
-    seen: Seen
+    metric: MetricContext
   ): Promise<Response> {
     // Kill switch: a Worker secret, so it survives deploys and flips in
     // seconds from the dashboard, with no build and no paid plan.
@@ -199,8 +164,8 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     }
 
     const message = body as { method?: unknown; params?: unknown }
-    seen.method = message.method
-    seen.params = message.params
+    metric.route = methodLabel(message.method)
+    metric.client = clientName(message.params)
 
     const timestamp = new Date()
     const response = await mcp.fetch(request, { parsedBody: body })

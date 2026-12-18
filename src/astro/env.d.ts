@@ -74,7 +74,7 @@ interface WorkerEnv {
   // MCP_DISABLED, so deploys keep it.
   VACANCY_SWEEP_DISABLED?: string
   PUBLIC_POSTHOG_TOKEN?: string
-  // API and MCP usage counts (docs/deployment.md#api-and-mcp-metrics). Absent
+  // API and MCP usage counts (docs/metrics.md). Absent
   // in local dev and previews, where writes are skipped.
   API_METRICS?: AnalyticsEngineDataset
   // Service binding to the ntu-mods-archive worker. Absent in previews and

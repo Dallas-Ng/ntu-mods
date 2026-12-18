@@ -17,7 +17,7 @@ Each finished tool call sends one PostHog `$mcp_tool_call`, and each 2025 `initi
 - **Sent:** tool name and description, duration, error flag, server name and version, and what the client says about itself (`clientInfo`, protocol version, capabilities, `User-Agent`, `X-Anthropic-Client`).
 - Unexpected failures also go to error tracking via `reportServerError` (feature `mcp`, at most one a minute per isolate).
 - Off without `PUBLIC_POSTHOG_TOKEN` (local dev, forks). Sending happens after the response via `waitUntil`, and any failure is swallowed.
-- **Usage metrics.** Separately from PostHog, each finished tool call writes one `mcp` point and each `/mcp` request one `mcp_http` point (rejections included) to Workers Analytics Engine, next to `logCall()` and in `createMcpEndpoint`. Same privacy rule: tool name, outcome, client label and duration only. Schema and queries: [deployment.md](deployment.md#api-and-mcp-metrics).
+- Usage counts also go to Workers Analytics Engine: [metrics.md](metrics.md).
 
 ## Kill switch
 
@@ -28,7 +28,7 @@ A Cloudflare WAF rule is not a better switch here. WAF rate rules count per data
 ## Known risks and open items
 
 - **No per-user limit.** A determined caller can use up to 3000 calls a minute per IP per location. Cost per call is bounded, so this is a billing risk, not an outage risk. The kill switch and billing alerts are the backstop.
-- **Shared vendor IPs.** If one vendor sends most traffic through few IPs, the ceiling could throttle real students. Watch 429s by `client` (the `mcp_http` metric) and raise the limit if needed.
+- **Shared vendor IPs.** If one vendor sends most traffic through few IPs, the ceiling could throttle real students. Watch 429s by `client` and raise the limit if needed.
 - **Campus NAT on the existing site.** `MODULE_API_LIMITER` and `WALK_LIMITER` allow 60 requests a minute per IP, so many students behind NTU's NAT share that budget. Check the logs for 429s from `155.69.0.0/16`.
 - **Data freshness.** `DB` and `src/data/api` are published separately, so `get_module` and `get_module_indexes` can briefly disagree with the static tools after a data refresh. Each response carries its semester. The D1 cache is keyed by the data version, and the latest-semester lookup is re-read at most every 10 minutes.
 - **Client support churn.** Support for ChatGPT plans is unclear (OpenAI's help page lists Business and Enterprise/Edu; Plus and Pro are inconsistently documented), and some clients may still speak only the 2025 protocol. The docs tell people to check their plan.

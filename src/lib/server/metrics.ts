@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers"
 
 // Long-term usage counts for the public API and /mcp, written to the Workers
 // Analytics Engine dataset `ntu_mods_api_metrics` (binding `API_METRICS`).
-// Queries and the full schema: docs/deployment.md#api-and-mcp-metrics.
+// Queries and the full schema: docs/metrics.md.
 //
 // One data point per measured request or tool call:
 //

@@ -53,6 +53,7 @@ const toolText = async (res: Response) =>
   JSON.parse((await message(res)).result.content[0].text)
 
 afterEach(() => {
+  delete env.API_METRICS
   delete env.MCP_LIMITER
   delete env.MCP_DISABLED
   vi.restoreAllMocks()
@@ -387,5 +388,40 @@ describe("logging", () => {
       status: "error"
     })
     expect(error).toHaveBeenCalled()
+  })
+})
+
+describe("metrics", () => {
+  const points = () => {
+    const ds = { writeDataPoint: vi.fn() }
+    env.API_METRICS = ds
+    return () =>
+      ds.writeDataPoint.mock.calls.map(
+        (c) => (c[0] as { blobs: string[] }).blobs
+      )
+  }
+
+  it("writes a tool point and a request point, without the arguments", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const blobs = points()
+    await handle()(call("search_modules", { query: "secret-text-123" }))
+    expect(blobs()).toEqual([
+      ["mcp", "search_modules", "ok", "modern-client", ""],
+      ["mcp_http", "tools/call", "200", "modern-client", ""]
+    ])
+    expect(JSON.stringify(blobs())).not.toContain("secret-text-123")
+  })
+
+  it("records rejected requests at the endpoint", async () => {
+    const blobs = points()
+    env.MCP_DISABLED = "1"
+    await handle()(modern("tools/list"))
+    expect(blobs()).toEqual([["mcp_http", "tools/list", "503", "", ""]])
+  })
+
+  it("buckets unknown methods as other", async () => {
+    const blobs = points()
+    await handle()(modern("made/up-method"))
+    expect(blobs()[0][1]).toBe("other")
   })
 })

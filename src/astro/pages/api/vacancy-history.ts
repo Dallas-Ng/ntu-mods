@@ -4,6 +4,7 @@ import { env, waitUntil } from "cloudflare:workers"
 import { rateLimit } from "@/lib/server/guard"
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { json } from "@/lib/server/json"
+import { withApiMetric } from "@/lib/server/metrics"
 import { readVacancyHistory } from "@/lib/server/vacancy/history"
 import { timeToFull } from "@/lib/vacancy/history"
 
@@ -17,13 +18,19 @@ export const prerender = false
 const MAX_AGE = 300
 const CODE = /^[A-Z0-9]{2,12}$/
 
-export const GET: APIRoute = async ({ url, request }) => {
+export const GET: APIRoute = ({ url, request }) =>
+  withApiMetric("vacancy_history", "history", request, (metric) =>
+    serve(url, request, metric)
+  )
+
+async function serve(url: URL, request: Request, metric: { detail: string }) {
   // One canonical cache key per module, whatever the query string's case.
   const code = (url.searchParams.get("code") ?? "").trim().toUpperCase()
   if (!CODE.test(code)) return json({ error: "Invalid module code" }, 400)
 
   const cacheKey = new Request(`${url.origin}/api/vacancy-history?code=${code}`)
   const hit = await caches.default.match(cacheKey)
+  metric.detail = hit ? "hit" : "miss"
   if (hit) return hit
 
   // Hits skip this; only cache misses count. Any well-formed code misses once,

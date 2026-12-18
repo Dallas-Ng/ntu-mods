@@ -1,4 +1,7 @@
-import { createMcpHandler } from "@modelcontextprotocol/server"
+import {
+  CLIENT_INFO_META_KEY,
+  createMcpHandler
+} from "@modelcontextprotocol/server"
 import { env, waitUntil } from "cloudflare:workers"
 
 import { MAX_BODY_BYTES, MCP_DISABLED_RETRY_AFTER } from "@/lib/mcp/limits"
@@ -10,6 +13,7 @@ import {
   rateLimit,
   readTextLimited
 } from "@/lib/server/guard"
+import { recordApiMetric, uaProduct } from "@/lib/server/metrics"
 
 import { clientProperties, createMcpCapture, newSessionId } from "./analytics"
 import type { McpHandlers } from "./handlers"
@@ -49,6 +53,35 @@ function withoutJsonModeWarning<T>(build: () => T): T {
   }
 }
 
+// JSON-RPC methods recorded by name in the "mcp_http" metric; anything else is
+// "other", so a caller cannot fill the dataset with made-up method names.
+const KNOWN_METHODS = new Set([
+  "initialize",
+  "notifications/initialized",
+  "notifications/cancelled",
+  "ping",
+  "tools/list",
+  "tools/call",
+  "resources/list",
+  "prompts/list"
+])
+
+const methodLabel = (method: unknown) =>
+  typeof method !== "string" || method === ""
+    ? ""
+    : KNOWN_METHODS.has(method)
+      ? method
+      : "other"
+
+/** What the request says about its client: clientInfo name, else User-Agent. */
+function clientLabel(params: unknown, headers: Headers): string {
+  const p = (params ?? {}) as Record<string, unknown>
+  const meta = (p._meta ?? {}) as Record<string, unknown>
+  const info = (p.clientInfo ?? meta[CLIENT_INFO_META_KEY]) as
+    { name?: unknown } | undefined
+  return typeof info?.name === "string" ? info.name : uaProduct(headers)
+}
+
 /**
  * POST /mcp. Checks run cheapest first and each rejects before any later work,
  * so a caller without a valid-looking request costs the worker almost nothing.
@@ -66,16 +99,44 @@ export function createMcpEndpoint(handlers: McpHandlers) {
       properties
     )
   const mcp = withoutJsonModeWarning(() =>
-    createMcpHandler(() => createMcpServer(handlers, capture, reportError), {
-      legacy: "stateless",
-      responseMode: "json",
-      onerror: (error) => console.error("[mcp] protocol error", error.message)
-    })
+    createMcpHandler(
+      () => createMcpServer(handlers, capture, reportError, env.API_METRICS),
+      {
+        legacy: "stateless",
+        responseMode: "json",
+        onerror: (error) => console.error("[mcp] protocol error", error.message)
+      }
+    )
   )
 
+  // One "mcp_http" point per request, rejected ones included, next to the
+  // per-tool "mcp" points that createMcpServer writes.
   return async function handle(
     request: Request,
     origin?: string
+  ): Promise<Response> {
+    const started = performance.now()
+    const seen: { method?: unknown; client?: string } = {}
+    let status = 500
+    try {
+      const response = await serve(request, origin, seen)
+      status = response.status
+      return response
+    } finally {
+      recordApiMetric(env.API_METRICS, {
+        surface: "mcp_http",
+        route: methodLabel(seen.method ?? request.headers.get("mcp-method")),
+        outcome: String(status),
+        client: seen.client ?? uaProduct(request.headers),
+        durationMs: performance.now() - started
+      })
+    }
+  }
+
+  async function serve(
+    request: Request,
+    origin: string | undefined,
+    seen: { method?: unknown; client?: string }
   ): Promise<Response> {
     // Kill switch: a Worker secret, so it survives deploys and flips in
     // seconds from the dashboard, with no build and no paid plan.
@@ -115,11 +176,14 @@ export function createMcpEndpoint(handlers: McpHandlers) {
       return reply(400, "Send a single JSON-RPC message.")
     }
 
+    const message = body as { method?: unknown; params?: unknown }
+    seen.method = message.method
+    seen.client = clientLabel(message.params, request.headers)
+
     const timestamp = new Date()
     const response = await mcp.fetch(request, { parsedBody: body })
     // The 2025 handshake. Each request is its own session (see analytics.ts),
     // so this mainly counts clients and protocol versions.
-    const message = body as { method?: unknown; params?: unknown }
     if (capture && message.method === "initialize" && response.ok) {
       const params = (message.params ?? {}) as Record<string, unknown>
       capture("$mcp_initialize", newSessionId(), timestamp, {

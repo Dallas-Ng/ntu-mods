@@ -3,6 +3,7 @@ import { env, waitUntil } from "cloudflare:workers"
 
 import { VACANCY_CACHE_CONTROL } from "@/lib/edge-cache"
 import { json } from "@/lib/server/json"
+import { withApiMetric } from "@/lib/server/metrics"
 import { readVacancyFeed } from "@/lib/server/vacancy/feed"
 
 export const prerender = false
@@ -12,9 +13,13 @@ export const prerender = false
 // NTU: this only reads D1, and the whole feed is one cached response, so a
 // location reads D1 at most once a minute however many people are looking.
 
-export const GET: APIRoute = async ({ url }) => {
+export const GET: APIRoute = ({ url, request }) =>
+  withApiMetric("vacancies", "feed", request, (metric) => serve(url, metric))
+
+async function serve(url: URL, metric: { detail: string }) {
   const cacheKey = new Request(`${url.origin}/api/vacancies`)
   const hit = await caches.default.match(cacheKey)
+  metric.detail = hit ? "hit" : "miss"
   if (hit) return hit
 
   let feed: Awaited<ReturnType<typeof readVacancyFeed>>

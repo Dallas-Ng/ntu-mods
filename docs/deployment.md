@@ -119,6 +119,86 @@ npx wrangler secret delete MCP_DISABLED --name ntu-mods
 
 A WAF rate rule is optional and no better than `MCP_LIMITER`: it counts per IP per data center, so it is the same kind of limit, applied before the worker runs.
 
+## API and MCP metrics
+
+`/mcp`, `/api/modules/:code`, `/api/vacancies` and `/api/vacancy-history` write one point per request to the Workers Analytics Engine dataset `ntu_mods_api_metrics`, through the `API_METRICS` binding in `wrangler.jsonc`. The code is `src/lib/server/metrics.ts`. `writeDataPoint` does no I/O on the response path, and any failure is swallowed, so metrics add no latency and cannot break a response. The dataset is created on the first write; there is nothing to set up.
+
+- **Previews and local dev** have no binding (it is deliberately not in `previews`), so writes are skipped and production counts stay clean.
+- **Privacy:** never IPs, cookies, tool arguments, search text, request bodies or module codes, the same rule as `logCall()` in `src/lib/server/mcp/server.ts`. Every blob is a fixed value or a client label cut to 40 characters.
+- **Retention:** Analytics Engine keeps data for three months. For longer trends, export the daily query below on a schedule.
+- **Edge-cached responses never run the worker**, so `module_api` points count worker runs (edge misses) only. Compare with the zone's cache analytics for the real hit rate. `vacancies` and `vacancy_history` also record whether the worker's own `caches.default` lookup hit.
+
+| Column    | Meaning                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| `index1`  | Surface: `mcp`, `mcp_http`, `module_api`, `vacancies` or `vacancy_history`                        |
+| `blob1`   | Surface again, so it can be grouped on                                                            |
+| `blob2`   | `mcp`: tool name. `mcp_http`: JSON-RPC method, or `other`. Else `get_module`, `feed` or `history` |
+| `blob3`   | HTTP status (`"200"`, `"429"`, `"503"`), or `ok`, `tool_error` or `error` for `mcp` tool calls    |
+| `blob4`   | MCP client name (`clientInfo`), else the `User-Agent` product token (`curl`, `Mozilla`)           |
+| `blob5`   | `hit` or `miss` for the vacancy routes, else empty                                                |
+| `double1` | Duration in milliseconds, as the worker measured it                                               |
+| `double2` | Always `1`, so `SUM(_sample_interval * double2)` counts requests under sampling                   |
+
+`mcp` has one point per finished tool call; `mcp_http` has one per `/mcp` request, including those rejected before any tool runs (405, 413, 415, 429, 503). Do not add the two together.
+
+Query with the [SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/) and a token with Account, Account Analytics, Read:
+
+```bash
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
+  --header "Authorization: Bearer $CLOUDFLARE_ANALYTICS_TOKEN" \
+  --data "SELECT blob1 AS surface, SUM(_sample_interval * double2) AS requests FROM ntu_mods_api_metrics WHERE timestamp > NOW() - INTERVAL '1' DAY GROUP BY surface"
+```
+
+Daily requests by surface:
+
+```sql
+SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS day,
+       blob1 AS surface,
+       SUM(_sample_interval * double2) AS requests
+FROM ntu_mods_api_metrics
+WHERE timestamp > NOW() - INTERVAL '30' DAY
+GROUP BY day, surface
+ORDER BY day, surface
+```
+
+Top MCP tools and clients:
+
+```sql
+SELECT blob2 AS tool, blob4 AS client,
+       SUM(_sample_interval * double2) AS calls
+FROM ntu_mods_api_metrics
+WHERE index1 = 'mcp' AND timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY tool, client
+ORDER BY calls DESC
+LIMIT 25
+```
+
+Error and rate-limit rates (HTTP surfaces; for tool errors use `index1 = 'mcp'` and `blob3 != 'ok'`):
+
+```sql
+SELECT blob1 AS surface,
+       SUM(_sample_interval * double2) AS requests,
+       SUM(IF(blob3 = '429', _sample_interval * double2, 0)) AS rate_limited,
+       SUM(IF(blob3 IN ('500', '503'), _sample_interval * double2, 0)) AS server_errors
+FROM ntu_mods_api_metrics
+WHERE index1 != 'mcp' AND timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY surface
+```
+
+p95 latency:
+
+```sql
+SELECT blob1 AS surface, blob2 AS route,
+       quantileExactWeighted(0.95)(double1, _sample_interval) AS p95_ms,
+       SUM(_sample_interval * double2) AS requests
+FROM ntu_mods_api_metrics
+WHERE timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY surface, route
+ORDER BY p95_ms DESC
+```
+
+Durations come from the worker's clock, which only moves across I/O, so they measure time spent waiting on D1 and the cache, not CPU time.
+
 ## Agent and crawler access
 
 `robots.txt` allows all crawlers, so if an audit reports AI agents (`ChatGPT-User`, `Claude-User`, `PerplexityBot`) challenged or blocked, the cause is Cloudflare's bot handling in the dashboard. Turn off Bot Fight Mode (Security, Bots), leave "Block AI bots" off in AI Crawl Control, and make sure no WAF custom rule challenges on `cf.client.bot` or a user agent. Then check that each of these returns `200`:

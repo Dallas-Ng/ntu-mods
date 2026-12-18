@@ -128,6 +128,23 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
     ]
   },
   {
+    title: "Anonymous API and MCP usage counts",
+    date: "18 Dec 2026",
+    items: [
+      {
+        category: "Content",
+        content: (
+          <>
+            The <ChangelogLink href="/privacy">privacy policy</ChangelogLink>{" "}
+            now covers the anonymous usage counts we keep for the public API and
+            MCP server for three months, which never include IP addresses,
+            cookies or what you searched for.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Redesigned developer docs and friendlier data freshness",
     date: "18 Dec 2026",
     note: "Thank you to everyone using the NTUMods MCP server, with 72 installs on ChatGPT and 149 installs on Claude so far!",

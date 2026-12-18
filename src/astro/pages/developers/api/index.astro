@@ -17,13 +17,18 @@ const GROUP_PAGES: Record<string, string> = {
   Vacancies: "/developers/api/vacancies",
   "Open data": "/developers/api/files"
 }
-const movedOps = Object.fromEntries(
-  (await getApiGroups()).flatMap((group) =>
-    GROUP_PAGES[group.name]
-      ? group.ops.map((op) => [op.id, GROUP_PAGES[group.name]])
-      : []
+const movedAnchors: Record<string, string> = {
+  modules: GROUP_PAGES.Modules,
+  vacancies: GROUP_PAGES.Vacancies,
+  "open-data": GROUP_PAGES["Open data"],
+  ...Object.fromEntries(
+    (await getApiGroups()).flatMap((group) =>
+      GROUP_PAGES[group.name]
+        ? group.ops.map((op) => [op.id, GROUP_PAGES[group.name]])
+        : []
+    )
   )
-)
+}
 ---
 
 <DevDocsLayout
@@ -32,13 +37,8 @@ const movedOps = Object.fromEntries(
   path="/developers/api"
   eyebrow="Build with the data"
   heading="API reference"
+  movedAnchors={movedAnchors}
   intro="Every URL you can call for NTU modules, class indexes, vacancies and exams. Free, read-only and no key.">
-  <script is:inline define:vars={{ movedOps }}>
-    {
-      const page = movedOps[location.hash.slice(1)]
-      if (page) location.replace(page + location.hash)
-    }
-  </script>
   <p>
     Every <Term id="endpoint" /> is a plain <code>GET</code> that returns{" "}
     <Term id="json" />. The <Term id="api" /> and data files send <code

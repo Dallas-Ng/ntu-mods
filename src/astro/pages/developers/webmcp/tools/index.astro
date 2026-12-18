@@ -2,6 +2,7 @@
 import {
   WEBMCP_PAGES,
   webmcpGroups,
+  webmcpSlug,
   webmcpToolCount
 } from "@/lib/developers/webmcp-docs"
 import { TextLink } from "@/components/ui/text-link"
@@ -13,6 +14,18 @@ export const prerender = true
 
 const pageFor = (groupName: string) =>
   WEBMCP_PAGES.find((page) => page.groups.includes(groupName))
+
+// The groups and their tools used to be on this page; send old links on.
+const movedAnchors = Object.fromEntries(
+  WEBMCP_PAGES.flatMap((page) =>
+    webmcpGroups
+      .filter((group) => page.groups.includes(group.name))
+      .flatMap((group) => [
+        [webmcpSlug(group.name), page.href],
+        ...group.tools.map((tool) => [tool.name, page.href])
+      ])
+  )
+)
 ---
 
 <DevDocsLayout
@@ -21,6 +34,7 @@ const pageFor = (groupName: string) =>
   path="/developers/webmcp/tools"
   eyebrow="WebMCP"
   heading="WebMCP tools"
+  movedAnchors={movedAnchors}
   intro={`The ${webmcpToolCount} actions NTUMods offers to a browser assistant.`}>
   <div class="flex flex-col gap-4">
     <p>

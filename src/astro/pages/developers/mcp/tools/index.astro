@@ -28,6 +28,13 @@ const chooser = [
   path="/developers/mcp/tools"
   eyebrow="MCP"
   heading="MCP tools"
+  movedAnchors={{
+    reference: "/developers/mcp/tools/reference",
+    call: "/developers/mcp/tools/call",
+    ...Object.fromEntries(
+      MCP_TOOLS.map((tool) => [tool.name, "/developers/mcp/tools/reference"])
+    )
+  }}
   intro="What your assistant can look up, which tool answers each question, and how to call one yourself.">
   <div class="flex flex-col gap-4">
     <DocHeading id="choose" label="Which tool answers what" />

@@ -25,10 +25,25 @@ interface Props {
   eyebrow?: string
   intro: string
   structuredData?: JsonLdData
+  /**
+   * Sections that used to live on this page, keyed by their old `#id`, with the
+   * page that holds them now. An old link such as /developers/api#getModule is
+   * sent on, keeping its hash. The hash never reaches the server, so this
+   * cannot be a `_redirects` rule.
+   */
+  movedAnchors?: Record<string, string>
 }
 
-const { title, description, path, heading, eyebrow, intro, structuredData } =
-  Astro.props
+const {
+  title,
+  description,
+  path,
+  heading,
+  eyebrow,
+  intro,
+  structuredData,
+  movedAnchors
+} = Astro.props
 const { currentLabel, breadcrumbs, prev, next } = getDevNavContext(path)
 const jsonLd =
   structuredData ?? webPageJsonLd({ name: title, description, path })
@@ -48,6 +63,14 @@ const showOnThisPage = headings.length >= 2
   canonical={path}
   size="full">
   <JsonLd data={jsonLd} />
+  {
+    movedAnchors && (
+      <script is:inline define:vars={{ movedAnchors }}>
+        if (movedAnchors[location.hash.slice(1)])
+        location.replace(movedAnchors[location.hash.slice(1)] + location.hash)
+      </script>
+    )
+  }
 
   <div
     class="grid gap-6 lg:grid-cols-[12rem_minmax(0,48rem)] lg:justify-center xl:grid-cols-[12rem_minmax(0,48rem)_14rem] xl:gap-10 [&>*]:min-w-0">

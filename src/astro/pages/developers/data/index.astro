@@ -79,12 +79,17 @@ const sample = {
   path="/developers/data"
   eyebrow="Build with the data"
   heading="Data model"
+  movedAnchors={Object.fromEntries(
+    [
+      "files",
+      "downloads",
+      "module-summaries",
+      "class-indexes",
+      "exam-timetable",
+      "academic-calendar"
+    ].map((id) => [id, "/developers/api/files"])
+  )}
   intro="What the fields mean across modules, class indexes, vacancies, exams and the academic calendar, and how they join together.">
-  <script is:inline>
-    // These sections moved to /developers/api/files; keep old links working.
-    if (["#files", "#downloads"].includes(location.hash))
-      location.replace("/developers/api/files" + location.hash)
-  </script>
   <div class="flex flex-col gap-4">
     <p>
       Every endpoint and data file returns plain <Term id="json" />. This page

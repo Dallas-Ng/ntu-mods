@@ -90,6 +90,25 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "AY 2026/2027 Semester 2 data update",
+    date: "19 Dec 2026",
+    items: [
+      {
+        category: "Data",
+        content: (
+          <>
+            1 AY 2026/2027 Semester 2 course is no longer offered: ET5092.{" "}
+            <ChangelogLink href="/mods/ES4905">ES4905</ChangelogLink>,{" "}
+            <ChangelogLink href="/mods/HH2001">HH2001</ChangelogLink>,{" "}
+            <ChangelogLink href="/mods/MA2012">MA2012</ChangelogLink> and{" "}
+            <ChangelogLink href="/mods/MH1403">MH1403</ChangelogLink> have
+            updated programmes and programme restrictions.
+          </>
+        )
+      }
+    ]
+  },
+  {
+    title: "AY 2026/2027 Semester 2 data update",
     date: "18 Dec 2026",
     items: [
       {

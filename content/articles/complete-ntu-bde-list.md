@@ -616,4 +616,4 @@ This gives you the complete live list with current availability, prerequisites, 
 
 ## Next steps
 
-Once you have your shortlist, see [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for STARS registration strategy. For help deciding which BDE type fits your semester, see [Easy BDEs at NTU](/articles/easy-bde-at-ntu).
+Once you have your shortlist, see [How to Get a BDE at NTU](/articles/how-to-bid-for-bde-at-ntu) for STARS registration strategy. For help deciding which BDE type fits your semester, see [Easy BDEs at NTU](/articles/easy-bde-at-ntu). Choosing by faculty? See the BDE guides for [computing students](/articles/bde-for-computing-students-ntu), [engineering students](/articles/bde-for-engineering-students-ntu) and [business students](/articles/bde-for-business-students-ntu).

@@ -31,7 +31,7 @@ Your compulsory core modules are often pre-registered by your school. For the re
 | **Allocation results** | Early January | An allocated BDE appears in your registered courses automatically. If you no longer want it, you have to drop it yourself. |
 | **Add/drop** | Teaching Weeks 1 and 2 | Students drop modules they no longer want, places reopen, and you can add or waitlist again. |
 
-The exact dates change each semester. See [BDE Allocation Results: Release Date](/articles/ntu-bde-allocation-results-release-date) for the release window and the [academic calendar](/articles/ntu-academic-calendar-ay2026) for teaching weeks.
+The exact dates change each semester. See [BDE Allocation Results: Release Date](/articles/ntu-bde-allocation-results-release-date) for the release window and the [academic calendar](/articles/ntu-academic-calendar-ay2026) for teaching weeks. For how BDE allocation fits with the rest of registration, see the [NTU course registration guide](/articles/ntu-course-registration-guide).
 
 Because allocation happens after registration closes, logging in the second your slot opens does not win you a BDE place the way it can for a core module index. What helps is a clean shortlist: indexes that fit your timetable, backups you have already checked, and a module that counts toward your degree.
 

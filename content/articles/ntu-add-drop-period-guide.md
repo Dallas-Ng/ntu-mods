@@ -18,7 +18,7 @@ Add/drop is the window after course registration and elective allocation, around
 
 ## When add/drop happens
 
-Add/drop follows the main course registration period. Use the [academic calendar](/articles/ntu-academic-calendar-ay2026) for term dates and your STARS schedule for registration deadlines.
+Add/drop follows the main course registration period. Use the [academic calendar](/articles/ntu-academic-calendar-ay2026) for term dates and your STARS schedule for registration deadlines. The [NTU course registration guide](/articles/ntu-course-registration-guide) shows where add/drop sits in the full sequence.
 
 Unlike your registration slot, which happens weeks before teaching starts, add/drop happens while classes are already running. You are adjusting a timetable that is already partly locked in.
 

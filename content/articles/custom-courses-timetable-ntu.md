@@ -7,7 +7,7 @@ author: "NTUMods"
 category: "Timetable Planning"
 thumbnailText: "Custom blocks"
 tags: ["NTU timetable", "NTUMods", "timetable planning", "custom course", "ntu planner", "block time", "ntu schedule", "personal schedule ntu"]
-related: ["ntu-timetable-planner-guide", "ntu-timetable-planner-redesign", "ntu-campus-map-guide"]
+related: ["ntu-timetable-planner-guide", "ntu-campus-map-guide", "how-to-plan-for-modules"]
 ---
 
 # How to Add Custom Courses to Your NTU Timetable

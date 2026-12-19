@@ -6,7 +6,7 @@ export const siteConfig = {
     "NTUMods: build your NTU timetable in minutes, shown with a weekly class schedule",
   metatags: {
     default: {
-      title: "NTU Timetable Planner and Module Finder | NTUMods",
+      title: "NTUMods: NTU Module Finder, Exam Dates and Timetables",
       desc: "Plan NTU timetables, compare indexes, check exams, and use free tools like the FGO optimiser and CGPA planner. Share and export your schedule.",
       keywords: [
         "NTU",
@@ -105,8 +105,8 @@ export const siteConfig = {
       desc: "Free tools for NTU students: the FGO Optimiser for choosing which modules to Flexible-Grade, a CGPA planner for honours classes, a timetable wallpaper maker, and more."
     },
     cgpa: {
-      title: "NTU CGPA Calculator: What Grades Do You Need for Honours?",
-      desc: "Free NTU CGPA planner. Enter your CGPA and remaining AU, or upload your transcript, to see the average grade needed for Merit, Distinction or Highest Distinction. Runs in your browser."
+      title: "NTU GPA Calculator: CGPA You Need for Each Honours Class",
+      desc: "Free NTU GPA and CGPA calculator. Enter your CGPA and remaining AU, or upload your transcript, to see the grades you need for Merit, Distinction or Highest Distinction."
     },
     fgo: {
       title: "NTU FGO Optimiser: Which Modules Should You FGO?",
@@ -170,7 +170,7 @@ export const siteConfig = {
       time: "2 min",
       guide: {
         label: "Step-by-step guide",
-        href: "/articles/ntu-cgpa-planner-guide"
+        href: "/tools/cgpa-planner#how-to-use"
       }
     },
     {

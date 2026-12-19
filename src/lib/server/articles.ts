@@ -67,3 +67,14 @@ export const slugifyCategory = (category: string) =>
     .toLowerCase()
     .replace(CATEGORY_CHARS, "-")
     .replace(EDGE_HYPHENS, "")
+
+// Category archives that stay out of search: stars and bde rank for queries
+// their own guides answer better (ntu-stars-guide, complete-ntu-bde-list), and
+// general and timetable-planning are thin. Pages render with noindex, follow
+// and are left out of the sitemap.
+export const NOINDEX_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
+  "stars",
+  "bde",
+  "general",
+  "timetable-planning"
+])

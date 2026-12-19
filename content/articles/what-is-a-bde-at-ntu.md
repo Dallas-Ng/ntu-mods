@@ -7,7 +7,7 @@ author: "NTUMods"
 category: "BDE"
 thumbnailText: "What is a BDE"
 tags: ["NTU BDE", "Broadening and Deepening Elective", "NTU electives", "NTUMods", "NTU module planning", "BDE NTU guide", "NTU elective planning", "what is bde", "what bde means", "bde degree ntu", "bde ntu"]
-related: ["complete-ntu-bde-list", "does-bde-count-towards-degree-ntu", "how-to-bid-for-bde-at-ntu"]
+related: ["complete-ntu-bde-list", "does-bde-count-towards-degree-ntu", "bde-for-computing-students-ntu"]
 ---
 
 # What Is a BDE at NTU? (AUs, Requirements & How to Choose)

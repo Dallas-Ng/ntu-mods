@@ -12,7 +12,10 @@ import { fileURLToPath } from "url"
 
 import * as json from "../src/lib/server/db/json-source.ts"
 import { LANDING_PAGES } from "../src/config/landing-pages.ts"
-import { slugifyCategory } from "../src/lib/server/articles.ts"
+import {
+  NOINDEX_CATEGORY_SLUGS,
+  slugifyCategory
+} from "../src/lib/server/articles.ts"
 import {
   moduleYearCutoff,
   snapshotFingerprint,
@@ -102,7 +105,9 @@ async function getArticleRoutes(): Promise<SitemapRoute[]> {
       lastmod: dates.get(slug),
       fingerprint: fingerprints.get(slug)
     })),
-    ...categorySlugs.map((slug) => ({ loc: `/articles/${slug}` }))
+    ...categorySlugs
+      .filter((slug) => !NOINDEX_CATEGORY_SLUGS.has(slug))
+      .map((slug) => ({ loc: `/articles/${slug}` }))
   ]
 }
 

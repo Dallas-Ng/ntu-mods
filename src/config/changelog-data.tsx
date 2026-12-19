@@ -1023,7 +1023,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             Two new step-by-step guides with screenshots:{" "}
-            <ChangelogLink href="/articles/ntu-cgpa-planner-guide">
+            <ChangelogLink href="/tools/cgpa-planner#how-to-use">
               How to use the CGPA Planner
             </ChangelogLink>{" "}
             and{" "}

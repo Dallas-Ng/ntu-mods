@@ -7,7 +7,7 @@ author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Timetable planner"
 tags: ["ntu timetable planner", "ntu planner", "ntu timetable", "ntumods timetable", "ntu module planner", "plan ntu timetable", "ntu course planner", "ntu semester planner", "ntu class schedule", "ntu class timetable", "ntu time table"]
-related: ["ntu-timetable-planner-redesign", "custom-courses-timetable-ntu", "ntu-index-vacancies"]
+related: ["custom-courses-timetable-ntu", "ntu-index-vacancies", "ntu-campus-map-guide"]
 ---
 
 # NTU Timetable Planner: How to Build Your Semester Schedule on NTUMods
@@ -114,11 +114,17 @@ Use the planner to prepare your shortlist and verify index choices. Then use tho
 
 ## Check the walk between classes
 
-Click the map preview under the Generate Timetable button and pick a day. It shows your classes in order on the [NTU campus map](/maps), the walking time between each pair of venues, and a warning when the gap before the next class is shorter than the walk. Times are estimates, so leave extra room for crowded lifts and stairs. Walks are looked up one day at a time, and only once the preview scrolls into view. The full list of changes is in [the timetable planner redesign](/articles/ntu-timetable-planner-redesign).
+Click the map preview under the Generate Timetable button and pick a day. It shows your classes in order on the [NTU campus map](/maps), the walking time between each pair of venues, and a warning when the gap before the next class is shorter than the walk. Times are estimates, so leave extra room for crowded lifts and stairs. Walks are looked up one day at a time, and only once the preview scrolls into view.
 
 ## Set your own colours
 
-Open Appearance and turn on Granular control. Tap a class type (LEC, LAB, SEM, TUT, DES or PRJ) to change the colour and opacity of every block of that type. To change one module only, use the palette button on that module. A module setting wins over a class type setting. The (i) beside Granular control has a short guide. See [the timetable planner redesign](/articles/ntu-timetable-planner-redesign) for the other appearance options.
+Open Appearance and turn on Granular control. Tap a class type (LEC, LAB, SEM, TUT, DES or PRJ) to change the colour and opacity of every block of that type. To change one module only, use the palette button on that module. A module setting wins over a class type setting. The (i) beside Granular control has a short guide. Appearance also changes the corner radius, density and contrast, and offers six palettes: Classic, Soft, Vivid, Candy, 80s Terminal and Blueprint.
+
+## Name your plans and change the layout
+
+The planner holds up to five plans. Open the plan menu and choose Rename this plan to give one a name of up to 20 characters, such as a backup with no Friday classes. Importing, duplicating and copying a shared timetable into your plans use the names, and the planner asks before it overwrites a plan that already has modules or custom blocks.
+
+When your week is wide, the layout button in the toolbar moves the side panel below the grid so the timetable gets the full width. The Standardised scale table setting gives every half-hour the same height, so classes of the same length look the same length.
 
 ## Turn your timetable into a wallpaper
 

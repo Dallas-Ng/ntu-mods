@@ -102,7 +102,7 @@ Pass (P) keeps the Academic Units (AUs) toward your degree requirements but remo
 
 ### What does FGO stand for at NTU?
 
-Flexible Grading Option. It is NTU's current name for what used to be called the S/U (Satisfactory/Unsatisfactory) option, first introduced in AY2024/25 and further expanded with effect from June 2026.
+Flexible Grading Option. It replaced the S/U (Satisfactory/Unsatisfactory) option from AY2024/25 and was further expanded with effect from June 2026.
 
 ### Is FGO the same as S/U?
 

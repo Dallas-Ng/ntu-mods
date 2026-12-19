@@ -7,7 +7,7 @@ author: "NTUMods"
 category: "General"
 thumbnailText: "FGO optimiser"
 tags: ["ntu fgo optimiser", "which modules to fgo ntu", "ntu fgo calculator", "ntu flexible grading option calculator", "ntu s/u calculator", "ntu su which mods", "ntumods fgo optimiser", "ntu fgo strategy"]
-related: ["ntu-fgo-su-option-guide", "ntu-cgpa-planner-guide", "ntu-honours-classification-cgpa-guide"]
+related: ["ntu-fgo-su-option-guide", "ntu-honours-classification-cgpa-guide", "ntu-results-release-date-check-gpa"]
 ---
 
 # How to Use the NTUMods FGO Optimiser
@@ -70,7 +70,7 @@ Declarations cannot be undone, so check the list against the portal, which shows
 - **Academic sanctions.** Modules with a sanction cannot be Flexible-Graded, and the transcript does not show them.
 - **Future semesters.** It optimises the grades you have now. If you want to keep quota for later, tick modules by hand instead of using Auto-optimise.
 
-After deciding, the [CGPA Planner](/tools/cgpa-planner) shows what your remaining modules need for each honours class. Remember to leave any AU you plan to Flexible-Grade out of its AU left field. The [CGPA Planner guide](/articles/ntu-cgpa-planner-guide) explains how.
+After deciding, the [CGPA Planner](/tools/cgpa-planner) shows what your remaining modules need for each honours class. Remember to leave any AU you plan to Flexible-Grade out of its AU left field. The [CGPA Planner how-to](/tools/cgpa-planner#how-to-use) explains how.
 
 ## FAQ
 

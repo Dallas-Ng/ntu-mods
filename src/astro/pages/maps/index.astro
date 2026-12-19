@@ -11,8 +11,9 @@ import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 export const prerender = true
 
 const name = "NTU Campus Map"
+const title = "NTU Map: Campus Map with Floor Plans and Walking Times"
 const description =
-  "Find NTU lecture theatres, tutorial rooms, halls and canteens, browse floor plans, and get estimated walking times."
+  "Free NTU campus map (NTU Maps). Find any lecture theatre, tutorial room, hall or canteen, open indoor floor plans and get walking times between classes. No login."
 
 const CREDITS = [
   {
@@ -32,7 +33,7 @@ const CREDITS = [
 ---
 
 <BaseLayout
-  title={name}
+  title={title}
   description={description}
   canonical="/maps"
   ogImage={`${siteConfig.url}/og/maps.png`}

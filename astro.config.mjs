@@ -250,6 +250,11 @@ export default defineConfig({
     "/articles/ntu-ai-agents-webmcp-guide": {
       status: 301,
       destination: "/developers/webmcp"
+    },
+    // Deleted articles go to the article that now covers them, else /articles.
+    "/articles/ntu-cgpa-planner-guide": {
+      status: 301,
+      destination: "/articles/ntu-honours-classification-cgpa-guide"
     }
   },
   vite: {

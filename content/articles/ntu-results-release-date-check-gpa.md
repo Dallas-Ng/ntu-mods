@@ -7,7 +7,7 @@ author: "NTUMods"
 category: "Module Planning"
 thumbnailText: "Results day"
 tags: ["ntu results release", "ntu results release date", "ntu results release 2026", "ntu how to check cgpa", "where to check gpa ntu", "ntu check results", "ntu gpa release", "ntu cgpa requirements", "ntu review of results"]
-related: ["ntu-fgo-su-option-guide", "ntu-cgpa-planner-guide", "ntu-honours-classification-cgpa-guide"]
+related: ["ntu-fgo-su-option-guide", "ntu-honours-classification-cgpa-guide", "ntu-degree-audit-guide"]
 ---
 
 # NTU Results Release Date: When Grades Come Out and How to Check Your GPA
@@ -42,7 +42,7 @@ All of these links are collected in [NTU Student Links](/articles/ntu-student-po
 
 ## How NTU GPA and CGPA work
 
-NTU uses a 5.0 grade point scale. Your semester GPA covers modules taken that semester, and your CGPA is the cumulative weighted average across all graded modules. Honours classes depend on the final CGPA. The full grade table and class bands are in [NTU Honours Classification and CGPA](/articles/ntu-honours-classification-cgpa-guide), and you can project your CGPA with the [NTU CGPA Planner guide](/articles/ntu-cgpa-planner-guide).
+NTU uses a 5.0 grade point scale. Your semester GPA covers modules taken that semester, and your CGPA is the cumulative weighted average across all graded modules. Honours classes depend on the final CGPA. The full grade table and class bands are in [NTU Honours Classification and CGPA](/articles/ntu-honours-classification-cgpa-guide), and you can project your CGPA with the [NTU GPA calculator](/tools/cgpa-planner).
 
 Some schools publish academic warning and probation rules tied to CGPA. For example, one NTU school guide lists an academic warning if the CGPA falls below 2.00 in a semester. Check the rules for your own school and programme rather than relying on a general figure.
 

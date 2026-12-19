@@ -83,4 +83,4 @@ Yes. In the [timetable planner](/timetable), open **Generate timetable**, then *
 - **Do not rule out every full index.** A full index with a short waitlist can still be worth choosing, since vacancies open up as other students drop it.
 - **Check again before your slot.** Numbers change quickly during registration, so look at the Updated label shortly before your STARS slot opens.
 
-NTUMods does not register you. You still add, drop and swap indexes in STARS. For the steps, see the [STARS guide](/articles/ntu-stars-guide).
+NTUMods does not register you. You still add, drop and swap indexes in STARS. For the steps, see the [STARS guide](/articles/ntu-stars-guide), and for where vacancies fit in the whole process, the [NTU course registration guide](/articles/ntu-course-registration-guide).

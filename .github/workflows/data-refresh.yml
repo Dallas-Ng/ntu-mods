@@ -187,8 +187,6 @@ jobs:
           ## Merging publishes
 
           Merging is the approval. On merge, the **Data publish** workflow loads production D1 from `src/data/api`, runs `pnpm db:verify` and purges the Cloudflare cache, while Workers Builds deploys the site. Check that run after merging; if it fails, D1 still holds the previous data, and the workflow can be rerun by hand with the semester.
-
-          🤖 Generated with [Claude Code](https://claude.com/claude-code)
           EOF
           } > pr-body.md
 

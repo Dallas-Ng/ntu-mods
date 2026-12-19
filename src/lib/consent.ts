@@ -35,7 +35,8 @@ export function needsConsentChoice() {
 function resolveRegion(defaultOn: boolean) {
   regionResolved = true
   regionDefault = defaultOn ? "granted" : null
-  window.dispatchEvent(new Event(EVENT))
+  if (typeof window.dispatchEvent === "function")
+    window.dispatchEvent(new Event(EVENT))
 }
 
 // The pages are prerendered, so the country is only known at the edge. Asked

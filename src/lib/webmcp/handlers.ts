@@ -30,11 +30,20 @@ import {
   moduleCode,
   flagOf,
   limitOf,
+  programmeAuArgs,
   topicOf,
   type Args
 } from "@/lib/mcp/validate"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { hhmmToMinutes } from "@/lib/parse-time"
+import {
+  computeBucketTargets,
+  getProgrammeAuCohort,
+  getProgrammeAuCohorts,
+  getProgrammeById,
+  searchProgrammes,
+  type ProgrammeAuEntry
+} from "@/lib/programme-au"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
 import {
   LATEST_SEMESTER_LABEL,
@@ -704,6 +713,67 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
         date: String(args.date ?? ""),
         limit: Math.min(Number(args.limit) || 50, 200)
       })
+    }
+  },
+
+  get_programme_au: (args) => {
+    const { query, id, category, cohort, noPhysics, limit } =
+      programmeAuArgs(args)
+    const availableCohorts = getProgrammeAuCohorts()
+    const file = getProgrammeAuCohort(cohort)
+    const matched = id
+      ? (() => {
+          const entry = getProgrammeById(id, file.cohort)
+          return entry ? [entry] : []
+        })()
+      : searchProgrammes(file.programmes, query, {
+          category,
+          includeTbc: true
+        })
+    const includeYears = Boolean(id) || matched.length <= 3
+    const shown = matched.slice(0, limit)
+    const programmeJson = (entry: ProgrammeAuEntry) => ({
+      id: entry.id,
+      name: entry.name,
+      ...(entry.group ? { group: entry.group } : {}),
+      category: entry.category,
+      categoryLabel: entry.categoryLabel,
+      ...(entry.subCategory ? { subCategory: entry.subCategory } : {}),
+      durationYears: entry.durationYears,
+      flags: entry.flags,
+      page: entry.page,
+      totals: computeBucketTargets(entry, { noPhysics }),
+      ...(includeYears
+        ? {
+            years: entry.years.map((year) => ({
+              year: year.year,
+              ...computeBucketTargets({ ...entry, totals: year }, { noPhysics })
+            }))
+          }
+        : {})
+    })
+    return {
+      cohort: file.cohort,
+      academicYear: file.academicYear,
+      label: file.label,
+      updatedOn: file.updatedOn,
+      sourceUrl: file.sourceUrl,
+      availableCohorts,
+      footnotes: file.footnotes,
+      noPhysics,
+      total: matched.length,
+      shown: shown.length,
+      programmes: shown.map(programmeJson),
+      ...(id
+        ? {
+            found: matched.length > 0,
+            ...(matched.length === 0
+              ? {
+                  note: `No programme ${id} exists in cohort ${file.cohort}. Use a query to find related programmes.`
+                }
+              : {})
+          }
+        : {})
     }
   },
 

@@ -3,6 +3,7 @@ import { siteConfig } from "@/config/site"
 import { getApiGroups } from "@/lib/developers/api-groups"
 import { dataCatalogJsonLd } from "@/lib/json-ld"
 import { EARLIEST_YEAR } from "@/lib/developers/docs-helpers"
+import { getLatestProgrammeAuCohort } from "@/lib/programme-au"
 import { formatSemesterLong } from "@/lib/semesters"
 import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -35,6 +36,16 @@ const files = [
     "/data/api/calendar.json",
     "The NTU academic calendar: teaching weeks, recess, exam weeks, holidays and no-class days.",
     "Academic year, then its semesters, holidays and events. Dates are YYYY-MM-DD."
+  ],
+  [
+    "/data/api/programme-au/cohorts.json",
+    "Every published Programme AU Requirements cohort, newest first, with programme and TBC counts.",
+    "A list of cohort metadata objects."
+  ],
+  [
+    "/data/api/programme-au/{cohort}.json",
+    "Academic unit requirements for every NTU degree programme in one cohort, from NTU's published PDF.",
+    "Cohort metadata, footnotes, then programmes with totals and year-by-year AU breakdowns."
   ]
 ]
 
@@ -46,6 +57,7 @@ const [classes, exams] = await Promise.all([
   getLatestSemester(),
   getLatestExamSemester()
 ])
+const programmeAu = getLatestProgrammeAuCohort()
 const groups = (await getApiGroups()).filter((g) => g.name === "Open data")
 const catalogue = [
   {
@@ -77,6 +89,13 @@ const catalogue = [
     name: "NTU academic calendar",
     description: files[3][1],
     url: files[3][0]
+  },
+  {
+    id: "programme-au",
+    name: `NTU programme AU requirements for ${programmeAu.label}`,
+    description:
+      "Academic unit requirements for every NTU degree programme in the latest cohort, with totals and year-by-year breakdowns by requirement area.",
+    url: `/data/api/programme-au/${programmeAu.cohort}.json`
   }
 ]
 
@@ -141,6 +160,13 @@ const structuredData = dataCatalogJsonLd({
         </tbody>
       </table>
     </div>
+    <p>
+      Programme AU requirements are also served by the{" "}
+      <code>/api/programme-au</code> endpoint, documented below. Pass{" "}
+      <code>cohort</code>, <code>q</code>, <code>category</code> or{" "}
+      <code>noPhysics</code> to filter, or <code>id</code> for one programme with
+      its year-by-year totals. Omit <code>cohort</code> for the latest.
+    </p>
     <p>
       The files are <Term id="json" /> and are served from <code
         >{siteConfig.url}</code

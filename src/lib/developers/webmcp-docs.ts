@@ -16,7 +16,8 @@ const GROUPS: [string, string[]][] = [
       "get_vacancies",
       "find_compatible_indexes",
       "get_exam",
-      "list_exams"
+      "list_exams",
+      "get_programme_au"
     ]
   ],
   [
@@ -78,6 +79,8 @@ export const HUMAN_TOOL_SUMMARIES: Record<string, string> = {
   get_exam:
     "Gives the exam date, start time, end time and duration for one module.",
   list_exams: "Lists exams for a semester by search text or date.",
+  get_programme_au:
+    "Shows NTU programme AU requirements by cohort, with totals and year-by-year breakdowns, including an option for students without A Level Physics.",
   get_timetable:
     "Shows your saved plan, including modules, indexes, custom blocks, total AU and clashes.",
   list_plans: "Summarises all five saved plans and says which one is active.",

@@ -21,12 +21,21 @@ import {
 import {
   limitOf,
   moduleCode,
+  programmeAuArgs,
   queryOf,
   searchFilters,
   semesterOf,
   type Args
 } from "@/lib/mcp/validate"
 import { toModuleJson } from "@/lib/module-json"
+import {
+  computeBucketTargets,
+  getProgrammeAuCohort,
+  getProgrammeAuCohorts,
+  getProgrammeById,
+  searchProgrammes,
+  type ProgrammeAuEntry
+} from "@/lib/programme-au"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import type { ModuleFullSnapshot } from "@/lib/server/edge/get-module-snapshot"
@@ -60,6 +69,31 @@ const NEGATIVE_TTL_MS = 60 * 60_000
 const L1_MAX_ENTRIES = 200
 const MODULE_NOT_FOUND_NOTE = (code: string) =>
   `No module ${code} exists in the NTU data. Use search_modules to find related codes.`
+
+const programmeAuJson = (
+  entry: ProgrammeAuEntry,
+  noPhysics: boolean,
+  includeYears: boolean
+) => ({
+  id: entry.id,
+  name: entry.name,
+  ...(entry.group ? { group: entry.group } : {}),
+  category: entry.category,
+  categoryLabel: entry.categoryLabel,
+  ...(entry.subCategory ? { subCategory: entry.subCategory } : {}),
+  durationYears: entry.durationYears,
+  flags: entry.flags,
+  page: entry.page,
+  totals: computeBucketTargets(entry, { noPhysics }),
+  ...(includeYears
+    ? {
+        years: entry.years.map((year) => ({
+          year: year.year,
+          ...computeBucketTargets({ ...entry, totals: year }, { noPhysics })
+        }))
+      }
+    : {})
+})
 
 export function createMcpHandlers(deps: McpDeps) {
   // One promise per file. A failed load is dropped so the next call retries.
@@ -386,6 +420,49 @@ export function createMcpHandlers(deps: McpDeps) {
             MCP_EXAMS_MAX_LIMIT
           )
         })
+      }
+    },
+
+    get_programme_au: async (args: Args) => {
+      const { query, id, category, cohort, noPhysics, limit } =
+        programmeAuArgs(args)
+      const availableCohorts = getProgrammeAuCohorts()
+      const file = getProgrammeAuCohort(cohort)
+      const matched = id
+        ? (() => {
+            const entry = getProgrammeById(id, file.cohort)
+            return entry ? [entry] : []
+          })()
+        : searchProgrammes(file.programmes, query, {
+            category,
+            includeTbc: true
+          })
+      const includeYears = Boolean(id) || matched.length <= 3
+      const shown = matched.slice(0, limit)
+      return {
+        cohort: file.cohort,
+        academicYear: file.academicYear,
+        label: file.label,
+        updatedOn: file.updatedOn,
+        sourceUrl: file.sourceUrl,
+        availableCohorts,
+        footnotes: file.footnotes,
+        noPhysics,
+        total: matched.length,
+        shown: shown.length,
+        programmes: shown.map((entry) =>
+          programmeAuJson(entry, noPhysics, includeYears)
+        ),
+        ...(id
+          ? {
+              found: matched.length > 0,
+              ...(matched.length === 0
+                ? {
+                    note: `No programme ${id} exists in cohort ${file.cohort}. Use a query to find related programmes.`
+                  }
+                : {})
+            }
+          : {})
       }
     }
   }

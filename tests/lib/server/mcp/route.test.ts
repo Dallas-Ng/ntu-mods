@@ -195,7 +195,7 @@ describe("request checks", () => {
 })
 
 describe("protocol", () => {
-  it("serves the seven tools to a 2026 client", async () => {
+  it("serves the eight tools to a 2026 client", async () => {
     const res = await handle()(modern("tools/list"))
     expect(res.headers.get("x-content-type-options")).toBe("nosniff")
     const msg = await message(res)
@@ -206,7 +206,8 @@ describe("protocol", () => {
       "get_module_indexes",
       "get_vacancies",
       "get_exam",
-      "list_exams"
+      "list_exams",
+      "get_programme_au"
     ])
   })
 
@@ -234,7 +235,7 @@ describe("protocol", () => {
         )
       )
     )
-    expect(list.result.tools).toHaveLength(7)
+    expect(list.result.tools).toHaveLength(8)
   })
 
   it("marks every tool read-only", async () => {

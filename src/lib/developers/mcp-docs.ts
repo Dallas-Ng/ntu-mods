@@ -24,7 +24,9 @@ const toolSummaries: Record<string, string> = {
   get_exam:
     "The exam date, start and end time and duration for one module. Defaults to the latest semester and reports when no exam is listed.",
   list_exams:
-    "List the exams in a semester, filtered by a text query on the module code or name and by date."
+    "List the exams in a semester, filtered by a text query on the module code or name and by date.",
+  get_programme_au:
+    "Academic unit requirements by cohort for NTU degree programmes, filtered by query, category or exact id, with totals and year-by-year breakdowns."
 }
 
 export const mcpTools = MCP_TOOLS.map((tool) => {
@@ -120,5 +122,11 @@ export const mcpToolNotes: Record<
     returns:
       "{ semester, total, exams[] }, filtered by a text query on code or name and by date, capped by limit.",
     tip: "The date can be 2027-04-27 or 27 April 2027."
+  },
+  get_programme_au: {
+    ask: "How many core and BDE AUs does the NTU Accountancy degree need?",
+    returns:
+      "{ cohort, academicYear, label, updatedOn, sourceUrl, availableCohorts[], footnotes[], noPhysics, total, shown, programmes[] }. Each programme has its id, name, category, flags, page, computed totals (core, majorPe, icc, bde, scholar, total, overlap) and, when id is given or at most 3 programmes match, years[]. An unknown id returns found: false with an empty programmes list as a normal result.",
+    tip: "Use noPhysics for the totals for students without A Level Physics who read PH1012. Entries marked isTbc have no published numbers yet."
   }
 }

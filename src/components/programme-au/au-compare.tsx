@@ -136,38 +136,40 @@ export function AuCompare({ cohort }: { cohort: string }) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         {slots.map((value, index) => (
-          <div key={index} className="space-y-1.5">
-            <ProgrammePicker
-              cohort={cohort}
-              value={value}
-              onChange={(id) => setSlot(index, id)}
-              label={`Programme ${index + 1}`}
-              placeholder="Pick a programme"
-            />
-            {value && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="text-muted-foreground"
-                onClick={() => setSlot(index, "")}>
-                Clear programme {index + 1}
-              </Button>
-            )}
-          </div>
+          <ProgrammePicker
+            key={index}
+            cohort={cohort}
+            value={value}
+            onChange={(id) => setSlot(index, id)}
+            onClear={() => setSlot(index, "")}
+            label={`Programme ${index + 1}`}
+            placeholder="Pick a programme"
+          />
         ))}
       </div>
 
       {entries.length > 0 ? (
         <div className="space-y-2">
           <div className="overflow-x-auto">
-            <table className="data-table w-full min-w-[38rem] border text-sm tabular-nums">
+            <table
+              className={cn(
+                "data-table w-full table-fixed border text-sm tabular-nums",
+                entries.length === 1 && "min-w-[22rem]",
+                entries.length === 2 && "min-w-[32rem]",
+                entries.length >= 3 && "min-w-[42rem]"
+              )}>
               <caption className="sr-only">Programme AU comparison</caption>
+              <colgroup>
+                <col className="w-40" />
+                {entries.map((entry) => (
+                  <col key={entry.id} />
+                ))}
+              </colgroup>
               <thead>
                 <tr>
                   <th>Requirement</th>
                   {entries.map((entry) => (
-                    <th key={entry.id} className="min-w-[10rem]">
+                    <th key={entry.id} className="align-top">
                       <span className="block">{entry.name}</span>
                       {entry.group && (
                         <span className="text-muted-foreground mt-0.5 block text-xs font-normal">

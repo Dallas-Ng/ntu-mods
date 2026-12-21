@@ -58,9 +58,11 @@ newest scrape and its changelog entry; hand commits on it are overwritten. Mergi
 - **Academic calendar (once a year):** `cd scraper && python3 academic_calendar.py`, read the check,
   then add `--upsync` and commit `src/data/api/calendar.json`. Details:
   [scraper/README.md](scraper/README.md#academic-calendar).
-- **Changelog:** a data refresh needs a "Data" item in `CHANGELOG` (`src/config/changelog-data.tsx`).
-  The daily PR adds it; after a local refresh run `python3 scraper/changelog_entry.py --write && pnpm format:write`.
-  `/developers/freshness` and the navbar's "Updated" date read the
-  newest one; CI clones are shallow, so only the changelog moves the date there ([data-updates.ts](src/lib/server/data-updates.ts)).
-  Note: release IDs include `items.length`, so appending an item to an existing release re-flags it
-  as unseen for users who already saw that release.
+- **Changelog:** daily data refreshes write to `src/data/data-updates.json` via
+  `python3 scraper/changelog_entry.py --write && pnpm exec prettier --write src/data/data-updates.json` (the daily PR runs this
+  automatically). `/developers/freshness` and the navbar's "Updated" date read the newest entry
+  across `src/data/data-updates.json` and manual "Data" items in `CHANGELOG`
+  (`src/config/changelog-data.tsx`); CI clones are shallow, so only these entries move the date
+  there ([data-updates.ts](src/lib/server/data-updates.ts)).
+  Note: manual release IDs in `CHANGELOG` include `items.length`, so appending an item to an
+  existing release re-flags it as unseen for users who already saw that release.

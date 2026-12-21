@@ -64,6 +64,10 @@ export const siteConfig = {
       title: "Changelog",
       desc: "See recent NTUMods updates, including timetable planning improvements, module browser changes, article guides, data refreshes, and export fixes."
     },
+    changelogData: {
+      title: "Data updates",
+      desc: "Changes to NTU course, timetable and exam data on NTUMods, including daily refreshes."
+    },
     articles: {
       title: "NTU Module Planning Guides",
       desc: "Read NTUMods guides on planning NTU modules, choosing BDEs, understanding Common Core modules, balancing workload, and preparing for STARS."

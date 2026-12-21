@@ -1,0 +1,158 @@
+---
+import { siteConfig } from "@/config/site"
+import { webPageJsonLd } from "@/lib/json-ld"
+import {
+  ChangelogMobileSections,
+  ChangelogToc
+} from "@/components/changelog/changelog-toc"
+import DataUpdatesContent, {
+  dataUpdatesHeadingsByFilter
+} from "@/components/changelog/data-updates-content"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const jsonLd = webPageJsonLd({
+  name: siteConfig.metatags.changelogData.title,
+  description: siteConfig.metatags.changelogData.desc,
+  path: "/changelog/data"
+})
+---
+
+<BaseLayout
+  title={siteConfig.metatags.changelogData.title}
+  description={siteConfig.metatags.changelogData.desc}
+  canonical="/changelog/data">
+  <JsonLd data={jsonLd} />
+  <DataUpdatesContent>
+    <ChangelogMobileSections
+      slot="mobileNav"
+      client:idle
+      headingsByFilter={dataUpdatesHeadingsByFilter}
+      paramName="type"
+    />
+    <ChangelogToc
+      client:idle
+      headingsByFilter={dataUpdatesHeadingsByFilter}
+      paramName="type"
+    />
+  </DataUpdatesContent>
+</BaseLayout>
+
+<script>
+  const FILTER_EVENT = "ntumods:changelog-filter"
+
+  const classNames = (value: string | undefined) =>
+    (value ?? "").split(" ").filter(Boolean)
+
+  const setVisible = (element: HTMLElement, visible: boolean) => {
+    element.hidden = !visible
+  }
+
+  const setPressed = (button: HTMLButtonElement, pressed: boolean) => {
+    button.setAttribute("aria-pressed", String(pressed))
+    button.classList.remove(
+      ...classNames(button.dataset.activeClass),
+      ...classNames(button.dataset.inactiveClass)
+    )
+    button.classList.add(
+      ...classNames(
+        pressed ? button.dataset.activeClass : button.dataset.inactiveClass
+      )
+    )
+  }
+
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-data-filter]")
+  )
+
+  const validTypes = new Set(
+    buttons.map((button) => button.dataset.dataFilter).filter(Boolean)
+  )
+
+  let activeType = "all"
+
+  const syncUrl = () => {
+    const params = new URLSearchParams()
+    if (activeType !== "all") params.set("type", activeType)
+    const qs = params.toString()
+    window.history.replaceState(
+      window.history.state,
+      "",
+      qs ? `${window.location.pathname}?${qs}` : window.location.pathname
+    )
+  }
+
+  const applyFilters = () => {
+    for (const button of buttons) {
+      setPressed(button, button.dataset.dataFilter === activeType)
+    }
+
+    for (const entry of document.querySelectorAll<HTMLElement>(
+      "[data-data-entry]"
+    )) {
+      let matches = 0
+
+      for (const item of entry.querySelectorAll<HTMLElement>(
+        "[data-data-item]"
+      )) {
+        const visible = activeType === "all" || item.dataset.kind === activeType
+        setVisible(item, visible)
+        if (visible) matches++
+      }
+
+      setVisible(entry, matches > 0)
+    }
+
+    for (const month of document.querySelectorAll<HTMLElement>(
+      "[data-data-month]"
+    )) {
+      const body = month.querySelector<HTMLElement>("[data-data-month-body]")
+      if (!body) continue
+
+      const updates = Array.from(
+        month.querySelectorAll<HTMLElement>("[data-data-entry]")
+      ).filter((entry) => !entry.hidden).length
+
+      setVisible(body, updates > 0)
+
+      const count = month.querySelector("[data-data-count]")
+      if (count) {
+        count.textContent = `${updates} ${updates === 1 ? "update" : "updates"}`
+      }
+    }
+  }
+
+  const initialParams = new URLSearchParams(window.location.search)
+  const rawType = initialParams.get("type")
+  if (rawType && validTypes.has(rawType)) {
+    activeType = rawType
+  }
+
+  applyFilters()
+  window.dispatchEvent(new CustomEvent(FILTER_EVENT, { detail: activeType }))
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      activeType = button.dataset.dataFilter ?? "all"
+      applyFilters()
+      syncUrl()
+      window.dispatchEvent(
+        new CustomEvent(FILTER_EVENT, { detail: activeType })
+      )
+      void import("@/lib/analytics").then(({ track }) =>
+        track("changelog_filter_changed", {
+          filter: button.firstChild?.textContent?.trim() || activeType,
+          page: "data"
+        })
+      )
+    })
+  }
+
+  document
+    .querySelector("[data-data-back-to-top]")
+    ?.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    })
+</script>

@@ -89,81 +89,6 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
-    title: "AY 2026/2027 Semester 2 data update",
-    date: "21 Dec 2026",
-    items: [
-      {
-        category: "Data",
-        content: (
-          <>
-            In AY 2026/2027 Semester 2,{" "}
-            <ChangelogLink href="/mods/DM2007">DM2007</ChangelogLink> and{" "}
-            <ChangelogLink href="/mods/HW0208">HW0208</ChangelogLink> have
-            updated programmes.
-          </>
-        )
-      }
-    ]
-  },
-  {
-    title: "AY 2026/2027 Semester 2 data update",
-    date: "19 Dec 2026",
-    items: [
-      {
-        category: "Data",
-        content: (
-          <>
-            1 AY 2026/2027 Semester 2 course is no longer offered: ET5092.{" "}
-            <ChangelogLink href="/mods/ES4905">ES4905</ChangelogLink>,{" "}
-            <ChangelogLink href="/mods/HH2001">HH2001</ChangelogLink>,{" "}
-            <ChangelogLink href="/mods/MA2012">MA2012</ChangelogLink> and{" "}
-            <ChangelogLink href="/mods/MH1403">MH1403</ChangelogLink> have
-            updated programmes and programme restrictions.
-          </>
-        )
-      }
-    ]
-  },
-  {
-    title: "AY 2026/2027 Semester 2 data update",
-    date: "18 Dec 2026",
-    items: [
-      {
-        category: "Data",
-        content: (
-          <>
-            5 AY 2026/2027 Semester 2 courses have updated programme
-            restrictions and programmes.
-          </>
-        )
-      },
-      {
-        category: "Data",
-        content: (
-          <>
-            Class timetables changed for 3 courses in AY 2026/2027 Semester 2 (1
-            removed and 11 indexes with new times and venues):{" "}
-            <ChangelogLink href="/mods/MA2009">MA2009</ChangelogLink>,{" "}
-            <ChangelogLink href="/mods/MA3006">MA3006</ChangelogLink> and{" "}
-            <ChangelogLink href="/mods/SC2006">SC2006</ChangelogLink>.
-          </>
-        )
-      },
-      {
-        category: "Data",
-        content: (
-          <>
-            AY 2026/2027 Semester 2 exams on the{" "}
-            <ChangelogLink href="/exams">exam schedule</ChangelogLink>: 3 added
-            and 1 rescheduled.{" "}
-            <ChangelogLink href="/mods/PH3414">PH3414</ChangelogLink>{" "}
-            {"is now on 5 May 2027, 9.00 am"}.
-          </>
-        )
-      }
-    ]
-  },
-  {
     title: "Anonymous API and MCP usage counts",
     date: "18 Dec 2026",
     items: [
@@ -224,50 +149,6 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             zero client-side React hydration, improved generated Markdown (
             <code>.md</code>) output, and polished the GitHub star button with a
             loading placeholder and count-up animation.
-          </>
-        )
-      }
-    ]
-  },
-  {
-    title: "AY 2026/2027 Semester 2 data update",
-    date: "17 Dec 2026",
-    items: [
-      {
-        category: "Data",
-        content: (
-          <>
-            10 new courses in AY 2026/2027 Semester 2:{" "}
-            <ChangelogLink href="/mods/AAL28E">AAL28E</ChangelogLink>{" "}
-            {"(Identities in a Diverse World)"},{" "}
-            <ChangelogLink href="/mods/AB5202">AB5202</ChangelogLink>{" "}
-            {"(Finance Workshop II: Corporate Finance & Advisory)"},{" "}
-            <ChangelogLink href="/mods/AC1103">AC1103</ChangelogLink>{" "}
-            {"(Accounting I)"},{" "}
-            <ChangelogLink href="/mods/AED38B">AED38B</ChangelogLink>{" "}
-            {"(Facilitating Asynchronous Online Discussion)"} and 6 more. 8
-            courses are no longer offered: BS3355, BS3356, BS3357, BS4206 and 4
-            more. 101 courses have updated programmes, programme restrictions
-            and other details.
-          </>
-        )
-      },
-      {
-        category: "Data",
-        content: (
-          <>
-            Class timetables changed for 36 courses in AY 2026/2027 Semester 2
-            (15 indexes added, 8 removed and 101 indexes with changed classes).
-          </>
-        )
-      },
-      {
-        category: "Data",
-        content: (
-          <>
-            AY 2026/2027 Semester 2 exams on the{" "}
-            <ChangelogLink href="/exams">exam schedule</ChangelogLink>: 1 added
-            and 2 removed.
           </>
         )
       }

@@ -266,6 +266,8 @@ const pages = new Map([
   ["/articles", articleCatalogue],
   ["/calendar", calendar],
   ["/changelog", changelog],
+  // The changelog renderer works generically for any page using data-markdown-label and data-markdown-subheading.
+  ["/changelog/data", changelog],
   ["/debug", debug],
   ["/developers/api", developerReference],
   ["/developers/api/modules", developerReference],

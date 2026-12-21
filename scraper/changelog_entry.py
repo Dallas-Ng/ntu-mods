@@ -2,17 +2,17 @@
 changelog_entry.py
 ==================
 
-Writes the changelog release for a data refresh into
-src/config/changelog-data.tsx, from a fixed template filled in with what
+Writes the automated daily data update entry for a data refresh into
+src/data/data-updates.json, from a fixed template filled in with what
 changed in src/data/api against a git ref (default HEAD, the data on main).
 
-One release per run, titled after the newest changed semester and dated today
-in Singapore. Each changed semester gets up to three "Data" items, one each for
+One entry per run, titled after the newest changed semester and dated today
+in Singapore. Each changed semester gets up to three items, one each for
 courses, class timetables and exams, and an item only appears when that part
 changed.
 
-    python3 changelog_entry.py            # print the release
-    python3 changelog_entry.py --write    # insert it at the top of CHANGELOG
+    python3 changelog_entry.py            # print the JSON entry
+    python3 changelog_entry.py --write    # prepend it to src/data/data-updates.json
     python3 changelog_entry.py --base abc123 --head def456   # two commits, for testing
 
 Run prettier on the file after --write; the data refresh workflow does.
@@ -22,14 +22,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from pr_summary import API, FILE_RE, KINDS, REPO_ROOT, changed_files, diff_keys, read, slot_fields
 
-CHANGELOG = REPO_ROOT / "src" / "config" / "changelog-data.tsx"
-ANCHOR = 'const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [\n'
+DATA_UPDATES = REPO_ROOT / "src" / "data" / "data-updates.json"
 #: Courses named one by one before "and N more".
 NAME_CAP = 4
 #: What "updated details" means to a reader, for the fields that changed most.
@@ -53,22 +51,9 @@ def semester_label(year: str, sem: str) -> str:
     return f"{ay} Special Term {'I' if sem == 'S' else 'II'}" if sem in ("S", "T") else f"{ay} Semester {sem}"
 
 
-def today_sgt() -> str:
+def today_sgt() -> tuple[str, str]:
     now = datetime.now(timezone(timedelta(hours=8)))
-    return f"{now.day} {now.strftime('%b %Y')}"
-
-
-def js(text: str) -> str:
-    """Text as a JSX expression, so titles with &, {, < or quotes stay literal."""
-    return "{" + json.dumps(text, ensure_ascii=False) + "}"
-
-
-def link(href: str, text: str) -> str:
-    return f'<ChangelogLink href="{href}">{text}</ChangelogLink>'
-
-
-def course(code: str) -> str:
-    return link(f"/mods/{code}", code)
+    return now.strftime("%Y-%m-%d"), f"{now.day} {now.strftime('%b %Y')}"
 
 
 def plural(n: int, one: str, many: str | None = None) -> str:
@@ -80,13 +65,12 @@ def join(parts: list[str]) -> str:
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def named(codes: list[str], meta: dict, with_title: bool, linked: bool = True) -> str:
-    """Up to NAME_CAP courses, then 'and N more'. Unlinked when they may have no page."""
+def named(codes: list[str], meta: dict, with_title: bool) -> str:
+    """Up to NAME_CAP courses, then 'and N more'."""
     shown = []
     for c in codes[:NAME_CAP]:
         title = meta.get(c, {}).get("title")
-        code = course(c) if linked else c
-        shown.append(f"{code} {js(f'({title})')}" if with_title and title else code)
+        shown.append(f"{c} ({title})" if with_title and title else c)
     if len(codes) > NAME_CAP:
         shown.append(f"{len(codes) - NAME_CAP:,} more")
     return join(shown)
@@ -140,43 +124,60 @@ def changed_fields(old: dict, new: dict, codes: list[str]) -> list[str]:
     return [f for f, _ in counts.most_common()]
 
 
-def courses_item(label: str, old: dict, new: dict, first: bool) -> str | None:
+def dedupe(codes: list[str]) -> list[str]:
+    return list(dict.fromkeys(codes))
+
+
+def courses_item(label: str, old: dict, new: dict, first: bool) -> dict | None:
     """Names the semester once, in the first sentence."""
     if first:
         n_idx = sum(len(v) for v in new["indexes"].values())
-        return (
-            f"{label} courses are out: {plural(len(new['metadata']), 'course')} and "
-            f"{plural(n_idx, 'class index', 'class indexes')}, ready to plan on the "
-            f"{link('/timetable', 'timetable')}."
-        )
+        return {
+            "kind": "courses",
+            "text": (
+                f"{label} courses are out: {plural(len(new['metadata']), 'course')} and "
+                f"{plural(n_idx, 'class index', 'class indexes')}, ready to plan on the timetable."
+            ),
+            "courses": [],
+            "links": [{"label": "timetable", "href": "/timetable"}],
+        }
     om, nm = old["metadata"], new["metadata"]
     added, removed, changed = diff_keys(om, nm)
     sentences: list[str] = []
+    mentioned: list[str] = []
     in_label = lambda: "" if sentences else f" in {label}"  # noqa: E731
     of_label = lambda: "" if sentences else f"{label} "  # noqa: E731
     if added:
         sentences.append(f"{plural(len(added), 'new course')}{in_label()}: {named(added, nm, True)}.")
+        mentioned.extend(added[:NAME_CAP])
     if removed:
         verb = "is" if len(removed) == 1 else "are"
         noun = plural(len(removed), of_label() + "course")
-        sentences.append(f"{noun} {verb} no longer offered: {named(removed, om, False, linked=False)}.")
+        sentences.append(f"{noun} {verb} no longer offered: {named(removed, om, False)}.")
     if changed:
         fields = changed_fields(om, nm, changed)
         if len(changed) <= NAME_CAP:
-            who = join([course(c) for c in changed])
+            who = join(changed)
             if len(changed) == 1:
                 what = "has " + join(list(dict.fromkeys(FIELD_ONE.get(f, "other updated details") for f in fields))[:3])
             else:
                 what = "have updated " + join(list(dict.fromkeys(FIELD_WORDS.get(f, "other details") for f in fields))[:3])
             lead = f"In {label}, " if not sentences else ""
             sentences.append(f"{lead}{who} {what}.")
+            mentioned.extend(changed)
         else:
             words = join(list(dict.fromkeys(FIELD_WORDS.get(f, "other details") for f in fields))[:3])
             sentences.append(f"{plural(len(changed), of_label() + 'course')} have updated {words}.")
-    return " ".join(sentences) or None
+    if not sentences:
+        return None
+    return {
+        "kind": "courses",
+        "text": " ".join(sentences),
+        "courses": dedupe(mentioned),
+    }
 
 
-def timetables_item(label: str, old: dict, new: dict) -> str | None:
+def timetables_item(label: str, old: dict, new: dict) -> dict | None:
     added = removed = changed = 0
     nouns: set[str] = set()
     count_changed = False
@@ -216,23 +217,33 @@ def timetables_item(label: str, old: dict, new: dict) -> str | None:
         )
         if p
     ]
-    where = f": {named(courses, new['metadata'], False)}" if len(courses) <= NAME_CAP else ""
-    return (
-        f"Class timetables changed for {plural(len(courses), 'course')} in {label} "
-        f"({join(parts)}){where}."
-    )
+    mentioned = courses if len(courses) <= NAME_CAP else []
+    where = f": {named(courses, new['metadata'], False)}" if mentioned else ""
+    return {
+        "kind": "timetables",
+        "text": (
+            f"Class timetables changed for {plural(len(courses), 'course')} in {label} "
+            f"({join(parts)}){where}."
+        ),
+        "courses": mentioned,
+    }
 
 
-def exams_item(label: str, old: dict | None, new: dict) -> str | None:
+def exams_item(label: str, old: dict | None, new: dict) -> dict | None:
     o, n = (old or {}).get("exams", {}), new["exams"]
-    schedule = link("/exams", "exam schedule")
+    links = [{"label": "exam schedule", "href": "/exams"}]
     if not o and n:
         dates = sorted(d for d in (exam_date(e) for e in n.values()) if d)
         span = ""
         if dates:
             first, last = dates[0], dates[-1]
             span = f", from {first.day} {first.strftime('%B')} to {last.day} {last.strftime('%B %Y')}"
-        return f"The {label} exam timetable is out: {plural(len(n), 'paper')}{span}, on the {schedule}."
+        return {
+            "kind": "exams",
+            "text": f"The {label} exam timetable is out: {plural(len(n), 'paper')}{span}, on the exam schedule.",
+            "courses": [],
+            "links": links,
+        }
     added, removed, changed = diff_keys(o, n)
     when = ("date", "start_time", "end_time")
     moved = [c for c in changed if any(o[c].get(f) != n[c].get(f) for f in when)]
@@ -241,23 +252,34 @@ def exams_item(label: str, old: dict | None, new: dict) -> str | None:
     if not present:
         return None
     details = []
+    mentioned: list[str] = []
     if moved and len(moved) <= 3:
         details = [
-            course(c) + " " + js("is now on %s, %s" % (n[c].get("date"), n[c].get("start_time"))) for c in moved
+            f"{c} is now on {n[c].get('date')}, {n[c].get('start_time')}" for c in moved
         ]
+        mentioned = list(moved)
     if len(present) == 1:
         codes, verb = present[0]
         be = "is" if len(codes) == 1 else "are"
         tail = ": " + "; ".join(details) if details else ""
-        return f"{plural(len(codes), label + ' exam')} {be} {verb} the {schedule}{tail}."
-    parts = [f"{len(codes):,} {verb.split()[0]}" for codes, verb in present]
-    tail = " " + " ".join(d + "." for d in details) if details else ""
-    return f"{label} exams on the {schedule}: {join(parts)}.{tail}"
+        text = f"{plural(len(codes), label + ' exam')} {be} {verb} the exam schedule{tail}."
+    else:
+        parts = [f"{len(codes):,} {verb.split()[0]}" for codes, verb in present]
+        tail = " " + " ".join(d + "." for d in details) if details else ""
+        text = f"{label} exams on the exam schedule: {join(parts)}.{tail}"
+    return {
+        "kind": "exams",
+        "text": text,
+        "courses": mentioned,
+        "links": links,
+    }
 
 
-def build(base: str, head: str | None) -> str | None:
+def build(base: str, head: str | None) -> dict | None:
     semesters = sorted({FILE_RE.match(f).group(2, 3) for f in changed_files(base, head)}, reverse=True)
-    items, labels = [], []
+    items: list[dict] = []
+    sem_codes: list[str] = []
+    labels: list[str] = []
     for year, sem in semesters:
         key = f"{year}_{sem}"
         old = {k: read(f"{API}/{k}/{key}.json", base) for k in KINDS}
@@ -271,6 +293,7 @@ def build(base: str, head: str | None) -> str | None:
         ]
         made = [m for m in made if m]
         if made:
+            sem_codes.append(f"{year};{sem}")
             labels.append(label)
             items += made
     if not items:
@@ -282,35 +305,37 @@ def build(base: str, head: str | None) -> str | None:
         title = f"{years.pop()} data update"
     else:
         title = "Course data update"
-    body = "\n".join(
-        f'      {{\n        category: "Data",\n        content: (\n          <>\n            {item}\n          </>\n        )\n      }},'
-        for item in items
-    ).rstrip(",")
-    return (
-        f"  {{\n    title: {json.dumps(title)},\n    date: {json.dumps(today_sgt())},\n"
-        f"    items: [\n{body}\n    ]\n  }},\n"
-    )
+    iso_date, display_date = today_sgt()
+    return {
+        "date": iso_date,
+        "displayDate": display_date,
+        "title": title,
+        "semesters": sem_codes,
+        "semesterLabels": labels,
+        "items": items,
+    }
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--base", default="HEAD", help="git ref with the live data (default HEAD)")
     p.add_argument("--head", help="git ref with the new data (default: the working tree)")
-    p.add_argument("--write", action="store_true", help="insert the release at the top of CHANGELOG")
+    p.add_argument("--write", action="store_true", help="prepend the entry to src/data/data-updates.json")
     a = p.parse_args()
 
-    release = build(a.base, a.head)
-    if not release:
-        print("No course, index or exam changes: no changelog entry.")
+    entry = build(a.base, a.head)
+    if not entry:
+        print("No course, index or exam changes: no data update entry.")
         return
     if not a.write:
-        print(release)
+        print(json.dumps(entry, indent=2, ensure_ascii=False))
         return
-    text = CHANGELOG.read_text()
-    if text.count(ANCHOR) != 1:
-        raise SystemExit(f"Could not find the CHANGELOG_BASE opening line in {CHANGELOG}")
-    CHANGELOG.write_text(text.replace(ANCHOR, ANCHOR + release, 1))
-    print(f"Added changelog release: {re.search(r'title: (.*),', release).group(1)}")
+    existing = json.loads(DATA_UPDATES.read_text()) if DATA_UPDATES.exists() else []
+    key = (entry["date"], entry["title"])
+    existing = [e for e in existing if (e.get("date"), e.get("title")) != key]
+    existing.insert(0, entry)
+    DATA_UPDATES.write_text(json.dumps(existing, indent=2, ensure_ascii=False) + "\n")
+    print(f"Added data update entry: {entry['title']} ({entry['date']})")
 
 
 if __name__ == "__main__":

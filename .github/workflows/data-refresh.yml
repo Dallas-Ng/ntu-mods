@@ -65,12 +65,12 @@ jobs:
             fi
           fi
 
-      # The changelog release for this refresh, from a fixed template filled
-      # in with what changed (scraper/changelog_entry.py). Prettier lays out
-      # the JSX so CI's format check passes. Prettier and its plugins come
-      # from the node_modules cache CI keeps warm on main (same key as
-      # ci.yml), so no pnpm or install is needed unless the lockfile changed
-      # since CI last ran on main.
+      # The data update entry for this refresh, from a fixed template filled
+      # in with what changed (scraper/changelog_entry.py). Prettier formats
+      # src/data/data-updates.json so CI's format check passes. Prettier and
+      # its plugins come from the node_modules cache CI keeps warm on main
+      # (same key as ci.yml), so no pnpm or install is needed unless the
+      # lockfile changed since CI last ran on main.
       - name: Set up Node.js
         if: steps.changes.outputs.changed == 'true'
         uses: actions/setup-node@v7
@@ -92,11 +92,11 @@ jobs:
           corepack enable pnpm
           pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
-      - name: Write changelog entry
+      - name: Write data update entry
         if: steps.changes.outputs.changed == 'true'
         run: |
           python3 scraper/changelog_entry.py --write
-          node_modules/.bin/prettier --write src/config/changelog-data.tsx
+          node_modules/.bin/prettier --write src/data/data-updates.json
 
       - name: Open or update pull request
         if: steps.changes.outputs.changed == 'true'
@@ -110,7 +110,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B data/auto-refresh
-          git add src/data/api scraper/data/exams src/config/changelog-data.tsx
+          git add src/data/api scraper/data/exams src/data/data-updates.json
           git commit -m "$title"
 
           # The scrape takes about 10 minutes, and main can move meanwhile (a
@@ -181,7 +181,7 @@ jobs:
           ## Before merging
 
           - Skim the changes above. Large removals or many rescheduled exams are worth a look on NTU's own pages.
-          - The changelog release for this refresh is already in `src/config/changelog-data.tsx`, written from the template in `scraper/changelog_entry.py`.
+          - The data update entry for this refresh is already in `src/data/data-updates.json`, written from the template in `scraper/changelog_entry.py`.
           - This branch is rebuilt from `main` each day NTU's data changes, so a commit pushed here (a reworded changelog, say) only survives if you merge the same day. Otherwise merge first and follow up in a separate PR.
 
           ## Merging publishes

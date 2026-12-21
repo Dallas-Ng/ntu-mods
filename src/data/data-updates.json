@@ -1,0 +1,89 @@
+[
+  {
+    "date": "2026-12-21",
+    "displayDate": "21 Dec 2026",
+    "title": "AY 2026/2027 Semester 2 data update",
+    "semesters": ["2026;2"],
+    "semesterLabels": ["AY 2026/2027 Semester 2"],
+    "items": [
+      {
+        "kind": "courses",
+        "text": "In AY 2026/2027 Semester 2, DM2007 and HW0208 have updated programmes.",
+        "courses": ["DM2007", "HW0208"]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-19",
+    "displayDate": "19 Dec 2026",
+    "title": "AY 2026/2027 Semester 2 data update",
+    "semesters": ["2026;2"],
+    "semesterLabels": ["AY 2026/2027 Semester 2"],
+    "items": [
+      {
+        "kind": "courses",
+        "text": "1 AY 2026/2027 Semester 2 course is no longer offered: ET5092. ES4905, HH2001, MA2012 and MH1403 have updated programmes and programme restrictions.",
+        "courses": ["ES4905", "HH2001", "MA2012", "MH1403"]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-18",
+    "displayDate": "18 Dec 2026",
+    "title": "AY 2026/2027 Semester 2 data update",
+    "semesters": ["2026;2"],
+    "semesterLabels": ["AY 2026/2027 Semester 2"],
+    "items": [
+      {
+        "kind": "courses",
+        "text": "5 AY 2026/2027 Semester 2 courses have updated programme restrictions and programmes.",
+        "courses": []
+      },
+      {
+        "kind": "timetables",
+        "text": "Class timetables changed for 3 courses in AY 2026/2027 Semester 2 (1 removed and 11 indexes with new times and venues): MA2009, MA3006 and SC2006.",
+        "courses": ["MA2009", "MA3006", "SC2006"]
+      },
+      {
+        "kind": "exams",
+        "text": "AY 2026/2027 Semester 2 exams on the exam schedule: 3 added and 1 rescheduled. PH3414 is now on 5 May 2027, 9.00 am.",
+        "courses": ["PH3414"],
+        "links": [{ "label": "exam schedule", "href": "/exams" }]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-17",
+    "displayDate": "17 Dec 2026",
+    "title": "AY 2026/2027 Semester 2 data update",
+    "semesters": ["2026;2"],
+    "semesterLabels": ["AY 2026/2027 Semester 2"],
+    "items": [
+      {
+        "kind": "courses",
+        "text": "10 new courses in AY 2026/2027 Semester 2: AAL28E (Identities in a Diverse World), AB5202 (Finance Workshop II: Corporate Finance & Advisory), AC1103 (Accounting I), AED38B (Facilitating Asynchronous Online Discussion) and 6 more. 8 courses are no longer offered: BS3355, BS3356, BS3357, BS4206 and 4 more. 101 courses have updated programmes, programme restrictions and other details.",
+        "courses": [
+          "AAL28E",
+          "AB5202",
+          "AC1103",
+          "AED38B",
+          "BS3355",
+          "BS3356",
+          "BS3357",
+          "BS4206"
+        ]
+      },
+      {
+        "kind": "timetables",
+        "text": "Class timetables changed for 36 courses in AY 2026/2027 Semester 2 (15 indexes added, 8 removed and 101 indexes with changed classes).",
+        "courses": []
+      },
+      {
+        "kind": "exams",
+        "text": "AY 2026/2027 Semester 2 exams on the exam schedule: 1 added and 2 removed.",
+        "courses": [],
+        "links": [{ "label": "exam schedule", "href": "/exams" }]
+      }
+    ]
+  }
+]

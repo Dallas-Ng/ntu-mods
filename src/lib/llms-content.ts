@@ -121,6 +121,7 @@ ${articleLines(facts)}
 - [Wallpaper Maker](${url}/screenshot): Also listed under Tools. Export a timetable as a phone lockscreen wallpaper image with presets for common screen sizes.
 - [Feedback](${url}/feedback): Bug reports and feature suggestions. Email address optional.
 - [Changelog](${url}/changelog): Update history.
+- [Data updates](${url}/changelog/data): Changes to NTU course, timetable and exam data, including daily refreshes.
 - [Sitemap](${url}/sitemap): Full page index.
 `
 }

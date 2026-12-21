@@ -30,6 +30,7 @@ const TERM_RE = /^(\d{4}-\d{4})\s+(SEMESTER\s+\d|SPECIAL TERM(?:\s+\d)?)/i
 const ROW_RE =
   /^\*?\s*([A-Z]{2,5}\d{1,4}[A-Z]?)\s+(?:(.*?)\s*)?(?<!\d)(\d{1,2}\.\d)\s+([A-Z][A-Za-z+-]*)(?:\s+\d{1,2}\.\d{1,2})?$/
 const CGPA_RE = /Cumulative Grade Point Average\s*:\s*(\d\.\d+)/i
+const TRANSCRIPT_PROGRAMME_RE = /^(?:Programme|Program|Degree)\s*:\s*(.+)$/i
 
 // NTU Degree Audit (wish.wis.ntu.edu.sg/pls/webexe/dars_result_ro) printed to
 // PDF from a browser. Uses "Academic Year YYYY ,Semester N" headers, integer
@@ -113,15 +114,29 @@ export function parseTranscriptLines(lines: string[]): ParsedTranscript {
   const mods: Mod[] = []
   let term = ""
   let statedCgpa: number | null = null
+  let programme: string | undefined
+  let earliestYear: number | undefined
 
   for (const raw of lines) {
     const line = raw.replace(WHITESPACE_RE, " ").trim()
     const cgpa = CGPA_RE.exec(line)
     if (cgpa) statedCgpa = Number(cgpa[1])
 
+    if (!programme) {
+      const prog = TRANSCRIPT_PROGRAMME_RE.exec(line)
+      if (prog?.[1]?.trim()) programme = prog[1].trim()
+    }
+
     const t = TERM_RE.exec(line)
     if (t) {
       term = `${t[1]} ${t[2].toUpperCase()}`
+      const startYear = Number(t[1].slice(0, 4))
+      if (Number.isFinite(startYear)) {
+        earliestYear =
+          earliestYear === undefined
+            ? startYear
+            : Math.min(earliestYear, startYear)
+      }
       continue
     }
 
@@ -145,7 +160,13 @@ export function parseTranscriptLines(lines: string[]): ParsedTranscript {
       locked
     })
   }
-  return { mods, statedCgpa, format: "transcript" }
+  return {
+    mods,
+    statedCgpa,
+    format: "transcript",
+    ...(programme ? { programme } : {}),
+    ...(earliestYear !== undefined ? { admissionYear: earliestYear } : {})
+  }
 }
 
 function termSortKey(term: string): number {

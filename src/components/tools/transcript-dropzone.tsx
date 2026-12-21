@@ -12,6 +12,9 @@ import { ShareCheckbox } from "@/components/tools/share-checkbox"
 export const TRANSCRIPT_URL =
   "https://wis.ntu.edu.sg/webexe/owa/request_transcript_und.LoginN?pType=SH"
 
+export const DEGREE_AUDIT_URL =
+  "https://wish.wis.ntu.edu.sg/pls/webexe/ldap_login.login?w_url=https://wish.wis.ntu.edu.sg/pls/webexe/dars_result_ro.main_display"
+
 interface Props {
   busy: boolean
   error: string
@@ -38,8 +41,8 @@ export function TranscriptDropzone({
   onChoose,
   onSample,
   onLinkClick,
-  title = "Upload your NTU transcript",
-  busyTitle = "Reading your transcript...",
+  title = "Upload your Degree Audit or transcript",
+  busyTitle = "Reading your PDF...",
   description
 }: Props) {
   const [dragging, setDragging] = useState(false)
@@ -88,19 +91,23 @@ export function TranscriptDropzone({
       </div>
       <p className="text-muted-foreground max-w-md text-xs text-pretty">
         <Lock className="mr-1.5 inline size-3 align-[-2px]" />
-        Your PDF is read in your browser and never uploaded.
-        {onLinkClick && (
-          <>
-            {" "}
-            <TextLink
-              href={TRANSCRIPT_URL}
-              onClick={onLinkClick}
-              target="_blank"
-              rel="noopener noreferrer">
-              Get your transcript
-            </TextLink>
-          </>
-        )}
+        Your PDF is read in your browser and never uploaded. Get your{" "}
+        <TextLink
+          href={DEGREE_AUDIT_URL}
+          onClick={onLinkClick}
+          target="_blank"
+          rel="noopener noreferrer">
+          Degree Audit (recommended)
+        </TextLink>{" "}
+        or{" "}
+        <TextLink
+          href={TRANSCRIPT_URL}
+          onClick={onLinkClick}
+          target="_blank"
+          rel="noopener noreferrer">
+          official transcript
+        </TextLink>
+        .
       </p>
       {onShareChange && (
         <ShareCheckbox checked={Boolean(share)} onChange={onShareChange} />

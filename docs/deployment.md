@@ -103,6 +103,8 @@ Until then each run logs an error and `/api/vacancies` returns an empty feed, so
 
 `/mcp` is public and needs no secret to run. It adds one rate limit binding, `MCP_LIMITER` (3000 a minute per IP, a flood ceiling rather than a per-user limit), declared in `wrangler.jsonc`. Previews do not inherit it, so previews are not limited. Design and limits: [mcp.md](mcp.md).
 
+**MCP registry publishing.** `.github/workflows/mcp-publish.yml` publishes `server.json` to the official MCP registry using the `MCP_REGISTRY_PRIVATE_KEY` secret; see [mcp.md](mcp.md).
+
 **Kill switch.** Set the optional `MCP_DISABLED` secret to any value and `/mcp` answers 503 on the next request. It is a secret, so deploys keep it, and it works on the free plan with no build.
 
 ```bash

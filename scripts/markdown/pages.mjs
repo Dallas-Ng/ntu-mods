@@ -43,7 +43,6 @@ function landing(context) {
  */
 async function landingPage(context) {
   const { page, url } = context
-  discardIslands(context, ["bde-quota-lookup"])
   const config = getLandingPage(page)
   if (!config) throw new Error(`No landing page config for ${page}`)
 

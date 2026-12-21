@@ -347,21 +347,14 @@ export default function FgoOptimiser() {
   const bdeUsed =
     data.format === "degree_audit" ? summariseModBuckets(data.mods).bde : 0
   const sample = fileName === SAMPLE_NAME
-  const docLabel = sample
-    ? undefined
-    : data.format === "degree_audit"
-      ? "Degree Audit"
-      : data.format === "transcript"
-        ? "Official transcript"
-        : undefined
-
   return (
     <div className="space-y-6">
       {fileInput}
       <TranscriptSource
         sample={sample}
         fileName={fileName}
-        summary={`${docLabel ? `${docLabel} · ` : ""}${letterGraded(mods)} graded modules`}
+        format={sample ? undefined : data.format}
+        summary={`${letterGraded(mods)} graded modules`}
         onUpload={() => {
           track("transcript_changed")
           input.current?.click()
@@ -379,8 +372,8 @@ export default function FgoOptimiser() {
         notice={
           !sample && data.format === "transcript"
             ? {
-                title: "Official transcript loaded",
-                body: "Mark BDEs, quota and No Record FGO manually, or upload a Degree Audit PDF to auto-fill."
+                title: "Upload a Degree Audit PDF to auto-fill BDEs and FGO",
+                body: "Otherwise, mark your BDE modules, confirm your 21 or 24 AU quota, and add any No Record FGO below."
               }
             : undefined
         }

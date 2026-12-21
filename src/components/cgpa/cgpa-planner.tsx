@@ -383,13 +383,8 @@ const CgpaPlanner = () => {
           <TranscriptSource
             sample={source.sample}
             fileName={source.name}
-            summary={
-              source.format === "degree_audit"
-                ? "Degree Audit · CGPA and AU filled in below"
-                : source.format === "transcript"
-                  ? "Official transcript · CGPA and AU filled in below"
-                  : "CGPA and AU filled in below"
-            }
+            format={source.sample ? undefined : source.format}
+            summary="CGPA and AU filled in below"
             onUpload={() => input.current?.click()}
             onClear={() => {
               clearSessionTranscript()

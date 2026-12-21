@@ -282,17 +282,19 @@ export default function AuProgress({
           <TranscriptSource
             sample={false}
             fileName={fileName}
-            summary={`${isTranscript ? "Official transcript" : "Degree Audit"} · ${parsed.mods.length} module rows read`}
+            format={parsed.format}
+            summary={`${parsed.mods.length} module rows read`}
             onUpload={() => input.current?.click()}
             onClear={clearUploaded}
             notice={
               isTranscript
                 ? {
-                    title: "Official transcript loaded (total AUs only)",
+                    title:
+                      "Upload a Degree Audit PDF for the full AU breakdown",
                     body: (
                       <>
-                        Upload a Degree Audit PDF for Core, Major PE, ICC and
-                        BDE buckets, or continue in{" "}
+                        Transcripts only show total AUs. You can also use this
+                        file in{" "}
                         <TextLink
                           href="/tools/cgpa-planner"
                           className="text-current underline">

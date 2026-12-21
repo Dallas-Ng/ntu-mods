@@ -1,17 +1,24 @@
 import type { ReactNode } from "react"
 import { CircleCheck, FlaskConical, Info, Upload, X } from "lucide-react"
 
+import type { TranscriptFormat } from "@/lib/fgo"
 import { Button } from "@/components/ui/button"
 
 interface Props {
   /** Example data rather than the student's own transcript. */
   sample: boolean
   fileName: string
+  format?: TranscriptFormat
   summary: string
   onUpload: () => void
   onClear?: () => void
   /** Optional warning strip attached to the bottom of the banner. */
   notice?: { title: string; body: ReactNode }
+}
+
+const FORMAT_LABEL: Record<TranscriptFormat, string> = {
+  degree_audit: "Degree Audit",
+  transcript: "Transcript"
 }
 
 // Replaces the drop zone once data is loaded. Sample data keeps nudging the
@@ -21,6 +28,7 @@ interface Props {
 export function TranscriptSource({
   sample,
   fileName,
+  format,
   summary,
   onUpload,
   onClear,
@@ -36,18 +44,25 @@ export function TranscriptSource({
             <CircleCheck className="text-success size-5 shrink-0" />
           )}
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">
-              {sample ? (
-                <>
-                  <span className="sm:hidden">Sample data</span>
-                  <span className="hidden sm:inline">
-                    You are viewing sample data
-                  </span>
-                </>
-              ) : (
-                fileName
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="truncate text-sm font-semibold">
+                {sample ? (
+                  <>
+                    <span className="sm:hidden">Sample data</span>
+                    <span className="hidden sm:inline">
+                      You are viewing sample data
+                    </span>
+                  </>
+                ) : (
+                  fileName
+                )}
+              </p>
+              {!sample && format && (
+                <span className="bg-background text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">
+                  {FORMAT_LABEL[format]}
+                </span>
               )}
-            </p>
+            </div>
             <p className="text-muted-foreground truncate text-xs">
               {sample ? (
                 <>

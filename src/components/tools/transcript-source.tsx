@@ -95,9 +95,9 @@ export function TranscriptSource({
       {notice && (
         <div
           role="note"
-          className="bg-warning-subtle text-warning flex items-start gap-2.5 px-4 py-2.5 text-xs leading-relaxed">
-          <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
-          <p className="min-w-0">{notice}</p>
+          className="bg-warning-subtle text-warning flex items-start gap-3 px-4 py-2.5 text-xs leading-relaxed">
+          <Info className="size-5 shrink-0" aria-hidden />
+          <p className="min-w-0 pt-0.5">{notice}</p>
         </div>
       )}
     </div>

@@ -65,7 +65,7 @@ COHORTS_FILE = API_DIR / "cohorts.json"
 #: Default NTU source PDF for Year 1 students admitted in 2026-2027.
 DEFAULT_URL = (
     "https://www.ntu.edu.sg/media/docs/default-source/office-of-academic-services/"
-    "programme-au-requirements_ay26-27.pdf"
+    "programme-au-requirements_ay26-27_22jul2026.pdf?sfvrsn=89a80258_1"
 )
 
 CATEGORY_LABELS: dict[str, str] = {
@@ -1425,7 +1425,7 @@ def upsync(data: dict[str, Any], dry_run: bool = False, force: bool = False) -> 
         print(f"[Upsync] would write {cohort_path} and update {COHORTS_FILE} (dry run)")
         return problems
     API_DIR.mkdir(parents=True, exist_ok=True)
-    cohort_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    cohort_path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
     COHORTS_FILE.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"[Upsync] wrote {cohort_path} and {COHORTS_FILE}")
     return problems

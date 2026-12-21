@@ -319,9 +319,7 @@ export default function AuProgress({
           error={error}
           onFile={(file) => void load(file)}
           onChoose={() => input.current?.click()}
-          title="Upload your Degree Audit or transcript"
-          busyTitle="Reading your PDF..."
-          description="Drop a PDF of your NTU Degree Audit or official transcript. Everything stays in your browser."
+          description="Drop a Degree Audit PDF (recommended) or official transcript."
         />
       )}
 

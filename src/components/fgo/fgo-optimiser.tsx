@@ -300,7 +300,7 @@ export default function FgoOptimiser() {
           onChoose={() => input.current?.click()}
           onSample={loadSample}
           onLinkClick={() => track("transcript_link_clicked")}
-          description="Drop your NTU Degree Audit or official transcript PDF here, or choose it from your device. NIE students can use the Academic Progress Report."
+          description="Drop a Degree Audit PDF (recommended) or official transcript."
         />
 
         <ToolSteps

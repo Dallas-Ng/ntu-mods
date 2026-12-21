@@ -426,7 +426,7 @@ const CgpaPlanner = () => {
             track("sample_loaded")
           }}
           onLinkClick={() => track("transcript_link_clicked")}
-          description="Drop your NTU Degree Audit or official transcript PDF here to fill the fields below, or enter them yourself."
+          description="Drop a Degree Audit or transcript PDF to pre-fill below, or type it yourself."
         />
       )}
 

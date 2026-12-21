@@ -41,9 +41,9 @@ export function TranscriptDropzone({
   onChoose,
   onSample,
   onLinkClick,
-  title = "Upload your Degree Audit or transcript",
+  title = "Upload your Degree Audit",
   busyTitle = "Reading your PDF...",
-  description
+  description = "Drop a Degree Audit PDF (recommended) or official transcript."
 }: Props) {
   const [dragging, setDragging] = useState(false)
   // The server-rendered buttons are visible before the file handlers attach.
@@ -91,23 +91,14 @@ export function TranscriptDropzone({
       </div>
       <p className="text-muted-foreground max-w-md text-xs text-pretty">
         <Lock className="mr-1.5 inline size-3 align-[-2px]" />
-        Your PDF is read in your browser and never uploaded. Get your{" "}
+        Read in your browser, never uploaded.{" "}
         <TextLink
           href={DEGREE_AUDIT_URL}
           onClick={onLinkClick}
           target="_blank"
           rel="noopener noreferrer">
-          Degree Audit (recommended)
-        </TextLink>{" "}
-        or{" "}
-        <TextLink
-          href={TRANSCRIPT_URL}
-          onClick={onLinkClick}
-          target="_blank"
-          rel="noopener noreferrer">
-          official transcript
+          Open Degree Audit
         </TextLink>
-        .
       </p>
       {onShareChange && (
         <ShareCheckbox checked={Boolean(share)} onChange={onShareChange} />

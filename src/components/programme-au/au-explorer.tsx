@@ -367,8 +367,8 @@ export default function ProgrammeAuExplorer() {
         <Info />
         <AlertDescription>
           {cohorts.length > 1
-            ? `Showing ${cohortFile.label} Year 1 intake. Switch cohort below if you matriculated in another year.`
-            : `Based on the latest ${cohortFile.label} Year 1 intake. Earlier intake cohorts are not available yet; check your Degree Audit if you matriculated in an earlier year.`}
+            ? `Showing the ${cohortFile.label} Year 1 intake. Switch cohort below if you matriculated in another year.`
+            : `Based on the latest ${cohortFile.label} Year 1 intake. Previous intake years are no longer published, so check your Degree Audit if you matriculated earlier.`}
         </AlertDescription>
       </Alert>
 

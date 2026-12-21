@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import { reportError, track as trackEvent } from "@/lib/analytics"
 import type { EventSuffix } from "@/lib/analytics-events"
@@ -17,10 +17,24 @@ import {
   readTranscriptPdf,
   transcriptErrorProps
 } from "@/lib/fgo"
+import {
+  computeBucketTargets,
+  formatProgrammeDisplayName,
+  getLatestProgrammeAuCohort,
+  getProgrammeAuCohort,
+  getProgrammeById,
+  matchProgrammeFromDegreeAudit,
+  readSavedProgrammeSelection,
+  saveProgrammeSelection,
+  searchProgrammes,
+  type ProgrammeAuEntry
+} from "@/lib/programme-au"
 import { shareTranscript } from "@/lib/transcript-share"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { textLinkVariants } from "@/components/ui/text-link"
 import { ToolSteps } from "@/components/tools/tool-steps"
 import { TranscriptDropzone } from "@/components/tools/transcript-dropzone"
 import { TranscriptSource } from "@/components/tools/transcript-source"
@@ -108,6 +122,14 @@ function Field({
   )
 }
 
+const leftAuForProgramme = (totalAu: number, doneAu: string) => {
+  const done = doneAu.trim()
+  if (!done) return String(Math.max(0, totalAu))
+  const doneValue = Number(done)
+  if (!Number.isFinite(doneValue)) return String(Math.max(0, totalAu))
+  return String(Math.max(0, totalAu - doneValue))
+}
+
 const CgpaPlanner = () => {
   const input = useRef<HTMLInputElement>(null)
   const [cgpa, setCgpa] = useState("")
@@ -119,6 +141,120 @@ const CgpaPlanner = () => {
   const [error, setError] = useState("")
   const [share, setShare] = useState(false)
   const [source, setSource] = useState<{ sample: boolean; name: string }>()
+  const [programme, setProgramme] = useState<ProgrammeAuEntry | null>(null)
+  const [programmeCohort, setProgrammeCohort] = useState(
+    getLatestProgrammeAuCohort().cohort
+  )
+  const [noPhysics, setNoPhysics] = useState(false)
+  const [programmeQuery, setProgrammeQuery] = useState("")
+  const [programmeOpen, setProgrammeOpen] = useState(false)
+
+  const cohortFile = getProgrammeAuCohort(programmeCohort)
+  const programmeResults = useMemo(() => {
+    const query = programmeQuery.trim()
+    if (!query) return []
+    return searchProgrammes(cohortFile.programmes, query).slice(0, 8)
+  }, [cohortFile.programmes, programmeQuery])
+  const programmeTotalAu = programme
+    ? computeBucketTargets(programme, { noPhysics }).total
+    : 0
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const queryProgramme = params.get("programme")
+    const queryCohort = params.get("cohort") ?? undefined
+
+    let entry: ProgrammeAuEntry | undefined
+    let cohort = getLatestProgrammeAuCohort().cohort
+    let savedNoPhysics = false
+
+    if (queryProgramme) {
+      cohort = getProgrammeAuCohort(queryCohort).cohort
+      entry = getProgrammeById(queryProgramme, cohort)
+    }
+
+    if (!entry) {
+      const saved = readSavedProgrammeSelection()
+      if (saved) {
+        cohort = getProgrammeAuCohort(saved.cohort).cohort
+        entry = getProgrammeById(saved.id, cohort)
+        savedNoPhysics = Boolean(saved.noPhysics)
+      }
+    }
+
+    if (!entry) return
+    setProgramme(entry)
+    setProgrammeCohort(cohort)
+    setNoPhysics(savedNoPhysics)
+    setLeftAu(
+      leftAuForProgramme(
+        computeBucketTargets(entry, { noPhysics: savedNoPhysics }).total,
+        ""
+      )
+    )
+  }, [])
+
+  function selectProgramme(
+    entry: ProgrammeAuEntry,
+    options?: {
+      cohort?: string
+      noPhysics?: boolean
+      doneAu?: string
+      persist?: boolean
+    }
+  ) {
+    const nextCohort = options?.cohort ?? programmeCohort
+    const nextNoPhysics = Boolean(
+      options?.noPhysics && entry.flags?.hasPhysicsOption
+    )
+    const totalAu = computeBucketTargets(entry, {
+      noPhysics: nextNoPhysics
+    }).total
+    setProgramme(entry)
+    setProgrammeCohort(nextCohort)
+    setNoPhysics(nextNoPhysics)
+    setLeftAu(leftAuForProgramme(totalAu, options?.doneAu ?? doneAu))
+    setProgrammeQuery("")
+    setProgrammeOpen(false)
+    if (options?.persist !== false) {
+      saveProgrammeSelection({
+        cohort: nextCohort,
+        id: entry.id,
+        ...(nextNoPhysics ? { noPhysics: true } : {})
+      })
+    }
+  }
+
+  function clearProgramme() {
+    setProgramme(null)
+    setNoPhysics(false)
+    setProgrammeQuery("")
+    setProgrammeOpen(false)
+    saveProgrammeSelection(null)
+  }
+
+  function handleDoneAuChange(value: string) {
+    setDoneAu(value)
+    if (programme) {
+      const totalAu = computeBucketTargets(programme, { noPhysics }).total
+      setLeftAu(leftAuForProgramme(totalAu, value))
+    }
+  }
+
+  function handleNoPhysicsChange(checked: boolean) {
+    if (!programme?.flags?.hasPhysicsOption) return
+    const nextNoPhysics = checked && programme.flags.hasPhysicsOption
+    const totalAu = computeBucketTargets(programme, {
+      noPhysics: nextNoPhysics
+    }).total
+    setNoPhysics(nextNoPhysics)
+    setLeftAu(leftAuForProgramme(totalAu, doneAu))
+    saveProgrammeSelection({
+      cohort: programmeCohort,
+      id: programme.id,
+      ...(nextNoPhysics ? { noPhysics: true } : {})
+    })
+  }
 
   async function load(file: File | undefined) {
     if (!file) return
@@ -129,11 +265,29 @@ const CgpaPlanner = () => {
       const { mods } = parsed
       const { points, au } = gradedTotals(mods)
       if (au === 0) throw new Error("no modules found")
+      const done = String(au)
       setCgpa(fmt(points / au))
-      setDoneAu(String(au))
+      setDoneAu(done)
       setSource({ sample: false, name: file.name })
-      // A transcript cannot say how many AU are left, so send them there.
-      setTimeout(() => document.getElementById("left")?.focus(), 0)
+      const matched = parsed.programme
+        ? matchProgrammeFromDegreeAudit(
+            getProgrammeAuCohort(programmeCohort).programmes,
+            parsed.programme
+          )
+        : undefined
+      if (matched) {
+        selectProgramme(matched, {
+          cohort: programmeCohort,
+          noPhysics: false,
+          doneAu: done
+        })
+      } else if (programme) {
+        const totalAu = computeBucketTargets(programme, { noPhysics }).total
+        setLeftAu(leftAuForProgramme(totalAu, done))
+      } else {
+        // No programme match, so the transcript cannot say how many AU are left.
+        setTimeout(() => document.getElementById("left")?.focus(), 0)
+      }
       track("transcript_loaded", { format: parsed.format ?? "transcript" })
       if (share) shareTranscript("cgpa", mods)
     } catch (e) {
@@ -210,7 +364,14 @@ const CgpaPlanner = () => {
             setSource({ sample: true, name: "Sample data" })
             setCgpa("3.72")
             setDoneAu("78")
-            setLeftAu("54")
+            setLeftAu(
+              programme
+                ? leftAuForProgramme(
+                    computeBucketTargets(programme, { noPhysics }).total,
+                    "78"
+                  )
+                : "54"
+            )
             setError("")
             track("sample_loaded")
           }}
@@ -221,6 +382,101 @@ const CgpaPlanner = () => {
 
       <section className={cn(cardVariants(), "space-y-5 p-5")}>
         <h2 className="text-sm font-medium">Your grades so far</h2>
+        <div className="space-y-1.5">
+          <label htmlFor="programme-search" className="text-sm font-medium">
+            Programme (optional)
+          </label>
+          <div className="relative">
+            <Input
+              id="programme-search"
+              type="search"
+              role="combobox"
+              aria-expanded={programmeOpen && programmeQuery.trim() !== ""}
+              aria-controls="programme-options"
+              aria-autocomplete="list"
+              autoComplete="off"
+              placeholder={
+                programme ? "Change programme" : "Search for your programme"
+              }
+              value={programmeQuery}
+              onChange={(e) => {
+                setProgrammeQuery(e.target.value)
+                setProgrammeOpen(true)
+              }}
+              onFocus={() => setProgrammeOpen(true)}
+              onBlur={(e) => {
+                const container = e.currentTarget.parentElement
+                if (!container?.contains(e.relatedTarget as Node | null)) {
+                  setProgrammeOpen(false)
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setProgrammeOpen(false)
+              }}
+              className="bg-background"
+            />
+            {programmeOpen && programmeQuery.trim() !== "" && (
+              <div
+                id="programme-options"
+                role="listbox"
+                className="bg-popover text-popover-foreground absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md border p-1 shadow-md">
+                {programmeResults.length === 0 ? (
+                  <p className="text-muted-foreground px-2 py-1.5 text-sm">
+                    No matching programmes
+                  </p>
+                ) : (
+                  programmeResults.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      role="option"
+                      aria-selected={entry.id === programme?.id}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => selectProgramme(entry)}
+                      className="hover:bg-accent focus-visible:bg-accent flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-sm px-2 py-1.5 text-left text-sm outline-hidden">
+                      <span>{formatProgrammeDisplayName(entry)}</span>
+                      <span className="text-muted-foreground text-xs">
+                        {computeBucketTargets(entry).total} AU ·{" "}
+                        {entry.durationYears}{" "}
+                        {entry.durationYears === 1 ? "year" : "years"}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+          {programme && (
+            <div className="space-y-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-muted-foreground text-xs">
+                  {formatProgrammeDisplayName(programme)}: {programmeTotalAu} AU
+                  total ({cohortFile.academicYear} intake). AU left is filled
+                  from AU done; edit it if pass/fail AU such as internship or
+                  ICC reduces the graded AU you have left.
+                </p>
+                <button
+                  type="button"
+                  onClick={clearProgramme}
+                  className={cn(
+                    textLinkVariants({ variant: "muted" }),
+                    "shrink-0 text-xs"
+                  )}>
+                  Clear
+                </button>
+              </div>
+              {programme.flags?.hasPhysicsOption && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs">
+                  <Checkbox
+                    checked={noPhysics}
+                    onCheckedChange={(v) => handleNoPhysicsChange(v === true)}
+                  />
+                  No A-Level Physics
+                </label>
+              )}
+            </div>
+          )}
+        </div>
         <div className="grid grid-cols-3 gap-3 sm:gap-4">
           <Field
             id="cgpa"
@@ -236,7 +492,7 @@ const CgpaPlanner = () => {
             hint="Letter-graded"
             value={doneAu}
             step="0.5"
-            onChange={setDoneAu}
+            onChange={handleDoneAuChange}
           />
           <Field
             id="left"

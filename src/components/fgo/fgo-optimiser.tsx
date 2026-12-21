@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Sparkles } from "lucide-react"
 
 import { reportError, track as trackEvent } from "@/lib/analytics"
@@ -13,11 +13,21 @@ import {
   parseTranscriptLines,
   quotaUsage,
   readTranscriptPdf,
+  summariseModBuckets,
   transcriptErrorProps,
   type ExtraUsage,
   type Mod,
   type ParsedTranscript
 } from "@/lib/fgo"
+import {
+  computeBucketTargets,
+  formatProgrammeDisplayName,
+  getProgrammeAuCohort,
+  getProgrammeById,
+  matchProgrammeFromDegreeAudit,
+  readSavedProgrammeSelection,
+  type ProgrammeAuEntry
+} from "@/lib/programme-au"
 import { shareTranscript } from "@/lib/transcript-share"
 import { cn } from "@/lib/utils"
 import {
@@ -84,9 +94,25 @@ export default function FgoOptimiser() {
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [extraCore, setExtraCore] = useState("0")
   const [extraBde, setExtraBde] = useState("0")
+  const [programme, setProgramme] = useState<ProgrammeAuEntry | null>(null)
+  const [programmeCohort, setProgrammeCohort] = useState(
+    getProgrammeAuCohort().cohort
+  )
+  const [programmeNoPhysics, setProgrammeNoPhysics] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const saved = readSavedProgrammeSelection()
+    if (!saved) return
+    const cohort = getProgrammeAuCohort(saved.cohort).cohort
+    const entry = getProgrammeById(saved.id, cohort)
+    if (!entry) return
+    setProgramme(entry)
+    setProgrammeCohort(cohort)
+    setProgrammeNoPhysics(Boolean(saved.noPhysics))
+  }, [])
 
   const quotaAu = Number(quota)
   const extra: ExtraUsage = { core: toAu(extraCore), bde: toAu(extraBde) }
@@ -138,8 +164,32 @@ export default function FgoOptimiser() {
       setFileName(file.name)
       setBde(new Set(parsed.mods.filter((m) => m.bde).map((m) => m.id)))
       setPicked(new Set())
+      const matched = parsed.programme
+        ? matchProgrammeFromDegreeAudit(
+            getProgrammeAuCohort(programmeCohort).programmes,
+            parsed.programme
+          )
+        : undefined
+      if (matched) {
+        setProgramme(matched)
+        setProgrammeCohort(getProgrammeAuCohort(programmeCohort).cohort)
+        setProgrammeNoPhysics(false)
+      } else {
+        const saved = readSavedProgrammeSelection()
+        if (saved) {
+          const cohort = getProgrammeAuCohort(saved.cohort).cohort
+          const entry = getProgrammeById(saved.id, cohort)
+          if (entry) {
+            setProgramme(entry)
+            setProgrammeCohort(cohort)
+            setProgrammeNoPhysics(Boolean(saved.noPhysics))
+          }
+        }
+      }
       if (parsed.fgoQuota === 21 || parsed.fgoQuota === 24) {
         setQuota(String(parsed.fgoQuota))
+      } else {
+        setQuota("24")
       }
       setExtraCore(String(parsed.extraFgoUsed?.core ?? 0))
       setExtraBde(String(parsed.extraFgoUsed?.bde ?? 0))
@@ -272,6 +322,14 @@ export default function FgoOptimiser() {
   const left = Math.max(0, quotaAu - baseUsage.total)
   const gained = picked.size > 0 ? projected - current : 0
   const terms = [...new Set(mods.map((m) => m.term))]
+  const programmeCohortFile = programme
+    ? getProgrammeAuCohort(programmeCohort)
+    : null
+  const programmeTarget = programme
+    ? computeBucketTargets(programme, { noPhysics: programmeNoPhysics })
+    : null
+  const bdeUsed =
+    data.format === "degree_audit" ? summariseModBuckets(data.mods).bde : 0
 
   return (
     <div className="space-y-6">
@@ -323,6 +381,17 @@ export default function FgoOptimiser() {
                 over={usage.core > FGO_CORE_SUBCAP}
               />
             </div>
+
+            {programme && programmeCohortFile && programmeTarget && (
+              <p className="text-muted-foreground text-xs">
+                {data.format === "degree_audit"
+                  ? `${formatProgrammeDisplayName(programme)} (${programmeCohortFile.label}): ${bdeUsed} / ${programmeTarget.bde} BDE AU.`
+                  : `${formatProgrammeDisplayName(programme)} (${programmeCohortFile.label}): ${programmeTarget.bde} BDE AU target.`}{" "}
+                <TextLink href="/tools/au-requirements" variant="muted">
+                  Programme AU requirements
+                </TextLink>
+              </p>
+            )}
 
             <div className="space-y-2">
               <Button className="w-full" size="sm" onClick={autoOptimise}>

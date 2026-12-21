@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { reportError, track as trackEvent } from "@/lib/analytics"
 import type { EventSuffix } from "@/lib/analytics-events"
@@ -26,7 +26,6 @@ import {
   matchProgrammeFromDegreeAudit,
   readSavedProgrammeSelection,
   saveProgrammeSelection,
-  searchProgrammes,
   type ProgrammeAuEntry
 } from "@/lib/programme-au"
 import { shareTranscript } from "@/lib/transcript-share"
@@ -34,7 +33,7 @@ import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import { textLinkVariants } from "@/components/ui/text-link"
+import { ProgrammePicker } from "@/components/programme-au/programme-picker"
 import { ToolSteps } from "@/components/tools/tool-steps"
 import { TranscriptDropzone } from "@/components/tools/transcript-dropzone"
 import { TranscriptSource } from "@/components/tools/transcript-source"
@@ -146,15 +145,8 @@ const CgpaPlanner = () => {
     getLatestProgrammeAuCohort().cohort
   )
   const [noPhysics, setNoPhysics] = useState(false)
-  const [programmeQuery, setProgrammeQuery] = useState("")
-  const [programmeOpen, setProgrammeOpen] = useState(false)
 
   const cohortFile = getProgrammeAuCohort(programmeCohort)
-  const programmeResults = useMemo(() => {
-    const query = programmeQuery.trim()
-    if (!query) return []
-    return searchProgrammes(cohortFile.programmes, query).slice(0, 8)
-  }, [cohortFile.programmes, programmeQuery])
   const programmeTotalAu = programme
     ? computeBucketTargets(programme, { noPhysics }).total
     : 0
@@ -214,8 +206,6 @@ const CgpaPlanner = () => {
     setProgrammeCohort(nextCohort)
     setNoPhysics(nextNoPhysics)
     setLeftAu(leftAuForProgramme(totalAu, options?.doneAu ?? doneAu))
-    setProgrammeQuery("")
-    setProgrammeOpen(false)
     if (options?.persist !== false) {
       saveProgrammeSelection({
         cohort: nextCohort,
@@ -226,10 +216,12 @@ const CgpaPlanner = () => {
   }
 
   function clearProgramme() {
+    if (programme) {
+      const derived = leftAuForProgramme(programmeTotalAu, doneAu)
+      if (leftAu === derived) setLeftAu("")
+    }
     setProgramme(null)
     setNoPhysics(false)
-    setProgrammeQuery("")
-    setProgrammeOpen(false)
     saveProgrammeSelection(null)
   }
 
@@ -382,89 +374,26 @@ const CgpaPlanner = () => {
 
       <section className={cn(cardVariants(), "space-y-5 p-5")}>
         <h2 className="text-sm font-medium">Your grades so far</h2>
-        <div className="space-y-1.5">
-          <label htmlFor="programme-search" className="text-sm font-medium">
-            Programme (optional)
-          </label>
-          <div className="relative">
-            <Input
-              id="programme-search"
-              type="search"
-              role="combobox"
-              aria-expanded={programmeOpen && programmeQuery.trim() !== ""}
-              aria-controls="programme-options"
-              aria-autocomplete="list"
-              autoComplete="off"
-              placeholder={
-                programme ? "Change programme" : "Search for your programme"
-              }
-              value={programmeQuery}
-              onChange={(e) => {
-                setProgrammeQuery(e.target.value)
-                setProgrammeOpen(true)
-              }}
-              onFocus={() => setProgrammeOpen(true)}
-              onBlur={(e) => {
-                const container = e.currentTarget.parentElement
-                if (!container?.contains(e.relatedTarget as Node | null)) {
-                  setProgrammeOpen(false)
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setProgrammeOpen(false)
-              }}
-              className="bg-background"
-            />
-            {programmeOpen && programmeQuery.trim() !== "" && (
-              <div
-                id="programme-options"
-                role="listbox"
-                className="bg-popover text-popover-foreground absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md border p-1 shadow-md">
-                {programmeResults.length === 0 ? (
-                  <p className="text-muted-foreground px-2 py-1.5 text-sm">
-                    No matching programmes
-                  </p>
-                ) : (
-                  programmeResults.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      role="option"
-                      aria-selected={entry.id === programme?.id}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => selectProgramme(entry)}
-                      className="hover:bg-accent focus-visible:bg-accent flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-sm px-2 py-1.5 text-left text-sm outline-hidden">
-                      <span>{formatProgrammeDisplayName(entry)}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {computeBucketTargets(entry).total} AU ·{" "}
-                        {entry.durationYears}{" "}
-                        {entry.durationYears === 1 ? "year" : "years"}
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
+        <div className="space-y-2">
+          <ProgrammePicker
+            cohort={programmeCohort}
+            value={programme?.id ?? ""}
+            onChange={(id) => {
+              const entry = getProgrammeById(id, programmeCohort)
+              if (entry) selectProgramme(entry)
+            }}
+            onClear={clearProgramme}
+            label="Programme (optional)"
+            placeholder="Select your programme to estimate AU left"
+          />
           {programme && (
             <div className="space-y-1.5">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-muted-foreground text-xs">
-                  {formatProgrammeDisplayName(programme)}: {programmeTotalAu} AU
-                  total ({cohortFile.academicYear} intake). AU left is filled
-                  from AU done; edit it if pass/fail AU such as internship or
-                  ICC reduces the graded AU you have left.
-                </p>
-                <button
-                  type="button"
-                  onClick={clearProgramme}
-                  className={cn(
-                    textLinkVariants({ variant: "muted" }),
-                    "shrink-0 text-xs"
-                  )}>
-                  Clear
-                </button>
-              </div>
+              <p className="text-muted-foreground text-xs">
+                {formatProgrammeDisplayName(programme)}: {programmeTotalAu} AU
+                total ({cohortFile.label} intake). AU left is estimated from AU
+                done; adjust it if pass/fail AUs such as internship or ICC
+                reduce your remaining graded AUs.
+              </p>
               {programme.flags?.hasPhysicsOption && (
                 <label className="flex cursor-pointer items-center gap-2 text-xs">
                   <Checkbox

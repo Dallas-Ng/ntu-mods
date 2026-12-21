@@ -1,4 +1,5 @@
-import { CircleCheck, FlaskConical, Upload, X } from "lucide-react"
+import type { ReactNode } from "react"
+import { CircleCheck, FlaskConical, Info, Upload, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -9,6 +10,8 @@ interface Props {
   summary: string
   onUpload: () => void
   onClear?: () => void
+  /** Optional warning strip attached to the bottom of the banner. */
+  notice?: ReactNode
 }
 
 // Replaces the drop zone once data is loaded. Sample data keeps nudging the
@@ -20,68 +23,81 @@ export function TranscriptSource({
   fileName,
   summary,
   onUpload,
-  onClear
+  onClear,
+  notice
 }: Props) {
   return (
-    <div className="bg-primary-subtle flex h-[4.5rem] items-center justify-between gap-3 rounded-2xl px-4">
-      <div className="flex min-w-0 items-center gap-3">
-        {sample ? (
-          <FlaskConical className="text-primary size-5 shrink-0" />
-        ) : (
-          <CircleCheck className="text-success size-5 shrink-0" />
-        )}
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">
-            {sample ? (
-              <>
-                <span className="sm:hidden">Sample data</span>
-                <span className="hidden sm:inline">
-                  You are viewing sample data
-                </span>
-              </>
-            ) : (
-              fileName
-            )}
-          </p>
-          <p className="text-muted-foreground truncate text-xs">
-            {sample ? (
-              <>
-                <span className="sm:hidden">Upload yours for real results</span>
-                <span className="hidden sm:inline">
-                  Upload your own transcript to see your real results.
-                </span>
-              </>
-            ) : (
-              `${summary} · Read in your browser, never uploaded`
-            )}
-          </p>
+    <div className="overflow-hidden rounded-2xl">
+      <div className="bg-primary-subtle flex h-[4.5rem] items-center justify-between gap-3 px-4">
+        <div className="flex min-w-0 items-center gap-3">
+          {sample ? (
+            <FlaskConical className="text-primary size-5 shrink-0" />
+          ) : (
+            <CircleCheck className="text-success size-5 shrink-0" />
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">
+              {sample ? (
+                <>
+                  <span className="sm:hidden">Sample data</span>
+                  <span className="hidden sm:inline">
+                    You are viewing sample data
+                  </span>
+                </>
+              ) : (
+                fileName
+              )}
+            </p>
+            <p className="text-muted-foreground truncate text-xs">
+              {sample ? (
+                <>
+                  <span className="sm:hidden">
+                    Upload yours for real results
+                  </span>
+                  <span className="hidden sm:inline">
+                    Upload your own transcript to see your real results.
+                  </span>
+                </>
+              ) : (
+                `${summary} · Read in your browser, never uploaded`
+              )}
+            </p>
+          </div>
         </div>
-      </div>
-      {sample ? (
-        <Button size="sm" onClick={onUpload} className="shrink-0">
-          <Upload />
-          <span className="sm:hidden">Upload</span>
-          <span className="hidden sm:inline">Upload your transcript</span>
-        </Button>
-      ) : (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onUpload}
-            className="bg-background shrink-0">
-            Change
+        {sample ? (
+          <Button size="sm" onClick={onUpload} className="shrink-0">
+            <Upload />
+            <span className="sm:hidden">Upload</span>
+            <span className="hidden sm:inline">Upload your transcript</span>
           </Button>
-          {onClear && (
+        ) : (
+          <div className="flex shrink-0 items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
-              onClick={onClear}
-              className="bg-background size-8 shrink-0"
-              aria-label="Clear uploaded PDF">
-              <X className="size-4" />
+              onClick={onUpload}
+              className="bg-background shrink-0">
+              Change
             </Button>
-          )}
+            {onClear && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClear}
+                className="bg-background size-8 shrink-0"
+                aria-label="Clear uploaded PDF">
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      {notice && (
+        <div
+          role="note"
+          className="bg-warning-subtle text-warning flex items-start gap-2.5 px-4 py-2.5 text-xs leading-relaxed">
+          <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
+          <p className="min-w-0">{notice}</p>
         </div>
       )}
     </div>

@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 
-import { Info } from "lucide-react"
-
 import {
   isExpectedTranscriptError,
   readTranscriptPdf,
@@ -29,7 +27,6 @@ import { cn } from "@/lib/utils"
 import { useAllModules } from "@/hooks/use-all-modules"
 import { useTimetable } from "@/hooks/use-timetable"
 import { SectionHeading } from "@/components/header"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { cardVariants } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { TextLink } from "@/components/ui/text-link"
@@ -288,6 +285,27 @@ export default function AuProgress({
             summary={`${isTranscript ? "Official transcript" : "Degree Audit"} · ${parsed.mods.length} module rows read`}
             onUpload={() => input.current?.click()}
             onClear={clearUploaded}
+            notice={
+              isTranscript ? (
+                <>
+                  Official transcripts only list total AUs. Upload your Degree
+                  Audit PDF for Core, Major PE, ICC and BDE buckets, or continue
+                  in{" "}
+                  <TextLink
+                    href="/tools/cgpa-planner"
+                    className="text-current underline">
+                    CGPA Planner
+                  </TextLink>{" "}
+                  or{" "}
+                  <TextLink
+                    href="/tools/fgo-optimiser"
+                    className="text-current underline">
+                    FGO Optimiser
+                  </TextLink>
+                  .
+                </>
+              ) : undefined
+            }
           />
           {error && <p className="text-destructive text-sm">{error}</p>}
         </div>
@@ -333,20 +351,6 @@ export default function AuProgress({
           </div>
         )}
       </div>
-
-      {isTranscript && (
-        <Alert variant="warning" role="note">
-          <Info />
-          <AlertDescription>
-            <p>
-              Official transcripts only list total AUs. Upload your Degree Audit
-              PDF for Core, Major PE, ICC and BDE buckets, or continue in{" "}
-              <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink> or{" "}
-              <TextLink href="/tools/fgo-optimiser">FGO Optimiser</TextLink>.
-            </p>
-          </AlertDescription>
-        </Alert>
-      )}
 
       {!parsed ? (
         selected ? (

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Info, Sparkles } from "lucide-react"
+import { Sparkles } from "lucide-react"
 
 import { reportError, track as trackEvent } from "@/lib/analytics"
 import type { EventSuffix } from "@/lib/analytics-events"
@@ -41,7 +41,6 @@ import {
   AccordionItem,
   AccordionTrigger
 } from "@/components/ui/accordion"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -377,19 +376,12 @@ export default function FgoOptimiser() {
           setExtraBde("0")
           setError("")
         }}
+        notice={
+          !sample && data.format === "transcript"
+            ? "You uploaded an official transcript. Mark your BDE modules, confirm your 21 or 24 AU quota, and enter any No Record FGO below. Upload a Degree Audit PDF instead to fill these in automatically."
+            : undefined
+        }
       />
-      {!sample && data.format === "transcript" && (
-        <Alert variant="warning" role="note">
-          <Info />
-          <AlertDescription>
-            <p>
-              You uploaded an official transcript. Mark your BDE modules,
-              confirm your 21 or 24 AU quota, and enter any No Record FGO below.
-              Upload a Degree Audit PDF instead to fill these in automatically.
-            </p>
-          </AlertDescription>
-        </Alert>
-      )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         {/* Result and quota: first on mobile, sticky on the right on desktop */}
         <aside className="space-y-3 lg:sticky lg:top-20 lg:order-2">

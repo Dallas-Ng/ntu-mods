@@ -53,6 +53,9 @@ const DA_CODE_START_RE = /^\*?\s*([A-Z]{2,5}\d{1,4}[A-Z]?)(?:\s+(.*))?$/
 const DA_METRICS_TAIL_RE =
   /(?:^|\s)(\d{1,2}(?:\.\d)?)\s+(A\+|A-|A|B\+|B-|B|C\+|C|D\+|D|F|PASS|FAIL|P|S|U|EX|TC|IP|NR|DI|ABS|LOA|IC|I|W|AUD)\s+(C|P|BDE|UE|PE|MPE|CORE|ICC|GER-?PE|GER-?CORE|GER|MAJOR-?PE|2ND(?:\s+Spec-PE|-?(?:PE|MAJ|SPEC))?|SPEC-?PE|SP|MINOR|FC|CC|EL)(?:\s+(?!Yes\b|No\b)([A-Z0-9][A-Z0-9-]{0,11}))?(?:\s+(Yes|No))?$/i
 const DA_BDE_TYPE_RE = /^(?:BDE|UE)$/i
+const DA_PROGRAMME_RE = /^(?:Programme|Program)\s*:\s*(.+)$/i
+const DA_ADMISSION_YEAR_RE =
+  /\b(?:Admission\s+Year|Cohort(?:\s+Year)?)\s*[:#-]?\s*(?:AY\s*)?(20\d{2})\b/i
 const TERM_ORDER_RE =
   /^(\d{4})-\d{4}\s+(SEMESTER\s+(\d)|SPECIAL TERM(?:\s+(\d))?)$/i
 
@@ -70,6 +73,8 @@ export type ModStatus =
   /** EX, TC, IP, etc.: ignored entirely. */
   | "other"
 
+export type CourseGroup = "CORE" | "MPE" | "ICC" | "BDE" | "OTHER"
+
 export interface Mod {
   id: string
   code: string
@@ -82,7 +87,11 @@ export interface Mod {
   locked: boolean
   /** Pre-detected as BDE/UE (e.g. from a Degree Audit PDF). */
   bde?: boolean
+  /** Requirement bucket from a Degree Audit PDF. */
+  courseGroup?: CourseGroup
 }
+
+export type ParsedMod = Mod
 
 export type TranscriptFormat = "transcript" | "degree_audit"
 
@@ -94,6 +103,10 @@ export interface ParsedTranscript {
   fgoQuota?: number | null
   /** FGO AU exercised on the document beyond visible FGO rows (e.g. No Record). */
   extraFgoUsed?: ExtraUsage | null
+  /** Programme name stated on a Degree Audit header. */
+  programme?: string
+  /** Admission/cohort year from a Degree Audit, or its earliest term year. */
+  admissionYear?: number
 }
 
 export function parseTranscriptLines(lines: string[]): ParsedTranscript {
@@ -150,6 +163,7 @@ interface PendingDegreeAuditRow {
     au: number
     grade: string
     courseType: string
+    courseGroup: string
     fgoOptIn: boolean
   } | null
 }
@@ -163,9 +177,33 @@ function matchDegreeAuditMetrics(text: string) {
       au: Number(m[1]),
       grade: m[2],
       courseType: m[3],
+      courseGroup: m[4] ?? "",
       fgoOptIn: /^yes$/i.test(m[5] ?? "")
     }
   }
+}
+
+function degreeAuditCourseGroup(
+  courseGroup: string,
+  courseType: string
+): CourseGroup {
+  for (const token of [courseGroup, courseType]) {
+    const value = token.trim().toUpperCase()
+    if (!value) continue
+    if (value === "BDE" || value === "UE") return "BDE"
+    if (value === "CORE" || value === "C") return "CORE"
+    if (value === "MPE" || value === "PE" || value === "P") return "MPE"
+    if (
+      value === "ICC" ||
+      value === "GER-CORE" ||
+      value === "GER-PE" ||
+      value === "GERCORE" ||
+      value === "GERPE"
+    ) {
+      return "ICC"
+    }
+  }
+  return "OTHER"
 }
 
 /**
@@ -192,10 +230,18 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
   const fgoExercisedBde = exercisedBdeMatch
     ? Number(exercisedBdeMatch[1])
     : null
+  const programmeMatch = normalized
+    .map((line) => DA_PROGRAMME_RE.exec(line)?.[1]?.trim())
+    .find((value): value is string => Boolean(value))
+  const admissionYearMatch = DA_ADMISSION_YEAR_RE.exec(fullText)
+  let admissionYear = admissionYearMatch
+    ? Number(admissionYearMatch[1])
+    : undefined
 
   let term = ""
   let seenTerm = false
   let firstSemesterCgpa: number | null = null
+  const termsSeen = new Set<string>()
   const byTerm = new Map<string, Omit<Mod, "id">[]>()
   let pending: PendingDegreeAuditRow | null = null
 
@@ -217,6 +263,10 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
     const grade = isFgo && rawGrade === "P" ? "PASS" : rawGrade
     const locked = status === "graded" && LOCKED_NAME_RE.test(name)
     const bde = DA_BDE_TYPE_RE.test(metrics.courseType)
+    const courseGroup = degreeAuditCourseGroup(
+      metrics.courseGroup,
+      metrics.courseType
+    )
     const bucket = byTerm.get(term) ?? []
     bucket.push({
       code,
@@ -227,7 +277,8 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
       gp: gp ?? 0,
       status,
       locked,
-      ...(bde ? { bde: true } : {})
+      ...(bde ? { bde: true } : {}),
+      courseGroup
     })
     byTerm.set(term, bucket)
     pending = null
@@ -244,6 +295,7 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
       flushPending()
       const year = Number(t[1])
       term = `${year}-${year + 1} ${t[2].replace(WHITESPACE_RE, " ").toUpperCase()}`
+      termsSeen.add(term)
       seenTerm = true
       continue
     }
@@ -324,13 +376,70 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
   const extraFgoUsed =
     extraCore > 0 || extraBde > 0 ? { core: extraCore, bde: extraBde } : null
 
+  if (admissionYear === undefined && termsSeen.size > 0) {
+    const earliest = [...termsSeen].sort(
+      (a, b) => termSortKey(a) - termSortKey(b)
+    )[0]
+    const yearMatch = /^(\d{4})/.exec(earliest)
+    if (yearMatch) admissionYear = Number(yearMatch[1])
+  }
+
   return {
     mods,
     statedCgpa: summaryCgpa ?? firstSemesterCgpa,
     format: "degree_audit",
     fgoQuota,
-    extraFgoUsed
+    extraFgoUsed,
+    ...(programmeMatch ? { programme: programmeMatch } : {}),
+    ...(admissionYear !== undefined ? { admissionYear } : {})
   }
+}
+
+export interface ModBucketSummary {
+  core: number
+  majorPe: number
+  icc: number
+  bde: number
+  other: number
+  total: number
+}
+
+/**
+ * Sum AUs per requirement bucket from Degree Audit rows. Failed and withdrawn
+ * modules (F/W) do not count; completed, exempted and in-progress modules do.
+ */
+export function summariseModBuckets(mods: ParsedMod[]): ModBucketSummary {
+  const summary: ModBucketSummary = {
+    core: 0,
+    majorPe: 0,
+    icc: 0,
+    bde: 0,
+    other: 0,
+    total: 0
+  }
+  for (const m of mods) {
+    if (!(m.au > 0)) continue
+    const grade = m.grade.toUpperCase()
+    if (grade === "F" || grade === "W") continue
+    switch (m.courseGroup ?? "OTHER") {
+      case "CORE":
+        summary.core += m.au
+        break
+      case "MPE":
+        summary.majorPe += m.au
+        break
+      case "ICC":
+        summary.icc += m.au
+        break
+      case "BDE":
+        summary.bde += m.au
+        break
+      default:
+        summary.other += m.au
+    }
+    summary.total += m.au
+  }
+  return summary
 }
 
 /** CGPA over letter-graded modules, treating `selected` as Flexible-Graded. */

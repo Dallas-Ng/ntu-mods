@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 
+import { Info } from "lucide-react"
+
 import {
   CATEGORY_SHORT_LABELS,
   computeBucketTargets,
@@ -10,20 +12,18 @@ import {
   getProgrammeById,
   readSavedProgrammeSelection,
   resolveAu,
-  saveProgrammeSelection,
-  searchProgrammes
+  saveProgrammeSelection
 } from "@/lib/programme-au"
 import type {
   AuValue,
   ProgrammeAuEntry,
-  ProgrammeCategory,
-  ProgrammeAuSearchFilters
+  ProgrammeCategory
 } from "@/lib/programme-au"
 import { cn } from "@/lib/utils"
 import { SectionHeading } from "@/components/header"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
-import { SearchField } from "@/components/ui/search-field"
 import {
   Select,
   SelectContent,
@@ -44,10 +44,11 @@ import {
   SegmentedAuBar,
   YEAR_COLUMNS
 } from "./au-shared"
+import { ProgrammePicker } from "./programme-picker"
 
 const CATEGORY_OPTIONS: { value: ProgrammeCategory | "all"; label: string }[] =
   [
-    { value: "all", label: "All" },
+    { value: "all", label: "All categories" },
     { value: "single-major", label: "Single Major" },
     { value: "second-major", label: "Second Major" },
     { value: "double-major", label: "Double Major" },
@@ -59,17 +60,6 @@ const CATEGORY_OPTIONS: { value: ProgrammeCategory | "all"; label: string }[] =
     { value: "integrated", label: "Integrated" }
   ]
 
-const TRACK_OPTIONS: {
-  value: NonNullable<ProgrammeAuSearchFilters["track"]>
-  label: string
-}[] = [
-  { value: "all", label: "All" },
-  { value: "pi", label: "PI" },
-  { value: "pa", label: "PA" },
-  { value: "wsdeg", label: "WSDeg" },
-  { value: "accelerated", label: "Accelerated" }
-]
-
 const formatDate = (iso: string) => {
   const date = new Date(`${iso}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return iso
@@ -79,31 +69,6 @@ const formatDate = (iso: string) => {
     year: "numeric",
     timeZone: "UTC"
   }).format(date)
-}
-
-function FilterChip({
-  active,
-  onClick,
-  children
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "focus-visible:ring-ring/50 rounded-full px-3 py-1 text-sm transition-colors outline-none focus-visible:ring-[3px]",
-        active
-          ? "bg-primary-subtle text-foreground font-medium"
-          : "bg-muted text-foreground hover:bg-accent"
-      )}>
-      {children}
-    </button>
-  )
 }
 
 function ProgrammeDetail({
@@ -230,7 +195,11 @@ function ProgrammeDetail({
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div
+        className={cn(
+          "grid grid-cols-2 gap-3",
+          cards.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
+        )}>
         {cards.map((card) => (
           <div key={card.label} className={cn(cardVariants(), "space-y-1 p-4")}>
             <p className="text-muted-foreground text-xs font-medium">
@@ -352,10 +321,7 @@ export default function ProgrammeAuExplorer() {
   const [noPhysics, setNoPhysics] = useState(false)
   const [tab, setTab] = useState("explore")
 
-  const [query, setQuery] = useState("")
   const [category, setCategory] = useState<ProgrammeCategory | "all">("all")
-  const [track, setTrack] =
-    useState<NonNullable<ProgrammeAuSearchFilters["track"]>>("all")
 
   useEffect(() => {
     const saved = readSavedProgrammeSelection()
@@ -369,24 +335,23 @@ export default function ProgrammeAuExplorer() {
     setNoPhysics(Boolean(saved.noPhysics && entry.flags.hasPhysicsOption))
   }, [cohorts])
 
-  const cohortMeta = cohorts.find((item) => item.cohort === cohort) ?? latest
   const cohortFile = useMemo(() => getProgrammeAuCohort(cohort), [cohort])
   const programmes = cohortFile.programmes
   const selected = selectedId
     ? programmes.find((entry) => entry.id === selectedId)
     : undefined
 
-  const matches = useMemo(
-    () => searchProgrammes(programmes, query, { category, track }),
-    [programmes, query, category, track]
-  )
-  const shown = matches.slice(0, 100)
-
   const selectProgramme = (id: string) => {
     const entry = programmes.find((item) => item.id === id)
     setSelectedId(id)
     setNoPhysics(false)
     if (entry) saveProgrammeSelection({ cohort, id })
+  }
+
+  const clearProgramme = () => {
+    setSelectedId("")
+    setNoPhysics(false)
+    saveProgrammeSelection(null)
   }
 
   const changeNoPhysics = (next: boolean) => {
@@ -420,172 +385,112 @@ export default function ProgrammeAuExplorer() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="space-y-1.5">
-          <label
-            htmlFor="au-cohort"
-            className="text-muted-foreground text-xs font-medium">
-            Intake cohort
-          </label>
-          <Select
-            value={cohort}
-            onValueChange={(value) => {
-              if (value) changeCohort(value)
-            }}>
-            <SelectTrigger id="au-cohort" className="bg-background w-44">
-              <SelectValue placeholder="Select cohort" />
-            </SelectTrigger>
-            <SelectContent>
-              {cohorts.map((item) => (
-                <SelectItem key={item.cohort} value={item.cohort}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span>Updated {formatDate(cohortFile.updatedOn)}</span>
-          <TextLink
-            href={cohortFile.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs">
-            Official NTU PDF
-            <ExternalLinkIcon className="size-3 text-current" />
-          </TextLink>
-        </div>
-      </div>
+      <Alert variant="warning" role="note">
+        <Info />
+        <AlertDescription>
+          {cohorts.length > 1
+            ? `Showing ${cohortFile.label} Year 1 intake. Switch cohort below if you matriculated in another year.`
+            : `Based on the latest ${cohortFile.label} Year 1 intake. Earlier intake cohorts are not available yet; check your Degree Audit if you matriculated in an earlier year.`}
+        </AlertDescription>
+      </Alert>
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-5">
-        <TabsList className="w-full sm:w-fit">
-          <TabsTrigger value="explore" className="flex-1">
-            Explore
-          </TabsTrigger>
-          <TabsTrigger value="compare" className="flex-1">
-            Compare
-          </TabsTrigger>
-          <TabsTrigger value="progress" className="flex-1">
-            Check progress
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList className="w-full sm:w-fit">
+            <TabsTrigger value="explore" className="flex-1">
+              Explore
+            </TabsTrigger>
+            <TabsTrigger value="compare" className="flex-1">
+              Compare
+            </TabsTrigger>
+            <TabsTrigger value="progress" className="flex-1">
+              Check progress
+            </TabsTrigger>
+          </TabsList>
+          <div className="flex flex-wrap items-center gap-3">
+            {cohorts.length > 1 && (
+              <Select
+                value={cohort}
+                onValueChange={(value) => {
+                  if (value) changeCohort(value)
+                }}>
+                <SelectTrigger
+                  aria-label="Intake cohort"
+                  className="bg-background w-36">
+                  <SelectValue placeholder="Select cohort" />
+                </SelectTrigger>
+                <SelectContent>
+                  {cohorts.map((item) => (
+                    <SelectItem key={item.cohort} value={item.cohort}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span>Updated {formatDate(cohortFile.updatedOn)}</span>
+              <TextLink
+                href={cohortFile.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs">
+                Official NTU PDF
+                <ExternalLinkIcon className="size-3 text-current" />
+              </TextLink>
+            </div>
+          </div>
+        </div>
 
         <TabsContent value="explore" className="space-y-4">
-          <div className="space-y-3">
-            <SearchField
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search programmes, groups or categories..."
-              aria-label="Search programmes"
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <ProgrammePicker
+              cohort={cohort}
+              value={selectedId}
+              onChange={selectProgramme}
+              onClear={clearProgramme}
+              categoryFilter={category}
+              placeholder="Search and select your programme..."
+              className="min-w-0 flex-1"
             />
-
-            <div className="space-y-2">
-              <p className="text-muted-foreground text-xs font-medium">
-                Category
-              </p>
-              <div className="flex flex-wrap gap-2">
+            <Select
+              value={category}
+              onValueChange={(value) => {
+                if (value) setCategory(value as ProgrammeCategory | "all")
+              }}>
+              <SelectTrigger
+                aria-label="Category"
+                className="bg-background w-full sm:w-48">
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent>
                 {CATEGORY_OPTIONS.map((option) => (
-                  <FilterChip
-                    key={option.value}
-                    active={category === option.value}
-                    onClick={() => setCategory(option.value)}>
+                  <SelectItem key={option.value} value={option.value}>
                     {option.label}
-                  </FilterChip>
+                  </SelectItem>
                 ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-muted-foreground text-xs font-medium">Track</p>
-              <div className="flex flex-wrap gap-2">
-                {TRACK_OPTIONS.map((option) => (
-                  <FilterChip
-                    key={option.value}
-                    active={track === option.value}
-                    onClick={() => setTrack(option.value)}>
-                    {option.label}
-                  </FilterChip>
-                ))}
-              </div>
-            </div>
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-            <div className="space-y-2">
-              <p className="text-muted-foreground text-xs">
-                Showing {shown.length} of {matches.length} programmes
-                {cohortMeta && cohortMeta.tbcCount > 0
-                  ? ` (${cohortMeta.tbcCount} TBC entries hidden)`
-                  : ""}
-              </p>
-              <div className="max-h-[34rem] space-y-2 overflow-y-auto pr-1">
-                {shown.map((entry) => {
-                  const isSelected = entry.id === selectedId
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => selectProgramme(entry.id)}
-                      className={cn(
-                        cardVariants({ interactive: true }),
-                        "w-full space-y-1 p-3 text-left",
-                        isSelected &&
-                          "bg-primary-subtle hover:bg-primary-subtle"
-                      )}>
-                      <span className="flex items-start justify-between gap-3">
-                        <span className="min-w-0 text-sm font-medium">
-                          {entry.name}
-                        </span>
-                        <span className="shrink-0 text-sm font-semibold tabular-nums">
-                          {fmtAu(entry.totals.total.au)} AU
-                        </span>
-                      </span>
-                      {entry.group && (
-                        <span className="text-muted-foreground block text-xs">
-                          {entry.group}
-                        </span>
-                      )}
-                      <span className="text-muted-foreground block text-xs">
-                        {CATEGORY_SHORT_LABELS[entry.category]} ·{" "}
-                        {entry.durationYears} years
-                      </span>
-                    </button>
-                  )
-                })}
-                {shown.length === 0 && (
-                  <div
-                    className={cn(
-                      cardVariants(),
-                      "text-muted-foreground p-4 text-sm"
-                    )}>
-                    No programmes match these filters.
-                  </div>
-                )}
-              </div>
+          {selected ? (
+            <ProgrammeDetail
+              entry={selected}
+              cohort={cohort}
+              cohortLabel={cohortFile.label}
+              footnotes={cohortFile.footnotes}
+              noPhysics={noPhysics}
+              onNoPhysicsChange={changeNoPhysics}
+            />
+          ) : (
+            <div
+              className={cn(
+                cardVariants(),
+                "text-muted-foreground p-6 text-sm"
+              )}>
+              Select a programme to see its AU breakdown.
             </div>
-
-            <div>
-              {selected ? (
-                <ProgrammeDetail
-                  entry={selected}
-                  cohort={cohort}
-                  cohortLabel={cohortFile.label}
-                  footnotes={cohortFile.footnotes}
-                  noPhysics={noPhysics}
-                  onNoPhysicsChange={changeNoPhysics}
-                />
-              ) : (
-                <div
-                  className={cn(
-                    cardVariants(),
-                    "text-muted-foreground p-6 text-sm"
-                  )}>
-                  Pick a programme from the list to see its AU breakdown.
-                </div>
-              )}
-            </div>
-          </div>
+          )}
         </TabsContent>
 
         <TabsContent value="compare">

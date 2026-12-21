@@ -6,6 +6,8 @@ A public, read-only [MCP](https://modelcontextprotocol.io) server at `https://nt
 
 **Directory listings.** The same server is submitted to the Claude connectors directory (`https://claude.ai/directory/ntumods`, still being published) and, later, OpenAI's app directory. The URLs live in `siteConfig.links` (`claudeDirectory`, `openaiDirectory`) and feed `directoryListings` in `src/lib/developers/mcp-docs.ts`. Anthropic's docs give directory listing URLs the form `claude.ai/directory/connectors/SLUG`, so check `claudeDirectory` once the listing is approved. A `null` URL renders "coming soon" on `/developers/mcp`. Set it when the listing goes live, then add the changelog entry. The MCP guide article was folded into the developer docs, and `/articles/ntu-mods-mcp-server-guide` redirects to `/developers/mcp`.
 
+**MCP registry.** The server is also published to the official MCP registry (`registry.modelcontextprotocol.io`, mirrored by GitHub's registry at `github.com/mcp`) as `com.ntumods/mcp`. Its manifest is `server.json`; `.github/workflows/mcp-publish.yml` validates and publishes it on a push to `main` that changes `server.json`, or by manual dispatch. Publishing uses HTTP domain auth with the public key at `public/.well-known/mcp-registry-auth` and the `MCP_REGISTRY_PRIVATE_KEY` secret. To release a new listing, bump `version` in `server.json` and `MCP_SERVER_VERSION` together. To rotate the key, regenerate an Ed25519 key, replace the public key file, then update the secret.
+
 **Setup pages.** Menu names for the GUI clients were written from vendor docs and change often, so recheck them when a client updates.
 
 ## Analytics

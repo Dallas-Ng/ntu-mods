@@ -1,0 +1,55 @@
+name: Publish MCP registry entry
+
+# Publishes server.json to the official MCP registry
+# (registry.modelcontextprotocol.io, mirrored by github.com/mcp) when the
+# manifest changes on main, or by hand. The registry rejects re-publishing an
+# existing version, so bump "version" in server.json (together with
+# MCP_SERVER_VERSION in src/lib/server/mcp/analytics.ts) to trigger a new
+# listing. HTTP domain auth needs the MCP_REGISTRY_PRIVATE_KEY secret; the
+# matching public key is public/.well-known/mcp-registry-auth. See docs/mcp.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - server.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.41
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Install mcp-publisher
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --version
+
+      - name: Validate server.json
+        run: ./mcp-publisher validate
+
+      - name: Login to MCP registry
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
+        run: |
+          if [ -z "$MCP_PRIVATE_KEY" ]; then
+            echo "::error::MCP_REGISTRY_PRIVATE_KEY secret is not set. See docs/mcp.md."
+            exit 1
+          fi
+          ./mcp-publisher login http --domain ntumods.com
+
+      - name: Publish to MCP registry
+        run: ./mcp-publisher publish

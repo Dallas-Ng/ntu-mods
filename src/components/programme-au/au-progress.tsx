@@ -286,25 +286,29 @@ export default function AuProgress({
             onUpload={() => input.current?.click()}
             onClear={clearUploaded}
             notice={
-              isTranscript ? (
-                <>
-                  Official transcripts only list total AUs. Upload your Degree
-                  Audit PDF for Core, Major PE, ICC and BDE buckets, or continue
-                  in{" "}
-                  <TextLink
-                    href="/tools/cgpa-planner"
-                    className="text-current underline">
-                    CGPA Planner
-                  </TextLink>{" "}
-                  or{" "}
-                  <TextLink
-                    href="/tools/fgo-optimiser"
-                    className="text-current underline">
-                    FGO Optimiser
-                  </TextLink>
-                  .
-                </>
-              ) : undefined
+              isTranscript
+                ? {
+                    title: "Official transcript loaded (total AUs only)",
+                    body: (
+                      <>
+                        Upload a Degree Audit PDF for Core, Major PE, ICC and
+                        BDE buckets, or continue in{" "}
+                        <TextLink
+                          href="/tools/cgpa-planner"
+                          className="text-current underline">
+                          CGPA Planner
+                        </TextLink>{" "}
+                        or{" "}
+                        <TextLink
+                          href="/tools/fgo-optimiser"
+                          className="text-current underline">
+                          FGO Optimiser
+                        </TextLink>
+                        .
+                      </>
+                    )
+                  }
+                : undefined
             }
           />
           {error && <p className="text-destructive text-sm">{error}</p>}

@@ -11,7 +11,7 @@ interface Props {
   onUpload: () => void
   onClear?: () => void
   /** Optional warning strip attached to the bottom of the banner. */
-  notice?: ReactNode
+  notice?: { title: string; body: ReactNode }
 }
 
 // Replaces the drop zone once data is loaded. Sample data keeps nudging the
@@ -95,9 +95,12 @@ export function TranscriptSource({
       {notice && (
         <div
           role="note"
-          className="bg-warning-subtle text-warning flex items-start gap-3 px-4 py-2.5 text-xs leading-relaxed">
+          className="bg-warning-subtle text-warning flex items-center gap-3 px-4 py-3">
           <Info className="size-5 shrink-0" aria-hidden />
-          <p className="min-w-0 pt-0.5">{notice}</p>
+          <div className="min-w-0">
+            <p className="text-sm font-medium">{notice.title}</p>
+            <p className="text-xs leading-relaxed">{notice.body}</p>
+          </div>
         </div>
       )}
     </div>

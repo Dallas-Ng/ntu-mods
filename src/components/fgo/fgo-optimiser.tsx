@@ -378,7 +378,10 @@ export default function FgoOptimiser() {
         }}
         notice={
           !sample && data.format === "transcript"
-            ? "You uploaded an official transcript. Mark your BDE modules, confirm your 21 or 24 AU quota, and enter any No Record FGO below. Upload a Degree Audit PDF instead to fill these in automatically."
+            ? {
+                title: "Official transcript loaded",
+                body: "Mark BDEs, quota and No Record FGO manually, or upload a Degree Audit PDF to auto-fill."
+              }
             : undefined
         }
       />

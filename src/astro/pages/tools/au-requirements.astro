@@ -7,7 +7,6 @@ import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
 import ProgrammeAuExplorer from "@/components/programme-au/au-explorer"
 import JsonLd from "@/astro/components/JsonLd.astro"
-import ToolGuideCallout from "@/astro/components/ToolGuideCallout.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
 export const prerender = true
@@ -138,12 +137,6 @@ const breadcrumbs = [
       subtitle="Check Core, Major PE, ICC and BDE requirements by programme, compare degrees side by side, or track your Degree Audit progress."
     />
   </div>
-
-  <ToolGuideCallout
-    href="#how-to-use"
-    title="How to use Programme AU Requirements"
-    description="Pick your programme, compare tracks side by side, or drop a Degree Audit PDF to check remaining AUs."
-  />
 
   <div>
     <ProgrammeAuExplorer client:load />

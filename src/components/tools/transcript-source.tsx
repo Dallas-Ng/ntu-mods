@@ -1,4 +1,4 @@
-import { CircleCheck, FlaskConical, Upload } from "lucide-react"
+import { CircleCheck, FlaskConical, Upload, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -8,6 +8,7 @@ interface Props {
   fileName: string
   summary: string
   onUpload: () => void
+  onClear?: () => void
 }
 
 // Replaces the drop zone once data is loaded. Sample data keeps nudging the
@@ -18,7 +19,8 @@ export function TranscriptSource({
   sample,
   fileName,
   summary,
-  onUpload
+  onUpload,
+  onClear
 }: Props) {
   return (
     <div className="bg-primary-subtle flex h-[4.5rem] items-center justify-between gap-3 rounded-2xl px-4">
@@ -62,13 +64,25 @@ export function TranscriptSource({
           <span className="hidden sm:inline">Upload your transcript</span>
         </Button>
       ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onUpload}
-          className="bg-background shrink-0">
-          Change
-        </Button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onUpload}
+            className="bg-background shrink-0">
+            Change
+          </Button>
+          {onClear && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onClear}
+              className="bg-background size-8 shrink-0"
+              aria-label="Clear uploaded PDF">
+              <X className="size-4" />
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )

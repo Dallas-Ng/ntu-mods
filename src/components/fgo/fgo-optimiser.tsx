@@ -30,6 +30,7 @@ import {
 } from "@/lib/programme-au"
 import { shareTranscript } from "@/lib/transcript-share"
 import {
+  clearSessionTranscript,
   readSessionTranscript,
   saveSessionTranscript
 } from "@/lib/transcript-session"
@@ -345,17 +346,35 @@ export default function FgoOptimiser() {
     : null
   const bdeUsed =
     data.format === "degree_audit" ? summariseModBuckets(data.mods).bde : 0
+  const sample = fileName === SAMPLE_NAME
+  const docLabel = sample
+    ? undefined
+    : data.format === "degree_audit"
+      ? "Degree Audit"
+      : data.format === "transcript"
+        ? "Official transcript"
+        : undefined
 
   return (
     <div className="space-y-6">
       {fileInput}
       <TranscriptSource
-        sample={fileName === SAMPLE_NAME}
+        sample={sample}
         fileName={fileName}
-        summary={`${letterGraded(mods)} graded modules`}
+        summary={`${docLabel ? `${docLabel} · ` : ""}${letterGraded(mods)} graded modules`}
         onUpload={() => {
           track("transcript_changed")
           input.current?.click()
+        }}
+        onClear={() => {
+          clearSessionTranscript()
+          setData(null)
+          setFileName("")
+          setBde(new Set())
+          setPicked(new Set())
+          setExtraCore("0")
+          setExtraBde("0")
+          setError("")
         }}
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">

@@ -30,7 +30,6 @@ import { useAllModules } from "@/hooks/use-all-modules"
 import { useTimetable } from "@/hooks/use-timetable"
 import { SectionHeading } from "@/components/header"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { TextLink } from "@/components/ui/text-link"
@@ -219,7 +218,7 @@ export default function AuProgress({
     }
   }
 
-  function clearTranscript() {
+  function clearUploaded() {
     setParsed(null)
     setFileName("")
     setMatchedProgramme(null)
@@ -283,23 +282,13 @@ export default function AuProgress({
 
       {parsed ? (
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <TranscriptSource
-                sample={false}
-                fileName={fileName}
-                summary={`${parsed.mods.length} module rows read`}
-                onUpload={() => input.current?.click()}
-              />
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={clearTranscript}>
-              Clear
-            </Button>
-          </div>
+          <TranscriptSource
+            sample={false}
+            fileName={fileName}
+            summary={`${isTranscript ? "Official transcript" : "Degree Audit"} · ${parsed.mods.length} module rows read`}
+            onUpload={() => input.current?.click()}
+            onClear={clearUploaded}
+          />
           {error && <p className="text-destructive text-sm">{error}</p>}
         </div>
       ) : (
@@ -349,8 +338,12 @@ export default function AuProgress({
         <Alert variant="warning" role="note">
           <Info />
           <AlertDescription>
-            Official transcripts only list total AUs. Upload your Degree Audit
-            PDF if you want the Core, Major PE, ICC and BDE breakdown.
+            <p>
+              Official transcripts only list total AUs. Upload your Degree Audit
+              PDF for Core, Major PE, ICC and BDE buckets, or continue in{" "}
+              <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink> or{" "}
+              <TextLink href="/tools/fgo-optimiser">FGO Optimiser</TextLink>.
+            </p>
           </AlertDescription>
         </Alert>
       )}
@@ -459,6 +452,17 @@ export default function AuProgress({
               onCheckedChange={setIncludePlan}
             />
           </div>
+        </div>
+      ) : isTranscript && summary ? (
+        <div className={cn(cardVariants(), "space-y-1 p-5")}>
+          <p className="text-muted-foreground text-xs">Total completed AUs</p>
+          <p className="text-base font-semibold tabular-nums">
+            {fmtAu(summary.total)} AU
+          </p>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            Pick your programme above to see progress against its AU
+            requirements.
+          </p>
         </div>
       ) : (
         <div

@@ -31,6 +31,7 @@ import {
 } from "@/lib/programme-au"
 import { shareTranscript } from "@/lib/transcript-share"
 import {
+  clearSessionTranscript,
   readSessionTranscript,
   saveSessionTranscript
 } from "@/lib/transcript-session"
@@ -144,7 +145,11 @@ const CgpaPlanner = () => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [share, setShare] = useState(false)
-  const [source, setSource] = useState<{ sample: boolean; name: string }>()
+  const [source, setSource] = useState<{
+    sample: boolean
+    name: string
+    format?: ParsedTranscript["format"]
+  }>()
   const [programme, setProgramme] = useState<ProgrammeAuEntry | null>(null)
   const [programmeCohort, setProgrammeCohort] = useState(
     getLatestProgrammeAuCohort().cohort
@@ -286,7 +291,7 @@ const CgpaPlanner = () => {
     const fallbackNoPhysics = context?.noPhysics ?? noPhysics
     setCgpa(fmt(points / au))
     setDoneAu(done)
-    setSource({ sample: false, name: fileName })
+    setSource({ sample: false, name: fileName, format: parsed.format })
     const matched = parsed.programme
       ? matchProgrammeFromDegreeAudit(
           getProgrammeAuCohort(activeCohort).programmes,
@@ -378,8 +383,22 @@ const CgpaPlanner = () => {
           <TranscriptSource
             sample={source.sample}
             fileName={source.name}
-            summary="CGPA and AU filled in below"
+            summary={
+              source.format === "degree_audit"
+                ? "Degree Audit · CGPA and AU filled in below"
+                : source.format === "transcript"
+                  ? "Official transcript · CGPA and AU filled in below"
+                  : "CGPA and AU filled in below"
+            }
             onUpload={() => input.current?.click()}
+            onClear={() => {
+              clearSessionTranscript()
+              setSource(undefined)
+              setCgpa("")
+              setDoneAu("")
+              setLeftAu("")
+              setError("")
+            }}
           />
           {error && <p className="text-destructive text-sm">{error}</p>}
         </>
@@ -430,7 +449,7 @@ const CgpaPlanner = () => {
               <p className="text-muted-foreground text-xs">
                 {formatProgrammeDisplayName(programme)}: {programmeTotalAu} AU
                 total ({cohortFile.label} intake). AU left is estimated from AU
-                done; adjust it if pass/fail AUs such as internship or ICC
+                done. Adjust it if pass/fail AUs such as internship or ICC
                 reduce your remaining graded AUs.
               </p>
               {programme.flags?.hasPhysicsOption && (
@@ -504,7 +523,7 @@ const CgpaPlanner = () => {
             <h2 className="text-sm font-medium">Pick a goal</h2>
             <div>
               {/* Tabs: one sliding "head" joins the picked goal to the panel */}
-              <div className="bg-muted relative grid grid-cols-4 rounded-t-2xl">
+              <div className="relative grid grid-cols-4">
                 <span
                   aria-hidden
                   className="absolute inset-y-0 left-0 w-1/4 transition-transform duration-300 ease-out motion-reduce:transition-none"

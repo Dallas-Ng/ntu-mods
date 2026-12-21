@@ -128,9 +128,11 @@ export default function AuCompare({
       <Alert variant="warning" role="note">
         <Info />
         <AlertDescription>
-          Based on the latest {cohortFile.label} Year 1 intake. If you
-          matriculated in an earlier batch, check your{" "}
-          <TextLink href="/tools/degree-audit">Degree Audit</TextLink>.
+          <p>
+            Based on the latest {cohortFile.label} Year 1 intake. If you
+            matriculated in an earlier batch, check your{" "}
+            <TextLink href="/tools/degree-audit">Degree Audit</TextLink>.
+          </p>
         </AlertDescription>
       </Alert>
 

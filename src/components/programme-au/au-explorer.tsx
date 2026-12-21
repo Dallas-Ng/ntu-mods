@@ -371,16 +371,18 @@ export default function ProgrammeAuExplorer() {
       <Alert variant="warning" role="note">
         <Info />
         <AlertDescription>
-          Based on the latest {cohortFile.label} Year 1 intake. If you
-          matriculated in an earlier batch, check your{" "}
-          <TextLink href="/tools/degree-audit">Degree Audit</TextLink> or read
-          the{" "}
-          <TextLink href="/articles/ntu-degree-audit-guide">
-            Degree Audit guide
-          </TextLink>
-          .
-          {cohorts.length > 1 &&
-            " You can switch cohort below if you matriculated in another year."}
+          <p>
+            Based on the latest {cohortFile.label} Year 1 intake. If you
+            matriculated in an earlier batch, check your{" "}
+            <TextLink href="/tools/degree-audit">Degree Audit</TextLink> or read
+            the{" "}
+            <TextLink href="/articles/ntu-degree-audit-guide">
+              Degree Audit guide
+            </TextLink>
+            .
+            {cohorts.length > 1 &&
+              " You can switch cohort below if you matriculated in another year."}
+          </p>
         </AlertDescription>
       </Alert>
 

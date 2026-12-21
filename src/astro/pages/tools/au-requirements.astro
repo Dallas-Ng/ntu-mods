@@ -1,0 +1,63 @@
+---
+import { siteConfig } from "@/config/site"
+import { breadcrumbListJsonLd, webApplicationJsonLd } from "@/lib/json-ld"
+import Breadcrumbs from "@/components/breadcrumbs"
+import ProgrammeAuExplorer from "@/components/programme-au/au-explorer"
+import Header from "@/components/header"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const title =
+  "NTU Programme AU Requirements: AY Intake Breakdown and Degree Audit Progress"
+const desc =
+  "Browse NTU programme AU requirements by intake cohort, compare degrees side by side and check your Degree Audit progress in your browser."
+
+const breadcrumbs = [
+  { href: "/tools", label: "Tools", name: "Tools" },
+  {
+    href: "/tools/au-requirements",
+    label: "Programme AU Requirements",
+    name: "Programme AU Requirements"
+  }
+]
+---
+
+<BaseLayout
+  title={title}
+  description={desc}
+  canonical="/tools/au-requirements"
+  ogImage={`${siteConfig.url}/og/links.png`}
+  ogImageAlt="NTUMods Programme AU Requirements: AU breakdowns by programme and intake cohort"
+  size="md"
+  containerClassName="space-y-8">
+  <JsonLd
+    data={[
+      webApplicationJsonLd({
+        name: "NTUMods Programme AU Requirements",
+        path: "/tools/au-requirements",
+        description: desc,
+        featureList: [
+          "Browse programme AU requirements by intake cohort",
+          "Compare up to three programmes side by side",
+          "Check Degree Audit progress in your browser"
+        ]
+      }),
+      breadcrumbListJsonLd(breadcrumbs)
+    ]}
+  />
+
+  <div class="space-y-3">
+    <Breadcrumbs breadcrumbs={breadcrumbs} />
+    <Header
+      eyebrow="Tools"
+      title="Programme AU Requirements"
+      subtitle="Browse AU requirements by intake cohort, compare programmes side by side and check your Degree Audit progress."
+    />
+  </div>
+
+  <div>
+    <ProgrammeAuExplorer client:load />
+  </div>
+</BaseLayout>

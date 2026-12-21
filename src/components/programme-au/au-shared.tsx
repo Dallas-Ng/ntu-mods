@@ -1,0 +1,122 @@
+import { MINOR_AU_REQUIREMENT } from "@/lib/programme-au"
+import type { BucketSummary, ProgrammeAuEntry } from "@/lib/programme-au"
+import { cn } from "@/lib/utils"
+
+export const fmtAu = (value: number) =>
+  Number.isInteger(value) ? String(value) : value.toFixed(1)
+
+export const YEAR_COLUMNS = [
+  { key: "core", label: "Core" },
+  { key: "majorPe", label: "Major PE" },
+  { key: "iccCommonCore", label: "ICC common" },
+  { key: "iccProfessional", label: "ICC prof." },
+  { key: "iccCareServeLearn", label: "ICC care" },
+  { key: "bde", label: "BDE" },
+  { key: "uspCore", label: "USP core" },
+  { key: "uspPe", label: "USP PE" },
+  { key: "taispCore", label: "TAISP core" },
+  { key: "taispMpe", label: "TAISP MPE" },
+  { key: "nglCore", label: "NGL core" }
+] as const
+
+export type YearColumnKey = (typeof YEAR_COLUMNS)[number]["key"]
+
+const hasAu = (value: { au?: number; noPhysicsAu?: number } | undefined) =>
+  Boolean(value && ((value.au ?? 0) > 0 || (value.noPhysicsAu ?? 0) > 0))
+
+/** Columns that any year or the total row actually uses for this programme. */
+export function applicableYearColumns(
+  entry: ProgrammeAuEntry
+): YearColumnKey[] {
+  return YEAR_COLUMNS.filter(({ key }) => {
+    if (hasAu(entry.totals[key])) return true
+    return entry.years.some((year) => hasAu(year[key]))
+  }).map(({ key }) => key)
+}
+
+export const AU_SEGMENTS = [
+  { key: "core", label: "Core", swatch: "bg-primary" },
+  { key: "majorPe", label: "Major PE", swatch: "bg-foreground" },
+  { key: "icc", label: "ICC", swatch: "bg-success" },
+  { key: "bde", label: "BDE", swatch: "bg-warning" },
+  { key: "scholar", label: "Scholar", swatch: "bg-muted-foreground" }
+] as const
+
+export type AuSegmentKey = (typeof AU_SEGMENTS)[number]["key"]
+
+export function minorFitLabel(bde: number): string {
+  if (bde >= MINOR_AU_REQUIREMENT) {
+    const spare = bde - MINOR_AU_REQUIREMENT
+    return spare > 0
+      ? `A 15-AU minor fits: ${fmtAu(spare)} AU spare`
+      : "A 15-AU minor fits exactly"
+  }
+  return `A 15-AU minor is ${fmtAu(MINOR_AU_REQUIREMENT - bde)} AU short`
+}
+
+export function minorFitShort(bde: number): string {
+  if (bde >= MINOR_AU_REQUIREMENT) return "Fits"
+  return `Short by ${fmtAu(MINOR_AU_REQUIREMENT - bde)} AU`
+}
+
+export function SegmentedAuBar({ summary }: { summary: BucketSummary }) {
+  const segments = AU_SEGMENTS.map((segment) => ({
+    ...segment,
+    value: summary[segment.key]
+  }))
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0)
+  const denominator = Math.max(summary.total, total)
+
+  if (denominator <= 0) return null
+
+  const label = segments
+    .filter((segment) => segment.value > 0)
+    .map((segment) => `${segment.label} ${fmtAu(segment.value)} AU`)
+    .join(", ")
+
+  return (
+    <div className="space-y-2">
+      <div
+        role="img"
+        aria-label={`AU breakdown: ${label}`}
+        className="bg-muted flex h-3 w-full overflow-hidden rounded-full">
+        {segments.map((segment) =>
+          segment.value > 0 ? (
+            <div
+              key={segment.key}
+              className={cn("h-full", segment.swatch)}
+              style={{ width: `${(segment.value / denominator) * 100}%` }}
+            />
+          ) : null
+        )}
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        {segments
+          .filter((segment) => segment.value > 0)
+          .map((segment) => (
+            <li key={segment.key} className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={cn("size-3 shrink-0 rounded-full", segment.swatch)}
+              />
+              <span className="text-muted-foreground">
+                {segment.label}{" "}
+                <span className="text-foreground tabular-nums">
+                  {fmtAu(segment.value)}
+                </span>
+              </span>
+            </li>
+          ))}
+      </ul>
+    </div>
+  )
+}
+
+export function bucketSubLabels(
+  values: { label: string; value: number }[]
+): string {
+  return values
+    .filter((item) => item.value > 0)
+    .map((item) => `${item.label} ${fmtAu(item.value)}`)
+    .join(" · ")
+}

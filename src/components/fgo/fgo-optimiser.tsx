@@ -29,6 +29,10 @@ import {
   type ProgrammeAuEntry
 } from "@/lib/programme-au"
 import { shareTranscript } from "@/lib/transcript-share"
+import {
+  readSessionTranscript,
+  saveSessionTranscript
+} from "@/lib/transcript-session"
 import { cn } from "@/lib/utils"
 import {
   Accordion,
@@ -105,13 +109,19 @@ export default function FgoOptimiser() {
 
   useEffect(() => {
     const saved = readSavedProgrammeSelection()
-    if (!saved) return
-    const cohort = getProgrammeAuCohort(saved.cohort).cohort
-    const entry = getProgrammeById(saved.id, cohort)
-    if (!entry) return
-    setProgramme(entry)
-    setProgrammeCohort(cohort)
-    setProgrammeNoPhysics(Boolean(saved.noPhysics))
+    if (saved) {
+      const cohort = getProgrammeAuCohort(saved.cohort).cohort
+      const entry = getProgrammeById(saved.id, cohort)
+      if (entry) {
+        setProgramme(entry)
+        setProgrammeCohort(cohort)
+        setProgrammeNoPhysics(Boolean(saved.noPhysics))
+      }
+    }
+    const cached = readSessionTranscript()
+    if (!cached) return
+    applyParsed(cached.parsed, cached.fileName)
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
   const quotaAu = Number(quota)
@@ -154,45 +164,50 @@ export default function FgoOptimiser() {
     track("sample_loaded")
   }
 
+  function applyParsed(parsed: ParsedTranscript, fileName: string) {
+    setData(parsed)
+    setFileName(fileName)
+    setBde(new Set(parsed.mods.filter((m) => m.bde).map((m) => m.id)))
+    setPicked(new Set())
+    const matched = parsed.programme
+      ? matchProgrammeFromDegreeAudit(
+          getProgrammeAuCohort(programmeCohort).programmes,
+          parsed.programme
+        )
+      : undefined
+    if (matched) {
+      setProgramme(matched)
+      setProgrammeCohort(getProgrammeAuCohort(programmeCohort).cohort)
+      setProgrammeNoPhysics(false)
+    } else {
+      const saved = readSavedProgrammeSelection()
+      if (saved) {
+        const cohort = getProgrammeAuCohort(saved.cohort).cohort
+        const entry = getProgrammeById(saved.id, cohort)
+        if (entry) {
+          setProgramme(entry)
+          setProgrammeCohort(cohort)
+          setProgrammeNoPhysics(Boolean(saved.noPhysics))
+        }
+      }
+    }
+    if (parsed.fgoQuota === 21 || parsed.fgoQuota === 24) {
+      setQuota(String(parsed.fgoQuota))
+    } else {
+      setQuota("24")
+    }
+    setExtraCore(String(parsed.extraFgoUsed?.core ?? 0))
+    setExtraBde(String(parsed.extraFgoUsed?.bde ?? 0))
+  }
+
   async function load(file: File | undefined) {
     if (!file) return
     setBusy(true)
     setError("")
     try {
       const parsed = await readTranscriptPdf(file)
-      setData(parsed)
-      setFileName(file.name)
-      setBde(new Set(parsed.mods.filter((m) => m.bde).map((m) => m.id)))
-      setPicked(new Set())
-      const matched = parsed.programme
-        ? matchProgrammeFromDegreeAudit(
-            getProgrammeAuCohort(programmeCohort).programmes,
-            parsed.programme
-          )
-        : undefined
-      if (matched) {
-        setProgramme(matched)
-        setProgrammeCohort(getProgrammeAuCohort(programmeCohort).cohort)
-        setProgrammeNoPhysics(false)
-      } else {
-        const saved = readSavedProgrammeSelection()
-        if (saved) {
-          const cohort = getProgrammeAuCohort(saved.cohort).cohort
-          const entry = getProgrammeById(saved.id, cohort)
-          if (entry) {
-            setProgramme(entry)
-            setProgrammeCohort(cohort)
-            setProgrammeNoPhysics(Boolean(saved.noPhysics))
-          }
-        }
-      }
-      if (parsed.fgoQuota === 21 || parsed.fgoQuota === 24) {
-        setQuota(String(parsed.fgoQuota))
-      } else {
-        setQuota("24")
-      }
-      setExtraCore(String(parsed.extraFgoUsed?.core ?? 0))
-      setExtraBde(String(parsed.extraFgoUsed?.bde ?? 0))
+      applyParsed(parsed, file.name)
+      saveSessionTranscript(file.name, parsed)
       if (share) shareTranscript("fgo", parsed.mods)
       track("transcript_loaded", {
         format: parsed.format ?? "transcript",
@@ -284,7 +299,7 @@ export default function FgoOptimiser() {
           onChoose={() => input.current?.click()}
           onSample={loadSample}
           onLinkClick={() => track("transcript_link_clicked")}
-          description="Drop your official transcript or Degree Audit PDF here, or choose it from your device. NIE students can use the Academic Progress Report."
+          description="Drop your NTU Degree Audit or official transcript PDF here, or choose it from your device. NIE students can use the Academic Progress Report."
         />
 
         <ToolSteps

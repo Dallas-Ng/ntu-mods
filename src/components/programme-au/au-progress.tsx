@@ -1,6 +1,8 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+
+import { Info } from "lucide-react"
 
 import {
   isExpectedTranscriptError,
@@ -10,18 +12,28 @@ import {
 import type { ParsedTranscript } from "@/lib/fgo"
 import {
   computeBucketTargets,
+  getLatestProgrammeAuCohort,
   getProgrammeAuCohort,
   getProgrammeById,
-  matchProgrammeFromDegreeAudit
+  matchProgrammeFromDegreeAudit,
+  readSavedProgrammeSelection,
+  saveProgrammeSelection
 } from "@/lib/programme-au"
 import type { ProgrammeAuEntry } from "@/lib/programme-au"
+import {
+  clearSessionTranscript,
+  readSessionTranscript,
+  saveSessionTranscript
+} from "@/lib/transcript-session"
 import { cn } from "@/lib/utils"
 import { useAllModules } from "@/hooks/use-all-modules"
 import { useTimetable } from "@/hooks/use-timetable"
 import { SectionHeading } from "@/components/header"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Switch } from "@/components/ui/switch"
+import { TextLink } from "@/components/ui/text-link"
 import { TranscriptDropzone } from "@/components/tools/transcript-dropzone"
 import { TranscriptSource } from "@/components/tools/transcript-source"
 import { ProgrammePicker } from "./programme-picker"
@@ -81,21 +93,22 @@ function ProgressBar({
 }
 
 interface AuProgressProps {
-  cohort: string
-  programmeId: string
-  noPhysics: boolean
-  onProgrammeChange: (id: string) => void
-  onNoPhysicsChange: (value: boolean) => void
+  cohort?: string
+  programmeId?: string
+  noPhysics?: boolean
 }
 
-export function AuProgress({
-  cohort,
-  programmeId,
-  noPhysics,
-  onProgrammeChange,
-  onNoPhysicsChange
-}: AuProgressProps) {
+export default function AuProgress({
+  cohort: initialCohort,
+  programmeId: initialProgrammeId,
+  noPhysics: initialNoPhysics
+}: AuProgressProps = {}) {
   const input = useRef<HTMLInputElement>(null)
+  const [cohort, setCohort] = useState(
+    () => initialCohort ?? getLatestProgrammeAuCohort().cohort
+  )
+  const [programmeId, setProgrammeId] = useState(initialProgrammeId ?? "")
+  const [noPhysics, setNoPhysics] = useState(Boolean(initialNoPhysics))
   const [parsed, setParsed] = useState<ParsedTranscript | null>(null)
   const [fileName, setFileName] = useState("")
   const [matchedProgramme, setMatchedProgramme] =
@@ -115,33 +128,104 @@ export function AuProgress({
     ? getProgrammeById(programmeId, cohort)
     : undefined
 
+  useEffect(() => {
+    let effectiveCohort = cohort
+    const saved = readSavedProgrammeSelection()
+    if (saved) {
+      const entry = getProgrammeById(saved.id, saved.cohort)
+      if (entry) {
+        effectiveCohort = getProgrammeAuCohort(saved.cohort).cohort
+        setCohort(effectiveCohort)
+        setProgrammeId(entry.id)
+        setNoPhysics(Boolean(saved.noPhysics && entry.flags.hasPhysicsOption))
+      }
+    }
+
+    const cached = readSessionTranscript()
+    if (!cached) return
+    setParsed(cached.parsed)
+    setFileName(cached.fileName)
+    if (cached.parsed.programme) {
+      const matched = matchProgrammeFromDegreeAudit(
+        getProgrammeAuCohort(effectiveCohort).programmes,
+        cached.parsed.programme
+      )
+      setMatchedProgramme(matched ?? null)
+      if (matched) {
+        setProgrammeId(matched.id)
+        setNoPhysics(false)
+        saveProgrammeSelection({ cohort: effectiveCohort, id: matched.id })
+      }
+    }
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [])
+
+  const selectProgramme = (id: string) => {
+    const entry = programmes.find((item) => item.id === id)
+    setProgrammeId(id)
+    setNoPhysics(false)
+    if (entry) saveProgrammeSelection({ cohort, id })
+  }
+
+  const clearProgramme = () => {
+    setProgrammeId("")
+    setNoPhysics(false)
+    saveProgrammeSelection(null)
+  }
+
+  const changeNoPhysics = (next: boolean) => {
+    setNoPhysics(next)
+    if (selected) {
+      saveProgrammeSelection({
+        cohort,
+        id: selected.id,
+        ...(next ? { noPhysics: true } : {})
+      })
+    }
+  }
+
+  function applyParsed(next: ParsedTranscript, name: string) {
+    setParsed(next)
+    setFileName(name)
+    if (next.programme) {
+      const matched = matchProgrammeFromDegreeAudit(programmes, next.programme)
+      setMatchedProgramme(matched ?? null)
+      if (matched) {
+        setProgrammeId(matched.id)
+        setNoPhysics(false)
+        saveProgrammeSelection({ cohort, id: matched.id })
+      }
+    } else {
+      setMatchedProgramme(null)
+    }
+  }
+
   async function load(file: File | undefined) {
     if (!file) return
     setBusy(true)
     setError("")
     try {
       const next = await readTranscriptPdf(file)
-      setParsed(next)
-      setFileName(file.name)
-      if (next.programme) {
-        const matched = matchProgrammeFromDegreeAudit(
-          programmes,
-          next.programme
-        )
-        setMatchedProgramme(matched ?? null)
-        if (matched) onProgrammeChange(matched.id)
-      } else {
-        setMatchedProgramme(null)
-      }
+      saveSessionTranscript(file.name, next)
+      applyParsed(next, file.name)
     } catch (e) {
       setError(
         isExpectedTranscriptError(e)
           ? (e as Error).message
-          : "Could not read that PDF. Use the official Degree Audit PDF from NTU."
+          : "Could not read that PDF. Use the official Degree Audit or transcript PDF from NTU."
       )
     } finally {
       setBusy(false)
     }
+  }
+
+  function clearTranscript() {
+    setParsed(null)
+    setFileName("")
+    setMatchedProgramme(null)
+    setIncludePlan(false)
+    setError("")
+    clearSessionTranscript()
   }
 
   const planModuleCount = Object.keys(stateTimetable ?? {}).length
@@ -174,6 +258,7 @@ export function AuProgress({
   const summary = parsed ? summariseModBuckets(parsed.mods) : undefined
   const projectedTotal =
     (summary?.total ?? 0) + (includePlan ? planProjection.au : 0)
+  const isTranscript = parsed?.format === "transcript"
 
   const planNote = !includePlan
     ? undefined
@@ -198,12 +283,23 @@ export function AuProgress({
 
       {parsed ? (
         <div className="space-y-2">
-          <TranscriptSource
-            sample={false}
-            fileName={fileName}
-            summary={`${parsed.mods.length} module rows read`}
-            onUpload={() => input.current?.click()}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <TranscriptSource
+                sample={false}
+                fileName={fileName}
+                summary={`${parsed.mods.length} module rows read`}
+                onUpload={() => input.current?.click()}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={clearTranscript}>
+              Clear
+            </Button>
+          </div>
           {error && <p className="text-destructive text-sm">{error}</p>}
         </div>
       ) : (
@@ -212,9 +308,9 @@ export function AuProgress({
           error={error}
           onFile={(file) => void load(file)}
           onChoose={() => input.current?.click()}
-          title="Upload your NTU Degree Audit"
-          busyTitle="Reading your Degree Audit..."
-          description="Drop a PDF of your Degree Audit to see how many AU count towards each requirement for your programme."
+          title="Upload your Degree Audit or transcript"
+          busyTitle="Reading your PDF..."
+          description="Drop a PDF of your NTU Degree Audit or official transcript. Everything stays in your browser."
         />
       )}
 
@@ -222,14 +318,15 @@ export function AuProgress({
         <ProgrammePicker
           cohort={cohort}
           value={programmeId}
-          onChange={onProgrammeChange}
+          onChange={selectProgramme}
+          onClear={clearProgramme}
           label="Programme"
         />
         {parsed?.programme && (
           <p className="text-muted-foreground text-xs leading-relaxed">
             {matchedProgramme && matchedProgramme.id === programmeId
-              ? `Matched from your Degree Audit: ${parsed.programme}.`
-              : `Your Degree Audit lists ${parsed.programme}. Pick the matching programme above if the auto-match is wrong.`}
+              ? `Matched from your ${isTranscript ? "transcript" : "Degree Audit"}: ${parsed.programme}.`
+              : `Your ${isTranscript ? "transcript" : "Degree Audit"} lists ${parsed.programme}. Pick the matching programme above if the auto-match is wrong.`}
           </p>
         )}
         {selected?.flags.hasPhysicsOption && (
@@ -242,18 +339,18 @@ export function AuProgress({
             <Switch
               id="au-progress-no-physics"
               checked={noPhysics}
-              onCheckedChange={onNoPhysicsChange}
+              onCheckedChange={changeNoPhysics}
             />
           </div>
         )}
       </div>
 
-      {parsed && parsed.format !== "degree_audit" && (
+      {isTranscript && (
         <Alert variant="warning" role="note">
-          <AlertTitle>Not a Degree Audit PDF</AlertTitle>
+          <Info />
           <AlertDescription>
-            This looks like a transcript rather than a Degree Audit, so course
-            group progress may be incomplete.
+            Official transcripts only list total AUs. Upload your Degree Audit
+            PDF if you want the Core, Major PE, ICC and BDE breakdown.
           </AlertDescription>
         </Alert>
       )}
@@ -263,15 +360,15 @@ export function AuProgress({
           <div className={cn(cardVariants(), "space-y-1 p-5 text-sm")}>
             <p className="font-medium">{selected.name}</p>
             <p className="text-muted-foreground text-xs leading-relaxed">
-              Upload your Degree Audit above to see your progress against this
-              programme's {fmtAu(targets?.total ?? 0)} AU total.
+              Upload your Degree Audit or transcript above to see your progress
+              against this programme's {fmtAu(targets?.total ?? 0)} AU total.
             </p>
           </div>
         ) : (
           <div
             className={cn(cardVariants(), "text-muted-foreground p-5 text-sm")}>
-            Upload your Degree Audit above to see your progress against a
-            programme.
+            Upload your Degree Audit or transcript above to see your progress
+            against a programme.
           </div>
         )
       ) : selected && targets && summary ? (
@@ -285,40 +382,53 @@ export function AuProgress({
               </p>
             </div>
 
-            <div className="space-y-4">
-              <ProgressBar
-                label="Core"
-                done={summary.core}
-                target={targets.core}
-              />
-              <ProgressBar
-                label="Major PE"
-                done={summary.majorPe}
-                target={targets.majorPe}
-              />
-              <ProgressBar
-                label="ICC"
-                done={summary.icc}
-                target={targets.icc}
-              />
-              <ProgressBar
-                label="BDE"
-                done={summary.bde}
-                target={targets.bde}
-              />
-              <ProgressBar
-                label="Total"
-                done={projectedTotal}
-                target={targets.total}
-                note={planNote}
-              />
-            </div>
+            {isTranscript ? (
+              <div className="space-y-4">
+                <ProgressBar
+                  label="Total completed AUs"
+                  done={projectedTotal}
+                  target={targets.total}
+                  note={planNote}
+                />
+              </div>
+            ) : (
+              <>
+                <div className="space-y-4">
+                  <ProgressBar
+                    label="Core"
+                    done={summary.core}
+                    target={targets.core}
+                  />
+                  <ProgressBar
+                    label="Major PE"
+                    done={summary.majorPe}
+                    target={targets.majorPe}
+                  />
+                  <ProgressBar
+                    label="ICC"
+                    done={summary.icc}
+                    target={targets.icc}
+                  />
+                  <ProgressBar
+                    label="BDE"
+                    done={summary.bde}
+                    target={targets.bde}
+                  />
+                  <ProgressBar
+                    label="Total"
+                    done={projectedTotal}
+                    target={targets.total}
+                    note={planNote}
+                  />
+                </div>
 
-            {summary.other > 0 && (
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                Total includes {fmtAu(summary.other)} AU from other modules on
-                your Degree Audit.
-              </p>
+                {summary.other > 0 && (
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    Total includes {fmtAu(summary.other)} AU from other modules
+                    on your Degree Audit.
+                  </p>
+                )}
+              </>
             )}
           </div>
 
@@ -356,6 +466,14 @@ export function AuProgress({
           Pick your programme above to see progress against its AU requirements.
         </div>
       )}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink>
+        <TextLink href="/tools/fgo-optimiser">FGO Optimiser</TextLink>
+        <TextLink href="/tools/au-requirements">
+          Programme AU Requirements
+        </TextLink>
+      </div>
     </div>
   )
 }

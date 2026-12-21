@@ -32,10 +32,7 @@ import {
   SelectValue
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
-import { AuCompare } from "./au-compare"
-import { AuProgress } from "./au-progress"
 import {
   applicableYearColumns,
   bucketSubLabels,
@@ -277,8 +274,18 @@ function ProgrammeDetail({
 
       <div className="flex flex-wrap items-center gap-3">
         <a
-          href={`/tools/cgpa-planner?programme=${encodeURIComponent(entry.id)}&cohort=${encodeURIComponent(cohort)}`}
+          href="/tools/degree-audit"
           className={buttonVariants({ size: "sm" })}>
+          Check Degree Audit progress
+        </a>
+        <a
+          href="/tools/compare-programmes"
+          className={buttonVariants({ variant: "outline", size: "sm" })}>
+          Compare programmes
+        </a>
+        <a
+          href={`/tools/cgpa-planner?programme=${encodeURIComponent(entry.id)}&cohort=${encodeURIComponent(cohort)}`}
+          className={buttonVariants({ variant: "outline", size: "sm" })}>
           Open in CGPA Planner
         </a>
         <a
@@ -297,8 +304,6 @@ export default function ProgrammeAuExplorer() {
   const [cohort, setCohort] = useState(latest?.cohort ?? "")
   const [selectedId, setSelectedId] = useState("")
   const [noPhysics, setNoPhysics] = useState(false)
-  const [tab, setTab] = useState("explore")
-
   const [category, setCategory] = useState<ProgrammeCategory | "all">("all")
 
   useEffect(() => {
@@ -366,125 +371,100 @@ export default function ProgrammeAuExplorer() {
       <Alert variant="warning" role="note">
         <Info />
         <AlertDescription>
-          {cohorts.length > 1
-            ? `Showing the ${cohortFile.label} Year 1 intake. Switch cohort below if you matriculated in another year.`
-            : `Based on the latest ${cohortFile.label} Year 1 intake. Previous intake years are no longer published, so check your Degree Audit if you matriculated earlier.`}
+          Based on the latest {cohortFile.label} Year 1 intake. If you
+          matriculated in an earlier batch, check your{" "}
+          <TextLink href="/tools/degree-audit">Degree Audit</TextLink> or read
+          the{" "}
+          <TextLink href="/articles/ntu-degree-audit-guide">
+            Degree Audit guide
+          </TextLink>
+          .
+          {cohorts.length > 1 &&
+            " You can switch cohort below if you matriculated in another year."}
         </AlertDescription>
       </Alert>
 
-      <Tabs value={tab} onValueChange={setTab} className="gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList className="w-full sm:w-fit">
-            <TabsTrigger value="explore" className="flex-1">
-              Explore
-            </TabsTrigger>
-            <TabsTrigger value="compare" className="flex-1">
-              Compare
-            </TabsTrigger>
-            <TabsTrigger value="progress" className="flex-1">
-              Check progress
-            </TabsTrigger>
-          </TabsList>
-          <div className="flex flex-wrap items-center gap-3">
-            {cohorts.length > 1 && (
-              <Select
-                value={cohort}
-                onValueChange={(value) => {
-                  if (value) changeCohort(value)
-                }}>
-                <SelectTrigger
-                  aria-label="Intake cohort"
-                  className="bg-background w-36">
-                  <SelectValue placeholder="Select cohort" />
-                </SelectTrigger>
-                <SelectContent>
-                  {cohorts.map((item) => (
-                    <SelectItem key={item.cohort} value={item.cohort}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <span>Updated {formatDate(cohortFile.updatedOn)}</span>
-              <TextLink
-                href={cohortFile.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs">
-                Official NTU PDF
-                <ExternalLinkIcon className="size-3 text-current" />
-              </TextLink>
-            </div>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {cohorts.length > 1 ? (
+          <Select
+            value={cohort}
+            onValueChange={(value) => {
+              if (value) changeCohort(value)
+            }}>
+            <SelectTrigger
+              aria-label="Intake cohort"
+              className="bg-background w-36">
+              <SelectValue placeholder="Select cohort" />
+            </SelectTrigger>
+            <SelectContent>
+              {cohorts.map((item) => (
+                <SelectItem key={item.cohort} value={item.cohort}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <span />
+        )}
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span>Updated {formatDate(cohortFile.updatedOn)}</span>
+          <TextLink
+            href={cohortFile.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs">
+            Official NTU PDF
+            <ExternalLinkIcon className="size-3 text-current" />
+          </TextLink>
         </div>
+      </div>
 
-        <TabsContent value="explore" className="space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <ProgrammePicker
-              cohort={cohort}
-              value={selectedId}
-              onChange={selectProgramme}
-              onClear={clearProgramme}
-              categoryFilter={category}
-              placeholder="Search and select your programme..."
-              className="min-w-0 flex-1"
-            />
-            <Select
-              value={category}
-              onValueChange={(value) => {
-                if (value) setCategory(value as ProgrammeCategory | "all")
-              }}>
-              <SelectTrigger
-                aria-label="Category"
-                className="bg-background w-full sm:w-48">
-                <SelectValue placeholder="All categories" />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORY_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <ProgrammePicker
+          cohort={cohort}
+          value={selectedId}
+          onChange={selectProgramme}
+          onClear={clearProgramme}
+          categoryFilter={category}
+          placeholder="Search and select your programme..."
+          className="min-w-0 flex-1"
+        />
+        <Select
+          value={category}
+          onValueChange={(value) => {
+            if (value) setCategory(value as ProgrammeCategory | "all")
+          }}>
+          <SelectTrigger
+            aria-label="Category"
+            className="bg-background w-full sm:w-48">
+            <SelectValue placeholder="All categories" />
+          </SelectTrigger>
+          <SelectContent>
+            {CATEGORY_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-          {selected ? (
-            <ProgrammeDetail
-              entry={selected}
-              cohort={cohort}
-              cohortLabel={cohortFile.label}
-              footnotes={cohortFile.footnotes}
-              noPhysics={noPhysics}
-              onNoPhysicsChange={changeNoPhysics}
-            />
-          ) : (
-            <div
-              className={cn(
-                cardVariants(),
-                "text-muted-foreground p-6 text-sm"
-              )}>
-              Select a programme to see its AU breakdown.
-            </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="compare">
-          <AuCompare cohort={cohort} />
-        </TabsContent>
-
-        <TabsContent value="progress">
-          <AuProgress
-            cohort={cohort}
-            programmeId={selectedId}
-            noPhysics={noPhysics}
-            onProgrammeChange={selectProgramme}
-            onNoPhysicsChange={changeNoPhysics}
-          />
-        </TabsContent>
-      </Tabs>
+      {selected ? (
+        <ProgrammeDetail
+          entry={selected}
+          cohort={cohort}
+          cohortLabel={cohortFile.label}
+          footnotes={cohortFile.footnotes}
+          noPhysics={noPhysics}
+          onNoPhysicsChange={changeNoPhysics}
+        />
+      ) : (
+        <div
+          className={cn(cardVariants(), "text-muted-foreground p-6 text-sm")}>
+          Select a programme to see its AU breakdown.
+        </div>
+      )}
     </div>
   )
 }

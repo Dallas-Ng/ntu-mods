@@ -15,7 +15,8 @@ import {
 import {
   isExpectedTranscriptError,
   readTranscriptPdf,
-  transcriptErrorProps
+  transcriptErrorProps,
+  type ParsedTranscript
 } from "@/lib/fgo"
 import {
   computeBucketTargets,
@@ -29,6 +30,10 @@ import {
   type ProgrammeAuEntry
 } from "@/lib/programme-au"
 import { shareTranscript } from "@/lib/transcript-share"
+import {
+  readSessionTranscript,
+  saveSessionTranscript
+} from "@/lib/transcript-session"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -174,16 +179,30 @@ const CgpaPlanner = () => {
       }
     }
 
-    if (!entry) return
-    setProgramme(entry)
-    setProgrammeCohort(cohort)
-    setNoPhysics(savedNoPhysics)
-    setLeftAu(
-      leftAuForProgramme(
-        computeBucketTargets(entry, { noPhysics: savedNoPhysics }).total,
-        ""
+    if (entry) {
+      setProgramme(entry)
+      setProgrammeCohort(cohort)
+      setNoPhysics(savedNoPhysics)
+      setLeftAu(
+        leftAuForProgramme(
+          computeBucketTargets(entry, { noPhysics: savedNoPhysics }).total,
+          ""
+        )
       )
-    )
+    }
+
+    const cached = readSessionTranscript()
+    if (!cached) return
+    try {
+      applyParsed(cached.parsed, cached.fileName, {
+        programme: entry ?? null,
+        cohort,
+        noPhysics: savedNoPhysics
+      })
+    } catch {
+      // Ignore a cached PDF with no usable modules.
+    }
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
   function selectProgramme(
@@ -248,38 +267,58 @@ const CgpaPlanner = () => {
     })
   }
 
+  function applyParsed(
+    parsed: ParsedTranscript,
+    fileName: string,
+    context?: {
+      programme: ProgrammeAuEntry | null
+      cohort: string
+      noPhysics: boolean
+    }
+  ) {
+    const { mods } = parsed
+    const { points, au } = gradedTotals(mods)
+    if (au === 0) throw new Error("no modules found")
+    const done = String(au)
+    const activeCohort = context?.cohort ?? programmeCohort
+    const fallbackProgramme =
+      context !== undefined ? context.programme : programme
+    const fallbackNoPhysics = context?.noPhysics ?? noPhysics
+    setCgpa(fmt(points / au))
+    setDoneAu(done)
+    setSource({ sample: false, name: fileName })
+    const matched = parsed.programme
+      ? matchProgrammeFromDegreeAudit(
+          getProgrammeAuCohort(activeCohort).programmes,
+          parsed.programme
+        )
+      : undefined
+    if (matched) {
+      selectProgramme(matched, {
+        cohort: activeCohort,
+        noPhysics: false,
+        doneAu: done
+      })
+    } else if (fallbackProgramme) {
+      const totalAu = computeBucketTargets(fallbackProgramme, {
+        noPhysics: fallbackNoPhysics
+      }).total
+      setLeftAu(leftAuForProgramme(totalAu, done))
+    } else {
+      // No programme match, so the transcript cannot say how many AU are left.
+      setTimeout(() => document.getElementById("left")?.focus(), 0)
+    }
+    return { mods }
+  }
+
   async function load(file: File | undefined) {
     if (!file) return
     setBusy(true)
     setError("")
     try {
       const parsed = await readTranscriptPdf(file)
-      const { mods } = parsed
-      const { points, au } = gradedTotals(mods)
-      if (au === 0) throw new Error("no modules found")
-      const done = String(au)
-      setCgpa(fmt(points / au))
-      setDoneAu(done)
-      setSource({ sample: false, name: file.name })
-      const matched = parsed.programme
-        ? matchProgrammeFromDegreeAudit(
-            getProgrammeAuCohort(programmeCohort).programmes,
-            parsed.programme
-          )
-        : undefined
-      if (matched) {
-        selectProgramme(matched, {
-          cohort: programmeCohort,
-          noPhysics: false,
-          doneAu: done
-        })
-      } else if (programme) {
-        const totalAu = computeBucketTargets(programme, { noPhysics }).total
-        setLeftAu(leftAuForProgramme(totalAu, done))
-      } else {
-        // No programme match, so the transcript cannot say how many AU are left.
-        setTimeout(() => document.getElementById("left")?.focus(), 0)
-      }
+      const { mods } = applyParsed(parsed, file.name)
+      saveSessionTranscript(file.name, parsed)
       track("transcript_loaded", { format: parsed.format ?? "transcript" })
       if (share) shareTranscript("cgpa", mods)
     } catch (e) {
@@ -368,7 +407,7 @@ const CgpaPlanner = () => {
             track("sample_loaded")
           }}
           onLinkClick={() => track("transcript_link_clicked")}
-          description="Drop your official transcript or Degree Audit PDF here to fill the fields below, or enter them yourself."
+          description="Drop your NTU Degree Audit or official transcript PDF here to fill the fields below, or enter them yourself."
         />
       )}
 

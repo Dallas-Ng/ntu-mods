@@ -2,16 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react"
 
+import { Info } from "lucide-react"
+
 import {
   CATEGORY_SHORT_LABELS,
   computeBucketTargets,
+  getLatestProgrammeAuCohort,
   getProgrammeAuCohort,
   resolveAu
 } from "@/lib/programme-au"
 import type { ProgrammeAuEntry } from "@/lib/programme-au"
 import { cn } from "@/lib/utils"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
+import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 import { ProgrammePicker } from "./programme-picker"
 import { fmtAu, minorFitShort } from "./au-shared"
 
@@ -39,6 +44,17 @@ type Slots = [string, string, string]
 
 const emptySlots: Slots = ["", "", ""]
 
+const formatDate = (iso: string) => {
+  const date = new Date(`${iso}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return iso
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC"
+  }).format(date)
+}
+
 function presetSlots(programmes: ProgrammeAuEntry[], ids: string[]): Slots {
   const existing = ids.filter((id) =>
     programmes.some((entry) => entry.id === id)
@@ -65,11 +81,11 @@ function CompareRow({
   )
 }
 
-export function AuCompare({ cohort }: { cohort: string }) {
-  const programmes = useMemo(
-    () => getProgrammeAuCohort(cohort).programmes,
-    [cohort]
-  )
+export default function AuCompare({
+  cohort = getLatestProgrammeAuCohort().cohort
+}: { cohort?: string } = {}) {
+  const cohortFile = useMemo(() => getProgrammeAuCohort(cohort), [cohort])
+  const programmes = cohortFile.programmes
   const [slots, setSlots] = useState<Slots>(() =>
     presetSlots(programmes, PRESETS[0].ids)
   )
@@ -109,6 +125,27 @@ export function AuCompare({ cohort }: { cohort: string }) {
 
   return (
     <div className="space-y-5">
+      <Alert variant="warning" role="note">
+        <Info />
+        <AlertDescription>
+          Based on the latest {cohortFile.label} Year 1 intake. If you
+          matriculated in an earlier batch, check your{" "}
+          <TextLink href="/tools/degree-audit">Degree Audit</TextLink>.
+        </AlertDescription>
+      </Alert>
+
+      <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span>Updated {formatDate(cohortFile.updatedOn)}</span>
+        <TextLink
+          href={cohortFile.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs">
+          Official NTU PDF
+          <ExternalLinkIcon className="size-3 text-current" />
+        </TextLink>
+      </div>
+
       <div className="space-y-2">
         <p className="text-muted-foreground text-xs font-medium">
           Quick presets
@@ -250,9 +287,9 @@ export function AuCompare({ cohort }: { cohort: string }) {
             </table>
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            Figures use the standard AU column from the official NTU PDF. Use
-            Explore to switch to the no-physics column for programmes that offer
-            it.
+            Figures use the standard AU column from the official NTU PDF. Open a
+            programme on Programme AU Requirements to switch to the no-physics
+            column for programmes that offer it.
           </p>
         </div>
       ) : (
@@ -262,6 +299,15 @@ export function AuCompare({ cohort }: { cohort: string }) {
           side.
         </div>
       )}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <TextLink href="/tools/au-requirements">
+          Programme AU Requirements
+        </TextLink>
+        <TextLink href="/tools/degree-audit">
+          Check Degree Audit progress
+        </TextLink>
+      </div>
     </div>
   )
 }

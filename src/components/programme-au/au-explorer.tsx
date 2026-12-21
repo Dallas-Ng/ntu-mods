@@ -237,19 +237,22 @@ function ProgrammeDetail({
       <div className="space-y-3">
         <SectionHeading as="h3">Year-by-year breakdown</SectionHeading>
         <div className="overflow-x-auto">
-          <table className="data-table w-full min-w-[40rem] border text-sm tabular-nums">
+          <table className="data-table w-full min-w-[40rem] table-fixed border text-sm tabular-nums">
+            <colgroup>
+              <col className="w-24" />
+              {columns.map((key) => (
+                <col key={key} />
+              ))}
+              <col />
+            </colgroup>
             <thead>
               <tr>
                 <th>Year</th>
                 {columns.map((key) => {
                   const column = YEAR_COLUMNS.find((c) => c.key === key)
-                  return (
-                    <th key={key} className="text-right">
-                      {column?.label}
-                    </th>
-                  )
+                  return <th key={key}>{column?.label}</th>
                 })}
-                <th className="text-right">Total</th>
+                <th>Total</th>
               </tr>
             </thead>
             <tbody>

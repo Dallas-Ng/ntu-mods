@@ -15,6 +15,7 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import { cardVariants } from "@/components/ui/card"
 import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
+import BdeQuotaLookup from "@/components/programme-au/bde-quota-lookup"
 import TopicHubList from "@/components/topic-pages/topic-hub-list"
 import TopicModuleList, {
   PAGE_SIZE
@@ -123,6 +124,14 @@ const guides = articleLinks
       {page.intro.map((paragraph) => <p>{paragraph}</p>)}
     </div>
   </div>
+
+  {
+    page.path === "/bde" && (
+      <div data-markdown-skip>
+        <BdeQuotaLookup client:visible />
+      </div>
+    )
+  }
 
   {
     children.length > 0 && (

@@ -54,6 +54,21 @@ python3 academic_calendar.py --pdf file.pdf         # a local copy
 
 **PDF trap:** the calendar is a designed one-page grid, and NTU marks teaching, recess and exam weeks only by cell colour. [LiteParse](https://github.com/run-llama/liteparse) gives positioned text and the filled shapes behind it, so the script locates each month grid by its header bar, places every day number under a weekday column, reads the grey week number left of each row, and matches each cell's fill to the nearest legend swatch. Red day numbers are days without classes. Dates printed as "TBA" are left out with a `NOTE:`. Special Term is not read.
 
+## Programme AU requirements
+
+`programme_au.py` reads NTU's "Summary of Academic Unit Requirements for Degree Programme at NTU" PDF for one admission cohort into `src/data/api/programme-au/<cohort>.json` (e.g. `2026-2027.json`) and updates `src/data/api/programme-au/cohorts.json`. It needs `liteparse` (see Setup). The data feeds `/tools/au-requirements`, the BDE quota lookup on `/bde`, the timetable's typical-load cue and the `get_programme_au` tool.
+
+```bash
+python3 programme_au.py                        # download the default AY2026-27 PDF, parse + check, write scratch JSON
+python3 programme_au.py --pdf file.pdf         # parse a local PDF instead
+python3 programme_au.py --url https://...      # download from another URL
+python3 programme_au.py --dry-run              # run the checks and print what would change; write nothing
+python3 programme_au.py --upsync               # ...and publish to src/data/api/programme-au after checking
+python3 programme_au.py --force                # publish despite check failures (read them first)
+```
+
+Read the `[Check]` report. `WARN:` lines are verified quirks in NTU's printed PDF (listed in `programme_au.py`) and do not block publishing. `PROBLEM:` lines or exit 1 are deadstops: do not publish, and do not reach for `--force` without checking the source PDF. The gates cover cohort metadata and the four footnotes, unique programme IDs and names, all nine categories and at least 400 populated programmes, total AU range, row and column AU sum invariants, and on `--upsync` a programme count drop over 15% or overwriting a cohort with an older `updatedOn`. Historical cohorts are preserved: `--upsync` replaces only that cohort's file and merges its entry into `cohorts.json` newest first, leaving other cohorts untouched. Commit the changed files under `src/data/api/programme-au/`.
+
 ## Walking routes (D1 `walks` table)
 
 `/api/walk` routes through MazeMap once per pair, then keeps the answer in the `walks` D1 table (and the edge cache), so a pair is never routed twice. Seed the busiest pairs up front so their first request is already a hit:

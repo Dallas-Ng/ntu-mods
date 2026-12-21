@@ -99,6 +99,10 @@ const TOOL_DETAILS: Record<string, { icon: LucideIcon; desc: string }> = {
     icon: Calculator,
     desc: "The grades you need for each honours class"
   },
+  "/tools/au-requirements": {
+    icon: GraduationCap,
+    desc: "BDE, Major PE and total AU requirements by intake"
+  },
   "/screenshot": {
     icon: Smartphone,
     desc: "Turn your timetable into a lock screen"

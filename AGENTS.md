@@ -58,6 +58,9 @@ newest scrape and its changelog entry; hand commits on it are overwritten. Mergi
 - **Academic calendar (once a year):** `cd scraper && python3 academic_calendar.py`, read the check,
   then add `--upsync` and commit `src/data/api/calendar.json`. Details:
   [scraper/README.md](scraper/README.md#academic-calendar).
+- **Programme AU requirements:** `cd scraper && python3 programme_au.py` parses NTU's programme AU
+  requirements PDF into `src/data/api/programme-au/`; read the `[Check]` report and add `--upsync` to
+  publish. Details: [scraper/README.md](scraper/README.md#programme-au-requirements).
 - **Changelog:** daily data refreshes write to `src/data/data-updates.json` via
   `python3 scraper/changelog_entry.py --write && pnpm exec prettier --write src/data/data-updates.json` (the daily PR runs this
   automatically). `/developers/freshness` and the navbar's "Updated" date read the newest entry

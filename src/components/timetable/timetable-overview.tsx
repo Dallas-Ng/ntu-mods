@@ -1,6 +1,16 @@
 "use client"
 
+import { useEffect, useState } from "react"
+
 import { track } from "@/lib/analytics"
+import {
+  computeBucketTargets,
+  formatProgrammeDisplayName,
+  getProgrammeById,
+  PROGRAMME_AU_CHANGE_EVENT,
+  readSavedProgrammeSelection,
+  type ProgrammeAuSelection
+} from "@/lib/programme-au"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { useAllModules } from "@/hooks/use-all-modules"
 import { useSeasonExams } from "@/hooks/use-season-exams"
@@ -14,6 +24,15 @@ const TimetableOverview = () => {
   const { modules } = useAllModules()
   // Shared with the rest of the timetable page, so the file is fetched once.
   const { exams: examMap } = useSeasonExams(year, semester)
+  const [savedProgramme, setSavedProgramme] =
+    useState<ProgrammeAuSelection | null>(null)
+
+  useEffect(() => {
+    const sync = () => setSavedProgramme(readSavedProgrammeSelection())
+    sync()
+    window.addEventListener(PROGRAMME_AU_CHANGE_EVENT, sync)
+    return () => window.removeEventListener(PROGRAMME_AU_CHANGE_EVENT, sync)
+  }, [])
 
   const moduleMetaMap = Object.fromEntries(
     modules
@@ -23,6 +42,27 @@ const TimetableOverview = () => {
 
   // Nothing to summarise yet: no empty table, no exam note.
   if (Object.keys(timetable).length === 0) return null
+
+  const totalAu = Object.keys(timetable).reduce((acc, moduleKey) => {
+    const au = parseFloat(moduleMetaMap[moduleKey]?.au ?? "0") || 0
+    return acc + au
+  }, 0)
+
+  const savedEntry = savedProgramme
+    ? getProgrammeById(savedProgramme.id, savedProgramme.cohort)
+    : undefined
+  const savedTotals = savedEntry
+    ? computeBucketTargets(savedEntry, {
+        noPhysics: savedProgramme?.noPhysics === true
+      })
+    : null
+  const typicalLoad =
+    savedEntry &&
+    savedTotals &&
+    savedEntry.durationYears > 0 &&
+    savedTotals.total > 0
+      ? Math.round(savedTotals.total / (savedEntry.durationYears * 2))
+      : null
 
   return (
     <div className="">
@@ -78,20 +118,21 @@ const TimetableOverview = () => {
                 Total
               </td>
               <td className="hidden lg:table-cell"></td>
-              <td className="font-medium">
-                {Object.keys(timetable)
-                  .reduce((acc, moduleKey) => {
-                    const au =
-                      parseFloat(moduleMetaMap[moduleKey]?.au ?? "0") || 0
-                    return acc + au
-                  }, 0)
-                  .toFixed(1)}
-              </td>
+              <td className="font-medium tabular-nums">{totalAu.toFixed(1)}</td>
               <td></td>
             </tr>
           </tfoot>
         </table>
       </div>
+      {savedEntry && typicalLoad !== null && (
+        <p className="text-muted-foreground mt-2 text-xs">
+          Your timetable has {totalAu.toFixed(1)} AU. Typical load for{" "}
+          {formatProgrammeDisplayName(savedEntry)}: ~{typicalLoad} AU/sem.{" "}
+          <TextLink href="/tools/au-requirements" variant="muted">
+            Programme AU requirements
+          </TextLink>
+        </p>
+      )}
       <p className="text-muted-foreground mt-3 text-xs">
         The Exam information shown may be subject to changes. Students are to
         check the finalised exam timetable with exam seat information, which

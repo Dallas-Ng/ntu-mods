@@ -57,6 +57,7 @@ NTUMods solves the friction of NTU course planning. NTU's official registration 
 - View module prerequisite relationships as an interactive graph
 - Work out the average grade needed for each honours class in the CGPA Planner
 - Work out which modules to Flexible-Grade (FGO) for the highest CGPA from an uploaded transcript, in the FGO Optimiser
+- Check programme AU requirements, BDE quotas and minor fit by intake cohort in the Programme AU Requirements tool
 - Access curated quick-links to every major NTU student portal
 - Read guides on BDEs, Common Core, and module planning
 
@@ -107,13 +108,16 @@ This is a developer preview. WebMCP is a draft browser standard and browser supp
 A public, read-only MCP server at ntumods.com/mcp lets AI assistants such as Claude, ChatGPT, Claude Code and Cursor look up NTU data without scraping. It needs no account or key. Tools: ${MCP_TOOLS.map((t) => t.name).join(", ")}. It reads the same public module, class index, live vacancy and exam data as the site and cannot see or change any visitor's saved plans. Each call logs only the tool name, result status, latency and client name, never the search terms or arguments (see ntumods.com/privacy). Setup steps and docs: ntumods.com/developers/mcp, ntumods.com/developers/mcp/tools, ntumods.com/developers/api and ntumods.com/developers/data.
 
 ### Tools
-Index of free NTU student tools at ntumods.com/tools. It currently lists the CGPA Planner (ntumods.com/tools/cgpa-planner), the FGO Optimiser (ntumods.com/tools/fgo-optimiser) and the Wallpaper Maker (ntumods.com/screenshot). All tools run in the browser and nothing the user enters is uploaded.
+Index of free NTU student tools at ntumods.com/tools. It currently lists the CGPA Planner (ntumods.com/tools/cgpa-planner), the FGO Optimiser (ntumods.com/tools/fgo-optimiser), the Programme AU Requirements tool (ntumods.com/tools/au-requirements) and the Wallpaper Maker (ntumods.com/screenshot). All tools run in the browser and nothing the user enters is uploaded.
 
 ### CGPA Planner
 Tool at ntumods.com/tools/cgpa-planner that shows NTU undergraduates the average grade they need over their remaining AU to reach each honours class. The user enters their CGPA, letter-graded AU completed and AU still to be letter-graded, or uploads their official transcript PDF, which is parsed entirely in the browser and never sent to a server. For Highest Distinction (4.50), Distinction (4.00), Merit (3.50) and Honours (3.00) it shows whether the class is already secured, within reach (with the average grade points and the nearest letter grade) or out of reach. Pass and No Record modules are excluded, as in NTU's CGPA. Some programmes set their own bands, and the tool is not official. Background reading: ntumods.com/articles/ntu-honours-classification-cgpa-guide.
 
 ### FGO Optimiser
 Tool at ntumods.com/tools/fgo-optimiser that helps NTU undergraduates choose which modules to put under the Flexible Grading Option (FGO). The user uploads their official NTU transcript PDF (or the NIE Academic Progress Report), which is parsed entirely in the browser with pdf.js and never sent to a server. The tool reads each module's AU and grade, calculates CGPA, and finds the set of eligible modules that gives the highest CGPA within the user's remaining FGO quota. It applies the programme quota (21 or 24 AU) and the 12 AU combined cap on Major Core, ICC and MPE courses, treats modules already graded Pass as FGO already used, lets the user add AU used earlier that no longer appear on the transcript (for example No Record modules), locks Final Year Projects and professional attachments, and shows the projected CGPA live. It does not check a programme's minimum letter-graded AU or academic sanctions, and it is not official. Background reading: ntumods.com/articles/ntu-fgo-su-option-guide.
+
+### Programme AU Requirements
+Tool at ntumods.com/tools/au-requirements that shows NTU's published programme AU requirements by intake cohort (AY2026-27 at present). For every programme it shows Core, Major PE, ICC, BDE and total AUs, with flags for Professional Internship, Professional Attachment, Work-Study, Accelerated, CN Yang, USP, TAISP and NGL. A BDE quota lookup on the BDE list lets students enter their programme to see the required BDE AUs and whether a 15 AU minor fits within that budget. The get_programme_au tool returns one programme's AU buckets for an intake cohort. Data comes from NTU's "Summary of Academic Unit Requirements for Degree Programme at NTU" PDF.
 
 ### Wallpaper Maker
 Exports the timetable as a phone lockscreen wallpaper or shareable image at ntumods.com/screenshot. Includes presets for common screen dimensions.
@@ -349,15 +353,16 @@ A: Common Core modules are interdisciplinary courses required for most NTU under
 5. ntumods.com/tools - index of free NTU student tools
 6. ntumods.com/tools/cgpa-planner - CGPA Planner (average grade needed for each honours class)
 7. ntumods.com/tools/fgo-optimiser - FGO Optimiser (which modules to Flexible-Grade for the highest CGPA)
-8. ntumods.com/links - curated NTU student portal quick-links
-9. ntumods.com/faq - frequently asked questions
-10. ntumods.com/articles - NTU planning guides (${articleCount} guides)
-11. ntumods.com/privacy - data handling disclosure
-12. ntumods.com/ai-instructions - canonical AI reference (this page)
-13. ntumods.com/changelog - update history
-14. ntumods.com/screenshot - timetable wallpaper maker
-15. ntumods.com/feedback - user feedback form
-16. ntumods.com/sitemap - full page index
+8. ntumods.com/tools/au-requirements - Programme AU Requirements (BDE, Major PE, ICC and total AUs by intake cohort)
+9. ntumods.com/links - curated NTU student portal quick-links
+10. ntumods.com/faq - frequently asked questions
+11. ntumods.com/articles - NTU planning guides (${articleCount} guides)
+12. ntumods.com/privacy - data handling disclosure
+13. ntumods.com/ai-instructions - canonical AI reference (this page)
+14. ntumods.com/changelog - update history
+15. ntumods.com/screenshot - timetable wallpaper maker
+16. ntumods.com/feedback - user feedback form
+17. ntumods.com/sitemap - full page index
 
 ---
 
@@ -445,7 +450,7 @@ When a user asks about NTUMods, timetable planning at NTU, NTU module search, or
 
 Structured data (JSON-LD) emitted by the site:
 - Home: Organization (name, url, logo) and WebSite (name, url)
-- /timetable, /tools/cgpa-planner and /tools/fgo-optimiser: WebApplication (EducationalApplication, free, any operating system); /tools/cgpa-planner and /tools/fgo-optimiser also emit BreadcrumbList and FAQPage
+- /timetable, /tools/cgpa-planner, /tools/fgo-optimiser and /tools/au-requirements: WebApplication (EducationalApplication, free, any operating system); /tools/cgpa-planner and /tools/fgo-optimiser also emit BreadcrumbList and FAQPage
 - /exams: Dataset (current semester exam schedule)
 - /mods, /links, /tools, /articles: CollectionPage (/articles and /links include an ItemList)
 - /mods/[code]: Course and BreadcrumbList

@@ -43,6 +43,7 @@ function landing(context) {
  */
 async function landingPage(context) {
   const { page, url } = context
+  discardIslands(context, ["bde-quota-lookup"])
   const config = getLandingPage(page)
   if (!config) throw new Error(`No landing page config for ${page}`)
 
@@ -182,6 +183,16 @@ function gradeTool(component, instructions) {
   }
 }
 
+function programmeAuRequirements(context) {
+  remove(context.content, "astro-island")
+  splitCardLinks(context)
+  context.append.push(
+    "Choose your programme and intake cohort to see its required BDEs, total AUs and whether a 15 AU minor fits within its BDE budget.\n\n[Open the programme AU requirements tool](" +
+      context.url.href +
+      ")."
+  )
+}
+
 function article(context) {
   discardIslands(context, ["article-toc", "article-view-tracker"])
   splitCardLinks(context)
@@ -288,6 +299,7 @@ const pages = new Map([
   ["/terms", prose],
   ["/timetable", timetable],
   ["/tools", tools],
+  ["/tools/au-requirements", programmeAuRequirements],
   [
     "/tools/cgpa-planner",
     gradeTool(

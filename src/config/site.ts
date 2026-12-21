@@ -116,6 +116,10 @@ export const siteConfig = {
       title: "NTU FGO Optimiser: Which Modules Should You FGO?",
       desc: "Upload your NTU transcript and find the modules to Flexible-Grade (FGO) for the highest CGPA. Handles earlier FGO and S/U use. Runs in your browser, nothing is uploaded."
     },
+    auRequirements: {
+      title: "Programme AU Requirements",
+      desc: "Check NTU programme AU requirements by intake year: Core, Major PE, ICC, BDE and total AUs, and whether a 15 AU minor fits your BDE budget."
+    },
     exams: {
       title: "NTU Exam Schedule",
       desc: "Browse the NTU exam schedule by date, time, and module code. Find exam durations and search by module for the latest semester.",
@@ -176,6 +180,15 @@ export const siteConfig = {
         label: "Step-by-step guide",
         href: "/tools/cgpa-planner#how-to-use"
       }
+    },
+    {
+      name: "Programme AU Requirements",
+      href: "/tools/au-requirements",
+      isNew: true,
+      desc: "Check your programme's BDE, Major PE and total AU requirements by intake year",
+      facts: ["All NTU programmes", "By intake year"],
+      time: "1 min",
+      guide: null
     },
     {
       name: "Wallpaper Maker",

@@ -90,6 +90,23 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "AY 2026/2027 Semester 2 data update",
+    date: "21 Dec 2026",
+    items: [
+      {
+        category: "Data",
+        content: (
+          <>
+            In AY 2026/2027 Semester 2,{" "}
+            <ChangelogLink href="/mods/DM2007">DM2007</ChangelogLink> and{" "}
+            <ChangelogLink href="/mods/HW0208">HW0208</ChangelogLink> have
+            updated programmes.
+          </>
+        )
+      }
+    ]
+  },
+  {
+    title: "AY 2026/2027 Semester 2 data update",
     date: "19 Dec 2026",
     items: [
       {

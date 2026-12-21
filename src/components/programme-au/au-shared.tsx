@@ -36,10 +36,10 @@ export function applicableYearColumns(
 
 export const AU_SEGMENTS = [
   { key: "core", label: "Core", swatch: "bg-primary" },
-  { key: "majorPe", label: "Major PE", swatch: "bg-foreground" },
+  { key: "majorPe", label: "Major PE", swatch: "bg-muted-foreground" },
   { key: "icc", label: "ICC", swatch: "bg-success" },
   { key: "bde", label: "BDE", swatch: "bg-warning" },
-  { key: "scholar", label: "Scholar", swatch: "bg-muted-foreground" }
+  { key: "scholar", label: "Scholar", swatch: "bg-destructive" }
 ] as const
 
 export type AuSegmentKey = (typeof AU_SEGMENTS)[number]["key"]

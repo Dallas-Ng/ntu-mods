@@ -72,14 +72,12 @@ function ProgrammeDetail({
   entry,
   cohort,
   cohortLabel,
-  footnotes,
   noPhysics,
   onNoPhysicsChange
 }: {
   entry: ProgrammeAuEntry
   cohort: string
   cohortLabel: string
-  footnotes: string[]
   noPhysics: boolean
   onNoPhysicsChange: (value: boolean) => void
 }) {
@@ -87,15 +85,19 @@ function ProgrammeDetail({
   const targets = computeBucketTargets(entry, opts)
   const buckets = entry.totals
   const columns = applicableYearColumns(entry)
+  const typicalPerSem =
+    entry.durationYears > 0 && targets.total > 0
+      ? Math.round(targets.total / (entry.durationYears * 2))
+      : 0
 
   const iccDetail = bucketSubLabels([
-    { label: "Common core", value: resolveAu(buckets.iccCommonCore, opts) },
+    { label: "Common", value: resolveAu(buckets.iccCommonCore, opts) },
     {
-      label: "Professional",
+      label: "Prof",
       value: resolveAu(buckets.iccProfessional, opts)
     },
     {
-      label: "Care/Serve/Learn",
+      label: "Care",
       value: resolveAu(buckets.iccCareServeLearn, opts)
     }
   ])
@@ -110,19 +112,14 @@ function ProgrammeDetail({
 
   const cards: { label: string; value: number; detail: string }[] = [
     {
-      label: "Total AUs",
-      value: targets.total,
-      detail: `${entry.durationYears}-year programme`
-    },
-    {
-      label: "Major (Core + MPE)",
+      label: "Major",
       value: targets.core + targets.majorPe,
-      detail: `Core ${fmtAu(targets.core)} AU + Major PE ${fmtAu(targets.majorPe)} AU`
+      detail: `Core ${fmtAu(targets.core)} · Major PE ${fmtAu(targets.majorPe)}`
     },
     {
       label: "ICC",
       value: targets.icc,
-      detail: iccDetail || "Interdisciplinary collaborative courses"
+      detail: iccDetail || "Interdisciplinary core"
     },
     {
       label: "BDE",
@@ -132,20 +129,43 @@ function ProgrammeDetail({
   ]
   if (targets.scholar > 0) {
     cards.push({
-      label: "Scholar AUs",
+      label: "Scholar",
       value: targets.scholar,
       detail: scholarDetail || "USP, TAISP or NGL requirements"
     })
   }
 
-  const cell = (value: AuValue | undefined, key: string) => {
+  const notes: string[] = []
+  if (entry.flags.hasPi || entry.flags.hasPa) {
+    notes.push(
+      "PI is Professional Internship and PA is Professional Attachment. Check your school's website for other attachment options."
+    )
+  }
+  if (entry.flags.hasPhysicsOption) {
+    notes.push(
+      "Students without A-Level Physics take PH1012 Physics A (4 AUs), which adds 1 AU to Core and total AUs."
+    )
+  }
+  if (entry.flags.hasOverlap || targets.overlap > 0) {
+    notes.push(
+      "Numbers in [ ] are AUs that can double-count towards both your major and second major, assuming maximum overlapping courses."
+    )
+  }
+
+  const cell = (value: AuValue | undefined, key: string, bold = false) => {
     const au = resolveAu(value, opts)
     const overlap = value?.overlapAu ?? 0
     return (
-      <td key={key} className="text-right tabular-nums">
+      <td
+        key={key}
+        className={cn(
+          "tabular-nums",
+          au === 0 && "text-muted-foreground",
+          bold && "font-semibold"
+        )}>
         {au > 0 ? fmtAu(au) : "-"}
         {overlap > 0 && (
-          <span className="bg-muted text-muted-foreground ml-1 inline-block rounded px-1 text-xs tabular-nums">
+          <span className="bg-muted text-muted-foreground ml-1 inline-block rounded px-1 text-xs font-normal tabular-nums">
             [{fmtAu(overlap)}]
           </span>
         )}
@@ -156,7 +176,7 @@ function ProgrammeDetail({
   return (
     <section className="space-y-6" aria-label={`${entry.name} AU requirements`}>
       <div className={cn(cardVariants(), "space-y-5 p-5")}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <SectionHeading as="h3">{entry.name}</SectionHeading>
             {entry.group && (
@@ -164,32 +184,43 @@ function ProgrammeDetail({
             )}
             <p className="text-muted-foreground text-xs">
               {CATEGORY_SHORT_LABELS[entry.category]} · {entry.durationYears}{" "}
-              years · Page {entry.page} of the official PDF
+              years
+              {typicalPerSem > 0 ? ` · ~${typicalPerSem} AU/sem` : ""}
             </p>
           </div>
-          {entry.flags.hasPhysicsOption && (
-            <label className="bg-background flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium">
-              <Switch
-                id="au-no-physics"
-                checked={noPhysics}
-                onCheckedChange={onNoPhysicsChange}
-              />
-              <span>No A-Level Physics (PH1012)</span>
-            </label>
-          )}
+          <div className="flex flex-wrap items-center gap-4">
+            {entry.flags.hasPhysicsOption && (
+              <label className="bg-background flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium">
+                <Switch
+                  id="au-no-physics"
+                  checked={noPhysics}
+                  onCheckedChange={onNoPhysicsChange}
+                />
+                <span>No A-Level Physics (PH1012)</span>
+              </label>
+            )}
+            <div className="text-right">
+              <p className="text-3xl leading-none font-bold tracking-tight tabular-nums">
+                {fmtAu(targets.total)}
+              </p>
+              <p className="text-muted-foreground mt-1 text-xs">AU total</p>
+            </div>
+          </div>
         </div>
+
+        <SegmentedAuBar summary={targets} />
 
         <div
           className={cn(
-            "grid grid-cols-2 gap-3",
-            cards.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
+            "grid gap-3 sm:grid-cols-3",
+            cards.length === 4 && "lg:grid-cols-4"
           )}>
           {cards.map((card) => (
             <div
               key={card.label}
-              className="bg-background space-y-1 rounded-lg p-3">
+              className="bg-background space-y-1 rounded-lg p-3.5">
               <p className="text-muted-foreground text-xs">{card.label}</p>
-              <p className="text-base font-semibold tabular-nums">
+              <p className="text-xl font-bold tracking-tight tabular-nums">
                 {fmtAu(card.value)}{" "}
                 <span className="text-muted-foreground text-xs font-normal">
                   AU
@@ -200,11 +231,6 @@ function ProgrammeDetail({
               </p>
             </div>
           ))}
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-xs font-medium">AU breakdown</p>
-          <SegmentedAuBar summary={targets} />
         </div>
       </div>
 
@@ -240,19 +266,19 @@ function ProgrammeDetail({
                   <tr key={year.year}>
                     <td className="font-medium">Year {year.year}</td>
                     {columns.map((key) => cell(year[key], key))}
-                    {cell(year.total, "total")}
+                    {cell(year.total, "total", true)}
                   </tr>
                 ))
               )}
             </tbody>
             <tfoot>
               <tr>
-                <td className="font-medium">Total</td>
-                {columns.map((key) => cell(buckets[key], key))}
-                <td className="text-right font-medium tabular-nums">
+                <td className="font-semibold">Total</td>
+                {columns.map((key) => cell(buckets[key], key, true))}
+                <td className="font-semibold tabular-nums">
                   {fmtAu(targets.total)}
                   {(buckets.total.overlapAu ?? 0) > 0 && (
-                    <span className="bg-muted text-muted-foreground ml-1 inline-block rounded px-1 text-xs tabular-nums">
+                    <span className="bg-muted text-muted-foreground ml-1 inline-block rounded px-1 text-xs font-normal tabular-nums">
                       [{fmtAu(buckets.total.overlapAu ?? 0)}]
                     </span>
                   )}
@@ -262,14 +288,15 @@ function ProgrammeDetail({
           </table>
         </div>
 
-        <ul className="text-muted-foreground list-disc space-y-1 pl-4 text-xs leading-relaxed">
-          {footnotes.map((note) => (
-            <li key={note}>{note}</li>
+        <div className="text-muted-foreground space-y-1 text-xs leading-relaxed">
+          {notes.map((note) => (
+            <p key={note}>{note}</p>
           ))}
-          <li>
-            Source: NTU Programme AU requirements ({cohortLabel} intake cohort).
-          </li>
-        </ul>
+          <p>
+            Source: NTU Programme AU requirements ({cohortLabel} intake, page{" "}
+            {entry.page}).
+          </p>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -457,7 +484,6 @@ export default function ProgrammeAuExplorer() {
           entry={selected}
           cohort={cohort}
           cohortLabel={cohortFile.label}
-          footnotes={cohortFile.footnotes}
           noPhysics={noPhysics}
           onNoPhysicsChange={changeNoPhysics}
         />

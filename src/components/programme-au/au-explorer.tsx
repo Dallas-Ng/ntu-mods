@@ -157,73 +157,61 @@ function ProgrammeDetail({
   }
 
   return (
-    <section className="space-y-5" aria-label={`${entry.name} AU requirements`}>
-      <div className="space-y-2">
-        <SectionHeading as="h3">{entry.name}</SectionHeading>
-        <div className="space-y-1">
-          {entry.group && (
-            <p className="text-muted-foreground text-sm">{entry.group}</p>
+    <section className="space-y-6" aria-label={`${entry.name} AU requirements`}>
+      <div className={cn(cardVariants(), "space-y-5 p-5")}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <SectionHeading as="h3">{entry.name}</SectionHeading>
+            {entry.group && (
+              <p className="text-muted-foreground text-sm">{entry.group}</p>
+            )}
+            <p className="text-muted-foreground text-xs">
+              {CATEGORY_SHORT_LABELS[entry.category]} · {entry.durationYears}{" "}
+              years · Page {entry.page} of the official PDF
+            </p>
+          </div>
+          {entry.flags.hasPhysicsOption && (
+            <label className="bg-background flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium">
+              <Switch
+                id="au-no-physics"
+                checked={noPhysics}
+                onCheckedChange={onNoPhysicsChange}
+              />
+              <span>No A-Level Physics (PH1012)</span>
+            </label>
           )}
-          <p className="text-muted-foreground text-xs">
-            {CATEGORY_SHORT_LABELS[entry.category]} · {entry.durationYears}{" "}
-            years · Page {entry.page} of the official PDF
-          </p>
         </div>
-      </div>
 
-      {entry.flags.hasPhysicsOption && (
         <div
           className={cn(
-            cardVariants(),
-            "flex items-center justify-between gap-4 p-4"
+            "grid grid-cols-2 gap-3",
+            cards.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
           )}>
-          <div className="space-y-0.5">
-            <label
-              htmlFor="au-no-physics"
-              className="text-sm leading-none font-medium">
-              No A-Level Physics (PH1012)
-            </label>
-            <p className="text-muted-foreground text-xs">
-              Uses the official no-physics column, including PH1012.
-            </p>
-          </div>
-          <Switch
-            id="au-no-physics"
-            checked={noPhysics}
-            onCheckedChange={onNoPhysicsChange}
-          />
+          {cards.map((card) => (
+            <div
+              key={card.label}
+              className="bg-background space-y-1 rounded-lg p-3">
+              <p className="text-muted-foreground text-xs">{card.label}</p>
+              <p className="text-base font-semibold tabular-nums">
+                {fmtAu(card.value)}{" "}
+                <span className="text-muted-foreground text-xs font-normal">
+                  AU
+                </span>
+              </p>
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                {card.detail}
+              </p>
+            </div>
+          ))}
         </div>
-      )}
 
-      <div
-        className={cn(
-          "grid grid-cols-2 gap-3",
-          cards.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
-        )}>
-        {cards.map((card) => (
-          <div key={card.label} className={cn(cardVariants(), "space-y-1 p-4")}>
-            <p className="text-muted-foreground text-xs font-medium">
-              {card.label}
-            </p>
-            <p className="text-base font-semibold tabular-nums">
-              {fmtAu(card.value)}{" "}
-              <span className="text-muted-foreground text-xs font-normal">
-                AU
-              </span>
-            </p>
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              {card.detail}
-            </p>
-          </div>
-        ))}
+        <div className="space-y-2">
+          <p className="text-xs font-medium">AU breakdown</p>
+          <SegmentedAuBar summary={targets} />
+        </div>
       </div>
 
-      <div className={cn(cardVariants(), "space-y-3 p-4")}>
-        <p className="text-sm font-medium">AU breakdown</p>
-        <SegmentedAuBar summary={targets} />
-      </div>
-
-      <div className="space-y-2">
+      <div className="space-y-3">
         <SectionHeading as="h3">Year-by-year breakdown</SectionHeading>
         <div className="overflow-x-auto">
           <table className="data-table w-full min-w-[40rem] border text-sm tabular-nums">
@@ -276,25 +264,15 @@ function ProgrammeDetail({
             </tfoot>
           </table>
         </div>
-      </div>
 
-      <div
-        className={cn(
-          cardVariants(),
-          "text-muted-foreground space-y-2 p-4 text-xs leading-relaxed"
-        )}>
-        <p className="text-foreground text-sm font-medium">
-          How to read this table
-        </p>
-        <ul className="list-disc space-y-1 pl-4">
+        <ul className="text-muted-foreground list-disc space-y-1 pl-4 text-xs leading-relaxed">
           {footnotes.map((note) => (
             <li key={note}>{note}</li>
           ))}
+          <li>
+            Source: NTU Programme AU requirements ({cohortLabel} intake cohort).
+          </li>
         </ul>
-        <p>
-          Requirements are from the official NTU Programme AU requirements for
-          the {cohortLabel} intake cohort.
-        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

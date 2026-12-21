@@ -1,18 +1,101 @@
 ---
 import { siteConfig } from "@/config/site"
 import { breadcrumbListJsonLd, webApplicationJsonLd } from "@/lib/json-ld"
+import { cardVariants } from "@/components/ui/card"
+import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
+import Header, { SectionHeading } from "@/components/header"
 import ProgrammeAuExplorer from "@/components/programme-au/au-explorer"
-import Header from "@/components/header"
 import JsonLd from "@/astro/components/JsonLd.astro"
+import ToolGuideCallout from "@/astro/components/ToolGuideCallout.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
 export const prerender = true
 
-const title =
-  "NTU Programme AU Requirements: AY Intake Breakdown and Degree Audit Progress"
-const desc =
-  "Browse NTU programme AU requirements by intake cohort, compare degrees side by side and check your Degree Audit progress in your browser."
+const { title, desc } = siteConfig.metatags.auRequirements
+
+const MAIN_GUIDE = {
+  href: "/articles/ntu-degree-audit-guide",
+  title: "NTU Degree Audit",
+  description:
+    "How to read your official NTU Degree Audit: Core, Major PE, ICC and BDE buckets, graduation minimums, and how to check what you still need to clear."
+}
+
+const RELATED_GUIDES = [
+  {
+    href: "/articles/what-is-a-bde-at-ntu",
+    title: "What Is a BDE at NTU?",
+    description:
+      "How Broadening and Deepening Electives work and how they count towards your degree."
+  },
+  {
+    href: "/articles/bde-vs-minor-at-ntu",
+    title: "BDE vs Minor at NTU",
+    description:
+      "How a 15 AU minor fits inside your BDE budget without overloading."
+  },
+  {
+    href: "/articles/how-to-plan-for-modules",
+    title: "How to Plan Your Modules",
+    description:
+      "Map out Core, Major PE, ICC and BDE modules across your semesters."
+  }
+]
+
+const STEPS = [
+  {
+    title: "1. Pick your programme",
+    body: [
+      "Search by degree name, specialisation, or track (such as Second Major, Double Degree, USP, CN Yang, WSDeg or Accelerated). Optionally narrow the list by programme category.",
+      "If your programme lists an asterisk (*) for students without A-Level Physics, toggle the PH1012 option to see the adjusted Core and total AUs."
+    ]
+  },
+  {
+    title: "2. Compare programmes side by side",
+    body: [
+      "Switch to Compare to view up to three programmes together: total AUs, Core and Major PE split, ICC, BDE budget, whether a 15 AU minor fits, and typical year-by-year loads."
+    ]
+  },
+  {
+    title: "3. Check your Degree Audit progress",
+    body: [
+      "Switch to Check progress and drop your NTU Degree Audit PDF. Everything runs in your browser and nothing is uploaded. The tool matches your programme and compares completed AUs against each requirement bucket, with an option to include modules in your active timetable plan."
+    ]
+  }
+]
+
+const FAQ = [
+  {
+    question: "Which intake cohort are these AU requirements for?",
+    answer:
+      "Figures currently reflect NTU's official AY2026-27 Year 1 intake summary. Earlier intake cohorts are not available yet; if you matriculated in an earlier academic year, confirm your exact requirements in Degree Audit."
+  },
+  {
+    question: "What do the numbers in square brackets [ ] mean?",
+    answer:
+      "For programmes with a Second Major or Double Major, bracketed AUs show courses that can double-count towards both your Major Requirements and your second major, assuming you pick the maximum overlapping courses."
+  },
+  {
+    question: "What does the asterisk (*) for Physics mean?",
+    answer:
+      "Engineering and science programmes marked with an asterisk require students without A-Level Physics to read PH1012 Physics A (4 AUs), which increases Core and total AUs by 1 AU."
+  },
+  {
+    question: "Can I fit a Minor inside my BDE budget?",
+    answer:
+      "Most NTU minors require 15 AUs. If your programme's BDE budget is at least 15 AUs, you can usually complete a minor within your BDEs without taking extra AUs beyond the graduation total."
+  },
+  {
+    question: "Is my Degree Audit uploaded anywhere?",
+    answer:
+      "No. Your PDF is parsed locally in your browser and never sent to a server."
+  },
+  {
+    question: "Is this tool official?",
+    answer:
+      "No. It is an unofficial NTUMods tool compiled from NTU's published Programme AU Requirements summary. Always confirm graduation requirements with your school and Degree Audit."
+  }
+]
 
 const breadcrumbs = [
   { href: "/tools", label: "Tools", name: "Tools" },
@@ -51,13 +134,103 @@ const breadcrumbs = [
   <div class="space-y-3">
     <Breadcrumbs breadcrumbs={breadcrumbs} />
     <Header
-      eyebrow="Tools"
-      title="Programme AU Requirements"
-      subtitle="Browse AU requirements by intake cohort, compare programmes side by side and check your Degree Audit progress."
+      title="NTU Programme AU Requirements"
+      subtitle="Check Core, Major PE, ICC and BDE requirements by programme, compare degrees side by side, or track your Degree Audit progress."
     />
   </div>
+
+  <ToolGuideCallout
+    href="#how-to-use"
+    title="How to use Programme AU Requirements"
+    description="Pick your programme, compare tracks side by side, or drop a Degree Audit PDF to check remaining AUs."
+  />
 
   <div>
     <ProgrammeAuExplorer client:load />
   </div>
+
+  <section class="space-y-4 pt-4" aria-labelledby="how-to-use">
+    <SectionHeading id="how-to-use">
+      How to use Programme AU Requirements
+    </SectionHeading>
+    {
+      STEPS.map(({ title, body }) => (
+        <div class="space-y-1">
+          <SectionHeading as="h3">{title}</SectionHeading>
+          {body.map((line) => (
+            <p class="text-sm leading-relaxed">{line}</p>
+          ))}
+        </div>
+      ))
+    }
+    <p class="text-muted-foreground text-sm leading-relaxed">
+      Once you know your total AUs, use the{" "}
+      <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink> to work out the
+      average grade you need, or browse{" "}
+      <TextLink href="/bde">BDE modules</TextLink> to fill your elective budget.
+    </p>
+  </section>
+
+  <section class="space-y-3 pt-4" aria-labelledby="about-au">
+    <SectionHeading id="about-au">
+      About NTU Academic Unit requirements
+    </SectionHeading>
+    <p class="text-sm leading-relaxed">
+      Every NTU undergraduate degree splits its graduation total across Major
+      Requirements (Core and Major Prescribed Electives), the Interdisciplinary
+      Collaborative Core (Common Core, Professional Series and Care, Serve,
+      Learn) and Broadening and Deepening Electives (BDEs). Scholar tracks such
+      as USP, TAISP and NGL add their own programme columns.
+    </p>
+    <div class="space-y-3 pt-2">
+      <a
+        href={MAIN_GUIDE.href}
+        class:list={[
+          cardVariants({ interactive: true }),
+          "group block space-y-2 p-5"
+        ]}>
+        <p
+          class="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          Main guide
+        </p>
+        <p class="text-xl leading-snug font-semibold tracking-tight">
+          {MAIN_GUIDE.title}
+        </p>
+        <p class="text-muted-foreground text-sm leading-relaxed">
+          {MAIN_GUIDE.description}
+        </p>
+        <CardCta className="pt-1">Read the guide</CardCta>
+      </a>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        {
+          RELATED_GUIDES.map(({ href, title, description }) => (
+            <a
+              href={href}
+              class:list={[cardVariants({ interactive: true }), "group p-4"]}>
+              <p class="text-sm leading-snug font-medium">{title}</p>
+              <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
+                {description}
+              </p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="space-y-4 pt-4" aria-labelledby="au-faq">
+    <SectionHeading id="au-faq">Frequently asked questions</SectionHeading>
+    {
+      FAQ.map(({ question, answer }) => (
+        <div class="space-y-1">
+          <SectionHeading as="h3">{question}</SectionHeading>
+          <p class="text-sm leading-relaxed">{answer}</p>
+        </div>
+      ))
+    }
+    <TextLink href="/tools" variant="action" arrow className="text-sm">
+      Browse all NTUMods tools
+    </TextLink>
+  </section>
 </BaseLayout>

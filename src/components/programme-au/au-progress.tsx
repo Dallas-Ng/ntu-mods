@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
-import { FileUp, Lock, Upload } from "lucide-react"
 
 import {
   isExpectedTranscriptError,
@@ -18,13 +17,12 @@ import {
 import type { ProgrammeAuEntry } from "@/lib/programme-au"
 import { cn } from "@/lib/utils"
 import { useAllModules } from "@/hooks/use-all-modules"
-import { useHydrated } from "@/hooks/use-hydrated"
 import { useTimetable } from "@/hooks/use-timetable"
 import { SectionHeading } from "@/components/header"
-import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Switch } from "@/components/ui/switch"
+import { TranscriptDropzone } from "@/components/tools/transcript-dropzone"
 import { TranscriptSource } from "@/components/tools/transcript-source"
 import { ProgrammePicker } from "./programme-picker"
 import { fmtAu } from "./au-shared"
@@ -98,14 +96,12 @@ export function AuProgress({
   onNoPhysicsChange
 }: AuProgressProps) {
   const input = useRef<HTMLInputElement>(null)
-  const hydrated = useHydrated()
   const [parsed, setParsed] = useState<ParsedTranscript | null>(null)
   const [fileName, setFileName] = useState("")
   const [matchedProgramme, setMatchedProgramme] =
     useState<ProgrammeAuEntry | null>(null)
   const [includePlan, setIncludePlan] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [dragging, setDragging] = useState(false)
   const [error, setError] = useState("")
 
   const { stateTimetable, timetableIndex } = useTimetable()
@@ -211,48 +207,15 @@ export function AuProgress({
           {error && <p className="text-destructive text-sm">{error}</p>}
         </div>
       ) : (
-        <div
-          onDragOver={(event) => {
-            event.preventDefault()
-            setDragging(true)
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(event) => {
-            event.preventDefault()
-            setDragging(false)
-            void load(event.dataTransfer.files[0])
-          }}
-          className={cn(
-            "flex flex-col items-center gap-4 rounded-2xl border-2 border-dashed px-5 py-10 text-center",
-            dragging && "border-primary bg-primary-subtle"
-          )}>
-          <span className="bg-background flex size-14 items-center justify-center rounded-full">
-            <FileUp className="text-muted-foreground size-6" />
-          </span>
-          <div className="space-y-1.5">
-            <SectionHeading as="h3">
-              {busy
-                ? "Reading your Degree Audit..."
-                : "Upload your NTU Degree Audit"}
-            </SectionHeading>
-            <p className="text-muted-foreground mx-auto max-w-md text-sm leading-relaxed">
-              Drop a PDF of your Degree Audit to see how many AU count towards
-              each requirement for your programme.
-            </p>
-          </div>
-          <Button
-            type="button"
-            disabled={busy || !hydrated}
-            onClick={() => input.current?.click()}>
-            <Upload />
-            Choose PDF
-          </Button>
-          <p className="text-muted-foreground max-w-md text-xs leading-relaxed">
-            <Lock className="mr-1.5 inline size-3 align-[-2px]" />
-            Your Degree Audit PDF is read in your browser and never uploaded.
-          </p>
-          {error && <p className="text-destructive text-sm">{error}</p>}
-        </div>
+        <TranscriptDropzone
+          busy={busy}
+          error={error}
+          onFile={(file) => void load(file)}
+          onChoose={() => input.current?.click()}
+          title="Upload your NTU Degree Audit"
+          busyTitle="Reading your Degree Audit..."
+          description="Drop a PDF of your Degree Audit to see how many AU count towards each requirement for your programme."
+        />
       )}
 
       <div className="space-y-3">

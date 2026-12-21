@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.ntumods/mcp",
+  "title": "NTUMods",
+  "description": "Read-only NTU (Nanyang Technological University) course, timetable, exam and vacancy data.",
+  "version": "1.0.0",
+  "websiteUrl": "https://ntumods.com/developers/mcp",
+  "repository": {
+    "url": "https://github.com/Dallas-Ng/ntu-mods",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://ntumods.com/logo.png",
+      "sizes": ["500x500"],
+      "mimeType": "image/png"
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://ntumods.com/mcp"
+    }
+  ]
+}

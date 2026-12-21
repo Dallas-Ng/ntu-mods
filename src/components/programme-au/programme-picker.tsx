@@ -84,7 +84,7 @@ export function ProgrammePicker({
           {label}
         </label>
       )}
-      <div className="flex items-center gap-1.5">
+      <div className="relative">
         <Popover
           open={open}
           onOpenChange={(next) => {
@@ -99,11 +99,12 @@ export function ProgrammePicker({
               role="combobox"
               aria-expanded={open}
               aria-controls={listId}
-              className="bg-background h-auto min-h-9 min-w-0 flex-1 justify-between gap-2 py-1.5">
+              className="bg-background h-auto min-h-9 w-full justify-between gap-2 py-1.5">
               <span
                 className={cn(
                   "min-w-0 flex-1 truncate text-left",
-                  !selected && "text-muted-foreground"
+                  !selected && "text-muted-foreground",
+                  selected && onClear && "pr-7"
                 )}>
                 {selected ? formatProgrammeDisplayName(selected) : placeholder}
               </span>
@@ -166,15 +167,13 @@ export function ProgrammePicker({
           </PopoverContent>
         </Popover>
         {selected && onClear && (
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="icon"
             onClick={onClear}
             aria-label="Clear programme"
-            className="bg-background text-muted-foreground hover:text-foreground shrink-0">
+            className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 absolute top-1/2 right-8 -translate-y-1/2 rounded-sm p-1 transition-colors outline-none focus-visible:ring-[3px]">
             <X className="size-4" />
-          </Button>
+          </button>
         )}
       </div>
     </div>

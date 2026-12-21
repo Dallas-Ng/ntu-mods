@@ -125,7 +125,11 @@ export default function BdeQuotaLookup() {
       )}
 
       <div className="flex justify-end">
-        <TextLink href="/tools/au-requirements" variant="muted" arrow>
+        <TextLink
+          href="/tools/au-requirements"
+          variant="muted"
+          arrow
+          className="text-xs">
           Full programme AU breakdown
         </TextLink>
       </div>

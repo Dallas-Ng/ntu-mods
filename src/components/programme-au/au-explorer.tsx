@@ -384,7 +384,7 @@ export default function ProgrammeAuExplorer() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Alert variant="warning" role="note">
         <Info />
         <AlertDescription>
@@ -394,7 +394,7 @@ export default function ProgrammeAuExplorer() {
         </AlertDescription>
       </Alert>
 
-      <Tabs value={tab} onValueChange={setTab} className="space-y-5">
+      <Tabs value={tab} onValueChange={setTab} className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList className="w-full sm:w-fit">
             <TabsTrigger value="explore" className="flex-1">

@@ -131,6 +131,14 @@ export function ProgrammePicker({
                         value={entry.id}
                         onSelect={() => choose(entry.id)}
                         className="items-start gap-2">
+                        <Check
+                          className={cn(
+                            "mt-0.5 size-4 shrink-0",
+                            entry.id === value
+                              ? "text-primary opacity-100"
+                              : "opacity-0"
+                          )}
+                        />
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <p className="text-sm font-medium">{entry.name}</p>
                           {entry.group && (
@@ -142,16 +150,11 @@ export function ProgrammePicker({
                             {CATEGORY_SHORT_LABELS[entry.category]}
                           </p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2 pt-0.5">
-                          <span className="text-muted-foreground text-xs tabular-nums">
-                            {formatMeta
-                              ? formatMeta(entry)
-                              : `${fmtAu(entry.totals.total.au)} AU`}
-                          </span>
-                          {entry.id === value && (
-                            <Check className="text-primary size-4 shrink-0" />
-                          )}
-                        </div>
+                        <span className="text-muted-foreground shrink-0 pt-0.5 text-xs tabular-nums">
+                          {formatMeta
+                            ? formatMeta(entry)
+                            : `${fmtAu(entry.totals.total.au)} AU`}
+                        </span>
                       </CommandItem>
                     ))}
                     {results.length > MAX_VISIBLE && (

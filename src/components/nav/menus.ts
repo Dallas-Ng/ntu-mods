@@ -78,11 +78,12 @@ export interface ListMenu extends MenuBase {
   columns?: 2
 }
 
-/** Cards in a 2-column grid: a name, what it does, and a fact or guide. */
+/** Cards in a grid: a name, what it does, and a fact or guide. */
 export interface CardMenu extends MenuBase {
   kind: "cards"
   title: string
   items: MenuLink[]
+  columns?: 2 | 3
 }
 
 export type Menu = ListMenu | CardMenu
@@ -288,19 +289,22 @@ export const NAV_MENUS: Record<string, Menu> = {
   "/tools": {
     kind: "cards",
     title: "Tools",
-    items: siteConfig.tools.map((tool) => ({
-      label: tool.name,
-      href: tool.href,
-      icon: TOOL_DETAILS[tool.href]?.icon,
-      desc: TOOL_DETAILS[tool.href]?.desc ?? tool.desc,
-      isNew: tool.isNew,
-      meta: `${tool.time} · ${tool.facts[0]}`,
-      // No guide link when the guide is the tool page itself.
-      guide:
-        tool.guide && tool.guide.href !== tool.href
-          ? { label: "Guide", href: tool.guide.href }
-          : undefined
-    })),
+    columns: 3,
+    items: siteConfig.tools
+      .filter((tool) => tool.href !== "/screenshot")
+      .map((tool) => ({
+        label: tool.name,
+        href: tool.href,
+        icon: TOOL_DETAILS[tool.href]?.icon,
+        desc: TOOL_DETAILS[tool.href]?.desc ?? tool.desc,
+        isNew: tool.isNew,
+        meta: `${tool.time} · ${tool.facts[0]}`,
+        // No guide link when the guide is the tool page itself.
+        guide:
+          tool.guide && tool.guide.href !== tool.href
+            ? { label: "Guide", href: tool.guide.href }
+            : undefined
+      })),
     footer: { label: "All tools", href: "/tools" }
   },
   "/articles": {

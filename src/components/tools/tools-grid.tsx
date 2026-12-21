@@ -270,7 +270,7 @@ const ToolsGrid = () => (
                   key={tool.href}
                   className={cn(
                     cardVariants({ interactive: true }),
-                    "group relative flex flex-col gap-6 p-5 md:p-6",
+                    "group relative isolate flex flex-col gap-6 p-5 md:p-6",
                     wide && "md:col-span-2 md:flex-row-reverse"
                   )}>
                   <div

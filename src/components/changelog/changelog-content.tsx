@@ -11,36 +11,97 @@ import {
 import { isKnownModulePath } from "@/lib/known-module-paths"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
+import { InlineCode } from "@/components/ui/inline-code"
 import Container from "@/components/container"
 import Header, { SectionHeading } from "@/components/header"
 import { NewBadge } from "@/components/new-dot"
 import type { ChangelogHeading } from "@/components/changelog/changelog-toc"
+import { ChangelogTabs } from "@/components/changelog/changelog-tabs"
 
-type ChangelogFilter = ChangelogCategory | "All"
+type ChangelogFilterSlug =
+  "all" | "features" | "improvements" | "fixes" | "content"
 
-// Status colours where a category has one; the rest stay neutral.
+// Status colours for each category; Performance stays neutral.
 const CATEGORY_STYLES: Record<ChangelogCategory, string> = {
   "New Feature": "bg-success-subtle text-success",
   Improvement: "bg-primary-subtle text-primary",
   "Bug Fix": "bg-destructive-subtle text-destructive",
-  Content: "bg-muted text-foreground",
+  Content: "bg-warning-subtle text-warning",
   Data: "bg-warning-subtle text-warning",
   Performance: "bg-muted text-foreground"
 }
 
-const CATEGORIES = Object.keys(CATEGORY_STYLES) as ChangelogCategory[]
+const FILTER_GROUPS: {
+  slug: ChangelogFilterSlug
+  label: string
+  categories: ChangelogCategory[] | null
+  activeClass: string
+}[] = [
+  {
+    slug: "all",
+    label: "All",
+    categories: null,
+    activeClass: "bg-primary-subtle text-primary"
+  },
+  {
+    slug: "features",
+    label: "Features",
+    categories: ["New Feature"],
+    activeClass: CATEGORY_STYLES["New Feature"]
+  },
+  {
+    slug: "improvements",
+    label: "Improvements",
+    categories: ["Improvement", "Performance"],
+    activeClass: CATEGORY_STYLES.Improvement
+  },
+  {
+    slug: "fixes",
+    label: "Fixes",
+    categories: ["Bug Fix"],
+    activeClass: CATEGORY_STYLES["Bug Fix"]
+  },
+  {
+    slug: "content",
+    label: "Content",
+    categories: ["Content"],
+    activeClass: CATEGORY_STYLES.Content
+  }
+]
 
-const FILTERS = ["All", ...CATEGORIES] as ChangelogFilter[]
+const categoryToFilterGroup = (category: ChangelogCategory): string => {
+  const match = FILTER_GROUPS.find(
+    (group) => group.categories?.includes(category) ?? false
+  )
+  return match ? match.slug : category.toLowerCase().replace(/\s+/g, "-")
+}
 
-// "Bug Fix" -> "bug-fix", for /changelog?filter=bug-fix links and the
-// `data-changelog-filter` values the page script reads.
-const filterSlug = (filter: ChangelogFilter) =>
-  filter.toLowerCase().replace(/\s+/g, "-")
+// "Bug Fix" -> "bug-fix", kept on `data-category` for item metadata.
+const categorySlug = (category: ChangelogCategory) =>
+  category.toLowerCase().replace(/\s+/g, "-")
+
+const PRODUCT_CHANGELOG: ChangelogRelease[] = CHANGELOG.flatMap((release) => {
+  const items = release.items.filter((item) => item.category !== "Data")
+  return items.length > 0 ? [{ ...release, items }] : []
+})
 
 const FILTER_INACTIVE_CLASS = "bg-muted text-foreground hover:bg-accent"
 
-const activeFilterClass = (filter: ChangelogFilter) =>
-  filter === "All" ? "bg-primary-subtle text-primary" : CATEGORY_STYLES[filter]
+const FILTER_COUNTS: Record<ChangelogFilterSlug, number> = Object.fromEntries(
+  FILTER_GROUPS.map((group) => [
+    group.slug,
+    PRODUCT_CHANGELOG.reduce(
+      (total, release) =>
+        total +
+        release.items.filter(
+          (item) =>
+            group.categories === null ||
+            group.categories.includes(item.category)
+        ).length,
+      0
+    )
+  ])
+) as Record<ChangelogFilterSlug, number>
 
 const getCategoryBadgeClassName = (category: ChangelogCategory) =>
   cn(
@@ -61,19 +122,22 @@ const CategoryBadge = ({ category }: { category: ChangelogCategory }) => (
  */
 const ChangelogFilters = () => (
   <div className="flex flex-wrap gap-2">
-    {FILTERS.map((filter) => (
+    {FILTER_GROUPS.map((filter) => (
       <button
-        key={filter}
+        key={filter.slug}
         type="button"
-        data-changelog-filter={filterSlug(filter)}
-        data-active-class={activeFilterClass(filter)}
+        data-changelog-filter={filter.slug}
+        data-active-class={filter.activeClass}
         data-inactive-class={FILTER_INACTIVE_CLASS}
-        aria-pressed={filter === "All"}
+        aria-pressed={filter.slug === "all"}
         className={cn(
-          "inline-flex h-6 w-fit items-center rounded-full px-2 text-xs leading-none font-medium transition-colors",
-          filter === "All" ? activeFilterClass(filter) : FILTER_INACTIVE_CLASS
+          "group inline-flex h-8 w-fit items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors",
+          filter.slug === "all" ? filter.activeClass : FILTER_INACTIVE_CLASS
         )}>
-        {filter}
+        {filter.label}
+        <span className="text-muted-foreground text-xs tabular-nums group-aria-pressed:text-current">
+          {FILTER_COUNTS[filter.slug]}
+        </span>
       </button>
     ))}
   </div>
@@ -103,7 +167,7 @@ const ChangelogReleaseSection = ({
         <NewBadge />
       </span>
       <p className="text-foreground text-sm">{release.date}</p>
-      <h2 data-markdown-subheading className="mt-1 text-xl font-semibold">
+      <h3 data-markdown-subheading className="mt-1 text-xl font-semibold">
         <a
           href={`#${slug}`}
           className="group/link inline-flex items-center gap-2 hover:underline hover:underline-offset-4">
@@ -113,7 +177,7 @@ const ChangelogReleaseSection = ({
             className="text-muted-foreground size-4 opacity-0 transition-opacity group-hover/link:opacity-100 group-focus-visible/link:opacity-100"
           />
         </a>
-      </h2>
+      </h3>
 
       {release.note && (
         <p className="bg-background mt-4 rounded-lg px-3 py-2 text-sm">
@@ -126,7 +190,8 @@ const ChangelogReleaseSection = ({
           <li
             key={i}
             data-changelog-item
-            data-category={filterSlug(item.category)}
+            data-category={categorySlug(item.category)}
+            data-filter-group={categoryToFilterGroup(item.category)}
             className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0 md:flex-row md:gap-4">
             <span className="md:w-32 md:shrink-0 md:pt-0.5">
               <CategoryBadge category={item.category} />
@@ -165,7 +230,7 @@ const QUARTERS = (() => {
     { id: string; label: string; order: number; releases: ChangelogRelease[] }
   >()
 
-  for (const release of CHANGELOG) {
+  for (const release of PRODUCT_CHANGELOG) {
     const quarter = getQuarter(release.date)
     const group = quarters.get(quarter.id) ?? { ...quarter, releases: [] }
     group.releases.push(release)
@@ -184,14 +249,16 @@ const QUARTERS = (() => {
  */
 export const changelogHeadingsByFilter: Record<string, ChangelogHeading[]> =
   Object.fromEntries(
-    FILTERS.map((filter) => [
-      filterSlug(filter),
+    FILTER_GROUPS.map((group) => [
+      group.slug,
       QUARTERS.flatMap(({ id, label, releases }) => {
         const count =
-          filter === "All"
+          group.categories === null
             ? releases.length
             : releases.filter((release) =>
-                release.items.some((item) => item.category === filter)
+                release.items.some(
+                  (item) => group.categories?.includes(item.category) ?? false
+                )
               ).length
 
         return count > 0
@@ -223,6 +290,8 @@ const ChangelogContent = ({ children, mobileNav }: Props) => (
             subtitle="A simple record of recent NTUMods updates, fixes, and new features."
           />
 
+          <ChangelogTabs active="product" />
+
           <ChangelogFilters />
         </div>
 
@@ -252,6 +321,21 @@ const ChangelogContent = ({ children, mobileNav }: Props) => (
               </div>
             </section>
           ))}
+
+          <div className={cn(cardVariants(), "p-5 md:p-6")}>
+            <time
+              dateTime="2023-12-18"
+              className="text-muted-foreground text-xs">
+              18 Dec 2023
+            </time>
+            <p className="mt-1 text-base font-semibold">
+              Start of public changelog tracking
+            </p>
+            <p className="text-muted-foreground mt-2 text-sm leading-6">
+              <InlineCode>Hello World!</InlineCode> Public tracking of NTUMods
+              updates begins here.
+            </p>
+          </div>
 
           <button
             type="button"

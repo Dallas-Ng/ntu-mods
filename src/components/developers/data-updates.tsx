@@ -37,7 +37,7 @@ const DataUpdates = ({ limit = 3 }: { limit?: number }) => (
               {formatUpdatedDate(update.date)}
             </time>
             <TextLink
-              href={`/changelog#${update.slug}`}
+              href={update.href}
               variant="subtle"
               className="text-foreground block font-medium no-underline">
               {update.title}
@@ -49,7 +49,7 @@ const DataUpdates = ({ limit = 3 }: { limit?: number }) => (
         ))}
     </ol>
     <p>
-      <TextLink href="/changelog?filter=data" variant="action" arrow>
+      <TextLink href="/changelog/data" variant="action" arrow>
         See every data update
       </TextLink>
     </p>

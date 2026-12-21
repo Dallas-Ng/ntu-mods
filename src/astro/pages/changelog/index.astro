@@ -30,12 +30,18 @@ const jsonLd = webPageJsonLd({
       slot="mobileNav"
       client:idle
       headingsByFilter={changelogHeadingsByFilter}
+      paramName="filter"
     />
-    <ChangelogToc client:idle headingsByFilter={changelogHeadingsByFilter} />
+    <ChangelogToc
+      client:idle
+      headingsByFilter={changelogHeadingsByFilter}
+      paramName="filter"
+    />
   </ChangelogContent>
 </BaseLayout>
 
 <script>
+  import { LEGACY_FILTER_MAP } from "@/components/changelog/changelog-toc"
   import {
     CHANGELOG_SEEN_EVENT,
     CHANGELOG_SEEN_KEY,
@@ -93,7 +99,7 @@ const jsonLd = webPageJsonLd({
       for (const item of release.querySelectorAll<HTMLElement>(
         "[data-changelog-item]"
       )) {
-        const match = slug === "all" || item.dataset.category === slug
+        const match = slug === "all" || item.dataset.filterGroup === slug
         setVisible(item, match)
         if (match) matches++
       }
@@ -126,10 +132,17 @@ const jsonLd = webPageJsonLd({
     buttons.map((button) => button.dataset.changelogFilter).filter(Boolean)
   )
 
-  const initialFilter = new URLSearchParams(window.location.search).get(
+  const rawInitialFilter = new URLSearchParams(window.location.search).get(
     "filter"
   )
-  if (initialFilter && slugs.has(initialFilter)) applyFilter(initialFilter)
+  if (rawInitialFilter === "data") {
+    window.location.replace("/changelog/data")
+  } else {
+    const initialFilter = rawInitialFilter
+      ? (LEGACY_FILTER_MAP[rawInitialFilter] ?? rawInitialFilter)
+      : null
+    if (initialFilter && slugs.has(initialFilter)) applyFilter(initialFilter)
+  }
 
   for (const button of buttons) {
     button.addEventListener("click", () => {
@@ -147,7 +160,7 @@ const jsonLd = webPageJsonLd({
       // filters.
       void import("@/lib/analytics").then(({ track }) =>
         track("changelog_filter_changed", {
-          filter: button.textContent?.trim() ?? slug
+          filter: button.firstChild?.textContent?.trim() || slug
         })
       )
     })

@@ -50,15 +50,10 @@ const STEPS = [
     ]
   },
   {
-    title: "2. Compare programmes side by side",
+    title: "2. Read the AU breakdown",
     body: [
-      "Switch to Compare to view up to three programmes together: total AUs, Core and Major PE split, ICC, BDE budget, whether a 15 AU minor fits, and typical year-by-year loads."
-    ]
-  },
-  {
-    title: "3. Check your Degree Audit progress",
-    body: [
-      "Switch to Check progress and drop your NTU Degree Audit PDF. Everything runs in your browser and nothing is uploaded. The tool matches your programme and compares completed AUs against each requirement bucket, with an option to include modules in your active timetable plan."
+      "The cards show total AUs, Major (Core and Major PE), ICC and BDE, plus whether a 15 AU minor fits inside your BDE budget.",
+      "The tables split each bucket by year. Bracketed AUs show courses that can double-count towards a Second Major or Double Major."
     ]
   }
 ]
@@ -67,7 +62,7 @@ const FAQ = [
   {
     question: "Which intake cohort are these AU requirements for?",
     answer:
-      "Figures are based on NTU's latest AY2026-27 Year 1 intake summary. Previous intake years are no longer published, so confirm your exact requirements in Degree Audit if you matriculated earlier."
+      "Figures are based on NTU's latest AY2026-27 Year 1 intake summary. Previous intake years are no longer published. If you matriculated in an earlier batch, use the Degree Audit Checker or read the NTU Degree Audit guide."
   },
   {
     question: "What do the numbers in square brackets [ ] mean?",
@@ -85,9 +80,9 @@ const FAQ = [
       "Most NTU minors require 15 AUs. If your programme's BDE budget is at least 15 AUs, you can usually complete a minor within your BDEs without taking extra AUs beyond the graduation total."
   },
   {
-    question: "Is my Degree Audit uploaded anywhere?",
+    question: "Can I compare several programmes?",
     answer:
-      "No. Your PDF is parsed locally in your browser and never sent to a server."
+      "Yes. Open Compare Programmes to view up to three programmes side by side, including total AUs, Core, Major PE, ICC, BDE, minor fit and year-by-year loads."
   },
   {
     question: "Is this tool official?",
@@ -111,7 +106,7 @@ const breadcrumbs = [
   description={desc}
   canonical="/tools/au-requirements"
   ogImage={`${siteConfig.url}/og/links.png`}
-  ogImageAlt="NTUMods Programme AU Requirements: AU breakdowns by programme and intake cohort"
+  ogImageAlt="NTUMods Programme AU Requirements: AU breakdown by programme for the AY2026-27 Year 1 intake"
   size="md"
   containerClassName="space-y-8">
   <JsonLd
@@ -121,9 +116,9 @@ const breadcrumbs = [
         path: "/tools/au-requirements",
         description: desc,
         featureList: [
-          "Browse programme AU requirements by intake cohort",
-          "Compare up to three programmes side by side",
-          "Check Degree Audit progress in your browser"
+          "Check Core, Major PE, ICC and BDE requirements for one NTU programme",
+          "See the AY2026-27 Year 1 intake AU breakdown and year-by-year loads",
+          "Check whether a 15 AU minor fits inside the BDE budget"
         ]
       }),
       breadcrumbListJsonLd(breadcrumbs)
@@ -134,7 +129,7 @@ const breadcrumbs = [
     <Breadcrumbs breadcrumbs={breadcrumbs} />
     <Header
       title="NTU Programme AU Requirements"
-      subtitle="Check Core, Major PE, ICC and BDE requirements by programme, compare degrees side by side, or track your Degree Audit progress."
+      subtitle="Check Core, Major PE, ICC and BDE requirements and minor fit for one NTU programme."
     />
   </div>
 
@@ -157,6 +152,15 @@ const breadcrumbs = [
       ))
     }
     <p class="text-muted-foreground text-sm leading-relaxed">
+      Figures cover the AY2026-27 Year 1 intake. If you matriculated in an
+      earlier batch, use the{" "}
+      <TextLink href="/tools/degree-audit">Degree Audit Checker</TextLink> or read
+      the{" "}
+      <TextLink href="/articles/ntu-degree-audit-guide">
+        NTU Degree Audit guide
+      </TextLink>
+      . To compare programmes side by side, use{" "}
+      <TextLink href="/tools/compare-programmes">Compare Programmes</TextLink>.
       Once you know your total AUs, use the{" "}
       <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink> to work out the
       average grade you need, or browse{" "}
@@ -173,7 +177,8 @@ const breadcrumbs = [
       Requirements (Core and Major Prescribed Electives), the Interdisciplinary
       Collaborative Core (Common Core, Professional Series and Care, Serve,
       Learn) and Broadening and Deepening Electives (BDEs). Scholar tracks such
-      as USP, TAISP and NGL add their own programme columns.
+      as USP, TAISP and NGL add their own programme columns. This page looks up
+      one programme at a time, with the full breakdown and minor fit.
     </p>
     <div class="space-y-3 pt-2">
       <a

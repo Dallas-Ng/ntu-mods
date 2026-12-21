@@ -1,0 +1,242 @@
+---
+import { siteConfig } from "@/config/site"
+import { breadcrumbListJsonLd, webApplicationJsonLd } from "@/lib/json-ld"
+import { cardVariants } from "@/components/ui/card"
+import { CardCta, TextLink } from "@/components/ui/text-link"
+import Breadcrumbs from "@/components/breadcrumbs"
+import AuCompare from "@/components/programme-au/au-compare"
+import Header, { SectionHeading } from "@/components/header"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const title = "Compare NTU Programmes Side by Side"
+const desc =
+  "Compare up to three NTU programmes side by side: total AUs, Core, Major PE, ICC, BDE budgets, minor fit and year-by-year loads. Based on the AY2026-27 Year 1 intake."
+
+const MAIN_GUIDE = {
+  href: "/articles/how-to-plan-for-modules",
+  title: "How to Plan Your Modules",
+  description:
+    "Map out Core, Major PE, ICC and BDE modules across your semesters and see how each requirement fits together."
+}
+
+const RELATED_GUIDES = [
+  {
+    href: "/articles/ntu-degree-audit-guide",
+    title: "NTU Degree Audit",
+    description:
+      "How to read your official Degree Audit and check what you still need to clear."
+  },
+  {
+    href: "/articles/bde-vs-minor-at-ntu",
+    title: "BDE vs Minor at NTU",
+    description:
+      "How a 15 AU minor fits inside your BDE budget without overloading."
+  },
+  {
+    href: "/articles/what-is-a-bde-at-ntu",
+    title: "What Is a BDE at NTU?",
+    description:
+      "How Broadening and Deepening Electives work and how they count towards your degree."
+  }
+]
+
+const STEPS = [
+  {
+    title: "1. Pick up to three programmes",
+    body: [
+      "Search by degree name, specialisation, or track in each slot. Quick presets fill common comparisons such as CS, DSAI and CEG, or 3-year and 4-year Business Finance.",
+      "Each slot holds one programme. Picking a programme that is already in another slot clears the earlier slot."
+    ]
+  },
+  {
+    title: "2. Compare the AU breakdown",
+    body: [
+      "The table shows duration, total AUs, Core, Major PE, ICC, BDE, scholar AUs, 15-AU minor fit, bracketed overlap AUs and year-by-year loads.",
+      "A dash in year-by-year loads means the programme does not have that year. Figures use the standard AU column from the official NTU PDF."
+    ]
+  },
+  {
+    title: "3. Open the full breakdown",
+    body: [
+      "Pick a programme on Programme AU Requirements to see its full tables, switch to the no-physics column where offered, and jump to the Degree Audit Checker or CGPA Planner."
+    ]
+  }
+]
+
+const FAQ = [
+  {
+    question: "Which intake cohort do these figures cover?",
+    answer:
+      "Figures are based on NTU's latest AY2026-27 Year 1 intake summary. Previous intake years are no longer published. If you matriculated in an earlier batch, use the Degree Audit Checker to check your own requirements."
+  },
+  {
+    question: "How many programmes can I compare at once?",
+    answer:
+      "Up to three. Leave a slot empty to compare two, or clear all slots and start again."
+  },
+  {
+    question: "What does the 15-AU minor fit row mean?",
+    answer:
+      "Most NTU minors require 15 AUs. If a programme's BDE budget is at least 15 AUs, a minor can usually fit inside your BDEs without extra AUs beyond the graduation total."
+  },
+  {
+    question: "What do the bracketed overlap AUs mean?",
+    answer:
+      "For programmes with a Second Major or Double Major, bracketed AUs are courses that can double-count towards both your Major Requirements and your second major, assuming you take the maximum overlapping courses."
+  },
+  {
+    question: "Does this page track my completed AUs?",
+    answer:
+      "No. This page compares programme requirements. To check your own progress, upload your Degree Audit or official transcript to the Degree Audit Checker."
+  },
+  {
+    question: "Is this tool official?",
+    answer:
+      "No. It is an unofficial NTUMods tool compiled from NTU's published Programme AU Requirements summary. Always confirm graduation requirements with your school and Degree Audit."
+  }
+]
+
+const breadcrumbs = [
+  { href: "/tools", label: "Tools", name: "Tools" },
+  {
+    href: "/tools/compare-programmes",
+    label: "Compare Programmes",
+    name: "Compare Programmes"
+  }
+]
+---
+
+<BaseLayout
+  title={title}
+  description={desc}
+  canonical="/tools/compare-programmes"
+  ogImage={`${siteConfig.url}/og/links.png`}
+  ogImageAlt="NTUMods Compare Programmes: total AUs, Core, Major PE, ICC and BDE budgets across up to three NTU programmes"
+  size="md"
+  containerClassName="space-y-8">
+  <JsonLd
+    data={[
+      webApplicationJsonLd({
+        name: "NTUMods Compare Programmes",
+        path: "/tools/compare-programmes",
+        description: desc,
+        featureList: [
+          "Compare up to three NTU programmes side by side",
+          "See total AUs, Core, Major PE, ICC and BDE budgets",
+          "Check 15 AU minor fit and year-by-year loads"
+        ]
+      }),
+      breadcrumbListJsonLd(breadcrumbs)
+    ]}
+  />
+
+  <div class="space-y-3">
+    <Breadcrumbs breadcrumbs={breadcrumbs} />
+    <Header
+      title="Compare NTU Programmes"
+      subtitle="Compare total AUs, Core, Major PE, ICC, BDE budgets and year-by-year loads across up to three NTU programmes."
+    />
+  </div>
+
+  <div>
+    <AuCompare client:load />
+  </div>
+
+  <section class="space-y-4 pt-4" aria-labelledby="how-to-use">
+    <SectionHeading id="how-to-use">
+      How to use Compare Programmes
+    </SectionHeading>
+    {
+      STEPS.map(({ title, body }) => (
+        <div class="space-y-1">
+          <SectionHeading as="h3">{title}</SectionHeading>
+          {body.map((line) => (
+            <p class="text-sm leading-relaxed">{line}</p>
+          ))}
+        </div>
+      ))
+    }
+    <p class="text-muted-foreground text-sm leading-relaxed">
+      Figures cover the AY2026-27 Year 1 intake. If you matriculated in an
+      earlier batch, use the{" "}
+      <TextLink href="/tools/degree-audit">Degree Audit Checker</TextLink> or read
+      the{" "}
+      <TextLink href="/articles/ntu-degree-audit-guide">
+        NTU Degree Audit guide
+      </TextLink>
+      . For one programme in full, open{" "}
+      <TextLink href="/tools/au-requirements"
+        >Programme AU Requirements</TextLink
+      >
+      . To work out the grades you need, use the{" "}
+      <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink>.
+    </p>
+  </section>
+
+  <section class="space-y-3 pt-4" aria-labelledby="about-compare">
+    <SectionHeading id="about-compare">
+      About comparing NTU programmes
+    </SectionHeading>
+    <p class="text-sm leading-relaxed">
+      Every NTU undergraduate degree splits its graduation total across Major
+      Requirements (Core and Major Prescribed Electives), the Interdisciplinary
+      Collaborative Core (Common Core, Professional Series and Care, Serve,
+      Learn) and Broadening and Deepening Electives (BDEs). Scholar tracks such
+      as USP, TAISP and NGL add their own columns. Comparing programmes side by
+      side shows where the AU budgets differ before you commit to a degree.
+    </p>
+    <div class="space-y-3 pt-2">
+      <a
+        href={MAIN_GUIDE.href}
+        class:list={[
+          cardVariants({ interactive: true }),
+          "group block space-y-2 p-5"
+        ]}>
+        <p
+          class="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          Main guide
+        </p>
+        <p class="text-xl leading-snug font-semibold tracking-tight">
+          {MAIN_GUIDE.title}
+        </p>
+        <p class="text-muted-foreground text-sm leading-relaxed">
+          {MAIN_GUIDE.description}
+        </p>
+        <CardCta className="pt-1">Read the guide</CardCta>
+      </a>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        {
+          RELATED_GUIDES.map(({ href, title, description }) => (
+            <a
+              href={href}
+              class:list={[cardVariants({ interactive: true }), "group p-4"]}>
+              <p class="text-sm leading-snug font-medium">{title}</p>
+              <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
+                {description}
+              </p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="space-y-4 pt-4" aria-labelledby="compare-faq">
+    <SectionHeading id="compare-faq">Frequently asked questions</SectionHeading>
+    {
+      FAQ.map(({ question, answer }) => (
+        <div class="space-y-1">
+          <SectionHeading as="h3">{question}</SectionHeading>
+          <p class="text-sm leading-relaxed">{answer}</p>
+        </div>
+      ))
+    }
+    <TextLink href="/tools" variant="action" arrow className="text-sm">
+      Browse all NTUMods tools
+    </TextLink>
+  </section>
+</BaseLayout>

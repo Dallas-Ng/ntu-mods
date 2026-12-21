@@ -1,0 +1,248 @@
+---
+import { siteConfig } from "@/config/site"
+import { breadcrumbListJsonLd, webApplicationJsonLd } from "@/lib/json-ld"
+import { cardVariants } from "@/components/ui/card"
+import { CardCta, TextLink } from "@/components/ui/text-link"
+import Breadcrumbs from "@/components/breadcrumbs"
+import AuProgress from "@/components/programme-au/au-progress"
+import Header, { SectionHeading } from "@/components/header"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const title = "NTU Degree Audit Checker: AU Progress"
+const desc =
+  "Upload your NTU Degree Audit or official transcript PDF to check your AU progress across Core, Major PE, ICC and BDE requirements. Runs in your browser, nothing is uploaded."
+
+const MAIN_GUIDE = {
+  href: "/articles/ntu-degree-audit-guide",
+  title: "NTU Degree Audit",
+  description:
+    "How to read your official NTU Degree Audit: Core, Major PE, ICC and BDE buckets, graduation minimums, and how to check what you still need to clear."
+}
+
+const RELATED_GUIDES = [
+  {
+    href: "/articles/ntu-honours-classification-cgpa-guide",
+    title: "NTU Honours Classification and CGPA",
+    description:
+      "How CGPA is weighted by AU and the CGPA each honours class needs."
+  },
+  {
+    href: "/articles/ntu-fgo-su-option-guide",
+    title: "NTU FGO: What It Is and How It Works",
+    description: "Take eligible grades out of your CGPA with Pass or No Record."
+  },
+  {
+    href: "/articles/what-is-a-bde-at-ntu",
+    title: "What Is a BDE at NTU?",
+    description:
+      "How Broadening and Deepening Electives work and how they count towards your degree."
+  }
+]
+
+const STEPS = [
+  {
+    title: "1. Upload your Degree Audit or official transcript",
+    body: [
+      "Both PDFs work. A Degree Audit shows your Core, Major PE, ICC and BDE buckets. An official transcript lists total AUs only, so a transcript gives total completed AU progress without the bucket breakdown.",
+      "The PDF is read inside your browser and nothing is uploaded. Your programme is matched from the file, and you can correct it with the programme picker if needed."
+    ]
+  },
+  {
+    title: "2. Check your progress",
+    body: [
+      "See completed and remaining AUs against each requirement, with an option to include modules from your active timetable plan in the projected total.",
+      "If your programme offers the no-physics option, toggle PH1012 to see the adjusted Core and total AUs."
+    ]
+  },
+  {
+    title: "3. Carry on in the same tab",
+    body: [
+      "The parsed PDF is kept in this tab and carries over to the CGPA Planner and FGO Optimiser, so you only load it once. It is cleared when the tab closes."
+    ]
+  }
+]
+
+const FAQ = [
+  {
+    question:
+      "What is the difference between a Degree Audit and an official transcript?",
+    answer:
+      "A Degree Audit breaks your completed and remaining AUs into Core, Major PE, ICC and BDE buckets for your programme. An official transcript lists every module and grade you have taken and shows total AUs, without the requirement buckets. Use a Degree Audit for a full bucket-by-bucket check, or an official transcript for total AU progress. This tool accepts both."
+  },
+  {
+    question: "Does it work for earlier batches?",
+    answer:
+      "Yes. It works for all NTU batches from Year 1 to Year 4 and beyond. Requirement targets use the latest published intake summary, so earlier batches should confirm exact targets in their official Degree Audit."
+  },
+  {
+    question: "Is my PDF uploaded anywhere?",
+    answer:
+      "No. The PDF is read inside your browser and nothing is sent to a server. The parsed result is kept in this tab's session storage so it can carry over to the CGPA Planner and FGO Optimiser, and it clears when the tab closes."
+  },
+  {
+    question: "Does my file carry over to other tools?",
+    answer:
+      "Yes. In the same tab, the parsed PDF carries over to the CGPA Planner and FGO Optimiser, so you do not need to upload it again."
+  },
+  {
+    question: "Can I include modules I am planning to take?",
+    answer:
+      "Yes. Turn on Include active timetable plan to add modules from your current plan that are not already on your Degree Audit to the projected total."
+  },
+  {
+    question: "Is this tool official?",
+    answer:
+      "No. It is an unofficial NTUMods tool and is not affiliated with NTU. Always confirm graduation requirements with your school and official Degree Audit."
+  }
+]
+
+const breadcrumbs = [
+  { href: "/tools", label: "Tools", name: "Tools" },
+  {
+    href: "/tools/degree-audit",
+    label: "Degree Audit Checker",
+    name: "Degree Audit Checker"
+  }
+]
+---
+
+<BaseLayout
+  title={title}
+  description={desc}
+  canonical="/tools/degree-audit"
+  ogImage={`${siteConfig.url}/og/links.png`}
+  ogImageAlt="NTUMods Degree Audit Checker: AU progress across Core, Major PE, ICC and BDE requirements"
+  size="md"
+  containerClassName="space-y-8">
+  <JsonLd
+    data={[
+      webApplicationJsonLd({
+        name: "NTUMods Degree Audit Checker",
+        path: "/tools/degree-audit",
+        description: desc,
+        featureList: [
+          "Read a Degree Audit PDF or official transcript PDF in your browser",
+          "Track completed AUs across Core, Major PE, ICC and BDE requirements",
+          "Carry the parsed file over to the CGPA Planner and FGO Optimiser in the same tab"
+        ]
+      }),
+      breadcrumbListJsonLd(breadcrumbs)
+    ]}
+  />
+
+  <div class="space-y-3">
+    <Breadcrumbs breadcrumbs={breadcrumbs} />
+    <Header
+      title="NTU Degree Audit Checker"
+      subtitle="Upload your Degree Audit or official transcript PDF to check your AU progress across Core, Major PE, ICC and BDE requirements."
+    />
+  </div>
+
+  <div>
+    <AuProgress client:load />
+  </div>
+
+  <section class="space-y-4 pt-4" aria-labelledby="how-to-use">
+    <SectionHeading id="how-to-use">
+      How to use the Degree Audit Checker
+    </SectionHeading>
+    {
+      STEPS.map(({ title, body }) => (
+        <div class="space-y-1">
+          <SectionHeading as="h3">{title}</SectionHeading>
+          {body.map((line) => (
+            <p class="text-sm leading-relaxed">{line}</p>
+          ))}
+        </div>
+      ))
+    }
+    <p class="text-muted-foreground text-sm leading-relaxed">
+      Works for all NTU batches from Year 1 to Year 4 and beyond, and accepts
+      both Degree Audit PDFs and official transcript PDFs. Everything runs in
+      your browser and nothing is uploaded. The parsed PDF carries over to the{
+        " "
+      }
+      <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink> and{" "}
+      <TextLink href="/tools/fgo-optimiser">FGO Optimiser</TextLink> in the same tab.
+      To look up programme requirements first, open{" "}
+      <TextLink href="/tools/au-requirements"
+        >Programme AU Requirements</TextLink
+      >
+      .
+    </p>
+  </section>
+
+  <section class="space-y-3 pt-4" aria-labelledby="about-degree-audit">
+    <SectionHeading id="about-degree-audit">
+      About the Degree Audit Checker
+    </SectionHeading>
+    <p class="text-sm leading-relaxed">
+      Your NTU Degree Audit is the official record of how your completed modules
+      count towards your programme. It groups your AUs into Core, Major
+      Prescribed Electives, the Interdisciplinary Collaborative Core and
+      Broadening and Deepening Electives. An official transcript lists the same
+      modules and grades but shows total AUs without the requirement buckets.
+      This tool reads either PDF and shows how much of each requirement you have
+      cleared. For requirement targets before you start, see{" "}
+      <TextLink href="/tools/au-requirements"
+        >Programme AU Requirements</TextLink
+      >
+      .
+    </p>
+    <div class="space-y-3 pt-2">
+      <a
+        href={MAIN_GUIDE.href}
+        class:list={[
+          cardVariants({ interactive: true }),
+          "group block space-y-2 p-5"
+        ]}>
+        <p
+          class="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          Main guide
+        </p>
+        <p class="text-xl leading-snug font-semibold tracking-tight">
+          {MAIN_GUIDE.title}
+        </p>
+        <p class="text-muted-foreground text-sm leading-relaxed">
+          {MAIN_GUIDE.description}
+        </p>
+        <CardCta className="pt-1">Read the guide</CardCta>
+      </a>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        {
+          RELATED_GUIDES.map(({ href, title, description }) => (
+            <a
+              href={href}
+              class:list={[cardVariants({ interactive: true }), "group p-4"]}>
+              <p class="text-sm leading-snug font-medium">{title}</p>
+              <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
+                {description}
+              </p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="space-y-4 pt-4" aria-labelledby="degree-audit-faq">
+    <SectionHeading id="degree-audit-faq">
+      Frequently asked questions
+    </SectionHeading>
+    {
+      FAQ.map(({ question, answer }) => (
+        <div class="space-y-1">
+          <SectionHeading as="h3">{question}</SectionHeading>
+          <p class="text-sm leading-relaxed">{answer}</p>
+        </div>
+      ))
+    }
+    <TextLink href="/tools" variant="action" arrow className="text-sm">
+      Browse all NTUMods tools
+    </TextLink>
+  </section>
+</BaseLayout>

@@ -120,6 +120,14 @@ export const siteConfig = {
       title: "Programme AU Requirements",
       desc: "Check NTU programme AU requirements by intake year: Core, Major PE, ICC, BDE and total AUs, and whether a 15 AU minor fits your BDE budget."
     },
+    compareProgrammes: {
+      title: "Compare NTU Programmes: AU Requirements Side by Side",
+      desc: "Compare up to three NTU degree programmes side by side. See total AUs, Core, Major PE, ICC, BDE budget and whether a 15 AU minor fits for the AY2026-27 Year 1 intake."
+    },
+    degreeAudit: {
+      title: "NTU Degree Audit Checker: Track Your AU Progress",
+      desc: "Upload your NTU Degree Audit or transcript PDF to see completed and remaining AUs across Core, ICC and BDE buckets. Works for all batches. Runs in your browser, nothing is uploaded."
+    },
     exams: {
       title: "NTU Exam Schedule",
       desc: "Browse the NTU exam schedule by date, time, and module code. Find exam durations and search by module for the latest semester.",
@@ -146,22 +154,11 @@ export const siteConfig = {
   ],
   tools: [
     {
-      name: "AI Assistant Connector",
-      href: "/developers/mcp",
-      isNew: true,
-      desc: "Add NTUMods to Claude or ChatGPT and ask about modules, class indexes and exams",
-      facts: ["No sign-in", "Read-only course data"],
-      time: "1 min",
-      guide: {
-        label: "Read about it",
-        href: "/developers/mcp"
-      }
-    },
-    {
       name: "FGO Optimiser",
       href: "/tools/fgo-optimiser",
+      category: "grades",
       isNew: false,
-      desc: "Upload your transcript and find the modules to Flexible-Grade for the highest CGPA",
+      desc: "Find the modules to Flexible-Grade for the highest CGPA",
       facts: ["Reads your transcript PDF", "24 or 21 AU quota"],
       time: "5 min",
       guide: {
@@ -172,8 +169,9 @@ export const siteConfig = {
     {
       name: "CGPA Planner",
       href: "/tools/cgpa-planner",
+      category: "grades",
       isNew: false,
-      desc: "See the average grade you need over your remaining AU to reach Merit, Distinction or Highest Distinction",
+      desc: "See the average grade you need for each honours class",
       facts: ["Type your CGPA or upload", "Grade needed per class"],
       time: "2 min",
       guide: {
@@ -182,22 +180,60 @@ export const siteConfig = {
       }
     },
     {
+      name: "Degree Audit Checker",
+      href: "/tools/degree-audit",
+      category: "grades",
+      isNew: true,
+      desc: "Track completed and remaining AUs across Core, ICC and BDE buckets from a Degree Audit or transcript PDF",
+      facts: ["Degree Audit or transcript PDF", "All batches"],
+      time: "2 min",
+      guide: {
+        label: "Degree Audit guide",
+        href: "/articles/ntu-degree-audit-guide"
+      }
+    },
+    {
       name: "Programme AU Requirements",
       href: "/tools/au-requirements",
+      category: "degree",
       isNew: true,
-      desc: "Check your programme's BDE, Major PE and total AU requirements by intake year",
-      facts: ["All NTU programmes", "By intake year"],
+      desc: "Check Core, Major PE, ICC and BDE requirements for your programme",
+      facts: ["AY2026-27 intake", "All NTU programmes"],
+      time: "1 min",
+      guide: null
+    },
+    {
+      name: "Compare Programmes",
+      href: "/tools/compare-programmes",
+      category: "degree",
+      isNew: true,
+      desc: "Compare up to three programmes side by side, including total AUs and BDE budget",
+      facts: ["AY2026-27 intake", "Up to 3 programmes"],
       time: "1 min",
       guide: null
     },
     {
       name: "Wallpaper Maker",
       href: "/screenshot",
+      category: "utilities",
       isNew: false,
       desc: "Export your timetable as a phone wallpaper or shareable image",
       facts: ["Phone sized", "Uses your timetable"],
       time: "1 min",
       guide: null
+    },
+    {
+      name: "AI Assistant Connector",
+      href: "/developers/mcp",
+      category: "utilities",
+      isNew: true,
+      desc: "Connect Claude or ChatGPT to NTUMods to ask about modules, indexes and exams",
+      facts: ["No sign-in", "Read-only course data"],
+      time: "1 min",
+      guide: {
+        label: "Read about it",
+        href: "/developers/mcp"
+      }
     }
   ],
   links: {

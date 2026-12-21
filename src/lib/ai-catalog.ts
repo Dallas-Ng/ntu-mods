@@ -228,6 +228,30 @@ export function buildAiCatalog({
           "How would FGO change my CGPA within my quota?"
         ]
       ),
+      entry(
+        "degree-audit",
+        "text/html",
+        "/tools/degree-audit",
+        "NTU Degree Audit Checker",
+        "Browser-based Degree Audit and transcript progress checker. Upload a Degree Audit or transcript PDF to see completed and remaining AUs across Core, ICC and BDE buckets for any batch. Files are processed locally.",
+        ["degree audit", "au", "grades", "ntu"],
+        [
+          "Which Core, ICC and BDE requirements do I still need to clear?",
+          "How many AUs have I completed towards graduation?"
+        ]
+      ),
+      entry(
+        "compare-programmes",
+        "text/html",
+        "/tools/compare-programmes",
+        "Compare NTU programmes",
+        "Side-by-side comparison of up to three NTU degree programmes for the AY2026-27 Year 1 intake. Shows total AUs, Core, Major PE, ICC, BDE budget, whether a 15 AU minor fits and typical year-by-year loads.",
+        ["programmes", "au", "degree", "ntu"],
+        [
+          "Compare NTU Computer Science and DSAI AU requirements.",
+          "Which NTU programmes leave room for a 15 AU minor?"
+        ]
+      ),
       ...(examSemester
         ? [
             entry(

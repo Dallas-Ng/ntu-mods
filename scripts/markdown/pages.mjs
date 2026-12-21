@@ -186,9 +186,23 @@ function programmeAuRequirements(context) {
   remove(context.content, "astro-island")
   splitCardLinks(context)
   context.append.push(
-    "Choose your programme and intake cohort to see its required BDEs, total AUs and whether a 15 AU minor fits within its BDE budget.\n\n[Open the programme AU requirements tool](" +
-      context.url.href +
-      ")."
+    `Choose your programme to see its Core, Major PE, ICC, BDE and total AU requirements for the AY2026-27 Year 1 intake. Earlier cohorts should use the [Degree Audit Checker](${new URL("/tools/degree-audit", context.url).href}) or read the [Degree Audit guide](${new URL("/articles/ntu-degree-audit-guide", context.url).href}).\n\n[Open the programme AU requirements tool](${context.url.href}).`
+  )
+}
+
+function compareProgrammes(context) {
+  remove(context.content, "astro-island")
+  splitCardLinks(context)
+  context.append.push(
+    `Choose up to three programmes to compare total AUs, Core, Major PE, ICC, BDE budget, whether a 15 AU minor fits and typical year-by-year loads for the AY2026-27 Year 1 intake.\n\n[Open the programme comparison tool](${context.url.href}).`
+  )
+}
+
+function degreeAudit(context) {
+  remove(context.content, "astro-island")
+  splitCardLinks(context)
+  context.append.push(
+    `Upload your NTU Degree Audit or official transcript PDF to see completed and remaining AUs across Core, ICC and BDE buckets for any batch. Everything runs in your browser and nothing is uploaded.\n\n[Open the Degree Audit Checker](${context.url.href}).`
   )
 }
 
@@ -299,6 +313,8 @@ const pages = new Map([
   ["/timetable", timetable],
   ["/tools", tools],
   ["/tools/au-requirements", programmeAuRequirements],
+  ["/tools/compare-programmes", compareProgrammes],
+  ["/tools/degree-audit", degreeAudit],
   [
     "/tools/cgpa-planner",
     gradeTool(

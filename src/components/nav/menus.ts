@@ -19,6 +19,7 @@ import {
   MousePointerClick,
   Presentation,
   Rocket,
+  Scale,
   Shapes,
   Smartphone,
   Tags,
@@ -101,7 +102,15 @@ const TOOL_DETAILS: Record<string, { icon: LucideIcon; desc: string }> = {
   },
   "/tools/au-requirements": {
     icon: GraduationCap,
-    desc: "BDE, Major PE and total AU requirements by intake"
+    desc: "Core, Major PE, ICC and BDE requirements for the AY2026-27 intake"
+  },
+  "/tools/compare-programmes": {
+    icon: Scale,
+    desc: "Compare up to three programmes side by side"
+  },
+  "/tools/degree-audit": {
+    icon: ClipboardCheck,
+    desc: "Track AU progress across Core, ICC and BDE"
   },
   "/screenshot": {
     icon: Smartphone,

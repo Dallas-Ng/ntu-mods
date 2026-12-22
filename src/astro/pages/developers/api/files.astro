@@ -3,6 +3,10 @@ import { siteConfig } from "@/config/site"
 import { getApiGroups } from "@/lib/developers/api-groups"
 import { dataCatalogJsonLd } from "@/lib/json-ld"
 import { EARLIEST_YEAR } from "@/lib/developers/docs-helpers"
+import {
+  OPEN_DATA_FILES,
+  type DownloadableDataFileId
+} from "@/lib/developers/surfaces"
 import { getLatestProgrammeAuCohort } from "@/lib/programme-au"
 import { formatSemesterLong } from "@/lib/semesters"
 import { getLatestExamSemester, getLatestSemester } from "@/lib/server/db/repo"
@@ -16,38 +20,11 @@ import Term from "@/astro/components/Term.astro"
 
 export const prerender = true
 
-const files = [
-  [
-    "/data/api/modules.json",
-    `Every module since ${EARLIEST_YEAR}, one summary row each, with its latest offering.`,
-    "An object with a list called modules."
-  ],
-  [
-    "/data/api/indexes/{year_semester}.json",
-    "Every class index in one semester.",
-    "Module code, then index number, then a list of class slots."
-  ],
-  [
-    "/data/api/exams/{year_semester}.json",
-    "The exam timetable for one semester.",
-    "Module code, then one exam."
-  ],
-  [
-    "/data/api/calendar.json",
-    "The NTU academic calendar: teaching weeks, recess, exam weeks, holidays and no-class days.",
-    "Academic year, then its semesters, holidays and events. Dates are YYYY-MM-DD."
-  ],
-  [
-    "/data/api/programme-au/cohorts.json",
-    "Every published Programme AU Requirements cohort, newest first, with programme and TBC counts.",
-    "A list of cohort metadata objects."
-  ],
-  [
-    "/data/api/programme-au/{cohort}.json",
-    "Academic unit requirements for every NTU degree programme in one cohort, from NTU's published PDF.",
-    "Cohort metadata, footnotes, then programmes with totals and year-by-year AU breakdowns."
-  ]
-]
+const files = OPEN_DATA_FILES.map((file) => ({
+  ...file,
+  what: file.what.replace("{earliestYear}", EARLIEST_YEAR)
+}))
+const fileById = Object.fromEntries(files.map((f) => [f.id, f]))
 
 const path = "/developers/api/files"
 const title = "NTUMods JSON files"
@@ -59,45 +36,58 @@ const [classes, exams] = await Promise.all([
 ])
 const programmeAu = getLatestProgrammeAuCohort()
 const groups = (await getApiGroups()).filter((g) => g.name === "Open data")
-const catalogue = [
+
+type DownloadEntry = {
+  id: string
+  name: string
+  description: string
+  url: string
+}
+
+const downloadsByFileId: Record<DownloadableDataFileId, DownloadEntry | null> =
   {
-    id: "module-summaries",
-    name: "NTU module summaries",
-    description: files[0][1],
-    url: files[0][0]
-  },
-  {
-    id: "class-indexes",
-    name: `NTU class indexes for ${formatSemesterLong(classes.year, classes.semester)}`,
-    description:
-      "Class indexes for one semester, keyed by module code and index number, with the times and venues for each class slot.",
-    url: `/data/api/indexes/${classes.year}_${classes.semester}.json`
-  },
-  ...(exams
-    ? [
-        {
-          id: "exam-timetable",
+    modules: {
+      id: fileById.modules.downloadId!,
+      name: "NTU module summaries",
+      description: fileById.modules.what,
+      url: fileById.modules.path
+    },
+    indexes: {
+      id: fileById.indexes.downloadId!,
+      name: `NTU class indexes for ${formatSemesterLong(classes.year, classes.semester)}`,
+      description:
+        "Class indexes for one semester, keyed by module code and index number, with the times and venues for each class slot.",
+      url: `/data/api/indexes/${classes.year}_${classes.semester}.json`
+    },
+    exams: exams
+      ? {
+          id: fileById.exams.downloadId!,
           name: `NTU exam timetable for ${formatSemesterLong(exams.year, exams.semester)}`,
           description:
             "Exam dates, times and durations for one semester, keyed by module code.",
           url: `/data/api/exams/${exams.year}_${exams.semester}.json`
         }
-      ]
-    : []),
-  {
-    id: "academic-calendar",
-    name: "NTU academic calendar",
-    description: files[3][1],
-    url: files[3][0]
-  },
-  {
-    id: "programme-au",
-    name: `NTU programme AU requirements for ${programmeAu.label}`,
-    description:
-      "Academic unit requirements for every NTU degree programme in the latest cohort, with totals and year-by-year breakdowns by requirement area.",
-    url: `/data/api/programme-au/${programmeAu.cohort}.json`
+      : null,
+    calendar: {
+      id: fileById.calendar.downloadId!,
+      name: "NTU academic calendar",
+      description: fileById.calendar.what,
+      url: fileById.calendar.path
+    },
+    "programme-au": {
+      id: fileById["programme-au"].downloadId!,
+      name: `NTU programme AU requirements for ${programmeAu.label}`,
+      description:
+        "Academic unit requirements for every NTU degree programme in the latest cohort, with totals and year-by-year breakdowns by requirement area.",
+      url: `/data/api/programme-au/${programmeAu.cohort}.json`
+    }
   }
-]
+
+const catalogue = OPEN_DATA_FILES.flatMap((file) => {
+  if (file.downloadId === null) return []
+  const entry = downloadsByFileId[file.id]
+  return entry ? [entry] : []
+})
 
 const structuredData = dataCatalogJsonLd({
   name: title,
@@ -147,7 +137,7 @@ const structuredData = dataCatalogJsonLd({
         </thead>
         <tbody>
           {
-            files.map(([path, what, shape]) => (
+            files.map(({ path, what, shape }) => (
               <tr>
                 <td class="whitespace-nowrap">
                   <code>{path}</code>

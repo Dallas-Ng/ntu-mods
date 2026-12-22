@@ -3,6 +3,11 @@
 // (specVersion 1.0, entries typed by `type`, each with `url` or inline `data`).
 
 import { siteConfig } from "@/config/site"
+import {
+  OPEN_DATA_FILES,
+  PUBLIC_SURFACES,
+  type AiCatalogDataFileId
+} from "@/lib/developers/surfaces"
 import { getLatestProgrammeAuCohort } from "@/lib/programme-au"
 
 export interface AiCatalogInput {
@@ -29,17 +34,88 @@ export function buildAiCatalog({
     path: string,
     displayName: string,
     description: string,
-    tags: string[],
-    representativeQueries: string[]
+    tags: readonly string[],
+    representativeQueries: readonly string[]
   ) => ({
     identifier: `urn:air:${publisher}:catalog:${identifier}`,
     displayName,
     type,
     url: abs(path),
     description,
-    tags,
-    representativeQueries,
+    tags: [...tags],
+    representativeQueries: [...representativeQueries],
     updatedAt
+  })
+
+  const surfaceEntries = PUBLIC_SURFACES.flatMap((surface) =>
+    surface.aiCatalog
+      ? [
+          entry(
+            surface.aiCatalog.id,
+            surface.aiCatalog.type,
+            surface.aiCatalog.examplePath,
+            surface.aiCatalog.displayName,
+            surface.aiCatalog.description,
+            surface.aiCatalog.tags,
+            surface.aiCatalog.representativeQueries
+          )
+        ]
+      : []
+  )
+
+  const datasetResolvers: Record<
+    AiCatalogDataFileId,
+    { path: string; displayName: string; description: string } | null
+  > = {
+    modules: {
+      path: "/data/api/modules.json",
+      displayName: "All NTU modules",
+      description:
+        "Every module NTUMods knows about since AY2014 with code, title, AU, school, categories and whether it is offered this semester."
+    },
+    indexes: {
+      path: `/data/api/indexes/${indexSemester}.json`,
+      displayName: "Class indexes, latest semester",
+      description:
+        "Every class index for the latest semester, keyed by module code then index, with day, time, venue and class type. Replace the semester in the path (for example 2026_1) for earlier ones."
+    },
+    exams: examSemester
+      ? {
+          path: `/data/api/exams/${examSemester}.json`,
+          displayName: "Exam timetable, latest semester",
+          description:
+            "Exam date, start and end time and duration by module code. Venues are not published in this data."
+        }
+      : null,
+    calendar: {
+      path: "/data/api/calendar.json",
+      displayName: "NTU academic calendar dataset",
+      description:
+        "Academic year and semester dates, teaching weeks, breaks, exams and holidays. For individual module exam dates, use the exam timetable."
+    },
+    "programme-au": {
+      path: `/data/api/programme-au/${programmeAu.cohort}.json`,
+      displayName: `NTU programme AU requirements, ${programmeAu.label}`,
+      description:
+        "Academic unit requirements for every NTU degree programme in the latest cohort, with footnotes, totals and year-by-year breakdowns. Replace the cohort in the path for earlier cohorts listed in cohorts.json."
+    }
+  }
+
+  const datasetEntries = OPEN_DATA_FILES.flatMap((file) => {
+    if (!file.aiCatalog) return []
+    const resolved = datasetResolvers[file.id]
+    if (!resolved) return []
+    return [
+      entry(
+        file.aiCatalog.id,
+        "application/json",
+        resolved.path,
+        resolved.displayName,
+        resolved.description,
+        file.aiCatalog.tags,
+        file.aiCatalog.representativeQueries
+      )
+    ]
   })
 
   return {
@@ -63,18 +139,7 @@ export function buildAiCatalog({
           "Which WebMCP tools can export my NTUMods timetable?"
         ]
       ),
-      entry(
-        "mcp-server",
-        "application/mcp-server-card+json",
-        "/mcp/server-card",
-        "NTUMods MCP server",
-        "Connection details for the public, read-only MCP server. It provides tools to list semesters, search modules, and read module records, class indexes, vacancies, exams and programme AU requirements (get_programme_au).",
-        ["mcp", "tools", "modules", "ntu"],
-        [
-          "How do I connect an MCP client to NTUMods?",
-          "Which MCP tools can look up NTU module prerequisites?"
-        ]
-      ),
+      ...surfaceEntries,
       entry(
         "llms-txt",
         "text/plain",
@@ -111,87 +176,7 @@ export function buildAiCatalog({
           "How should an AI assistant cite NTUMods?"
         ]
       ),
-      entry(
-        "module-api",
-        "application/json",
-        "/api/modules/SC1003",
-        "Module record API",
-        "GET /api/modules/{code} returns one NTU module as JSON: description, AU, prerequisites, exclusions, restrictions and exam. The URL shown is an example; replace SC1003 with any module code. No authentication, CORS open, read-only. Please cache responses and keep to a modest request rate; excessive use returns 429 with a Retry-After header.",
-        ["api", "modules", "ntu"],
-        [
-          "How do I fetch the NTU SC1003 module record as JSON?",
-          "Where can I look up the prerequisites and exclusions for an NTU module by code?"
-        ]
-      ),
-      entry(
-        "vacancies-api",
-        "application/json",
-        "/api/vacancies",
-        "Index vacancies API",
-        "GET /api/vacancies returns index vacancies and waitlist lengths for every NTU module in the active registration semester as JSON, refreshed from NTU's public vacancy page. No authentication, CORS open, read-only. Numbers can lag STARS.",
-        ["api", "vacancies", "stars", "ntu"],
-        [
-          "How many vacancies and waitlisted students does SC1003 have?",
-          "Where can I fetch NTU class index vacancy counts as JSON?"
-        ]
-      ),
-      entry(
-        "programme-au-api",
-        "application/json",
-        "/api/programme-au",
-        "Programme AU requirements API",
-        "GET /api/programme-au returns NTU programme AU requirements by cohort as JSON, with totals and year-by-year breakdowns. Filter by cohort, query, category or noPhysics, or pass id for one programme. The AI tools expose the same data as get_programme_au. No authentication, CORS open, read-only. Please cache responses and keep to a modest request rate; excessive use returns 429 with a Retry-After header.",
-        ["api", "programmes", "au", "ntu"],
-        [
-          "What are the AU requirements for the NTU Aerospace Engineering programme?",
-          "How many core and BDE AUs does an NTU Accountancy degree need?"
-        ]
-      ),
-      entry(
-        "programme-au-dataset",
-        "application/json",
-        `/data/api/programme-au/${programmeAu.cohort}.json`,
-        `NTU programme AU requirements, ${programmeAu.label}`,
-        "Academic unit requirements for every NTU degree programme in the latest cohort, with footnotes, totals and year-by-year breakdowns. Replace the cohort in the path for earlier cohorts listed in cohorts.json.",
-        ["dataset", "programmes", "au", "ntu"],
-        [
-          "Where can I download the NTU programme AU requirements dataset?",
-          "Which dataset lists AU requirements by NTU degree programme and year?"
-        ]
-      ),
-      entry(
-        "modules-dataset",
-        "application/json",
-        "/data/api/modules.json",
-        "All NTU modules",
-        "Every module NTUMods knows about since AY2014 with code, title, AU, school, categories and whether it is offered this semester.",
-        ["dataset", "modules", "ntu"],
-        [
-          "Where can I download the full NTU module catalogue?",
-          "How do I get module codes, titles and academic units in bulk?"
-        ]
-      ),
-      entry(
-        "indexes-dataset",
-        "application/json",
-        `/data/api/indexes/${indexSemester}.json`,
-        "Class indexes, latest semester",
-        "Every class index for the latest semester, keyed by module code then index, with day, time, venue and class type. Replace the semester in the path (for example 2026_1) for earlier ones.",
-        ["dataset", "timetable", "ntu"],
-        [
-          "Where can I download this semester's NTU class indexes?",
-          "Which dataset lists NTU class times and venues by module and index?"
-        ]
-      ),
-      entry(
-        "academic-calendar",
-        "application/json",
-        "/data/api/calendar.json",
-        "NTU academic calendar dataset",
-        "Academic year and semester dates, teaching weeks, breaks, exams and holidays. For individual module exam dates, use the exam timetable.",
-        ["dataset", "calendar", "ntu"],
-        ["When is recess week at NTU?", "What are the NTU semester dates?"]
-      ),
+      ...datasetEntries,
       entry(
         "academic-calendar-feed",
         "text/calendar",
@@ -263,23 +248,7 @@ export function buildAiCatalog({
           "Compare NTU Computer Science and DSAI AU requirements.",
           "Which NTU programmes leave room for a 15 AU minor?"
         ]
-      ),
-      ...(examSemester
-        ? [
-            entry(
-              "exams-dataset",
-              "application/json",
-              `/data/api/exams/${examSemester}.json`,
-              "Exam timetable, latest semester",
-              "Exam date, start and end time and duration by module code. Venues are not published in this data.",
-              ["dataset", "exams", "ntu"],
-              [
-                "Where can I download the latest NTU exam timetable as JSON?",
-                "Which dataset lists exam dates and durations by NTU module code?"
-              ]
-            )
-          ]
-        : [])
+      )
     ]
   }
 }

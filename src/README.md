@@ -14,6 +14,16 @@ Cloudflare Workers has no filesystem, so routes prerender at build time except a
 
 On-demand routes include `/cmd`, the owner-only dashboard with sign-in and sign-out posted to the same route, the `/api/*` routes, `/mcp` and the module markdown paths.
 
+## Adding a public API or dataset
+
+Public REST endpoints, open-data file families and the MCP server are registered in [`lib/developers/surfaces.ts`](lib/developers/surfaces.ts) (`PUBLIC_SURFACES`, `OPEN_DATA_FILES`, and `INTERNAL_API_ROUTES`). Developer docs pages (`/developers/api`, `/developers/api/files`, `/developers/status`, `/developers/freshness`), `ai-catalog.json`, `llms.md` and the Markdown build read from it.
+
+To add a route under `src/astro/pages/api/`:
+
+1. Add an entry to `PUBLIC_SURFACES` (or `INTERNAL_API_ROUTES` if it is first-party only). Every key is required; pass `null` to deliberately opt out of a page.
+2. Add the OpenAPI operation in [`lib/openapi.ts`](lib/openapi.ts) (schemas, parameters and responses stay there).
+3. Run `pnpm exec tsc --noEmit` and `pnpm vitest run tests/policy/api-surfaces.test.ts`: the types and policy test will name any remaining live stats (`freshness.astro`), downloads (`files.astro`), AI catalogue resolvers (`ai-catalog.ts`) or MCP docs entries (`mcp-docs.ts`) you still need to fill in.
+
 ## Analytics
 
 PostHog goes through the `/ingest` proxy. Every custom event goes through `track()` in [`lib/analytics.ts`](lib/analytics.ts), which only accepts names listed in [`lib/analytics-events.ts`](lib/analytics-events.ts). To add an event, add its name to that list, then call `track("name", { ...props })`. No personal data in properties. Caught errors go through `reportError(feature, error)`.

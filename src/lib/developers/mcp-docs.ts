@@ -2,7 +2,7 @@
 // so the page cannot disagree with the server.
 
 import { siteConfig } from "@/config/site"
-import { MCP_TOOLS } from "@/lib/mcp/tools"
+import { MCP_TOOLS, type McpToolName } from "@/lib/mcp/tools"
 
 type Prop = { type?: string; enum?: string[]; description?: string }
 
@@ -10,7 +10,8 @@ export const mcpUrl = `${siteConfig.url}/mcp`
 
 // Shorter, student-friendly wording for the docs pages. Tool names, inputs and
 // return fields still come from the registered tool definitions and handlers.
-const toolSummaries: Record<string, string> = {
+// Typed against McpToolName so adding a tool fails tsc until a summary is added.
+export const toolSummaries: Record<McpToolName, string> = {
   list_semesters:
     "List every semester with data, newest first, and show which one is current.",
   search_modules:
@@ -36,7 +37,7 @@ export const mcpTools = MCP_TOOLS.map((tool) => {
   }
   return {
     name: tool.name,
-    description: toolSummaries[tool.name] ?? tool.description,
+    description: toolSummaries[tool.name as McpToolName],
     inputs: Object.entries(schema.properties).map(([name, prop]) => ({
       name,
       type: prop.enum ? prop.enum.join(" | ") : (prop.type ?? "any"),
@@ -76,9 +77,9 @@ export const cursorConfig = JSON.stringify(
 
 // What each tool returns and a question that would make an assistant call it.
 // Kept beside the tool list so a new tool cannot ship without a docs entry (see
-// tests/lib/developers/mcp-docs.test.ts).
+// tests/lib/developers/mcp-docs.test.ts and tests/policy/api-surfaces.test.ts).
 export const mcpToolNotes: Record<
-  string,
+  McpToolName,
   { ask: string; returns: string; tip?: string }
 > = {
   list_semesters: {

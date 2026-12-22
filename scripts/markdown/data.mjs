@@ -1,4 +1,5 @@
 import { getApiGroups } from "../../src/lib/developers/api-groups.ts"
+import { API_PAGE_GROUPS } from "../../src/lib/developers/surfaces.ts"
 import { parseDisplayDateUtc } from "../../src/lib/format.ts"
 import { markdownTable, escapeMarkdown } from "../../src/lib/markdown/format.ts"
 import { getExamModuleUrl } from "../../src/lib/module-url.ts"
@@ -34,17 +35,8 @@ export async function exams(context) {
   }
 }
 
-// Each docs page lists the API groups it owns. The REST API overview has none.
-const PAGE_GROUPS = {
-  "/developers/api": [],
-  "/developers/api/modules": ["Modules"],
-  "/developers/api/vacancies": ["Vacancies"],
-  "/developers/api/files": ["Open data"],
-  "/developers/discovery": ["Discovery"]
-}
-
 export async function apiReference(context) {
-  const names = PAGE_GROUPS[context.page]
+  const names = API_PAGE_GROUPS[context.page]
   if (!names?.length) return
   discardIslands(context, ["api-explorer"])
   for (const group of (await getApiGroups()).filter((group) =>

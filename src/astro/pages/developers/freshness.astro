@@ -16,10 +16,14 @@ import {
   EARLIEST_SEMESTER,
   EARLIEST_YEAR
 } from "@/lib/developers/docs-helpers"
+import {
+  FRESHNESS_STAT_SPECS,
+  PUBLIC_SURFACES,
+  type FreshnessStatId
+} from "@/lib/developers/surfaces"
 import { formatUpdatedDate } from "@/lib/freshness"
 import { getLatestProgrammeAuCohort } from "@/lib/programme-au"
 import { formatSemesterLong } from "@/lib/semesters"
-import { ON_DEMAND_CACHE_COPY, VACANCY_CACHE_COPY } from "@/lib/edge-cache"
 import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import { UpdatedRelative } from "@/components/developers/updated-relative"
 import Term from "@/astro/components/Term.astro"
@@ -48,28 +52,35 @@ const examSemesters = await Promise.all(
 const updated = getLastDataUpdate()
 const programmeAu = getLatestProgrammeAuCohort()
 
-const delivery = [
-  [
-    "Data files, `/data/api/*`",
-    "Built with the site as static files.",
-    "Their headers keep a short-lived copy, refresh it in the background and include an `X-Data-Version` header that changes whenever any published data file changes."
-  ],
-  [
-    "Module & Programme AU APIs, `/api/modules/{code}` and `/api/programme-au`",
-    "The database (modules) and bundled cohort files (programme AU), kept in step with the open data files.",
-    `Browsers keep it for ${ON_DEMAND_CACHE_COPY.browser} and the edge for ${ON_DEMAND_CACHE_COPY.edge}. Deploys that change course data clear the edge copy.`
-  ],
-  [
-    "Vacancies API, `/api/vacancies`",
-    "The latest results from the vacancy sweep.",
-    `Browsers and the edge keep it for ${VACANCY_CACHE_COPY}.`
-  ],
-  [
-    "MCP server, `/mcp`",
-    "Both: the files for search, exams and the latest indexes, the database for the rest.",
-    "Lookups share the module API cache, and list answers come from the files. The two sources can disagree for a few minutes after a refresh, and every answer names its semester."
-  ]
-]
+type StatValue = { value: string; detail?: string }
+
+const statsBySurface: Record<FreshnessStatId, StatValue | StatValue[]> = {
+  "modules-api": {
+    value: n(facts.modules),
+    detail: `${n(facts.uniqueModuleCodes)} on record since ${EARLIEST_YEAR}`
+  },
+  indexes: { value: n(facts.indexes) },
+  exams: examSemesters.map((e) => ({
+    value: n(e.count),
+    detail: formatSemesterLong(e.year, e.semester)
+  })),
+  "programme-au-api": {
+    value: n(programmeAu.programmeCount - programmeAu.tbcCount),
+    detail: `${programmeAu.label} intake, ${n(programmeAu.tbcCount)} more to be confirmed by NTU`
+  }
+}
+
+const statRows = FRESHNESS_STAT_SPECS.flatMap(({ id, label }) => {
+  const entry = statsBySurface[id]
+  return (Array.isArray(entry) ? entry : [entry]).map((row) => ({
+    label,
+    ...row
+  }))
+})
+
+const delivery = PUBLIC_SURFACES.filter(
+  (s) => s.tableLabel !== null && s.delivery !== null
+).map((s) => [s.tableLabel!, s.delivery!.readsFrom, s.delivery!.caching])
 ---
 
 <DevDocsLayout
@@ -90,26 +101,11 @@ const delivery = [
           </StatusRow>
         )
       }
-      <StatusRow
-        label="Modules offered"
-        value={n(facts.modules)}
-        detail={`${n(facts.uniqueModuleCodes)} on record since ${EARLIEST_YEAR}`}
-      />
-      <StatusRow label="Class indexes" value={n(facts.indexes)} />
       {
-        examSemesters.map((e) => (
-          <StatusRow
-            label="Exams"
-            value={n(e.count)}
-            detail={formatSemesterLong(e.year, e.semester)}
-          />
+        statRows.map((row) => (
+          <StatusRow label={row.label} value={row.value} detail={row.detail} />
         ))
       }
-      <StatusRow
-        label="Programmes with AU requirements"
-        value={n(programmeAu.programmeCount - programmeAu.tbcCount)}
-        detail={`${programmeAu.label} intake, ${n(programmeAu.tbcCount)} more to be confirmed by NTU`}
-      />
     </dl>
     <p>
       Class <Term id="index" /> counts are NTU's registration groups, and older semesters

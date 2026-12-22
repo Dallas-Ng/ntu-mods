@@ -23,15 +23,13 @@ const absoluteHref = (link: (typeof CONSOLE_LINKS)[number]) =>
 // The takeaway box logo (public/logo.png). Keep it free of percent signs, which
 // console.log would read as format specifiers.
 const LOGO = String.raw`
-    __      __
-    \ \    / /
-   __\ \__/ /__
-  /~~~\ \/ /~~~\
- /_____\__/_____\
- \      |       /
-  \     | NTU  /
-   \    |     /
-    \___|____/
+  \\    //
+   \\  //
+  __\\//__
+ /___\/___\
+ \   |NTU /
+  \  |   /
+   \_|__/
 `
 
 // Mid-tones, so they read on both light and dark devtools. Body text keeps the

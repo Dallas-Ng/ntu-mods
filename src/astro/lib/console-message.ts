@@ -30,13 +30,32 @@ const rows = CONSOLE_LINKS.map(
   (link) => `%c${link.label.padEnd(LABEL_WIDTH)}%c  ${absoluteHref(link)}`
 ).join("\n")
 
+// What the kitchen says while an order is made: [first step, second step].
+export const ORDER_STEPS = [
+  ["Packing your order...", "Adding chopsticks..."],
+  ["Firing up the wok...", "Tossing in some AUs..."],
+  ["Queueing at the canteen...", "Chope-ing a table with tissue paper..."],
+  ["Asking auntie for the special...", "Auntie says add egg..."],
+  ["Checking what's fresh today...", "Picking the least soggy one..."],
+  ["Boiling the noodles...", "Draining the prerequisites..."],
+  ["Reading the menu...", "Pretending to understand the menu..."],
+  ["Chopping the syllabus...", "Simmering for 13 weeks..."],
+  ["Taking your order...", "Asking if you want chilli..."],
+  ["Folding the box...", "Folding it again, properly..."]
+] as const
+
+// Starts anywhere, then goes in order, so none repeats until all have shown.
+let nextSteps = Math.floor(Math.random() * ORDER_STEPS.length)
+
 // The console prints the return value, so return the first step of the order
 // rather than leave an "undefined" there.
 window.takeaway = (code) => {
+  const [first, second] = ORDER_STEPS[nextSteps]
+  nextSteps = (nextSteps + 1) % ORDER_STEPS.length
   import("@/astro/lib/console-takeaway")
-    .then(({ serveTakeaway }) => serveTakeaway(code))
+    .then(({ serveTakeaway }) => serveTakeaway(second, code))
     .catch(() => console.log("The kitchen is closed. Reload and try again."))
-  return "Packing your order..."
+  return first
 }
 
 console.log(

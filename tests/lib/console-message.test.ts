@@ -46,6 +46,16 @@ describe("console message", () => {
     )
   })
 
+  it("shows every order message once before repeating", async () => {
+    vi.doMock("@/astro/lib/console-takeaway", () => ({
+      serveTakeaway: vi.fn()
+    }))
+    const { ORDER_STEPS } = await load()
+    const shown = ORDER_STEPS.map(() => window.takeaway?.())
+    expect(new Set(shown)).toEqual(new Set(ORDER_STEPS.map(([first]) => first)))
+    vi.doUnmock("@/astro/lib/console-takeaway")
+  })
+
   it("logs one styled message containing every absolute link", async () => {
     const { CONTRIBUTE_PATH } = await load()
 

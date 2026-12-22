@@ -15,7 +15,7 @@ describe("takeaway()", () => {
   let log: ReturnType<typeof vi.spyOn>
 
   const order = async (code?: unknown) => {
-    const done = serveTakeaway(code)
+    const done = serveTakeaway("Adding chopsticks...", code)
     await vi.runAllTimersAsync()
     await done
     return log.mock.calls.at(-1) as string[]

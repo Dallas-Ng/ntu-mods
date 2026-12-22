@@ -15,14 +15,14 @@ const pick = (modules: AllModule[], code: string | undefined) => {
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
-export const serveTakeaway = async (order?: unknown) => {
+export const serveTakeaway = async (step: string, order?: unknown) => {
   const code =
     order === undefined ? undefined : String(order).trim().toUpperCase()
 
   // Loads while the order is being packed. Resolves to [] on failure.
   const loading = fetchAllModules()
   await wait(STEP_MS)
-  console.log("%cAdding chopsticks...", MUTED)
+  console.log(`%c${step}`, MUTED)
   await wait(STEP_MS)
 
   const modules = await loading

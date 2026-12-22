@@ -3,6 +3,9 @@ import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 
 type ClassType = "LEC" | "LAB" | "SEM" | "TUT" | "DES" | "PRJ"
 
+type Side = "left" | "right"
+const SIDES: Side[] = ["left", "right"]
+
 // Narrower than this and a class block no longer fits beside the content.
 const MIN_GUTTER = 64
 // From this width drawings are full size; below it they shrink to fit.
@@ -13,8 +16,6 @@ const PATTERN_HEIGHT = 1000
 const OFFSCREEN = 160
 // How fast each side scrolls against the page. Every piece on a side shares one
 // rate: with their own, they would drift into each other on a long page.
-type Side = "left" | "right"
-const SIDES: Side[] = ["left", "right"]
 const SCROLL_RATE = { left: 0.88, right: 0.8 }
 
 /** The class type's solid colour. Follows the palette picked in Appearance. */

@@ -17,6 +17,7 @@ type RuleId =
   | "external-link-import"
   | "palette-color"
   | "card-classes"
+  | "raw-h1"
 
 const VISUAL_RULES: RuleId[] = [
   "text-px",
@@ -112,6 +113,13 @@ const ALLOWANCES: {
     token: /^size-3\.5$/,
     reason:
       "overlapping assistant brand-logo illustration on the landing page (landing illustration exception)"
+  },
+  {
+    rule: "hover-motion",
+    file: /^src\/components\/timetable\/timetable-day-route\.tsx$/,
+    token: /^hover:border-foreground\/30$/,
+    reason:
+      "pre-existing card border hover in timetable day route; src edits are out of scope for this policy-test change"
   },
   {
     rule: "foreground-opacity",
@@ -303,15 +311,27 @@ describe("design rules policy", () => {
     ).toEqual([])
   })
 
-  it("rule 4: no font-feature-settings or font-variation-settings", () => {
-    const violations = scan(
-      "font-settings",
-      [".ts", ".tsx", ".astro", ".css"],
-      /\bfont-(?:feature|variation)-settings\b/g
-    )
+  it("rule 4: no font settings, font-variant-* or off-scale font weights", () => {
+    const violations = [
+      ...scan(
+        "font-settings",
+        [".ts", ".tsx", ".astro", ".css"],
+        /\bfont-(?:feature|variation)-settings\b/g
+      ),
+      ...scan(
+        "font-settings",
+        [".tsx", ".astro", ".css"],
+        /\bfont-variant-[a-z-]+\b/g
+      ),
+      ...scan(
+        "font-settings",
+        [".tsx", ".astro", ".css"],
+        /\bfont-(?:thin|extralight|light|extrabold|black)\b/g
+      )
+    ]
     expect(
       violations,
-      "Only tabular-nums is allowed; change the font script instead as noted in docs/design.md Type."
+      "Only tabular-nums and weights 400-700 are allowed; change the font script instead as noted in docs/design.md Type."
     ).toEqual([])
   })
 
@@ -327,11 +347,11 @@ describe("design rules policy", () => {
     ).toEqual([])
   })
 
-  it("rule 6: no hover scale or lift transforms outside exempt areas", () => {
+  it("rule 6: no hover transforms, border colours or opacity outside exempt areas", () => {
     const violations = scan(
       "hover-motion",
       [".tsx", ".astro"],
-      /\bhover:(?:scale-|-?translate-y-)/g
+      /\bhover:(?:scale-|-?translate-y-|border-[^\s"'`]+|opacity-(?!100(?![\w/-]))[^\s"'`]+)/g
     )
     expect(
       violations,
@@ -355,7 +375,7 @@ describe("design rules policy", () => {
 
   it("rule 8: no ExternalLink import from lucide-react", () => {
     const violations: string[] = []
-    const exemptFile = /^src\/components\/ui\/external-link-icon\.tsx$/
+    const exemptFile = /^src\/components\/ui\/text-link\.tsx$/
     const importPattern =
       /^[ \t]*import\s+(?:type\s+)?([\s\S]*?)\bfrom\s*["']([^"']+)["']/gm
 
@@ -382,7 +402,7 @@ describe("design rules policy", () => {
 
     expect(
       violations,
-      "Use ExternalLinkIcon from src/components/ui/text-link or src/components/ui/external-link-icon instead, per docs/design.md Use the shared piece."
+      "Use ExternalLinkIcon from src/components/ui/text-link instead, per docs/design.md Use the shared piece."
     ).toEqual([])
   })
 
@@ -414,10 +434,10 @@ describe("design rules policy", () => {
     ).toEqual([])
   })
 
-  it("rule 11: single-sentence toast.success/info literals do not end with a full stop", () => {
+  it("rule 11: single-sentence toast.success/error/info literals do not end with a full stop", () => {
     const violations: string[] = []
     const toastCall =
-      /\btoast\.(?:success|info)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g
+      /\btoast\.(?:success|error|info)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g
 
     for (const file of sourceFiles([".ts", ".tsx"])) {
       const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
@@ -492,6 +512,31 @@ describe("design rules policy", () => {
     expect(
       violations,
       "Astro drops a newline-containing whitespace edge next to inline tags. Break inside the tag (e.g. `<code\\n  >text</code\\n> more`) or keep the space on the same line as the tag, and do not change any words."
+    ).toEqual([])
+  })
+
+  it("rule 13: no raw visible h1 outside header.tsx and the landing page", () => {
+    const violations: string[] = []
+    const allowedFile =
+      /^(?:src\/components\/header\.tsx|src\/components\/landing\/)/
+    const h1Tag = /<h1\b[^>]*>/g
+
+    for (const file of sourceFiles([".tsx", ".astro"])) {
+      if (allowedFile.test(file)) continue
+      const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+      for (const match of content.matchAll(h1Tag)) {
+        if (/\bsr-only\b/.test(match[0])) continue
+        const offset = match.index ?? 0
+        const lineNumber = content.slice(0, offset).split("\n").length
+        const line =
+          content.split(/\r?\n/)[lineNumber - 1]?.trim() ?? match[0].trim()
+        violations.push(`${file}:${lineNumber}: ${line}`)
+      }
+    }
+
+    expect(
+      violations,
+      "Use Header for the page title, per docs/design.md Use the shared piece; only an sr-only h1 outside it is allowed."
     ).toEqual([])
   })
 })

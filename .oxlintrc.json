@@ -125,7 +125,14 @@
     },
     {
       // Edge/Worker code cannot read build-time filesystem data.
-      "files": ["src/lib/server/edge/**", "src/worker.ts"],
+      "files": [
+        "src/lib/server/edge/**",
+        "src/worker.ts",
+        "src/astro/pages/api/**",
+        "src/astro/pages/mcp.ts",
+        "src/astro/pages/cmd.astro",
+        "src/astro/pages/ingest/**"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -142,6 +149,14 @@
               },
               {
                 "name": "fs",
+                "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
+              },
+              {
+                "name": "node:fs/promises",
+                "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
+              },
+              {
+                "name": "fs/promises",
                 "message": "Edge/Worker code must read from D1 or public assets, never build-time filesystem readers (repo/json-source/node:fs)."
               },
               {

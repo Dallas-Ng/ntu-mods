@@ -4,6 +4,9 @@
 // exact limits out: the abuse notes stay deliberately vague.
 
 import { siteConfig } from "@/config/site"
+import { MAX_PROGRAMME_ID_LENGTH } from "@/lib/mcp/limits"
+import { MAX_QUERY_LENGTH, MODULE_CODE } from "@/lib/mcp/validate"
+import { PROGRAMME_CATEGORIES } from "@/lib/programme-au"
 import { VACANCY_INFO } from "@/lib/vacancy/format"
 
 export interface OpenApiInput {
@@ -145,7 +148,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               description: "Module code: uppercase letters and digits.",
               schema: {
                 type: "string",
-                pattern: "^[A-Z0-9]{2,12}$",
+                pattern: MODULE_CODE.source,
                 example: "SC1003"
               }
             }
@@ -238,7 +241,11 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               in: "query",
               description:
                 "Text to find in the programme id, name, group or category.",
-              schema: { type: "string", maxLength: 100, example: "accountancy" }
+              schema: {
+                type: "string",
+                maxLength: MAX_QUERY_LENGTH,
+                example: "accountancy"
+              }
             },
             {
               name: "category",
@@ -247,18 +254,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
                 "Only programmes in this category, or `all` (default).",
               schema: {
                 type: "string",
-                enum: [
-                  "all",
-                  "single-major",
-                  "second-major",
-                  "double-major",
-                  "cn-yang",
-                  "double-degree",
-                  "integrated",
-                  "usp",
-                  "taisp",
-                  "ngl"
-                ]
+                enum: ["all", ...PROGRAMME_CATEGORIES]
               }
             },
             {
@@ -268,7 +264,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
                 "Exact programme id. Returns that programme alone instead of a list, or `404` when it does not exist.",
               schema: {
                 type: "string",
-                maxLength: 200,
+                maxLength: MAX_PROGRAMME_ID_LENGTH,
                 example: "single-major/accountancy-group-a"
               }
             },
@@ -845,17 +841,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             },
             category: {
               type: "string",
-              enum: [
-                "single-major",
-                "second-major",
-                "double-major",
-                "cn-yang",
-                "double-degree",
-                "integrated",
-                "usp",
-                "taisp",
-                "ngl"
-              ],
+              enum: PROGRAMME_CATEGORIES,
               description: "Programme category."
             },
             categoryLabel: {

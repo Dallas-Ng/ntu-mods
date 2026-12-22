@@ -3,9 +3,12 @@ import { mcpUrl } from "@/lib/developers/mcp-docs"
 import { backtickToCode } from "@/lib/developers/docs-helpers"
 import {
   MAX_BODY_KB,
+  MAX_PROGRAMME_ID_LENGTH,
   MCP_DISABLED_RETRY_AFTER,
   MCP_EXAMS_DEFAULT_LIMIT,
   MCP_EXAMS_MAX_LIMIT,
+  MCP_PROGRAMME_AU_DEFAULT_LIMIT,
+  MCP_PROGRAMME_AU_MAX_LIMIT,
   MCP_RATE_LIMIT_PER_MIN,
   MCP_SEARCH_DEFAULT_LIMIT,
   MCP_SEARCH_MAX_LIMIT
@@ -42,7 +45,7 @@ const limits = [
   ],
   [
     "`get_programme_au`",
-    "10 programmes by default and at most 25, set with `limit`. `id` is capped at 200 characters."
+    `${MCP_PROGRAMME_AU_DEFAULT_LIMIT} programmes by default and at most ${MCP_PROGRAMME_AU_MAX_LIMIT}, set with \`limit\`. \`id\` is capped at ${MAX_PROGRAMME_ID_LENGTH} characters.`
   ],
   ["`query`", `At most ${MAX_QUERY_LENGTH} characters.`],
   [

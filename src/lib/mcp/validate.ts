@@ -4,9 +4,14 @@
 
 import SEMESTERS from "@/data/api/semesters.json"
 
+import {
+  MAX_PROGRAMME_ID_LENGTH,
+  MCP_PROGRAMME_AU_DEFAULT_LIMIT,
+  MCP_PROGRAMME_AU_MAX_LIMIT
+} from "@/lib/mcp/limits"
 import { MODULE_TOPICS, getTopic } from "@/lib/module-topics"
 import {
-  CATEGORY_SHORT_LABELS,
+  PROGRAMME_CATEGORIES,
   type ProgrammeCategory
 } from "@/lib/programme-au"
 import { latestSemester, latestYear } from "@/lib/semesters"
@@ -96,8 +101,6 @@ export function topicOf(value: unknown): string | undefined {
   return slug
 }
 
-const PROGRAMME_CATEGORIES = Object.keys(CATEGORY_SHORT_LABELS)
-const MAX_PROGRAMME_ID_LENGTH = 200
 const MAX_COHORT_LENGTH = 20
 
 export function programmeAuArgs(args: Args) {
@@ -125,7 +128,7 @@ export function programmeAuArgs(args: Args) {
     .trim()
     .toLowerCase()
   if (category === "all") category = "all"
-  else if (!PROGRAMME_CATEGORIES.includes(category)) {
+  else if (!(PROGRAMME_CATEGORIES as readonly string[]).includes(category)) {
     throw new ToolError(
       `category must be one of ${PROGRAMME_CATEGORIES.join(", ")} or all.`
     )
@@ -137,7 +140,11 @@ export function programmeAuArgs(args: Args) {
     category: category as ProgrammeCategory | "all",
     cohort,
     noPhysics: flagOf(args.noPhysics, "noPhysics") ?? false,
-    limit: limitOf(args.limit, 10, 25)
+    limit: limitOf(
+      args.limit,
+      MCP_PROGRAMME_AU_DEFAULT_LIMIT,
+      MCP_PROGRAMME_AU_MAX_LIMIT
+    )
   }
 }
 

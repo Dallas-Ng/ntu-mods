@@ -118,6 +118,10 @@ export const CATEGORY_SHORT_LABELS: Record<ProgrammeCategory, string> = {
   ngl: "NGL"
 }
 
+export const PROGRAMME_CATEGORIES = Object.keys(
+  CATEGORY_SHORT_LABELS
+) as ProgrammeCategory[]
+
 const COHORTS = COHORTS_JSON as ProgrammeAuCohortMeta[]
 
 const COHORT_FILES = import.meta.glob<ProgrammeAuCohortFile>(

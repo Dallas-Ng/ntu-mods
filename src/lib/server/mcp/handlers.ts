@@ -2,8 +2,6 @@
 // handlers run (and are tested) without a worker. Memoised files live in the
 // closure: create the handlers once per isolate, not once per request.
 
-import SEMESTERS from "@/data/api/semesters.json"
-
 import { siteConfig } from "@/config/site"
 import {
   MCP_EXAMS_DEFAULT_LIMIT,
@@ -13,26 +11,27 @@ import {
 } from "@/lib/mcp/limits"
 import type { AllModule } from "@/types/mods"
 import {
-  describeSlot,
+  examResult,
   filterExams,
+  listSemestersResult,
+  moduleIndexesResult,
+  moduleNotFound,
+  programmeAuToolResult,
   searchModuleList,
-  vacancyResult
+  vacancyToolResult
 } from "@/lib/mcp/shared"
 import {
   limitOf,
   moduleCode,
-  programmeAuArgs,
   queryOf,
   searchFilters,
   semesterOf,
   type Args
 } from "@/lib/mcp/validate"
 import { toModuleJson } from "@/lib/module-json"
-import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import type { ModuleFullSnapshot } from "@/lib/server/edge/get-module-snapshot"
-import { VACANCY_INFO } from "@/lib/vacancy/format"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
 import { ToolError } from "@/lib/webmcp/core"
 
@@ -60,8 +59,6 @@ const UNAVAILABLE = "The module service is unavailable. Try again shortly."
 const NEGATIVE_CACHE_CONTROL = "public, max-age=3600, s-maxage=3600"
 const NEGATIVE_TTL_MS = 60 * 60_000
 const L1_MAX_ENTRIES = 200
-const MODULE_NOT_FOUND_NOTE = (code: string) =>
-  `No module ${code} exists in the NTU data. Use search_modules to find related codes.`
 
 export function createMcpHandlers(deps: McpDeps) {
   // One promise per file. A failed load is dropped so the next call retries.
@@ -219,10 +216,7 @@ export function createMcpHandlers(deps: McpDeps) {
   }
 
   return {
-    list_semesters: () => ({
-      current: `${latestYear};${latestSemester}`,
-      semesters: SEMESTERS.map((s) => ({ code: s.code, name: s.name }))
-    }),
+    list_semesters: listSemestersResult,
 
     search_modules: async (args: Args) => {
       const {
@@ -272,16 +266,12 @@ export function createMcpHandlers(deps: McpDeps) {
         deps.getKnownCodes(),
         getDataVersion()
       ])
-      if (known && !known.has(code)) {
-        return { code, found: false, note: MODULE_NOT_FOUND_NOTE(code) }
-      }
+      if (known && !known.has(code)) return moduleNotFound(code)
       const record = await cached(`module/${code}`, async () => {
         const snapshot = await deps.getLatestModuleSnapshot(code)
         return snapshot ? toModuleJson(snapshot) : null
       })
-      if (!record) {
-        return { code, found: false, note: MODULE_NOT_FOUND_NOTE(code) }
-      }
+      if (!record) return moduleNotFound(code)
       return record
     },
 
@@ -294,14 +284,12 @@ export function createMcpHandlers(deps: McpDeps) {
         getDataVersion()
       ])
       if (known && !known.has(code)) {
-        return {
+        return moduleIndexesResult(
           code,
-          semester: semesterLabel,
-          offered: false,
-          indexCount: 0,
-          indexes: [],
-          note: MODULE_NOT_FOUND_NOTE(code)
-        }
+          semesterLabel,
+          null,
+          moduleNotFound(code).note
+        )
       }
       const moduleIndexes = await cached(
         `indexes/${code}/${year}_${semester}`,
@@ -310,69 +298,18 @@ export function createMcpHandlers(deps: McpDeps) {
           return r && Object.keys(r).length > 0 ? r : null
         }
       )
-      if (!moduleIndexes || Object.keys(moduleIndexes).length === 0) {
-        return {
-          code,
-          semester: semesterLabel,
-          offered: false,
-          indexCount: 0,
-          indexes: [],
-          note: `${code} has no indexes in ${semesterLabel}.`
-        }
-      }
-      return {
-        code,
-        semester: semesterLabel,
-        offered: true,
-        indexCount: Object.keys(moduleIndexes).length,
-        indexes: Object.entries(moduleIndexes).map(([index, slots]) => ({
-          index,
-          slots: slots.map(describeSlot)
-        }))
-      }
+      return moduleIndexesResult(code, semesterLabel, moduleIndexes)
     },
 
-    get_vacancies: async (args: Args) => {
-      const code = moduleCode(args)
-      const feed = await readVacancyFeed()
-      const result = vacancyResult(feed, code)
-      if (!result) {
-        return {
-          code,
-          semester: feed.semester,
-          available: false,
-          updatedAt: null,
-          refresh: VACANCY_INFO,
-          indexes: [],
-          note: feed.semester
-            ? `${code} has no vacancy data for ${feed.semester}.`
-            : "No vacancy data is currently available."
-        }
-      }
-      return { ...result, available: true }
-    },
+    get_vacancies: async (args: Args) =>
+      vacancyToolResult(await readVacancyFeed(), moduleCode(args)),
 
     get_exam: async (args: Args) => {
       const code = moduleCode(args)
       const { year, semester } = semesterOf(args)
       const semesterLabel = `${year};${semester}`
       const exam = (await loadExams(year, semester))[code]
-      if (!exam) {
-        return {
-          code,
-          semester: semesterLabel,
-          hasExam: false,
-          venue: "not published in this data",
-          note: `${code} has no exam listed for ${semesterLabel}.`
-        }
-      }
-      return {
-        code,
-        semester: semesterLabel,
-        hasExam: true,
-        ...exam,
-        venue: "not published in this data"
-      }
+      return examResult(code, semesterLabel, exam)
     },
 
     list_exams: async (args: Args) => {
@@ -391,12 +328,7 @@ export function createMcpHandlers(deps: McpDeps) {
       }
     },
 
-    get_programme_au: async (args: Args) => {
-      const { unknownCohort: _, ...result } = queryProgrammeAu(
-        programmeAuArgs(args)
-      )
-      return result
-    }
+    get_programme_au: programmeAuToolResult
   }
 }
 

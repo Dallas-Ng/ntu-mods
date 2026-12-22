@@ -3,7 +3,13 @@
 // ai-catalog.json: crawlers read it without running the site, and it cannot
 // drift from what the page registers (handlers.ts is keyed by these names).
 
+import {
+  MAX_PROGRAMME_ID_LENGTH,
+  MCP_PROGRAMME_AU_DEFAULT_LIMIT,
+  MCP_PROGRAMME_AU_MAX_LIMIT
+} from "@/lib/mcp/limits"
 import { MODULE_TOPICS } from "@/lib/module-topics"
+import { PROGRAMME_CATEGORIES } from "@/lib/programme-au"
 
 import type { ToolDefinition } from "./core"
 
@@ -329,23 +335,13 @@ export const WEBMCP_TOOLS = [
       },
       id: {
         type: "string",
-        maxLength: 200,
+        maxLength: MAX_PROGRAMME_ID_LENGTH,
         description:
           "Exact programme id, such as single-major/aerospace-engineering-pi. Returns that programme with its year-by-year totals."
       },
       category: {
         type: "string",
-        enum: [
-          "single-major",
-          "second-major",
-          "double-major",
-          "cn-yang",
-          "double-degree",
-          "integrated",
-          "usp",
-          "taisp",
-          "ngl"
-        ],
+        enum: PROGRAMME_CATEGORIES,
         description: "Only programmes in this category. Omit for all."
       },
       cohort: {
@@ -362,8 +358,8 @@ export const WEBMCP_TOOLS = [
       limit: {
         type: "integer",
         minimum: 1,
-        maximum: 25,
-        description: "Default 10."
+        maximum: MCP_PROGRAMME_AU_MAX_LIMIT,
+        description: `Default ${MCP_PROGRAMME_AU_DEFAULT_LIMIT}.`
       }
     }),
     readOnly: true

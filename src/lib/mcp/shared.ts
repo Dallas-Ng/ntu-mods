@@ -1,9 +1,14 @@
+import SEMESTERS from "@/data/api/semesters.json"
+
 import type { AllModule } from "@/types/mods"
 import { filterModules } from "@/lib/filter-modules"
+import { programmeAuArgs, type Args } from "@/lib/mcp/validate"
 import { VACANCY_INFO } from "@/lib/vacancy/format"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
 import { getModuleLabels, isBde } from "@/lib/module-labels"
 import { getTopic, matchesTopic } from "@/lib/module-topics"
+import { queryProgrammeAu } from "@/lib/programme-au-query"
+import { latestSemester, latestYear } from "@/lib/semesters"
 
 // Pure helpers shared by the browser WebMCP handlers and the worker's /mcp
 // handlers, so both search, filter and describe data the same way.
@@ -137,18 +142,72 @@ export function searchModuleList(
   }
 }
 
+/** List_semesters result shared by /mcp and WebMCP. */
+export const listSemestersResult = () => ({
+  current: `${latestYear};${latestSemester}`,
+  semesters: SEMESTERS.map((s) => ({ code: s.code, name: s.name }))
+})
+
+/** Structured not-found result for get_module. */
+export const moduleNotFound = (code: string) => ({
+  code,
+  found: false as const,
+  note: `No module ${code} exists in the NTU data. Use search_modules to find related codes.`
+})
+
+/** Get_module_indexes result shared by /mcp and WebMCP. */
+export function moduleIndexesResult(
+  code: string,
+  semester: string,
+  moduleIndexes: Record<string, Index[]> | null | undefined,
+  note?: string
+) {
+  const entries = moduleIndexes ? Object.entries(moduleIndexes) : []
+  if (entries.length === 0) {
+    return {
+      code,
+      semester,
+      offered: false,
+      indexCount: 0,
+      indexes: [],
+      note: note ?? `${code} has no indexes in ${semester}.`
+    }
+  }
+  return {
+    code,
+    semester,
+    offered: true,
+    indexCount: entries.length,
+    indexes: entries.map(([index, slots]) => ({
+      index,
+      slots: slots.map(describeSlot)
+    }))
+  }
+}
+
 /**
- * Get_vacancies: one module's index vacancies and waitlist lengths from the
- * feed /api/vacancies serves. Null when the feed has no data for the code, or
- * for no semester yet.
+ * Get_vacancies result shared by /mcp and WebMCP, covering both found and
+ * unavailable readings.
  */
-export function vacancyResult(feed: VacancyFeed, code: string) {
-  if (!feed.semester) return null
-  const course = feed.courses[code]
-  if (!course) return null
+export function vacancyToolResult(feed: VacancyFeed, code: string) {
+  const course = feed.semester ? feed.courses[code] : undefined
+  if (!feed.semester || !course) {
+    return {
+      code,
+      semester: feed.semester,
+      available: false,
+      updatedAt: null,
+      refresh: VACANCY_INFO,
+      indexes: [],
+      note: feed.semester
+        ? `${code} has no vacancy data for ${feed.semester}.`
+        : "No vacancy data is currently available."
+    }
+  }
   return {
     code,
     semester: feed.semester,
+    available: true,
     updatedAt: new Date(course.at).toISOString(),
     refresh: VACANCY_INFO,
     indexes: Object.entries(course.indexes)
@@ -158,6 +217,30 @@ export function vacancyResult(feed: VacancyFeed, code: string) {
         vacancies,
         waitlist
       }))
+  }
+}
+
+/** Get_exam result shared by /mcp and WebMCP. */
+export function examResult(
+  code: string,
+  semester: string,
+  exam: Exam | undefined
+) {
+  if (!exam) {
+    return {
+      code,
+      semester,
+      hasExam: false,
+      venue: "not published in this data",
+      note: `${code} has no exam listed for ${semester}.`
+    }
+  }
+  return {
+    code,
+    semester,
+    hasExam: true,
+    ...exam,
+    venue: "not published in this data"
   }
 }
 
@@ -179,4 +262,12 @@ export function filterExams(
       (!date || e.date.toLowerCase() === date)
   )
   return { total: matches.length, exams: matches.slice(0, args.limit) }
+}
+
+/** Get_programme_au tool result shared by /mcp and WebMCP. */
+export function programmeAuToolResult(args: Args) {
+  const { unknownCohort: _, ...result } = queryProgrammeAu(
+    programmeAuArgs(args)
+  )
+  return result
 }

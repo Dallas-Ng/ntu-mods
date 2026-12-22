@@ -2,7 +2,6 @@
 // goes through the same store, data files and pure helpers the UI uses, so an
 // agent can do nothing a user could not do by clicking.
 
-import SEMESTERS from "@/data/api/semesters.json"
 import { useBoundState } from "@/state/bound.state"
 
 import { classFor, GRADES, planBands, projectedCgpa } from "@/lib/cgpa"
@@ -28,20 +27,23 @@ import {
 import {
   DAYS,
   describeSlot,
+  examResult,
   filterExams,
+  listSemestersResult,
+  moduleIndexesResult,
+  moduleNotFound,
+  programmeAuToolResult,
   searchModuleList,
-  vacancyResult
+  vacancyToolResult
 } from "@/lib/mcp/shared"
 import {
   limitOf,
   moduleCode,
-  programmeAuArgs,
   searchFilters,
   type Args
 } from "@/lib/mcp/validate"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { hhmmToMinutes } from "@/lib/parse-time"
-import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
 import {
   LATEST_SEMESTER_LABEL,
@@ -54,7 +56,7 @@ import {
   encodeTextBundle
 } from "@/lib/timetable-share"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
-import { VACANCY_CADENCE_SHORT, VACANCY_INFO } from "@/lib/vacancy/format"
+import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
 import { fetchAllModules } from "@/hooks/use-all-modules"
 import { fetchSeasonExams } from "@/hooks/use-season-exams"
 import { fetchSeasonIndexes } from "@/hooks/use-season-indexes"
@@ -177,13 +179,7 @@ async function requireOffered(code: string) {
 
 async function fetchModuleRecord(code: string) {
   const res = await fetch(`/api/modules/${code}`)
-  if (res.status === 404) {
-    return {
-      code,
-      found: false,
-      note: `No module ${code} exists in the NTU data. Use search_modules to find related codes.`
-    }
-  }
+  if (res.status === 404) return moduleNotFound(code)
   if (!res.ok)
     throw new ToolError("The module service is unavailable. Try again shortly.")
   return res.json()
@@ -582,10 +578,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
     return { navigating: true, path }
   },
 
-  list_semesters: () => ({
-    current: `${latestYear};${latestSemester}`,
-    semesters: SEMESTERS.map((s) => ({ code: s.code, name: s.name }))
-  }),
+  list_semesters: listSemestersResult,
 
   search_modules: async (args) => {
     const query = String(args.query ?? "")
@@ -642,29 +635,8 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
   get_module_indexes: async (args) => {
     const code = moduleCode(args)
     const { year, semester } = semesterOf(args)
-    const semesterLabel = `${year};${semester}`
     const all = await fetchSeasonIndexes(year, semester)
-    const moduleIndexes = all[code]
-    if (!moduleIndexes || Object.keys(moduleIndexes).length === 0) {
-      return {
-        code,
-        semester: semesterLabel,
-        offered: false,
-        indexCount: 0,
-        indexes: [],
-        note: `${code} has no indexes in ${semesterLabel}.`
-      }
-    }
-    return {
-      code,
-      semester: semesterLabel,
-      offered: true,
-      indexCount: Object.keys(moduleIndexes).length,
-      indexes: Object.entries(moduleIndexes).map(([index, slots]) => ({
-        index,
-        slots: slots.map(describeSlot)
-      }))
-    }
+    return moduleIndexesResult(code, `${year};${semester}`, all[code])
   },
 
   get_vacancies: async (args) => {
@@ -675,22 +647,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
         "The vacancy service is unavailable. Try again shortly."
       )
     }
-    const feed = (await res.json()) as VacancyFeed
-    const result = vacancyResult(feed, code)
-    if (!result) {
-      return {
-        code,
-        semester: feed.semester,
-        available: false,
-        updatedAt: null,
-        refresh: VACANCY_INFO,
-        indexes: [],
-        note: feed.semester
-          ? `${code} has no vacancy data for ${feed.semester}.`
-          : "No vacancy data is currently available."
-      }
-    }
-    return { ...result, available: true }
+    return vacancyToolResult((await res.json()) as VacancyFeed, code)
   },
 
   find_compatible_indexes: async (args) => {
@@ -738,24 +695,8 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
   get_exam: async (args) => {
     const code = moduleCode(args)
     const { year, semester } = semesterOf(args)
-    const semesterLabel = `${year};${semester}`
     const exam = (await fetchSeasonExams(year, semester))[code]
-    if (!exam) {
-      return {
-        code,
-        semester: semesterLabel,
-        hasExam: false,
-        venue: "not published in this data",
-        note: `${code} has no exam listed for ${semesterLabel}.`
-      }
-    }
-    return {
-      code,
-      semester: semesterLabel,
-      hasExam: true,
-      ...exam,
-      venue: "not published in this data"
-    }
+    return examResult(code, `${year};${semester}`, exam)
   },
 
   list_exams: async (args) => {
@@ -771,12 +712,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
     }
   },
 
-  get_programme_au: (args) => {
-    const { unknownCohort: _, ...result } = queryProgrammeAu(
-      programmeAuArgs(args)
-    )
-    return result
-  },
+  get_programme_au: programmeAuToolResult,
 
   get_timetable: (args) => describePlan(planOf(args)),
 

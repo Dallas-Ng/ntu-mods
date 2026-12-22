@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro"
 
 import { ON_DEMAND_CACHE_CONTROL } from "@/lib/edge-cache"
+import { MODULE_CODE } from "@/lib/mcp/validate"
 import { toModuleJson } from "@/lib/module-json"
 import { getLatestModuleSnapshot } from "@/lib/server/edge/get-module-snapshot"
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
@@ -10,12 +11,13 @@ import { withApiMetric } from "@/lib/server/metrics"
 
 export const prerender = false
 
-// Same shape the data layer accepts; rejecting the rest here costs no D1 query.
-const CODE = /^[A-Z0-9]{2,12}$/
-
 // A miss is one cheap D1 query, but every distinct code is a cache miss, so
 // unknown codes are cached too.
 const MISS_CACHE = "public, max-age=300, s-maxage=3600"
+const MISS_HEADERS = {
+  ...PUBLIC_API_HEADERS,
+  "Cache-Control": MISS_CACHE
+} as const
 
 /**
  * One module as JSON: the record behind /mods/CODE. Read by the WebMCP
@@ -42,11 +44,8 @@ async function serve(raw: string, url: URL, request: Request) {
   const limited = await rateLimit("MODULE_API_LIMITER", request, { cors: true })
   if (limited) return limited
 
-  if (!CODE.test(code)) {
-    return jsonError("Invalid module code", 400, {
-      ...PUBLIC_API_HEADERS,
-      "Cache-Control": MISS_CACHE
-    })
+  if (!MODULE_CODE.test(code)) {
+    return jsonError("Invalid module code", 400, MISS_HEADERS)
   }
 
   if (url.search || raw !== code) {
@@ -64,10 +63,7 @@ async function serve(raw: string, url: URL, request: Request) {
   // lookup per real module (then cached), however fast someone guesses codes.
   const codes = await getKnownCodes(url.origin)
   if (codes && !codes.has(code)) {
-    return jsonError(`No module ${code}`, 404, {
-      ...PUBLIC_API_HEADERS,
-      "Cache-Control": MISS_CACHE
-    })
+    return jsonError(`No module ${code}`, 404, MISS_HEADERS)
   }
 
   let snapshot
@@ -82,10 +78,7 @@ async function serve(raw: string, url: URL, request: Request) {
   }
 
   if (!snapshot) {
-    return jsonError(`No module ${code}`, 404, {
-      ...PUBLIC_API_HEADERS,
-      "Cache-Control": MISS_CACHE
-    })
+    return jsonError(`No module ${code}`, 404, MISS_HEADERS)
   }
 
   return json(toModuleJson(snapshot), 200, {

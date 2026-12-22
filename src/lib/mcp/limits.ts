@@ -10,6 +10,9 @@ export const MCP_SEARCH_DEFAULT_LIMIT = 25
 export const MCP_SEARCH_MAX_LIMIT = 100
 export const MCP_EXAMS_DEFAULT_LIMIT = 50
 export const MCP_EXAMS_MAX_LIMIT = 200
+export const MCP_PROGRAMME_AU_DEFAULT_LIMIT = 10
+export const MCP_PROGRAMME_AU_MAX_LIMIT = 25
+export const MAX_PROGRAMME_ID_LENGTH = 200
 
 /** Mirrors MCP_LIMITER in wrangler.jsonc. */
 export const MCP_RATE_LIMIT_PER_MIN = 3000

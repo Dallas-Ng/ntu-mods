@@ -1,15 +1,52 @@
 [
   {
+    "date": "2026-12-22",
+    "displayDate": "22 Dec 2026",
+    "title": "AY 2026/2027 Semester 2 data update",
+    "semesters": [
+      "2026;2"
+    ],
+    "semesterLabels": [
+      "AY 2026/2027 Semester 2"
+    ],
+    "items": [
+      {
+        "kind": "courses",
+        "text": "In AY 2026/2027 Semester 2, CC0015 and HH3090 have updated programmes and descriptions.",
+        "courses": [
+          "CC0015",
+          "HH3090"
+        ]
+      },
+      {
+        "kind": "timetables",
+        "text": "Class timetables changed for 3 courses in AY 2026/2027 Semester 2 (1 index added and 6 indexes with new venues): AB3601, AB3602 and IE0005.",
+        "courses": [
+          "AB3601",
+          "AB3602",
+          "IE0005"
+        ]
+      }
+    ]
+  },
+  {
     "date": "2026-12-21",
     "displayDate": "21 Dec 2026",
     "title": "AY 2026/2027 Semester 2 data update",
-    "semesters": ["2026;2"],
-    "semesterLabels": ["AY 2026/2027 Semester 2"],
+    "semesters": [
+      "2026;2"
+    ],
+    "semesterLabels": [
+      "AY 2026/2027 Semester 2"
+    ],
     "items": [
       {
         "kind": "courses",
         "text": "In AY 2026/2027 Semester 2, DM2007 and HW0208 have updated programmes.",
-        "courses": ["DM2007", "HW0208"]
+        "courses": [
+          "DM2007",
+          "HW0208"
+        ]
       }
     ]
   },
@@ -17,13 +54,22 @@
     "date": "2026-12-19",
     "displayDate": "19 Dec 2026",
     "title": "AY 2026/2027 Semester 2 data update",
-    "semesters": ["2026;2"],
-    "semesterLabels": ["AY 2026/2027 Semester 2"],
+    "semesters": [
+      "2026;2"
+    ],
+    "semesterLabels": [
+      "AY 2026/2027 Semester 2"
+    ],
     "items": [
       {
         "kind": "courses",
         "text": "1 AY 2026/2027 Semester 2 course is no longer offered: ET5092. ES4905, HH2001, MA2012 and MH1403 have updated programmes and programme restrictions.",
-        "courses": ["ES4905", "HH2001", "MA2012", "MH1403"]
+        "courses": [
+          "ES4905",
+          "HH2001",
+          "MA2012",
+          "MH1403"
+        ]
       }
     ]
   },
@@ -31,8 +77,12 @@
     "date": "2026-12-18",
     "displayDate": "18 Dec 2026",
     "title": "AY 2026/2027 Semester 2 data update",
-    "semesters": ["2026;2"],
-    "semesterLabels": ["AY 2026/2027 Semester 2"],
+    "semesters": [
+      "2026;2"
+    ],
+    "semesterLabels": [
+      "AY 2026/2027 Semester 2"
+    ],
     "items": [
       {
         "kind": "courses",
@@ -42,13 +92,24 @@
       {
         "kind": "timetables",
         "text": "Class timetables changed for 3 courses in AY 2026/2027 Semester 2 (1 removed and 11 indexes with new times and venues): MA2009, MA3006 and SC2006.",
-        "courses": ["MA2009", "MA3006", "SC2006"]
+        "courses": [
+          "MA2009",
+          "MA3006",
+          "SC2006"
+        ]
       },
       {
         "kind": "exams",
         "text": "AY 2026/2027 Semester 2 exams on the exam schedule: 3 added and 1 rescheduled. PH3414 is now on 5 May 2027, 9.00 am.",
-        "courses": ["PH3414"],
-        "links": [{ "label": "exam schedule", "href": "/exams" }]
+        "courses": [
+          "PH3414"
+        ],
+        "links": [
+          {
+            "label": "exam schedule",
+            "href": "/exams"
+          }
+        ]
       }
     ]
   },
@@ -56,8 +117,12 @@
     "date": "2026-12-17",
     "displayDate": "17 Dec 2026",
     "title": "AY 2026/2027 Semester 2 data update",
-    "semesters": ["2026;2"],
-    "semesterLabels": ["AY 2026/2027 Semester 2"],
+    "semesters": [
+      "2026;2"
+    ],
+    "semesterLabels": [
+      "AY 2026/2027 Semester 2"
+    ],
     "items": [
       {
         "kind": "courses",
@@ -82,7 +147,12 @@
         "kind": "exams",
         "text": "AY 2026/2027 Semester 2 exams on the exam schedule: 1 added and 2 removed.",
         "courses": [],
-        "links": [{ "label": "exam schedule", "href": "/exams" }]
+        "links": [
+          {
+            "label": "exam schedule",
+            "href": "/exams"
+          }
+        ]
       }
     ]
   }

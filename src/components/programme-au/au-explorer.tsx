@@ -20,8 +20,8 @@ import type {
 } from "@/lib/programme-au"
 import { cn } from "@/lib/utils"
 import { SectionHeading } from "@/components/header"
-import { buttonVariants } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
+import { RelatedTools } from "@/components/tools/related-tools"
 import {
   Select,
   SelectContent,
@@ -58,13 +58,11 @@ const CATEGORY_OPTIONS: { value: ProgrammeCategory | "all"; label: string }[] =
 
 function ProgrammeDetail({
   entry,
-  cohort,
   cohortLabel,
   noPhysics,
   onNoPhysicsChange
 }: {
   entry: ProgrammeAuEntry
-  cohort: string
   cohortLabel: string
   noPhysics: boolean
   onNoPhysicsChange: (value: boolean) => void
@@ -289,29 +287,6 @@ function ProgrammeDetail({
           </p>
         </div>
       </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <a
-          href="/tools/degree-audit"
-          className={buttonVariants({ size: "sm" })}>
-          Check Degree Audit progress
-        </a>
-        <a
-          href="/tools/compare-programmes"
-          className={buttonVariants({ variant: "outline", size: "sm" })}>
-          Compare programmes
-        </a>
-        <a
-          href={`/tools/cgpa-planner?programme=${encodeURIComponent(entry.id)}&cohort=${encodeURIComponent(cohort)}${noPhysics ? "&noPhysics=1" : ""}`}
-          className={buttonVariants({ variant: "outline", size: "sm" })}>
-          Open in CGPA Planner
-        </a>
-        <a
-          href="/bde"
-          className={buttonVariants({ variant: "outline", size: "sm" })}>
-          Browse BDE modules
-        </a>
-      </div>
     </section>
   )
 }
@@ -467,7 +442,6 @@ export default function ProgrammeAuExplorer() {
       {selected ? (
         <ProgrammeDetail
           entry={selected}
-          cohort={cohort}
           cohortLabel={cohortFile.label}
           noPhysics={noPhysics}
           onNoPhysicsChange={changeNoPhysics}
@@ -478,6 +452,20 @@ export default function ProgrammeAuExplorer() {
           Select a programme to see its AU breakdown.
         </div>
       )}
+
+      <RelatedTools
+        links={[
+          { href: "/tools/degree-audit", label: "Degree Audit Checker" },
+          { href: "/tools/compare-programmes", label: "Compare Programmes" },
+          {
+            href: selected
+              ? `/tools/cgpa-planner?programme=${encodeURIComponent(selected.id)}&cohort=${encodeURIComponent(cohort)}${noPhysics ? "&noPhysics=1" : ""}`
+              : "/tools/cgpa-planner",
+            label: "CGPA Planner"
+          },
+          { href: "/bde", label: "Browse BDE modules" }
+        ]}
+      />
     </div>
   )
 }

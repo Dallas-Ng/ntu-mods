@@ -41,6 +41,7 @@ import { cardVariants } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { ProgrammePicker } from "@/components/programme-au/programme-picker"
+import { RelatedTools } from "@/components/tools/related-tools"
 import { ToolSteps } from "@/components/tools/tool-steps"
 import { TranscriptDropzone } from "@/components/tools/transcript-dropzone"
 import { TranscriptSource } from "@/components/tools/transcript-source"
@@ -152,6 +153,7 @@ const CgpaPlanner = () => {
     sample: boolean
     name: string
     format?: ParsedTranscript["format"]
+    programme?: string
   }>()
   const [programme, setProgramme] = useState<ProgrammeAuEntry | null>(null)
   const [programmeCohort, setProgrammeCohort] = useState(
@@ -335,7 +337,12 @@ const CgpaPlanner = () => {
     setCgpa(fmt(points / au))
     setDoneAu(done)
     setEarnedAu(earned)
-    setSource({ sample: false, name: fileName, format: parsed.format })
+    setSource({
+      sample: false,
+      name: fileName,
+      format: parsed.format,
+      programme: parsed.programme
+    })
     const matched =
       !preserveProgramme && parsed.programme
         ? matchProgrammeFromDegreeAudit(
@@ -490,6 +497,13 @@ const CgpaPlanner = () => {
             label="Programme (optional)"
             placeholder="Select your programme to estimate AU left"
           />
+          {!programme && source?.programme && (
+            <p className="text-muted-foreground text-xs leading-relaxed">
+              Your{" "}
+              {source.format === "transcript" ? "transcript" : "Degree Audit"}{" "}
+              lists {source.programme}. Select the matching programme above.
+            </p>
+          )}
           {programme && (
             <div className="space-y-1.5">
               <p className="text-muted-foreground text-xs">
@@ -798,6 +812,17 @@ const CgpaPlanner = () => {
           </p>
         </>
       )}
+
+      <RelatedTools
+        links={[
+          { href: "/tools/fgo-optimiser", label: "FGO Optimiser" },
+          { href: "/tools/degree-audit", label: "Degree Audit Checker" },
+          {
+            href: "/tools/au-requirements",
+            label: "Programme AU Requirements"
+          }
+        ]}
+      />
     </div>
   )
 }

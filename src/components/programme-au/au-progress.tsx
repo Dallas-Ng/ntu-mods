@@ -33,6 +33,7 @@ import { SectionHeading } from "@/components/header"
 import { cardVariants } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { TextLink } from "@/components/ui/text-link"
+import { RelatedTools } from "@/components/tools/related-tools"
 import { TranscriptDropzone } from "@/components/tools/transcript-dropzone"
 import { TranscriptSource } from "@/components/tools/transcript-source"
 import { ProgrammePicker } from "./programme-picker"
@@ -523,13 +524,16 @@ export default function AuProgress({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink>
-        <TextLink href="/tools/fgo-optimiser">FGO Optimiser</TextLink>
-        <TextLink href="/tools/au-requirements">
-          Programme AU Requirements
-        </TextLink>
-      </div>
+      <RelatedTools
+        links={[
+          { href: "/tools/cgpa-planner", label: "CGPA Planner" },
+          { href: "/tools/fgo-optimiser", label: "FGO Optimiser" },
+          {
+            href: "/tools/au-requirements",
+            label: "Programme AU Requirements"
+          }
+        ]}
+      />
     </div>
   )
 }

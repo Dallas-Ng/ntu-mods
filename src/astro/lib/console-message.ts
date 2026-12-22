@@ -4,7 +4,7 @@ import { ACCENT, BADGE, LOGO, MUTED, PLAIN } from "@/astro/lib/console-theme"
 
 declare global {
   interface Window {
-    takeaway?: (code?: string) => void
+    takeaway?: (code?: string) => string
   }
 }
 
@@ -30,10 +30,13 @@ const rows = CONSOLE_LINKS.map(
   (link) => `%c${link.label.padEnd(LABEL_WIDTH)}%c  ${absoluteHref(link)}`
 ).join("\n")
 
+// The console prints the return value, so return the first step of the order
+// rather than leave an "undefined" there.
 window.takeaway = (code) => {
   import("@/astro/lib/console-takeaway")
     .then(({ serveTakeaway }) => serveTakeaway(code))
     .catch(() => console.log("The kitchen is closed. Reload and try again."))
+  return "Packing your order..."
 }
 
 console.log(

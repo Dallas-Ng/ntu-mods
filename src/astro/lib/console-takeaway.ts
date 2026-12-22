@@ -21,7 +21,6 @@ export const serveTakeaway = async (order?: unknown) => {
 
   // Loads while the order is being packed. Resolves to [] on failure.
   const loading = fetchAllModules()
-  console.log("%cPacking your order...", MUTED)
   await wait(STEP_MS)
   console.log("%cAdding chopsticks...", MUTED)
   await wait(STEP_MS)

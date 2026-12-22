@@ -3,8 +3,10 @@ import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 
 type ClassType = "LEC" | "LAB" | "SEM" | "TUT" | "DES" | "PRJ"
 
-// Narrower than this and the side art would crowd the content.
-const MIN_GUTTER = 184
+// Narrower than this and a class block no longer fits beside the content.
+const MIN_GUTTER = 64
+// From this width drawings are full size; below it they shrink to fit.
+const ROOMY_GUTTER = 184
 
 /** The class type's solid colour. Follows the palette picked in Appearance. */
 const solid = (type: ClassType) =>
@@ -16,36 +18,8 @@ const fromHtml = (html: string) => {
   return template.content.firstElementChild as HTMLElement
 }
 
-/** Marks a piece that pops in when its drawing is first seen. */
+/** Marks a piece that pops in when the art first appears. */
 const PIECE = `data-piece="" style="transform-box:fill-box;transform-origin:center"`
-
-const star = (size: number) =>
-  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${solid("SEM")}" stroke="${solid("SEM")}" stroke-width="2" stroke-linejoin="round" ${PIECE}><path d="m12 3 2.700 5.600 6.200.8-4.500 4.300 1.100 6.100L12 16.900l-5.500 2.900 1.100-6.100L3.100 9.400l6.200-.8Z"/></svg>`
-
-// The tree is a timetable of its own: greens for the branches, a few other
-// class types as the decorations.
-const TREE: ClassType[][] = [
-  ["LAB"],
-  ["LEC", "LAB"],
-  ["LAB", "PRJ", "LEC"],
-  ["LEC", "LAB", "SEM", "LAB"]
-]
-
-/** A tree of timetable blocks. */
-const tree = () => {
-  const rows = TREE.map((row) => {
-    const cells = row
-      .map(
-        (type) =>
-          `<i ${PIECE.replace('style="', `style="background:${solid(type)};`)} class="h-2 w-3 rounded-xs 2xl:group-data-roomy:h-4 2xl:group-data-roomy:w-6"></i>`
-      )
-      .join("")
-    return `<div class="flex gap-0.5 2xl:group-data-roomy:gap-1">${cells}</div>`
-  })
-  return fromHtml(
-    `<div class="flex flex-col items-center gap-0.5 2xl:group-data-roomy:gap-1">${star(12)}${rows.join("")}</div>`
-  )
-}
 
 // The chopsticks above the hat, in the logo's 400 by 400 frame.
 const CHOPSTICKS = "M145 0H196L211 88 171 94ZM268 0H345V45L303 84 236 88Z"
@@ -53,32 +27,15 @@ const CHOPSTICKS = "M145 0H196L211 88 171 94ZM268 0H345V45L303 84 236 88Z"
 /**
  * A Santa hat pulled over the box, drawn like the logo: flat fills with a heavy
  * black outline. The top of the logo is drawn again over it, so the chopsticks
- * poke through. `id` keeps the clip path unique on the page.
+ * poke through.
  */
-const santaHat = (logo: string, id: string) =>
-  `<clipPath id="${id}"><path d="${CHOPSTICKS}"/></clipPath><g stroke="black" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path d="M92 146C104 84 164 46 236 50c74 4 122 44 138 104l-62-36Z" fill="hsl(var(--destructive))"/><rect x="66" y="124" width="262" height="48" rx="24" transform="rotate(-8 197 148)" fill="white"/><circle cx="374" cy="166" r="22" fill="white"/></g><image href="${logo}" width="400" height="400" clip-path="url(#${id})"/><path d="M179 93L205 89M250 87L288 85" stroke="black" stroke-width="11" stroke-linecap="round"/>`
+const santaHat = (logo: string) =>
+  `<clipPath id="festive-hat"><path d="${CHOPSTICKS}"/></clipPath><g stroke="black" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path d="M92 146C104 84 164 46 236 50c74 4 122 44 138 104l-62-36Z" fill="hsl(var(--destructive))"/><rect x="66" y="124" width="262" height="48" rx="24" transform="rotate(-8 197 148)" fill="white"/><circle cx="374" cy="166" r="22" fill="white"/></g><image href="${logo}" width="400" height="400" clip-path="url(#festive-hat)"/><path d="M179 93L205 89M250 87L288 85" stroke="black" stroke-width="11" stroke-linecap="round"/>`
 
-/** Short strokes around a point, like a lit sparkler. */
-const sparks = (x: number, y: number, type: ClassType) =>
-  Array.from({ length: 7 }, (_, i) => {
-    const angle = ((i * 30 + 180) * Math.PI) / 180
-    const at = (radius: number) =>
-      `${(x + radius * Math.cos(angle)).toFixed(1)} ${(y + radius * Math.sin(angle)).toFixed(1)}`
-    return `<path d="M${at(30)}L${at(i % 2 ? 50 : 62)}" stroke="${solid(type)}"/>`
-  }).join("")
-
-/** The logo's noodle box, dressed for the festival. */
-const noodleBox = (festival: Festival) => {
-  const extra =
-    festival === "christmas"
-      ? santaHat("/logo-lg.webp", "festive-box-hat")
-      : `<g ${PIECE} stroke-width="11" stroke-linecap="round">${sparks(172, 32, "SEM")}${sparks(302, 14, "PRJ")}</g>`
-  return fromHtml(
-    `<svg viewBox="50 -45 356 445" class="h-13 2xl:group-data-roomy:h-28" fill="none"><image href="/logo-lg.webp" width="400" height="400"/>${extra}</svg>`
-  )
-}
-
-/** A firework: three rings of round-ended strokes, one class colour each. */
+/**
+ * A firework: three rings of round-ended strokes, one class colour each. Half
+ * strength, like the year, so it stays quieter than the page's own content.
+ */
 const firework = (types: [ClassType, ClassType, ClassType], size: number) => {
   const rings = [
     { from: 9, to: 17, turn: 0 },
@@ -93,7 +50,7 @@ const firework = (types: [ClassType, ClassType, ClassType], size: number) => {
     return `<g ${PIECE} stroke="${solid(types[ring])}">${strokes}</g>`
   })
   return fromHtml(
-    `<svg viewBox="0 0 100 100" width="${size}" height="${size}" fill="none" stroke-width="3.5" stroke-linecap="round">${rings.join("")}</svg>`
+    `<svg viewBox="0 0 100 100" class="opacity-50" width="${size}" height="${size}" fill="none" stroke-width="3.5" stroke-linecap="round">${rings.join("")}</svg>`
   )
 }
 
@@ -123,7 +80,7 @@ const yearBlocks = (year: number) => {
     return `<g ${PIECE} fill="${solid(DIGIT_COLOURS[position % 4])}">${cells}</g>`
   })
   return fromHtml(
-    `<svg viewBox="0 0 149 49" class="h-7 2xl:group-data-roomy:h-11">${digits.join("")}</svg>`
+    `<svg viewBox="0 0 149 49" width="112" height="37" class="opacity-50">${digits.join("")}</svg>`
   )
 }
 
@@ -139,13 +96,22 @@ const layer = (className: string) => {
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-// Pieces pop in once, the first time they are seen, then stay still, so
-// nothing keeps moving beside the text someone is reading.
-const playOnce = (parent: HTMLElement) => {
+const PLAYED_KEY = "festive-played"
+
+/**
+ * Pieces pop in once per visit, not again on every page. Called in the same
+ * task that adds them: any later and they would paint first, vanish, then pop.
+ */
+const popIn = (parents: Element[]) => {
   if (reducedMotion()) return
-  const observer = new IntersectionObserver((entries) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return
-    observer.disconnect()
+  try {
+    if (sessionStorage.getItem(PLAYED_KEY)) return
+    sessionStorage.setItem(PLAYED_KEY, "1")
+  } catch {
+    // Without storage it cannot tell a first page from a later one, so skip.
+    return
+  }
+  for (const parent of parents) {
     parent.querySelectorAll("[data-piece]").forEach((piece, i) => {
       piece.animate(
         [
@@ -160,35 +126,7 @@ const playOnce = (parent: HTMLElement) => {
         }
       )
     })
-  })
-  observer.observe(parent)
-}
-
-/**
- * A row of small art standing on the footer's top edge, in its margin. The row
- * has no height and overflows upwards; it is not positioned, so page scrims
- * (the map tour) still cover it and the footer.
- */
-const decorateFooter = (left: Element, right: Element, greeting: string) => {
-  const footer = document.querySelector("[data-site-footer]")
-  if (!footer) return
-
-  const scene = layer(
-    "group container flex h-0 items-end justify-between gap-3 [&>*]:mb-1 [&>*]:shrink-0"
-  )
-  // The feedback panel is narrower than the footer, so on wide screens the art
-  // has room to stand taller beside it.
-  scene.toggleAttribute(
-    "data-roomy",
-    document.getElementById("feedback-heading") !== null
-  )
-  const text = document.createElement("p")
-  text.className = "text-muted-foreground text-xs"
-  text.textContent = greeting
-
-  scene.append(left, text, right)
-  footer.prepend(scene)
-  playOnce(scene)
+  }
 }
 
 /** One thing in a gutter: where it is, and how far away it seems. */
@@ -206,7 +144,9 @@ interface Drift {
 /** Loose pieces in the empty space beside the content, if there is enough. */
 const decorateSides = (drifts: Drift[]) => {
   const main = document.querySelector("main")
-  const content = main?.firstElementChild
+  // Full-width pages mark the element their text lines up with.
+  const content =
+    main?.querySelector("[data-content-edge]") ?? main?.firstElementChild
   if (!main || !content) return
 
   const sides = {
@@ -222,12 +162,19 @@ const decorateSides = (drifts: Drift[]) => {
     piece.style.rotate = `${tilt ?? 0}deg`
     piece.append(element)
     sides[side].append(piece)
-    return { piece, speed }
+    return { piece, element, speed }
   })
 
   const fit = () => {
     const gutter =
-      content.getBoundingClientRect().left - main.getBoundingClientRect().left
+      content.getBoundingClientRect().left +
+      parseFloat(getComputedStyle(content).paddingLeft) -
+      main.getBoundingClientRect().left
+    const scale = Math.min(1, gutter / ROOMY_GUTTER)
+    for (const { piece, element } of pieces) {
+      // Class blocks keep their size, so their text stays readable.
+      if (element instanceof SVGElement) piece.style.scale = `${scale}`
+    }
     for (const side of Object.values(sides)) {
       side.hidden = gutter < MIN_GUTTER
       side.style.width = `${gutter}px`
@@ -236,8 +183,9 @@ const decorateSides = (drifts: Drift[]) => {
   fit()
   // Before the content, so anything the page layers on top covers it.
   main.prepend(sides.left, sides.right)
-  Object.values(sides).forEach(playOnce)
   new ResizeObserver(fit).observe(main)
+
+  popIn([sides.left, sides.right])
 
   // Pieces only move while the page is scrolled, never by themselves.
   if (reducedMotion()) return
@@ -249,6 +197,8 @@ const decorateSides = (drifts: Drift[]) => {
       piece.style.translate = `-50% ${window.scrollY * speed}px`
     }
   }
+  // The page may already be scrolled: start in place, not with a jump.
+  drift()
   window.addEventListener(
     "scroll",
     () => {
@@ -328,7 +278,7 @@ const snowfall = (): Drift[] => [
   { element: snowflake(22), side: "right", top: 820, across: 0.7, speed: 0.14 }
 ]
 
-const fireworks = (): Drift[] => [
+const fireworks = (year: number): Drift[] => [
   {
     element: firework(["SEM", "PRJ", "SEM"], 120),
     side: "left",
@@ -367,14 +317,21 @@ const fireworks = (): Drift[] => [
   {
     element: firework(["SEM", "LAB", "SEM"], 60),
     side: "right",
-    top: 640,
+    top: 720,
     across: 0.65,
     speed: 0.22
+  },
+  {
+    element: yearBlocks(year),
+    side: "right",
+    top: 520,
+    across: 0.5,
+    speed: 0.14
   }
 ]
 
 const LOGO_ART: Record<Festival, string> = {
-  christmas: `<svg viewBox="0 0 400 400" class="size-full overflow-visible" fill="none">${santaHat("/logo.webp", "festive-logo-hat")}</svg>`,
+  christmas: `<svg viewBox="0 0 400 400" class="size-full overflow-visible" fill="none">${santaHat("/logo.webp")}</svg>`,
   // Sparks at the tips of the two chopsticks.
   "new-year": `<svg viewBox="0 0 30 30" class="text-warning absolute -top-1 left-0 size-7.5 overflow-visible" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12-2v2M8-.5l1.300 1.300M7 3.500h2M16-.5l-1.300 1.300M23-4v2M19-2.500l1.300 1.300M27-2.500l-1.300 1.300M26 1.500h2"/></svg>`
 }
@@ -390,18 +347,7 @@ const decorateLogo = (festival: Festival) => {
 
 export function decorate(festival: Festival) {
   decorateLogo(festival)
-
-  if (festival === "christmas") {
-    decorateFooter(tree(), noodleBox(festival), "Merry Christmas")
-    decorateSides(snowfall())
-    return
-  }
-
-  const { year, arrived } = festiveYear()
-  decorateFooter(
-    noodleBox(festival),
-    yearBlocks(year),
-    arrived ? "Happy New Year" : "See you next year"
+  decorateSides(
+    festival === "christmas" ? snowfall() : fireworks(festiveYear())
   )
-  decorateSides(fireworks())
 }

@@ -18,12 +18,7 @@ export function festivalOn(now = new Date()): Festival | null {
 }
 
 /** The year being welcomed: next year in December, this year in January. */
-export function festiveYear(now = new Date()): {
-  year: number
-  arrived: boolean
-} {
+export function festiveYear(now = new Date()): number {
   const { year, month } = singaporeDateParts(now)
-  return month === 12
-    ? { year: year + 1, arrived: false }
-    : { year, arrived: true }
+  return month === 12 ? year + 1 : year
 }

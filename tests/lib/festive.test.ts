@@ -18,14 +18,10 @@ describe("festivalOn", () => {
 })
 
 describe("festiveYear", () => {
-  it("changes over at midnight in Singapore", () => {
-    expect(festiveYear(sgt("2026-12-31T23:59:59"))).toEqual({
-      year: 2027,
-      arrived: false
-    })
-    expect(festiveYear(sgt("2027-01-01T00:00:00"))).toEqual({
-      year: 2027,
-      arrived: true
-    })
+  it.each([
+    ["2026-12-28T00:00:00", 2027],
+    ["2027-01-03T23:59:59", 2027]
+  ])("at %s SGT welcomes %i", (at, expected) => {
+    expect(festiveYear(sgt(at))).toBe(expected)
   })
 })

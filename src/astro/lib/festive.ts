@@ -8,9 +8,25 @@ import { festivalOn, isFestival } from "@/lib/festive"
 const preview = window.location.hash.replace("#festive-", "")
 const festival = isFestival(preview) ? preview : festivalOn()
 
-if (festival) {
+const load = () => {
   void import("@/astro/lib/festive-scene")
-    .then(({ decorate }) => decorate(festival))
+    .then(({ decorate }) => festival && decorate(festival))
     // Decoration only: a failed download must not surface as an error.
     .catch(() => {})
+}
+
+// Last in line: after the page has loaded and once the browser is idle, so it
+// never competes with the first paint or with islands hydrating.
+const loadWhenIdle = () => {
+  // Safari below 18.4 has no requestIdleCallback.
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(load, { timeout: 3000 })
+  } else {
+    window.setTimeout(load, 500)
+  }
+}
+
+if (festival) {
+  if (document.readyState === "complete") loadWhenIdle()
+  else window.addEventListener("load", loadWhenIdle, { once: true })
 }

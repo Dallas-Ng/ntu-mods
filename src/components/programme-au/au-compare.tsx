@@ -11,7 +11,6 @@ import {
 } from "@/lib/programme-au"
 import type { ProgrammeAuEntry } from "@/lib/programme-au"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { RelatedTools } from "@/components/tools/related-tools"
 import { ProgrammePicker } from "./programme-picker"
@@ -22,32 +21,17 @@ import {
   minorFitShort
 } from "./au-shared"
 
-const PRESETS: { id: string; label: string; ids: string[] }[] = [
-  {
-    id: "cs",
-    label: "CS vs DSAI vs CEG",
-    ids: [
-      "single-major/computer-science-pi",
-      "single-major/data-science-and-artificial-intelligence",
-      "single-major/computer-engineering-pi"
-    ]
-  },
-  {
-    id: "business",
-    label: "3-Year vs 4-Year Business",
-    ids: [
-      "single-major/3-year-business-finance",
-      "single-major/4-year-business-finance"
-    ]
-  }
+// Shown until the student picks their own.
+const DEFAULT_IDS = [
+  "single-major/computer-science-pi",
+  "single-major/data-science-and-artificial-intelligence",
+  "single-major/computer-engineering-pi"
 ]
 
 type Slots = [string, string, string]
 
-const emptySlots: Slots = ["", "", ""]
-
-function presetSlots(programmes: ProgrammeAuEntry[], ids: string[]): Slots {
-  const existing = ids.filter((id) =>
+function defaultSlots(programmes: ProgrammeAuEntry[]): Slots {
+  const existing = DEFAULT_IDS.filter((id) =>
     programmes.some((entry) => entry.id === id)
   )
   return [existing[0] ?? "", existing[1] ?? "", existing[2] ?? ""]
@@ -77,12 +61,10 @@ export default function AuCompare({
 }: { cohort?: string } = {}) {
   const cohortFile = useMemo(() => getProgrammeAuCohort(cohort), [cohort])
   const programmes = cohortFile.programmes
-  const [slots, setSlots] = useState<Slots>(() =>
-    presetSlots(programmes, PRESETS[0].ids)
-  )
+  const [slots, setSlots] = useState<Slots>(() => defaultSlots(programmes))
 
   useEffect(() => {
-    setSlots(presetSlots(programmes, PRESETS[0].ids))
+    setSlots(defaultSlots(programmes))
   }, [programmes])
 
   const entries = slots
@@ -102,12 +84,6 @@ export default function AuCompare({
     })
   }
 
-  const applyPreset = (presetId: string) => {
-    const preset = PRESETS.find((item) => item.id === presetId)
-    if (!preset) return
-    setSlots(presetSlots(programmes, preset.ids))
-  }
-
   const summaries = entries.map((entry) => ({
     entry,
     targets: computeBucketTargets(entry)
@@ -118,34 +94,11 @@ export default function AuCompare({
     <div className="space-y-5">
       <CohortNotice label={cohortFile.label} />
 
-      <CohortSourceMeta
-        updatedOn={cohortFile.updatedOn}
-        sourceUrl={cohortFile.sourceUrl}
-      />
-
-      <div className="space-y-2">
-        <p className="text-muted-foreground text-xs font-medium">
-          Quick presets
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((preset) => (
-            <Button
-              key={preset.id}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => applyPreset(preset.id)}>
-              {preset.label}
-            </Button>
-          ))}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setSlots(emptySlots)}>
-            Clear all
-          </Button>
-        </div>
+      <div className="flex justify-end">
+        <CohortSourceMeta
+          updatedOn={cohortFile.updatedOn}
+          sourceUrl={cohortFile.sourceUrl}
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">

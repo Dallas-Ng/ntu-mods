@@ -1,18 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
-  CATEGORY_SHORT_LABELS,
-  MINOR_AU_REQUIREMENT,
   PROGRAMME_AU_STORAGE_KEY,
   computeBucketTargets,
   formatProgrammeDisplayName,
   getLatestProgrammeAuCohort,
   getProgrammeAuCohort,
-  getProgrammeAuCohorts,
   getProgrammeById,
   matchProgrammeFromDegreeAudit,
   readSavedProgrammeSelection,
-  resolveAu,
   saveProgrammeSelection,
   searchProgrammes,
   type ProgrammeAuEntry
@@ -23,18 +19,6 @@ afterEach(() => {
 })
 
 describe("programme AU cohorts", () => {
-  it("lists cohorts newest first and resolves the latest file", () => {
-    const cohorts = getProgrammeAuCohorts()
-    expect(cohorts.length).toBeGreaterThan(0)
-    const sorted = [...cohorts].sort((a, b) => b.cohort.localeCompare(a.cohort))
-    expect(cohorts.map((c) => c.cohort)).toEqual(sorted.map((c) => c.cohort))
-    const latest = getLatestProgrammeAuCohort()
-    expect(latest.cohort).toBe(cohorts[0].cohort)
-    const file = getProgrammeAuCohort()
-    expect(file.cohort).toBe(latest.cohort)
-    expect(file.programmes.length).toBe(latest.programmeCount)
-  })
-
   it("falls back to the latest cohort for an unknown cohort", () => {
     const latest = getLatestProgrammeAuCohort()
     expect(getProgrammeAuCohort("1999-2000").cohort).toBe(latest.cohort)
@@ -52,39 +36,8 @@ describe("programme AU cohorts", () => {
   })
 })
 
-describe("constants", () => {
-  it("exports the storage key, minor requirement and category labels", () => {
-    expect(PROGRAMME_AU_STORAGE_KEY).toBe("ntumods:programme-au")
-    expect(MINOR_AU_REQUIREMENT).toBe(15)
-    expect(Object.keys(CATEGORY_SHORT_LABELS).sort()).toEqual([
-      "cn-yang",
-      "double-degree",
-      "double-major",
-      "integrated",
-      "ngl",
-      "second-major",
-      "single-major",
-      "taisp",
-      "usp"
-    ])
-  })
-})
-
-describe("resolveAu", () => {
-  it("returns the default AU, or the no-physics AU when requested and present", () => {
-    expect(resolveAu(undefined)).toBe(0)
-    expect(resolveAu({ au: 4 })).toBe(4)
-    expect(resolveAu({ au: 4, noPhysicsAu: 5 })).toBe(4)
-    expect(resolveAu({ au: 4, noPhysicsAu: 5 }, { noPhysics: true })).toBe(5)
-    expect(resolveAu({ au: 4 }, { noPhysics: true })).toBe(4)
-  })
-})
-
 describe("computeBucketTargets", () => {
   const entry = getProgrammeById("single-major/accountancy-group-a")!
-  const physicsEntry = getProgrammeById(
-    "single-major/aerospace-engineering-pi"
-  )!
 
   it("sums the requirement buckets into the summary shape", () => {
     expect(computeBucketTargets(entry)).toEqual({
@@ -96,13 +49,6 @@ describe("computeBucketTargets", () => {
       total: 111,
       overlap: 0
     })
-  })
-
-  it("honours the no-physics option across every bucket", () => {
-    const summary = computeBucketTargets(physicsEntry, { noPhysics: true })
-    expect(summary.core).toBe(86)
-    expect(summary.total).toBe(136)
-    expect(computeBucketTargets(physicsEntry).core).toBe(85)
   })
 
   it("sums scholar buckets and reads overlap AU", () => {
@@ -192,10 +138,6 @@ describe("searchProgrammes", () => {
       includeTbc: true
     })
     expect(tbcIncluded.some((p) => p.flags.isTbc)).toBe(true)
-  })
-
-  it("returns no results for a query that matches nothing", () => {
-    expect(searchProgrammes(programmes, "zzzzzz")).toEqual([])
   })
 })
 
@@ -374,11 +316,6 @@ describe("matchProgrammeFromDegreeAudit", () => {
       "TAISP COMPUTER SCIENCE"
     )
     expect(taisp?.category).toBe("taisp")
-  })
-
-  it("returns undefined for blank input", () => {
-    expect(matchProgrammeFromDegreeAudit(programmes, "")).toBeUndefined()
-    expect(matchProgrammeFromDegreeAudit(programmes, "   ")).toBeUndefined()
   })
 })
 

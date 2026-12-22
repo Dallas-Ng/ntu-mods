@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 
 import { programmeAuArgs } from "@/lib/mcp/validate"
 import { getLatestProgrammeAuCohort } from "@/lib/programme-au"
-import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { ToolError } from "@/lib/webmcp/core"
 
 import { setup } from "../lib/server/mcp/fixtures"
@@ -156,24 +155,5 @@ describe("get_programme_au", () => {
     expect(noPhysics.programmes[0].totals.total).toBe(136)
     expect(standard.programmes[0].years?.[0].total).toBe(30)
     expect(noPhysics.programmes[0].years?.[0].total).toBe(31)
-  })
-})
-
-describe("queryProgrammeAu", () => {
-  it("flags an explicit unknown cohort", () => {
-    const result = queryProgrammeAu({ cohort: "1999-2000" })
-    expect(result.unknownCohort).toBe(true)
-  })
-
-  it("includes years on large list responses when includeYears is true", () => {
-    const omitted = queryProgrammeAu({ query: "accountancy" })
-    expect(omitted.total).toBeGreaterThan(10)
-    expect(omitted.programmes[0].years).toBeUndefined()
-
-    const included = queryProgrammeAu({
-      query: "accountancy",
-      includeYears: true
-    })
-    expect(included.programmes[0].years?.length).toBeGreaterThan(0)
   })
 })

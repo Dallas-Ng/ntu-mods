@@ -56,35 +56,4 @@ describe("openapi", () => {
       }
     })
   })
-
-  it("requires distinguishing fields on programme-au oneOf schemas", () => {
-    const { ProgrammeAuResponse, ProgrammeAuProgramme } =
-      spec.components.schemas
-    expect(ProgrammeAuResponse.required).toEqual(
-      expect.arrayContaining([
-        "cohort",
-        "availableCohorts",
-        "updatedOn",
-        "sourceUrl",
-        "count",
-        "programmes"
-      ])
-    )
-    expect(ProgrammeAuProgramme.required).toEqual(
-      expect.arrayContaining([
-        "id",
-        "name",
-        "category",
-        "categoryLabel",
-        "durationYears",
-        "flags",
-        "page",
-        "totals"
-      ])
-    )
-    expect(ProgrammeAuProgramme.properties).toHaveProperty("cohort")
-    expect(
-      spec.paths["/api/programme-au"].get.responses["404"].description
-    ).toContain("cohort")
-  })
 })

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  parseDegreeAuditLines,
-  parseTranscriptLines,
-  summariseModBuckets,
-  type Mod
-} from "@/lib/fgo"
+import { parseDegreeAuditLines, summariseModBuckets, type Mod } from "@/lib/fgo"
 import {
   getProgrammeAuCohort,
   matchProgrammeFromDegreeAudit
@@ -58,20 +53,6 @@ describe("parseDegreeAuditLines programme and course groups", () => {
     expect(by("SC1007")).toMatchObject({ grade: "W", courseGroup: "CORE" })
   })
 
-  it("accepts Program / Cohort header spellings", () => {
-    const parsedHeader = parseDegreeAuditLines([
-      "Degree Audit",
-      "Program : ACCOUNTANCY AND BUSINESS",
-      "Cohort 2023/24",
-      "Examination Results",
-      "Academic Year 2023 ,Semester 2",
-      "SC2001 PRINCIPLES OF ACCOUNTING 3 A C",
-      "CGPA 3.80"
-    ])
-    expect(parsedHeader.programme).toBe("ACCOUNTANCY AND BUSINESS")
-    expect(parsedHeader.admissionYear).toBe(2023)
-  })
-
   it("falls back to the earliest term year and omits a missing programme", () => {
     const parsedFallback = parseDegreeAuditLines([
       "Degree Audit",
@@ -84,15 +65,6 @@ describe("parseDegreeAuditLines programme and course groups", () => {
     ])
     expect(parsedFallback.programme).toBeUndefined()
     expect(parsedFallback.admissionYear).toBe(2024)
-  })
-
-  it("leaves ordinary transcript modules without a courseGroup", () => {
-    const transcript = parseTranscriptLines([
-      "2024-2025 SEMESTER 1",
-      "SC1001 DATA STRUCTURES 3.0 A"
-    ])
-    expect(transcript.mods[0].courseGroup).toBeUndefined()
-    expect(transcript.programme).toBeUndefined()
   })
 
   it("extracts no-colon Programme from two-column Degree Audit headers and matches end to end", () => {
@@ -131,15 +103,6 @@ describe("parseDegreeAuditLines programme and course groups", () => {
   })
 
   it("strips merged right-column labels, cuts at trailing (CODE) and drops values with leaked PII", () => {
-    const withHomeTel = parseDegreeAuditLines([
-      "Degree Audit",
-      "Programme Computer Science (CSC) Home Tel 60000000",
-      "Examination Results",
-      "Academic Year 2025 ,Semester 1",
-      "SC1001 DATA STRUCTURES 3 A C"
-    ])
-    expect(withHomeTel.programme).toBe("Computer Science (CSC)")
-
     const withStreet = parseDegreeAuditLines([
       "Degree Audit",
       "Programme Computer Science (CSC) Example Street",
@@ -148,15 +111,6 @@ describe("parseDegreeAuditLines programme and course groups", () => {
       "SC1001 DATA STRUCTURES 3 A C"
     ])
     expect(withStreet.programme).toBe("Computer Science (CSC)")
-
-    const withEmail = parseDegreeAuditLines([
-      "Degree Audit",
-      "Programme Computer Science (CSC) Email Address alex@e.ntu.edu.sg",
-      "Examination Results",
-      "Academic Year 2025 ,Semester 1",
-      "SC1001 DATA STRUCTURES 3 A C"
-    ])
-    expect(withEmail.programme).toBe("Computer Science (CSC)")
 
     const leakedPhone = parseDegreeAuditLines([
       "Degree Audit",

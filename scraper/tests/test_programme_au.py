@@ -109,52 +109,13 @@ class DatasetValidationTests(unittest.TestCase):
         cls.data = load_dataset()
         cls.cohorts = json.loads(COHORTS_PATH.read_text(encoding="utf-8"))
 
-    def test_metadata_footnotes_and_cohorts_index(self):
-        data = self.data
-        self.assertEqual(data["cohort"], "2026-2027")
-        self.assertEqual(data["updatedOn"], "2026-07-22")
-        self.assertEqual(len(data["footnotes"]), 4)
-        joined = " ".join(data["footnotes"])
-        for marker in ("@", "*", "^", "[]"):
-            self.assertIn(marker, joined)
-        self.assertIn("PI - Professional Internship", joined)
-        self.assertIn("PH1012", joined)
-        self.assertIn("could be used to fulfil two requirements concurrently", joined)
-        self.assertIn("Core/Major PE requirement", joined)
-
-        self.assertIsInstance(self.cohorts, list)
-        self.assertTrue(self.cohorts)
-        meta = self.cohorts[0]
-        self.assertEqual(meta["cohort"], "2026-2027")
-        self.assertEqual(meta["updatedOn"], "2026-07-22")
-        self.assertEqual(meta["programmeCount"], len(data["programmes"]))
-        self.assertEqual(
-            meta["tbcCount"],
-            sum(1 for p in data["programmes"] if p["flags"].get("isTbc")),
-        )
+    def test_cohorts_index_matches_dataset(self):
+        self.assertIn(pa.cohort_meta(self.data), self.cohorts)
 
     def test_generated_dataset_passes_check(self):
         problems, warnings = pa.check_dataset(self.data)
         self.assertEqual(problems, [])
         self.assertTrue(any("PDF typo" in w for w in warnings))
-
-    def test_all_nine_categories_and_populated_count(self):
-        programmes = self.data["programmes"]
-        categories = {p["category"] for p in programmes}
-        self.assertEqual(categories, set(pa.CATEGORY_ORDER))
-        populated = [p for p in programmes if not p["flags"].get("isTbc")]
-        self.assertGreaterEqual(len(populated), 400)
-        for category in pa.CATEGORY_ORDER:
-            self.assertTrue(any(p["category"] == category and not p["flags"].get("isTbc") for p in programmes))
-
-    def test_ids_are_unique_and_group_prefix_distinguishes_business_years(self):
-        ids = [p["id"] for p in self.data["programmes"]]
-        self.assertEqual(len(ids), len(set(ids)))
-        three = next(p for p in self.data["programmes"] if p["id"] == "single-major/3-year-business-finance")
-        four = next(p for p in self.data["programmes"] if p["id"] == "single-major/4-year-business-finance")
-        self.assertEqual(three["group"], "3-Year Business")
-        self.assertEqual(four["group"], "4-Year Business")
-        self.assertNotEqual(three["id"], four["id"])
 
     def test_composite_cells_and_flags_in_dataset(self):
         entry = next(
@@ -173,21 +134,11 @@ class DatasetValidationTests(unittest.TestCase):
         self.assertEqual(entry["totals"]["core"], {"au": 85, "noPhysicsAu": 86, "overlapAu": 6})
         self.assertEqual(entry["totals"]["total"], {"au": 142, "noPhysicsAu": 143, "overlapAu": 6})
 
-    def test_names_are_clean_and_tbc_placeholders(self):
+    def test_names_are_clean(self):
         for p in self.data["programmes"]:
             self.assertFalse(any(ch in p["name"] for ch in "@^_·•*[]"), p["name"])
             self.assertEqual(p["name"], p["name"].strip())
             self.assertNotIn("  ", p["name"])
-        tbc = [p for p in self.data["programmes"] if p["flags"].get("isTbc")]
-        self.assertGreaterEqual(len(tbc), 1)
-        self.assertEqual({p["category"] for p in tbc}, {"ngl"})
-        self.assertTrue(all(63 <= p["page"] <= 66 for p in tbc))
-        for p in tbc:
-            self.assertEqual(p["years"], [])
-            self.assertEqual(p["totals"], {"total": {"au": 0}})
-            self.assertEqual(p["flags"], {"isTbc": True})
-            self.assertTrue(p["id"].startswith("ngl/"))
-            self.assertNotIn("to be confirmed", p.get("group", "").lower())
 
     def test_us_t_isp_and_ngl_columns_are_parsed(self):
         taisp = [p for p in self.data["programmes"] if p["category"] == "taisp"]

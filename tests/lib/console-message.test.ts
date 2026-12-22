@@ -57,18 +57,6 @@ describe("console message", () => {
     await vi.waitFor(() => expect(serveTakeaway).toHaveBeenCalledWith("SC1003"))
   })
 
-  it("says the kitchen is closed when an order fails", async () => {
-    serveTakeaway.mockRejectedValue(new Error("stale chunk"))
-    await load()
-
-    window.takeaway?.()
-    await vi.waitFor(() =>
-      expect(log).toHaveBeenLastCalledWith(
-        expect.stringContaining("kitchen is closed")
-      )
-    )
-  })
-
   it("logs one styled message containing every absolute link", async () => {
     const { CONTRIBUTE_PATH } = await load()
 

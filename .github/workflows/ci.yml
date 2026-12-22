@@ -82,6 +82,12 @@ jobs:
           corepack enable pnpm
           pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
+      - name: Set up Python 3.12
+        if: steps.changes.outputs.code == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Lint, typecheck, format and unit tests
         if: steps.changes.outputs.code == 'true'
         env:
@@ -112,6 +118,15 @@ jobs:
             start format prettier --check "**/*.{ts,tsx,mdx,astro}" package.json --cache
           fi
           start test vitest run
+          # Same packages as data-refresh.yml: the tests need nothing else.
+          start scraper bash -c '
+            set -eo pipefail
+            grep -E "^(requests|beautifulsoup4|soupsieve|urllib3|certifi|idna|charset-normalizer|typing_extensions)==" \
+              scraper/requirements.txt > "$RUNNER_TEMP/requirements-scrape.txt"
+            pip install --disable-pip-version-check -q -r "$RUNNER_TEMP/requirements-scrape.txt"
+            cd scraper
+            python -m unittest discover
+            python -m unittest discover -s tests'
 
           failed=()
           for i in "${!pids[@]}"; do

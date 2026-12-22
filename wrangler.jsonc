@@ -31,7 +31,7 @@
   // Preview URLs are a separate toggle from workers_dev, but default to
   // matching it when unset — so leaving this out silently killed PR/branch
   // preview deployments too. Force it on so Workers Builds keeps producing
-  // *.workers.dev preview links for non-production branches, without
+  // *.ntumods.com preview links for non-production branches, without
   // touching the workers_dev route above.
   "preview_urls": true,
   "compatibility_date": "2025-11-01",

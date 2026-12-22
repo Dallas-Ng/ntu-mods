@@ -1,4 +1,5 @@
-// Checks scripts/deploy.mjs runs before a production deploy.
+// Checks for a production deploy. `build:production` runs them before the long
+// build, and scripts/deploy.mjs again just before deploying.
 import fs from "node:fs"
 
 import { d1Query } from "./db/lib/d1.mjs"
@@ -62,5 +63,14 @@ export function runDeployChecks({
       `Production D1 is missing ${pending.join(", ")}. This writes to production, so ask first, then run: ` +
         "npx wrangler d1 migrations apply DB --remote"
     )
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  try {
+    runDeployChecks()
+  } catch (error) {
+    console.error("[Deploy]", error.message)
+    process.exit(1)
   }
 }

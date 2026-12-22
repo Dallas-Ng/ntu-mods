@@ -11,6 +11,11 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 import { useTheme } from "@/hooks/use-theme"
 
+/**
+ * Wording: success is "Thing done" ("Link copied"); error is "Could not ..." or
+ * "Something went wrong. Try again later."; info is a hint ("Add modules to
+ * your timetable first").
+ */
 const Toaster = ({ className, style, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 

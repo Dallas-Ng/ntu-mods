@@ -5,7 +5,7 @@
   "scripts": {
     "build": "pnpm data && ASTRO_REACT_SSR_CACHE=1 astro build --silent && node scripts/build-post.mjs",
     "build:archive": "node scripts/build-archive.mjs",
-    "build:production": "pnpm install --prod --frozen-lockfile && pnpm build",
+    "build:production": "pnpm install --prod --frozen-lockfile && node scripts/deploy-checks.mjs && pnpm build",
     "data": "tsx scripts/build-static-data.mts",
     "db:build": "node scripts/db/sync-db.mjs --from json",
     "db:dump": "node scripts/db/reseed-d1.mjs",

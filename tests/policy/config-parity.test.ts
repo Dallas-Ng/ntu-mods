@@ -183,7 +183,10 @@ describe("config parity", () => {
     const { scripts = {} } = JSON.parse(read("package.json")) as {
       scripts?: Record<string, string>
     }
-    expect(scripts["build:production"]).toMatch(/^pnpm install --prod /)
+    // The checks need wrangler installed, and should fail before the long build.
+    expect(scripts["build:production"]).toMatch(
+      /^pnpm install --prod .* && node scripts\/deploy-checks\.mjs && pnpm build$/
+    )
     expect(scripts["deploy:preview"]).toMatch(/^npx wrangler preview /)
     expect(Object.keys(scripts)).toEqual(
       expect.arrayContaining([

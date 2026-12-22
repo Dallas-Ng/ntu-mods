@@ -55,7 +55,7 @@ anything to verify on the preview deploy. Stacked PRs: "Stacked on #N". Write "N
 
 **Visible change (components, styles, copy)**
 
-- [ ] Uses the shared pieces in `src/components/ui/`; a new checkable rule goes in `tests/policy/`
+- [ ] Follows the design rules in `src/styles/globals.css` and uses the shared pieces in `src/components/ui/`; a new checkable rule goes in `tests/policy/`
 - [ ] Checked in the browser in light and dark, at desktop and phone width
 
 **Course data (`src/data/api/`, `scraper/`)**

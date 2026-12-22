@@ -256,7 +256,7 @@ export function formatProgrammeDisplayName(entry: ProgrammeAuEntry): string {
   const group = entry.group?.trim()
   if (!group) return entry.name
   if (entry.name.toLowerCase().includes(group.toLowerCase())) return entry.name
-  return `${group} · ${entry.name}`
+  return `${group}: ${entry.name}`
 }
 
 const MATCH_STOPWORDS = new Set([

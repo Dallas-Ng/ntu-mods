@@ -82,7 +82,7 @@ function ProgressBar({
               ? `Target met (${fmtAu(over)} AU over)`
               : "Target met"
             : `${fmtAu(remaining)} AU remaining`}
-        {note ? ` · ${note}` : ""}
+        {note ? `, ${note}` : ""}
       </p>
     </div>
   )
@@ -378,7 +378,7 @@ export default function AuProgress({
             <div className="space-y-1">
               <SectionHeading as="h3">{selected.name}</SectionHeading>
               <p className="text-muted-foreground text-xs">
-                {selected.durationYears} years · {fmtAu(targets.total)} AU
+                {selected.durationYears} years, {fmtAu(targets.total)} AU
                 requirement
               </p>
             </div>

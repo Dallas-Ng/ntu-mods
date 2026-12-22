@@ -114,7 +114,7 @@ function ProgrammeDetail({
     {
       label: "Major",
       value: targets.core + targets.majorPe,
-      detail: `Core ${fmtAu(targets.core)} · Major PE ${fmtAu(targets.majorPe)}`
+      detail: `Core ${fmtAu(targets.core)}, Major PE ${fmtAu(targets.majorPe)}`
     },
     {
       label: "ICC",
@@ -183,9 +183,9 @@ function ProgrammeDetail({
               <p className="text-muted-foreground text-sm">{entry.group}</p>
             )}
             <p className="text-muted-foreground text-xs">
-              {CATEGORY_SHORT_LABELS[entry.category]} · {entry.durationYears}{" "}
+              {CATEGORY_SHORT_LABELS[entry.category]}, {entry.durationYears}{" "}
               years
-              {typicalPerSem > 0 ? ` · ~${typicalPerSem} AU/sem` : ""}
+              {typicalPerSem > 0 ? `, ~${typicalPerSem} AU/sem` : ""}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">

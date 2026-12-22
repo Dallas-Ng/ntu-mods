@@ -952,14 +952,14 @@ def build_programmes(
                 state["tbc_heading"] = False
         elif section == "individual":
             if top:
-                group = f"{top} · Individual Degree Requirements"
+                group = f"{top}, Individual Degree Requirements"
             else:
                 group = "Individual Degree Requirements"
         elif section == "individual_business":
             if top:
-                group = f"{top} · Individual Degree Requirements · Business"
+                group = f"{top}, Individual Degree Requirements (Business)"
             else:
-                group = "Individual Degree Requirements · Business"
+                group = "Individual Degree Requirements (Business)"
 
         # Check printed year labels (page 2 has a verified typo).
         printed = [p for p, _ in block.year_rows]

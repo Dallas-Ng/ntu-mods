@@ -118,5 +118,5 @@ export function bucketSubLabels(
   return values
     .filter((item) => item.value > 0)
     .map((item) => `${item.label} ${fmtAu(item.value)}`)
-    .join(" · ")
+    .join(", ")
 }

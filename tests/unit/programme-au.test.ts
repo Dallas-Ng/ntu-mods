@@ -205,7 +205,7 @@ describe("formatProgrammeDisplayName", () => {
       formatProgrammeDisplayName({
         ...getProgrammeById("single-major/3-year-business-finance")!
       })
-    ).toBe("3-Year Business · Finance")
+    ).toBe("3-Year Business: Finance")
     const noGroup = getProgrammeById("single-major/accountancy-group-a")!
     expect(formatProgrammeDisplayName(noGroup)).toBe("Accountancy (Group A)")
     const alreadyGrouped: ProgrammeAuEntry = {

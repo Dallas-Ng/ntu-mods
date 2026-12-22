@@ -2,8 +2,8 @@
  * Get a local copy of db/ntu-mods.sqlite, either by rebuilding it from
  * src/data/api JSON or by downloading it from D1.
  *
- * `--if-missing` is what `pnpm data` uses before every build, so a database
- * already on disk is reused rather than re-pulled on every `pnpm dev`/build.
+ * With `--if-missing`, a database already on disk is reused rather than rebuilt
+ * or re-pulled.
  *
  * The default source is JSON, deliberately — every push to main triggers a
  * Workers Build regardless of whether the underlying data changed, and

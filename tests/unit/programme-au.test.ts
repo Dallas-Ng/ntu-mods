@@ -233,13 +233,46 @@ describe("matchProgrammeFromDegreeAudit", () => {
     expect(mech?.id).toBe("single-major/mechanical-engineering-pi")
   })
 
-  it("matches multi-major programme names without forcing Single Major", () => {
-    const accBiz = matchProgrammeFromDegreeAudit(
+  it("matches full degree titles and double degrees accurately", () => {
+    const csFromTitle = matchProgrammeFromDegreeAudit(
       programmes,
-      "ACCOUNTANCY AND BUSINESS"
+      "BACHELOR OF ENGINEERING (COMPUTER SCIENCE)"
     )
-    expect(accBiz?.category).toBe("double-degree")
-    expect(accBiz?.group?.toLowerCase()).toContain("accountancy and business")
+    expect(csFromTitle?.id).toBe("single-major/computer-science-pi")
+
+    const csEcon = matchProgrammeFromDegreeAudit(
+      programmes,
+      "COMPUTER SCIENCE AND ECONOMICS"
+    )
+    expect(csEcon?.id).toBe(
+      "double-degree/double-degree-in-computer-science-and-economics-pi"
+    )
+    expect(csEcon?.category).toBe("double-degree")
+  })
+
+  it("rejects unknown, low-overlap and ambiguous queries", () => {
+    expect(
+      matchProgrammeFromDegreeAudit(
+        programmes,
+        "BACHELOR OF SCIENCE (EDUCATION)"
+      )
+    ).toBeUndefined()
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, "MEDICINE")
+    ).toBeUndefined()
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, "ACCOUNTANCY AND BUSINESS")
+    ).toBeUndefined()
+  })
+
+  it("excludes Individual Degree Requirements sub-rows", () => {
+    const onlyIndividual = programmes.filter((p) =>
+      p.group?.toLowerCase().includes("individual degree requirements")
+    )
+    expect(onlyIndividual.length).toBeGreaterThan(0)
+    expect(
+      matchProgrammeFromDegreeAudit(onlyIndividual, "ACCOUNTANCY (GROUP A)")
+    ).toBeUndefined()
   })
 
   it("prefers the category named by the raw string", () => {
@@ -254,7 +287,7 @@ describe("matchProgrammeFromDegreeAudit", () => {
 
     const doubleDegree = matchProgrammeFromDegreeAudit(
       programmes,
-      "DOUBLE DEGREE IN ACCOUNTANCY AND BUSINESS"
+      "DOUBLE DEGREE IN COMPUTER SCIENCE AND ECONOMICS"
     )
     expect(doubleDegree?.category).toBe("double-degree")
 
@@ -308,20 +341,29 @@ describe("saved programme selection", () => {
     saveProgrammeSelection({
       cohort: "2026-2027",
       id: "single-major/computer-science-pi",
-      noPhysics: true
+      noPhysics: true,
+      name: "Computer Science (PI)",
+      totalAu: 134,
+      durationYears: 4
     })
     expect(store.setItem).toHaveBeenCalledWith(
       PROGRAMME_AU_STORAGE_KEY,
       JSON.stringify({
         cohort: "2026-2027",
         id: "single-major/computer-science-pi",
-        noPhysics: true
+        noPhysics: true,
+        name: "Computer Science (PI)",
+        totalAu: 134,
+        durationYears: 4
       })
     )
     expect(readSavedProgrammeSelection()).toEqual({
       cohort: "2026-2027",
       id: "single-major/computer-science-pi",
-      noPhysics: true
+      noPhysics: true,
+      name: "Computer Science (PI)",
+      totalAu: 134,
+      durationYears: 4
     })
     expect(dispatchEvent).toHaveBeenCalledTimes(1)
     expect(dispatchEvent.mock.calls[0][0].type).toBe(
@@ -330,7 +372,10 @@ describe("saved programme selection", () => {
     expect(dispatchEvent.mock.calls[0][0].detail).toEqual({
       cohort: "2026-2027",
       id: "single-major/computer-science-pi",
-      noPhysics: true
+      noPhysics: true,
+      name: "Computer Science (PI)",
+      totalAu: 134,
+      durationYears: 4
     })
   })
 

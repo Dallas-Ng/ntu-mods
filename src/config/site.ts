@@ -198,7 +198,7 @@ export const siteConfig = {
       category: "degree",
       isNew: true,
       desc: "Check Core, Major PE, ICC and BDE requirements for your programme",
-      facts: ["AY2026-27 intake", "All NTU programmes"],
+      facts: ["AY2026-27 intake", "600+ NTU programmes"],
       time: "1 min",
       guide: null
     },

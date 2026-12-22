@@ -109,19 +109,30 @@ export default function FgoOptimiser() {
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    let hasSaved = false
+    let initialCohort = getProgrammeAuCohort().cohort
     const saved = readSavedProgrammeSelection()
     if (saved) {
       const cohort = getProgrammeAuCohort(saved.cohort).cohort
       const entry = getProgrammeById(saved.id, cohort)
       if (entry) {
+        hasSaved = true
+        initialCohort = cohort
         setProgramme(entry)
         setProgrammeCohort(cohort)
         setProgrammeNoPhysics(Boolean(saved.noPhysics))
       }
     }
-    const cached = readSessionTranscript()
-    if (!cached) return
-    applyParsed(cached.parsed, cached.fileName)
+    try {
+      const cached = readSessionTranscript()
+      if (!cached) return
+      applyParsed(cached.parsed, cached.fileName, {
+        preserveProgramme: hasSaved,
+        cohort: initialCohort
+      })
+    } catch {
+      clearSessionTranscript()
+    }
     // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
@@ -165,37 +176,42 @@ export default function FgoOptimiser() {
     track("sample_loaded")
   }
 
-  function applyParsed(parsed: ParsedTranscript, fileName: string) {
+  function applyParsed(
+    parsed: ParsedTranscript,
+    fileName: string,
+    options?: { preserveProgramme?: boolean; cohort?: string }
+  ) {
     setData(parsed)
     setFileName(fileName)
     setBde(new Set(parsed.mods.filter((m) => m.bde).map((m) => m.id)))
     setPicked(new Set())
-    const matched = parsed.programme
-      ? matchProgrammeFromDegreeAudit(
-          getProgrammeAuCohort(programmeCohort).programmes,
-          parsed.programme
-        )
-      : undefined
-    if (matched) {
-      setProgramme(matched)
-      setProgrammeCohort(getProgrammeAuCohort(programmeCohort).cohort)
-      setProgrammeNoPhysics(false)
-    } else {
-      const saved = readSavedProgrammeSelection()
-      if (saved) {
-        const cohort = getProgrammeAuCohort(saved.cohort).cohort
-        const entry = getProgrammeById(saved.id, cohort)
-        if (entry) {
-          setProgramme(entry)
-          setProgrammeCohort(cohort)
-          setProgrammeNoPhysics(Boolean(saved.noPhysics))
+    if (!options?.preserveProgramme) {
+      const activeCohort = options?.cohort ?? programmeCohort
+      const matched = parsed.programme
+        ? matchProgrammeFromDegreeAudit(
+            getProgrammeAuCohort(activeCohort).programmes,
+            parsed.programme
+          )
+        : undefined
+      if (matched) {
+        setProgramme(matched)
+        setProgrammeCohort(getProgrammeAuCohort(activeCohort).cohort)
+        setProgrammeNoPhysics(false)
+      } else {
+        const saved = readSavedProgrammeSelection()
+        if (saved) {
+          const cohort = getProgrammeAuCohort(saved.cohort).cohort
+          const entry = getProgrammeById(saved.id, cohort)
+          if (entry) {
+            setProgramme(entry)
+            setProgrammeCohort(cohort)
+            setProgrammeNoPhysics(Boolean(saved.noPhysics))
+          }
         }
       }
     }
     if (parsed.fgoQuota === 21 || parsed.fgoQuota === 24) {
       setQuota(String(parsed.fgoQuota))
-    } else {
-      setQuota("24")
     }
     setExtraCore(String(parsed.extraFgoUsed?.core ?? 0))
     setExtraBde(String(parsed.extraFgoUsed?.bde ?? 0))

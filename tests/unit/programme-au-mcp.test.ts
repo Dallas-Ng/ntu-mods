@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { programmeAuArgs } from "@/lib/mcp/validate"
 import { getLatestProgrammeAuCohort } from "@/lib/programme-au"
+import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { ToolError } from "@/lib/webmcp/core"
 
 import { setup } from "../lib/server/mcp/fixtures"
@@ -74,11 +75,11 @@ describe("get_programme_au", () => {
       category: "single-major"
     })
     expect(result.programmes[0].totals).toHaveProperty("total")
-    // More than three matches: totals only, no year-by-year breakdown.
+    // More than ten matches: totals only, no year-by-year breakdown.
     expect(result.programmes[0].years).toBeUndefined()
   })
 
-  it("includes year-by-year totals when three or fewer programmes match", async () => {
+  it("includes year-by-year totals when ten or fewer programmes match", async () => {
     const { handlers } = setup()
     const result = await handlers.get_programme_au({ query: "renaissance" })
     expect(result.total).toBe(2)
@@ -104,8 +105,9 @@ describe("get_programme_au", () => {
     ).toBe(true)
   })
 
-  it("returns an exact programme id with its year-by-year breakdown", async () => {
+  it("returns an exact programme id with its year-by-year breakdown and cohort", async () => {
     const { handlers } = setup()
+    const latest = getLatestProgrammeAuCohort()
     const result = await handlers.get_programme_au({
       id: "single-major/accountancy-group-a"
     })
@@ -114,7 +116,8 @@ describe("get_programme_au", () => {
     expect(result.programmes).toHaveLength(1)
     expect(result.programmes[0]).toMatchObject({
       id: "single-major/accountancy-group-a",
-      name: "Accountancy (Group A)"
+      name: "Accountancy (Group A)",
+      cohort: latest.cohort
     })
     expect(result.programmes[0].years?.length).toBeGreaterThan(0)
   })
@@ -153,5 +156,24 @@ describe("get_programme_au", () => {
     expect(noPhysics.programmes[0].totals.total).toBe(136)
     expect(standard.programmes[0].years?.[0].total).toBe(30)
     expect(noPhysics.programmes[0].years?.[0].total).toBe(31)
+  })
+})
+
+describe("queryProgrammeAu", () => {
+  it("flags an explicit unknown cohort", () => {
+    const result = queryProgrammeAu({ cohort: "1999-2000" })
+    expect(result.unknownCohort).toBe(true)
+  })
+
+  it("includes years on large list responses when includeYears is true", () => {
+    const omitted = queryProgrammeAu({ query: "accountancy" })
+    expect(omitted.total).toBeGreaterThan(10)
+    expect(omitted.programmes[0].years).toBeUndefined()
+
+    const included = queryProgrammeAu({
+      query: "accountancy",
+      includeYears: true
+    })
+    expect(included.programmes[0].years?.length).toBeGreaterThan(0)
   })
 })

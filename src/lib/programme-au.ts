@@ -6,6 +6,13 @@
 // `node:fs`.
 
 import COHORTS_JSON from "@/data/api/programme-au/cohorts.json"
+export {
+  PROGRAMME_AU_CHANGE_EVENT,
+  PROGRAMME_AU_STORAGE_KEY,
+  readSavedProgrammeSelection,
+  saveProgrammeSelection,
+  type ProgrammeAuSelection
+} from "./programme-au-storage"
 
 export type ProgrammeCategory =
   | "single-major"
@@ -87,12 +94,6 @@ export interface ProgrammeAuCohortFile {
   programmes: ProgrammeAuEntry[]
 }
 
-export interface ProgrammeAuSelection {
-  cohort: string
-  id: string
-  noPhysics?: boolean
-}
-
 export interface BucketSummary {
   core: number
   majorPe: number
@@ -103,8 +104,6 @@ export interface BucketSummary {
   overlap: number
 }
 
-export const PROGRAMME_AU_STORAGE_KEY = "ntumods:programme-au"
-export const PROGRAMME_AU_CHANGE_EVENT = "ntumods:programme-au-change"
 export const MINOR_AU_REQUIREMENT = 15
 
 export const CATEGORY_SHORT_LABELS: Record<ProgrammeCategory, string> = {
@@ -264,20 +263,46 @@ const MATCH_STOPWORDS = new Set([
   "AN",
   "AND",
   "AT",
+  "BACHELOR",
   "BY",
+  "DEGREE",
+  "DOUBLE",
   "FOR",
   "FROM",
+  "HONOURS",
+  "HONS",
   "IN",
+  "MAJOR",
   "OF",
   "ON",
   "OR",
+  "PA",
+  "PI",
+  "PROGRAM",
   "PROGRAMME",
   "PROGRAMMES",
-  "PROGRAM",
+  "SINGLE",
   "THE",
   "TO",
   "WITH"
 ])
+
+// Category prefixes/keywords that select a programme category rather than the
+// subject name (e.g. "USP Computer Science" -> category "usp", subject
+// "Computer Science").
+const MATCH_CATEGORY_KEYWORDS = new Set([
+  "CN",
+  "CNYANG",
+  "INTEGRATED",
+  "NGL",
+  "SECOND",
+  "TAISP",
+  "USP",
+  "YANG"
+])
+
+const TRACK_PAREN_RE =
+  /^(?:PI|PA|HONS|HONOURS|WSDEG|ACCELERATED|FULL[\s-]*TIME|PART[\s-]*TIME|GROUP\s+[A-Z0-9]+)$/i
 
 function matchTokens(text: string): string[] {
   return text
@@ -287,6 +312,26 @@ function matchTokens(text: string): string[] {
     .trim()
     .split(/\s+/)
     .filter((token) => token && !MATCH_STOPWORDS.has(token))
+}
+
+function matchSubjectTokens(text: string): string[] {
+  return matchTokens(text).filter(
+    (token) => !MATCH_CATEGORY_KEYWORDS.has(token)
+  )
+}
+
+function extractSubjectQuery(raw: string): string {
+  // For degree titles like "BACHELOR OF ENGINEERING (COMPUTER SCIENCE)" or
+  // "BACHELOR OF SCIENCE (EDUCATION)", prefer the parenthetical subject so
+  // the generic faculty word doesn't cause a false match (e.g. Computer
+  // Engineering instead of Computer Science).
+  const parens = [...raw.matchAll(/\(([^()]+)\)/g)]
+  for (let i = parens.length - 1; i >= 0; i--) {
+    const inner = parens[i][1].trim()
+    if (!inner || TRACK_PAREN_RE.test(inner)) continue
+    if (matchSubjectTokens(inner).length > 0) return inner
+  }
+  return raw
 }
 
 function preferredMatchCategory(raw: string): ProgrammeCategory {
@@ -304,8 +349,9 @@ function preferredMatchCategory(raw: string): ProgrammeCategory {
 
 /**
  * Match a Degree Audit's programme string to a programme entry using normalised
- * token overlap. Defaults to Single Major entries unless the string names a
- * second/double major, double degree, USP, CN Yang, TAISP or NGL programme.
+ * subject-token overlap. Excludes "Individual Degree Requirements" sub-rows,
+ * prefers parenthetical subjects in full degree titles, and returns `undefined`
+ * on weak matches or ambiguous ties.
  */
 export function matchProgrammeFromDegreeAudit(
   programmes: ProgrammeAuEntry[],
@@ -313,7 +359,8 @@ export function matchProgrammeFromDegreeAudit(
 ): ProgrammeAuEntry | undefined {
   const raw = rawProgramme?.trim()
   if (!raw) return undefined
-  const rawTokens = matchTokens(raw)
+  const subjectQuery = extractSubjectQuery(raw)
+  const rawTokens = [...new Set(matchSubjectTokens(subjectQuery))]
   if (rawTokens.length === 0) return undefined
   const rawTokenSet = new Set(rawTokens)
   const rawNorm = rawTokens.join(" ")
@@ -326,33 +373,36 @@ export function matchProgrammeFromDegreeAudit(
 
   let best: ProgrammeAuEntry | undefined
   let bestScore = -Infinity
+  let tied = false
 
   for (const entry of programmes) {
-    const weights = new Map<string, number>()
-    const add = (text: string, weight: number) => {
-      for (const token of matchTokens(text)) {
-        weights.set(token, Math.max(weights.get(token) ?? 0, weight))
-      }
+    if (entry.group?.toLowerCase().includes("individual degree requirements")) {
+      continue
     }
-    add(entry.name, 1)
-    if (entry.group) add(entry.group, 0.65)
-    add(entry.categoryLabel, 0.25)
+
+    const nameTokens = matchSubjectTokens(entry.name)
+    const groupTokens = entry.group ? matchSubjectTokens(entry.group) : []
+    const entryTokenSet = new Set([...nameTokens, ...groupTokens])
+    if (entryTokenSet.size === 0) continue
 
     let matched = 0
-    for (const token of rawTokens) if (weights.has(token)) matched++
+    for (const token of rawTokens) if (entryTokenSet.has(token)) matched++
     if (matched === 0) continue
 
-    let totalWeight = 0
-    let matchedWeight = 0
-    for (const [token, weight] of weights) {
-      totalWeight += weight
-      if (rawTokenSet.has(token)) matchedWeight += weight
-    }
-    const coverage = matched / rawTokens.length
-    const precision = totalWeight > 0 ? matchedWeight / totalWeight : 0
-    let score = coverage * 100 + precision * 20
+    const recall = matched / rawTokens.length
+    const unionSize = new Set([...rawTokens, ...entryTokenSet]).size
+    const jaccard = unionSize > 0 ? matched / unionSize : 0
 
-    const nameTokens = matchTokens(entry.name)
+    // Require strong recall and meaningful overlap so single-word queries like
+    // "MEDICINE" don't falsely match "Chinese Medicine" (jaccard 0.5).
+    const passesOverlap =
+      recall >= 0.7 &&
+      (jaccard > 0.5 ||
+        (rawTokens.length >= 2 && recall === 1 && jaccard >= 0.5))
+    if (!passesOverlap) continue
+
+    let score = recall * 100 + jaccard * 40
+
     const nameNorm = nameTokens.join(" ")
     if (nameNorm === rawNorm) score += 25
     else if (
@@ -372,69 +422,14 @@ export function matchProgrammeFromDegreeAudit(
     if (wantsWsdeg && entry.flags?.isWSDeg) score += 8
     if (wantsAccel && entry.flags?.isAccelerated) score += 8
 
-    if (score > bestScore) {
+    if (score > bestScore + 1e-9) {
       bestScore = score
       best = entry
+      tied = false
+    } else if (Math.abs(score - bestScore) <= 1e-9) {
+      tied = true
     }
   }
 
-  return best
-}
-
-function storage(): Storage | null {
-  try {
-    if (typeof localStorage === "undefined") return null
-    return localStorage
-  } catch {
-    return null
-  }
-}
-
-export function readSavedProgrammeSelection(): ProgrammeAuSelection | null {
-  const store = storage()
-  if (!store) return null
-  try {
-    const raw = store.getItem(PROGRAMME_AU_STORAGE_KEY)
-    if (!raw) return null
-    const parsed: unknown = JSON.parse(raw)
-    if (!parsed || typeof parsed !== "object") return null
-    const candidate = parsed as Record<string, unknown>
-    if (
-      typeof candidate.cohort !== "string" ||
-      !candidate.cohort ||
-      typeof candidate.id !== "string" ||
-      !candidate.id
-    ) {
-      return null
-    }
-    return {
-      cohort: candidate.cohort,
-      id: candidate.id,
-      ...(typeof candidate.noPhysics === "boolean"
-        ? { noPhysics: candidate.noPhysics }
-        : {})
-    }
-  } catch {
-    return null
-  }
-}
-
-export function saveProgrammeSelection(sel: ProgrammeAuSelection | null): void {
-  const store = storage()
-  if (!store) return
-  try {
-    if (sel === null) store.removeItem(PROGRAMME_AU_STORAGE_KEY)
-    else store.setItem(PROGRAMME_AU_STORAGE_KEY, JSON.stringify(sel))
-  } catch {
-    return
-  }
-  try {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent(PROGRAMME_AU_CHANGE_EVENT, { detail: sel })
-      )
-    }
-  } catch {
-    // Non-DOM environments still persist the selection above.
-  }
+  return tied ? undefined : best
 }

@@ -3,14 +3,9 @@ import type { APIRoute } from "astro"
 import { ON_DEMAND_CACHE_CONTROL } from "@/lib/edge-cache"
 import {
   CATEGORY_SHORT_LABELS,
-  computeBucketTargets,
-  getProgrammeAuCohort,
-  getProgrammeAuCohorts,
-  getProgrammeById,
-  searchProgrammes,
-  type ProgrammeAuEntry,
   type ProgrammeCategory
 } from "@/lib/programme-au"
+import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { rateLimit } from "@/lib/server/guard"
 import { json } from "@/lib/server/json"
 import { withApiMetric } from "@/lib/server/metrics"
@@ -30,23 +25,6 @@ const headers = {
 const MISS_CACHE = "public, max-age=300, s-maxage=3600"
 const MAX_QUERY_LENGTH = 100
 const CATEGORIES = new Set(Object.keys(CATEGORY_SHORT_LABELS))
-
-const programmeJson = (entry: ProgrammeAuEntry, noPhysics: boolean) => ({
-  id: entry.id,
-  name: entry.name,
-  ...(entry.group ? { group: entry.group } : {}),
-  category: entry.category,
-  categoryLabel: entry.categoryLabel,
-  ...(entry.subCategory ? { subCategory: entry.subCategory } : {}),
-  durationYears: entry.durationYears,
-  flags: entry.flags,
-  page: entry.page,
-  totals: computeBucketTargets(entry, { noPhysics }),
-  years: entry.years.map((year) => ({
-    year: year.year,
-    ...computeBucketTargets({ ...entry, totals: year }, { noPhysics })
-  }))
-})
 
 export const GET: APIRoute = ({ url, request }) =>
   withApiMetric("module_api", "get_programme_au", request, () =>
@@ -94,36 +72,52 @@ async function serve(url: URL, request: Request) {
   const noPhysicsParam = url.searchParams.get("noPhysics")?.trim().toLowerCase()
   const noPhysics = noPhysicsParam === "1" || noPhysicsParam === "true"
 
-  const availableCohorts = getProgrammeAuCohorts()
-  const file = getProgrammeAuCohort(cohortParam)
+  const includeYearsParam = url.searchParams
+    .get("includeYears")
+    ?.trim()
+    .toLowerCase()
+  const includeYears =
+    includeYearsParam === "1" || includeYearsParam === "true" ? true : undefined
+
+  const result = queryProgrammeAu({
+    id,
+    cohort: cohortParam,
+    query,
+    category: categoryParam as ProgrammeCategory | "all",
+    noPhysics,
+    includeYears
+  })
+
+  if (result.unknownCohort) {
+    return json({ error: `Unknown cohort ${cohortParam}` }, 404, {
+      ...headers,
+      "Cache-Control": MISS_CACHE
+    })
+  }
 
   if (id) {
-    const entry = getProgrammeById(id, file.cohort)
+    const entry = result.programmes[0]
     if (!entry) {
       return json(
-        { error: `No programme ${id} in cohort ${file.cohort}` },
+        { error: `No programme ${id} in cohort ${result.cohort}` },
         404,
         { ...headers, "Cache-Control": MISS_CACHE }
       )
     }
-    return json(programmeJson(entry, noPhysics), 200, {
+    return json({ ...entry, cohort: result.cohort }, 200, {
       ...headers,
       "Cache-Control": ON_DEMAND_CACHE_CONTROL
     })
   }
 
-  const matched = searchProgrammes(file.programmes, query, {
-    category: categoryParam as ProgrammeCategory | "all",
-    includeTbc: true
-  })
   return json(
     {
-      cohort: file.cohort,
-      availableCohorts,
-      updatedOn: file.updatedOn,
-      sourceUrl: file.sourceUrl,
-      count: matched.length,
-      programmes: matched.map((entry) => programmeJson(entry, noPhysics))
+      cohort: result.cohort,
+      availableCohorts: result.availableCohorts,
+      updatedOn: result.updatedOn,
+      sourceUrl: result.sourceUrl,
+      count: result.total,
+      programmes: result.programmes
     },
     200,
     { ...headers, "Cache-Control": ON_DEMAND_CACHE_CONTROL }

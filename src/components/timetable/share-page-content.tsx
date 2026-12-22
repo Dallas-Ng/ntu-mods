@@ -72,7 +72,7 @@ const SharePageContent = () => {
         <TimetableLegend />
       </div>
 
-      <TimetableOverview />
+      <TimetableOverview hideProgrammeCue />
     </div>
   )
 }

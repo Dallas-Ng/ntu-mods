@@ -15,6 +15,7 @@ import {
 import {
   isExpectedTranscriptError,
   readTranscriptPdf,
+  summariseModBuckets,
   transcriptErrorProps,
   type ParsedTranscript
 } from "@/lib/fgo"
@@ -139,7 +140,9 @@ const CgpaPlanner = () => {
   const input = useRef<HTMLInputElement>(null)
   const [cgpa, setCgpa] = useState("")
   const [doneAu, setDoneAu] = useState("")
+  const [earnedAu, setEarnedAu] = useState<number | null>(null)
   const [leftAu, setLeftAu] = useState("")
+  const leftAuAutoFilled = useRef(true)
   const [goal, setGoal] = useState("")
   const [whatIf, setWhatIf] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -165,6 +168,7 @@ const CgpaPlanner = () => {
     const params = new URLSearchParams(window.location.search)
     const queryProgramme = params.get("programme")
     const queryCohort = params.get("cohort") ?? undefined
+    const queryNoPhysics = params.get("noPhysics") === "1"
 
     let entry: ProgrammeAuEntry | undefined
     let cohort = getLatestProgrammeAuCohort().cohort
@@ -173,6 +177,11 @@ const CgpaPlanner = () => {
     if (queryProgramme) {
       cohort = getProgrammeAuCohort(queryCohort).cohort
       entry = getProgrammeById(queryProgramme, cohort)
+      if (entry) {
+        savedNoPhysics = Boolean(
+          queryNoPhysics && entry.flags?.hasPhysicsOption
+        )
+      }
     }
 
     if (!entry) {
@@ -180,7 +189,11 @@ const CgpaPlanner = () => {
       if (saved) {
         cohort = getProgrammeAuCohort(saved.cohort).cohort
         entry = getProgrammeById(saved.id, cohort)
-        savedNoPhysics = Boolean(saved.noPhysics)
+        if (entry) {
+          savedNoPhysics = Boolean(
+            saved.noPhysics && entry.flags?.hasPhysicsOption
+          )
+        }
       }
     }
 
@@ -188,6 +201,7 @@ const CgpaPlanner = () => {
       setProgramme(entry)
       setProgrammeCohort(cohort)
       setNoPhysics(savedNoPhysics)
+      leftAuAutoFilled.current = true
       setLeftAu(
         leftAuForProgramme(
           computeBucketTargets(entry, { noPhysics: savedNoPhysics }).total,
@@ -202,7 +216,8 @@ const CgpaPlanner = () => {
       applyParsed(cached.parsed, cached.fileName, {
         programme: entry ?? null,
         cohort,
-        noPhysics: savedNoPhysics
+        noPhysics: savedNoPhysics,
+        preserveProgramme: Boolean(entry)
       })
     } catch {
       // Ignore a cached PDF with no usable modules.
@@ -226,23 +241,33 @@ const CgpaPlanner = () => {
     const totalAu = computeBucketTargets(entry, {
       noPhysics: nextNoPhysics
     }).total
+    const baseDone =
+      options?.doneAu ?? (earnedAu !== null ? String(earnedAu) : doneAu)
     setProgramme(entry)
     setProgrammeCohort(nextCohort)
     setNoPhysics(nextNoPhysics)
-    setLeftAu(leftAuForProgramme(totalAu, options?.doneAu ?? doneAu))
+    leftAuAutoFilled.current = true
+    setLeftAu(leftAuForProgramme(totalAu, baseDone))
     if (options?.persist !== false) {
       saveProgrammeSelection({
         cohort: nextCohort,
         id: entry.id,
-        ...(nextNoPhysics ? { noPhysics: true } : {})
+        ...(nextNoPhysics ? { noPhysics: true } : {}),
+        name: formatProgrammeDisplayName(entry),
+        totalAu,
+        durationYears: entry.durationYears
       })
     }
   }
 
   function clearProgramme() {
     if (programme) {
-      const derived = leftAuForProgramme(programmeTotalAu, doneAu)
-      if (leftAu === derived) setLeftAu("")
+      const baseDone = earnedAu !== null ? String(earnedAu) : doneAu
+      const derived = leftAuForProgramme(programmeTotalAu, baseDone)
+      if (leftAu === derived) {
+        leftAuAutoFilled.current = true
+        setLeftAu("")
+      }
     }
     setProgramme(null)
     setNoPhysics(false)
@@ -251,10 +276,16 @@ const CgpaPlanner = () => {
 
   function handleDoneAuChange(value: string) {
     setDoneAu(value)
-    if (programme) {
+    if (programme && leftAuAutoFilled.current) {
       const totalAu = computeBucketTargets(programme, { noPhysics }).total
-      setLeftAu(leftAuForProgramme(totalAu, value))
+      const baseDone = earnedAu !== null ? String(earnedAu) : value
+      setLeftAu(leftAuForProgramme(totalAu, baseDone))
     }
+  }
+
+  function handleLeftAuChange(value: string) {
+    leftAuAutoFilled.current = false
+    setLeftAu(value)
   }
 
   function handleNoPhysicsChange(checked: boolean) {
@@ -263,12 +294,17 @@ const CgpaPlanner = () => {
     const totalAu = computeBucketTargets(programme, {
       noPhysics: nextNoPhysics
     }).total
+    const baseDone = earnedAu !== null ? String(earnedAu) : doneAu
     setNoPhysics(nextNoPhysics)
-    setLeftAu(leftAuForProgramme(totalAu, doneAu))
+    leftAuAutoFilled.current = true
+    setLeftAu(leftAuForProgramme(totalAu, baseDone))
     saveProgrammeSelection({
       cohort: programmeCohort,
       id: programme.id,
-      ...(nextNoPhysics ? { noPhysics: true } : {})
+      ...(nextNoPhysics ? { noPhysics: true } : {}),
+      name: formatProgrammeDisplayName(programme),
+      totalAu,
+      durationYears: programme.durationYears
     })
   }
 
@@ -279,36 +315,42 @@ const CgpaPlanner = () => {
       programme: ProgrammeAuEntry | null
       cohort: string
       noPhysics: boolean
+      preserveProgramme?: boolean
     }
   ) {
     const { mods } = parsed
     const { points, au } = gradedTotals(mods)
     if (au === 0) throw new Error("no modules found")
     const done = String(au)
+    const earned = summariseModBuckets(mods).total
+    const earnedStr = String(earned)
     const activeCohort = context?.cohort ?? programmeCohort
     const fallbackProgramme =
       context !== undefined ? context.programme : programme
     const fallbackNoPhysics = context?.noPhysics ?? noPhysics
     setCgpa(fmt(points / au))
     setDoneAu(done)
+    setEarnedAu(earned)
     setSource({ sample: false, name: fileName, format: parsed.format })
-    const matched = parsed.programme
-      ? matchProgrammeFromDegreeAudit(
-          getProgrammeAuCohort(activeCohort).programmes,
-          parsed.programme
-        )
-      : undefined
+    const matched =
+      !context?.preserveProgramme && parsed.programme
+        ? matchProgrammeFromDegreeAudit(
+            getProgrammeAuCohort(activeCohort).programmes,
+            parsed.programme
+          )
+        : undefined
     if (matched) {
       selectProgramme(matched, {
         cohort: activeCohort,
         noPhysics: false,
-        doneAu: done
+        doneAu: earnedStr
       })
     } else if (fallbackProgramme) {
       const totalAu = computeBucketTargets(fallbackProgramme, {
         noPhysics: fallbackNoPhysics
       }).total
-      setLeftAu(leftAuForProgramme(totalAu, done))
+      leftAuAutoFilled.current = true
+      setLeftAu(leftAuForProgramme(totalAu, earnedStr))
     } else {
       // No programme match, so the transcript cannot say how many AU are left.
       setTimeout(() => document.getElementById("left")?.focus(), 0)
@@ -391,7 +433,9 @@ const CgpaPlanner = () => {
               setSource(undefined)
               setCgpa("")
               setDoneAu("")
-              setLeftAu("")
+              setEarnedAu(null)
+              leftAuAutoFilled.current = true
+              setLeftAu(programme ? String(programmeTotalAu) : "")
               setError("")
             }}
           />
@@ -409,6 +453,8 @@ const CgpaPlanner = () => {
             setSource({ sample: true, name: "Sample data" })
             setCgpa("3.72")
             setDoneAu("78")
+            setEarnedAu(null)
+            leftAuAutoFilled.current = true
             setLeftAu(
               programme
                 ? leftAuForProgramme(
@@ -485,7 +531,7 @@ const CgpaPlanner = () => {
             }
             value={leftAu}
             step="0.5"
-            onChange={setLeftAu}
+            onChange={handleLeftAuChange}
           />
         </div>
       </section>

@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { reportError } from "@/lib/analytics"
 import {
   isExpectedTranscriptError,
   readTranscriptPdf,
-  summariseModBuckets
+  summariseModBuckets,
+  transcriptErrorProps
 } from "@/lib/fgo"
 import type { ParsedTranscript } from "@/lib/fgo"
 import {
   computeBucketTargets,
+  formatProgrammeDisplayName,
   getLatestProgrammeAuCohort,
   getProgrammeAuCohort,
   getProgrammeById,
@@ -65,7 +68,7 @@ function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={target}
         aria-valuenow={Math.min(done, target)}
-        className="bg-muted h-2 w-full overflow-hidden rounded-full">
+        className="bg-background h-2 w-full overflow-hidden rounded-full">
         <div
           className={cn(
             "h-full rounded-full",
@@ -124,12 +127,34 @@ export default function AuProgress({
     ? getProgrammeById(programmeId, cohort)
     : undefined
 
+  const persistProgramme = (
+    nextCohort: string,
+    entry: ProgrammeAuEntry,
+    nextNoPhysics: boolean
+  ) => {
+    const effectiveNoPhysics = Boolean(
+      nextNoPhysics && entry.flags.hasPhysicsOption
+    )
+    saveProgrammeSelection({
+      cohort: nextCohort,
+      id: entry.id,
+      ...(effectiveNoPhysics ? { noPhysics: true } : {}),
+      name: formatProgrammeDisplayName(entry),
+      totalAu: computeBucketTargets(entry, {
+        noPhysics: effectiveNoPhysics
+      }).total,
+      durationYears: entry.durationYears
+    })
+  }
+
   useEffect(() => {
     let effectiveCohort = cohort
+    let hasSaved = false
     const saved = readSavedProgrammeSelection()
     if (saved) {
       const entry = getProgrammeById(saved.id, saved.cohort)
       if (entry) {
+        hasSaved = true
         effectiveCohort = getProgrammeAuCohort(saved.cohort).cohort
         setCohort(effectiveCohort)
         setProgrammeId(entry.id)
@@ -147,10 +172,10 @@ export default function AuProgress({
         cached.parsed.programme
       )
       setMatchedProgramme(matched ?? null)
-      if (matched) {
+      if (matched && !hasSaved) {
         setProgrammeId(matched.id)
         setNoPhysics(false)
-        saveProgrammeSelection({ cohort: effectiveCohort, id: matched.id })
+        persistProgramme(effectiveCohort, matched, false)
       }
     }
     // oxlint-disable-next-line react/exhaustive-deps
@@ -160,7 +185,7 @@ export default function AuProgress({
     const entry = programmes.find((item) => item.id === id)
     setProgrammeId(id)
     setNoPhysics(false)
-    if (entry) saveProgrammeSelection({ cohort, id })
+    if (entry) persistProgramme(cohort, entry, false)
   }
 
   const clearProgramme = () => {
@@ -172,11 +197,7 @@ export default function AuProgress({
   const changeNoPhysics = (next: boolean) => {
     setNoPhysics(next)
     if (selected) {
-      saveProgrammeSelection({
-        cohort,
-        id: selected.id,
-        ...(next ? { noPhysics: true } : {})
-      })
+      persistProgramme(cohort, selected, next)
     }
   }
 
@@ -189,7 +210,7 @@ export default function AuProgress({
       if (matched) {
         setProgrammeId(matched.id)
         setNoPhysics(false)
-        saveProgrammeSelection({ cohort, id: matched.id })
+        persistProgramme(cohort, matched, false)
       }
     } else {
       setMatchedProgramme(null)
@@ -205,6 +226,13 @@ export default function AuProgress({
       saveSessionTranscript(file.name, next)
       applyParsed(next, file.name)
     } catch (e) {
+      const props = transcriptErrorProps(e, file)
+      if (!isExpectedTranscriptError(e)) {
+        reportError("transcript_upload", e, {
+          tool: "degree_audit",
+          ...props
+        })
+      }
       setError(
         isExpectedTranscriptError(e)
           ? (e as Error).message
@@ -384,12 +412,19 @@ export default function AuProgress({
             </div>
 
             {isTranscript ? (
-              <ProgressBar
-                label="Total completed AUs"
-                done={projectedTotal}
-                target={targets.total}
-                note={planNote}
-              />
+              <div className="space-y-1.5">
+                <ProgressBar
+                  label="Total completed AUs"
+                  done={projectedTotal}
+                  target={targets.total}
+                  note={planNote}
+                />
+                {summary.inProgress > 0 && (
+                  <p className="text-muted-foreground text-xs tabular-nums">
+                    + {fmtAu(summary.inProgress)} AU in progress
+                  </p>
+                )}
+              </div>
             ) : (
               <>
                 <div className="space-y-4">
@@ -420,6 +455,12 @@ export default function AuProgress({
                     note={planNote}
                   />
                 </div>
+
+                {summary.inProgress > 0 && (
+                  <p className="text-muted-foreground text-xs tabular-nums">
+                    + {fmtAu(summary.inProgress)} AU in progress
+                  </p>
+                )}
 
                 {summary.other > 0 && (
                   <p className="text-muted-foreground text-xs leading-relaxed">
@@ -465,6 +506,11 @@ export default function AuProgress({
           <p className="text-base font-semibold tabular-nums">
             {fmtAu(summary.total)} AU
           </p>
+          {summary.inProgress > 0 && (
+            <p className="text-muted-foreground text-xs tabular-nums">
+              + {fmtAu(summary.inProgress)} AU in progress
+            </p>
+          )}
           <p className="text-muted-foreground text-xs leading-relaxed">
             Pick your programme above to see progress against its AU
             requirements.

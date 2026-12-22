@@ -110,37 +110,107 @@ describe("summariseModBuckets", () => {
     }
   }
 
-  it("sums completed, exempted and in-progress AUs by group, skipping F and W", () => {
+  it("sums earned AUs by group, tracks IP separately and skips non-earned grades", () => {
     const mods: Mod[] = [
       ...parsed.mods,
-      mod({ id: "1", au: 4, grade: "EX", status: "other", courseGroup: "MPE" }),
-      mod({ id: "2", au: 2, grade: "IP", status: "other", courseGroup: "ICC" }),
-      mod({ id: "3", au: 3, grade: "A", courseGroup: "OTHER" }),
+      mod({
+        id: "1",
+        code: "EX1001",
+        au: 4,
+        grade: "EX",
+        status: "other",
+        courseGroup: "MPE"
+      }),
+      mod({
+        id: "2",
+        code: "IP1001",
+        au: 2,
+        grade: "IP",
+        status: "other",
+        courseGroup: "ICC"
+      }),
+      mod({
+        id: "3",
+        code: "OT1001",
+        au: 3,
+        grade: "A",
+        courseGroup: "OTHER"
+      }),
       mod({
         id: "4",
+        code: "FL1001",
         au: 5,
         grade: "F",
         status: "graded",
         gp: 0,
         courseGroup: "CORE"
       }),
-      mod({ id: "5", au: 6, grade: "W", status: "other", courseGroup: "BDE" })
+      mod({
+        id: "5",
+        code: "WD1001",
+        au: 6,
+        grade: "W",
+        status: "other",
+        courseGroup: "BDE"
+      }),
+      ...["NR", "FAIL", "U", "LOA", "ABS", "IC", "I", "AUD"].map((grade, i) =>
+        mod({
+          id: `skip-${i}`,
+          code: `SK${1000 + i}`,
+          au: 3,
+          grade,
+          status: "other",
+          courseGroup: "CORE"
+        })
+      )
     ]
     expect(summariseModBuckets(mods)).toEqual({
       core: 3,
       majorPe: 7,
-      icc: 8,
+      icc: 6,
       bde: 3,
       other: 6,
-      total: 27
+      total: 25,
+      inProgress: 2
+    })
+  })
+
+  it("deduplicates year-long modules so IP + earned counts only earned once", () => {
+    const summary = summariseModBuckets([
+      mod({
+        id: "fyp-1",
+        code: "SC4079",
+        au: 8,
+        grade: "IP",
+        status: "other",
+        courseGroup: "CORE"
+      }),
+      mod({
+        id: "fyp-2",
+        code: "SC4079",
+        au: 8,
+        grade: "A-",
+        status: "graded",
+        gp: 4.5,
+        courseGroup: "CORE"
+      })
+    ])
+    expect(summary).toEqual({
+      core: 8,
+      majorPe: 0,
+      icc: 0,
+      bde: 0,
+      other: 0,
+      total: 8,
+      inProgress: 0
     })
   })
 
   it("counts modules without a courseGroup as other", () => {
     const summary = summariseModBuckets([
-      mod({ au: 3 }),
-      mod({ id: "2", au: 2, courseGroup: "CORE" }),
-      mod({ id: "3", au: 4, grade: "F", gp: 0 })
+      mod({ code: "M1", au: 3 }),
+      mod({ id: "2", code: "M2", au: 2, courseGroup: "CORE" }),
+      mod({ id: "3", code: "M3", au: 4, grade: "F", gp: 0 })
     ])
     expect(summary).toEqual({
       core: 2,
@@ -148,7 +218,8 @@ describe("summariseModBuckets", () => {
       icc: 0,
       bde: 0,
       other: 3,
-      total: 5
+      total: 5,
+      inProgress: 0
     })
   })
 })

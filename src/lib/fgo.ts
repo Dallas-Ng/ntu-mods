@@ -416,6 +416,25 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
   }
 }
 
+const EARNED_GRADES = new Set([
+  "A+",
+  "A",
+  "A-",
+  "B+",
+  "B",
+  "B-",
+  "C+",
+  "C",
+  "D+",
+  "D",
+  "P",
+  "PASS",
+  "S",
+  "EX",
+  "TC",
+  "DI"
+])
+
 export interface ModBucketSummary {
   core: number
   majorPe: number
@@ -423,11 +442,14 @@ export interface ModBucketSummary {
   bde: number
   other: number
   total: number
+  inProgress: number
 }
 
 /**
- * Sum AUs per requirement bucket from Degree Audit rows. Failed and withdrawn
- * modules (F/W) do not count; completed, exempted and in-progress modules do.
+ * Sum earned AUs per requirement bucket from Degree Audit rows using an
+ * explicit allowlist of earned grades, deduplicated by course code. In-progress
+ * (`IP`) rows without an earned row for the same code are tracked separately in
+ * `inProgress` and excluded from `total`.
  */
 export function summariseModBuckets(mods: ParsedMod[]): ModBucketSummary {
   const summary: ModBucketSummary = {
@@ -436,12 +458,17 @@ export function summariseModBuckets(mods: ParsedMod[]): ModBucketSummary {
     icc: 0,
     bde: 0,
     other: 0,
-    total: 0
+    total: 0,
+    inProgress: 0
   }
+  const earnedCodes = new Set<string>()
   for (const m of mods) {
     if (!(m.au > 0)) continue
     const grade = m.grade.toUpperCase()
-    if (grade === "F" || grade === "W") continue
+    if (!EARNED_GRADES.has(grade)) continue
+    const code = m.code.trim().toUpperCase()
+    if (earnedCodes.has(code)) continue
+    earnedCodes.add(code)
     switch (m.courseGroup ?? "OTHER") {
       case "CORE":
         summary.core += m.au
@@ -460,6 +487,17 @@ export function summariseModBuckets(mods: ParsedMod[]): ModBucketSummary {
     }
     summary.total += m.au
   }
+
+  const ipCodes = new Set<string>()
+  for (const m of mods) {
+    if (!(m.au > 0)) continue
+    if (m.grade.toUpperCase() !== "IP") continue
+    const code = m.code.trim().toUpperCase()
+    if (earnedCodes.has(code) || ipCodes.has(code)) continue
+    ipCodes.add(code)
+    summary.inProgress += m.au
+  }
+
   return summary
 }
 

@@ -126,19 +126,21 @@ const PrivacyContent = () => {
         </p>
 
         <SectionHeading as="h3" className="mt-4">
-          Transcript Tools (CGPA Planner, FGO Optimiser)
+          Transcript Tools (CGPA Planner, FGO Optimiser, Degree Audit Checker)
         </SectionHeading>
 
         <p>
-          Transcript PDFs are read entirely in your browser, and the file itself
-          is never uploaded. If you accept analytics and tick the box to share
-          transcript details, PostHog receives the module code, term, academic
-          units and grade for each module on your transcript. The shared data
-          excludes your name, matriculation number, programme and PDF file name.
-          We do not link a list of modules and grades to your identity, but it
-          could in principle identify you to someone who already knows your
-          results. If you accept analytics and leave the box unticked, we only
-          record counts and flags, such as how many modules were found.
+          Transcript and Degree Audit PDFs are read entirely in your browser,
+          and the file itself is never uploaded. Parsed PDF data is kept in the
+          tab&apos;s <strong>sessionStorage</strong> until cleared or the tab is
+          closed. If you accept analytics and tick the box to share transcript
+          details, PostHog receives the module code, term, academic units and
+          grade for each module on your transcript. The shared data excludes
+          your name, matriculation number, programme and PDF file name. We do
+          not link a list of modules and grades to your identity, but it could
+          in principle identify you to someone who already knows your results.
+          If you accept analytics and leave the box unticked, we only record
+          counts and flags, such as how many modules were found.
         </p>
 
         <SectionHeading as="h3" className="mt-4">

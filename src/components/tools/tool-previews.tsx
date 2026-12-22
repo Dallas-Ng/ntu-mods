@@ -171,7 +171,7 @@ export const DegreeAuditPreview = ({ compact = false }: ToolPreviewProps) => (
         status: "Done",
         color: "bg-success",
         widthClass: "w-full",
-        restScaleClass: "[transform:scaleX(0.88)]",
+        restScaleClass: "[transform:scaleX(1)]",
         delay: "delay-0"
       },
       {
@@ -302,7 +302,7 @@ export const CompareProgrammesPreview = ({
   const visibleRows = compact ? rows.slice(0, 3) : rows
 
   const slideBase =
-    "w-11 shrink-0 translate-x-2 text-right font-medium opacity-0 transition-[transform,opacity] duration-500 ease-out group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:translate-x-0 motion-reduce:opacity-100 motion-reduce:transition-none"
+    "w-11 shrink-0 translate-x-2 text-right font-medium opacity-0 transition-[transform,opacity] duration-500 ease-out group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:translate-x-0 motion-reduce:opacity-100 motion-reduce:transition-none [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100"
   const slideDsai = cn("text-primary", slideBase)
   const slideCe = cn("text-success delay-500", slideBase)
 

@@ -105,7 +105,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
               Compare Programmes
             </ChangelogLink>{" "}
             for incoming AY2026-27 Year 1 students to check Core, Major PE, ICC,
-            BDE budgets, 15 AU minor fit and year-by-year loads across 637 NTU
+            BDE budgets, 15 AU minor fit and year-by-year loads across 600+ NTU
             programme tracks.
           </>
         )

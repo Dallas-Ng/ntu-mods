@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import {
   CATEGORY_SHORT_LABELS,
   computeBucketTargets,
+  formatProgrammeDisplayName,
   getProgrammeAuCohort,
   getProgrammeAuCohorts,
   getProgrammeById,
@@ -301,7 +302,7 @@ function ProgrammeDetail({
           Compare programmes
         </a>
         <a
-          href={`/tools/cgpa-planner?programme=${encodeURIComponent(entry.id)}&cohort=${encodeURIComponent(cohort)}`}
+          href={`/tools/cgpa-planner?programme=${encodeURIComponent(entry.id)}&cohort=${encodeURIComponent(cohort)}${noPhysics ? "&noPhysics=1" : ""}`}
           className={buttonVariants({ variant: "outline", size: "sm" })}>
           Open in CGPA Planner
         </a>
@@ -341,11 +342,31 @@ export default function ProgrammeAuExplorer() {
     ? programmes.find((entry) => entry.id === selectedId)
     : undefined
 
+  const persistProgramme = (
+    nextCohort: string,
+    entry: ProgrammeAuEntry,
+    nextNoPhysics: boolean
+  ) => {
+    const effectiveNoPhysics = Boolean(
+      nextNoPhysics && entry.flags.hasPhysicsOption
+    )
+    saveProgrammeSelection({
+      cohort: nextCohort,
+      id: entry.id,
+      ...(effectiveNoPhysics ? { noPhysics: true } : {}),
+      name: formatProgrammeDisplayName(entry),
+      totalAu: computeBucketTargets(entry, {
+        noPhysics: effectiveNoPhysics
+      }).total,
+      durationYears: entry.durationYears
+    })
+  }
+
   const selectProgramme = (id: string) => {
     const entry = programmes.find((item) => item.id === id)
     setSelectedId(id)
     setNoPhysics(false)
-    if (entry) saveProgrammeSelection({ cohort, id })
+    if (entry) persistProgramme(cohort, entry, false)
   }
 
   const clearProgramme = () => {
@@ -357,11 +378,7 @@ export default function ProgrammeAuExplorer() {
   const changeNoPhysics = (next: boolean) => {
     setNoPhysics(next)
     if (selected) {
-      saveProgrammeSelection({
-        cohort,
-        id: selected.id,
-        ...(next ? { noPhysics: true } : {})
-      })
+      persistProgramme(cohort, selected, next)
     }
   }
 
@@ -371,11 +388,7 @@ export default function ProgrammeAuExplorer() {
     if (entry) {
       const nextPhysics = noPhysics && Boolean(entry.flags.hasPhysicsOption)
       setNoPhysics(nextPhysics)
-      saveProgrammeSelection({
-        cohort: next,
-        id: entry.id,
-        ...(nextPhysics ? { noPhysics: true } : {})
-      })
+      persistProgramme(next, entry, nextPhysics)
     } else {
       setSelectedId("")
       setNoPhysics(false)
@@ -427,6 +440,7 @@ export default function ProgrammeAuExplorer() {
           onChange={selectProgramme}
           onClear={clearProgramme}
           categoryFilter={category}
+          ariaLabel="Select your programme"
           placeholder="Search and select your programme..."
           className="min-w-0 flex-1"
         />

@@ -212,13 +212,13 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
           "x-last-updated": UPDATED,
           summary: "Programme AU requirements",
           description:
-            "Academic unit (AU) requirements by cohort for every NTU degree programme, from NTU's published Programme AU Requirements PDF. Filter by text query or category, or pass id for one programme with its year-by-year totals. Pass noPhysics=1 for totals that include PH1012 Physics A. Programmes marked TBC have no published numbers yet.",
+            "Academic unit (AU) requirements by cohort for 600+ NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query or category, or pass id for one programme with its year-by-year totals. Pass noPhysics=1 for totals that include PH1012 Physics A. Programmes marked TBC have no published numbers yet.",
           parameters: [
             {
               name: "cohort",
               in: "query",
               description:
-                "Cohort such as `2026-2027`. Defaults to the latest cohort, and an unknown cohort falls back to it.",
+                "Cohort such as `2026-2027`. Defaults to the latest cohort; an unknown cohort returns `404`.",
               schema: {
                 type: "string",
                 pattern: "^[0-9]{4}-[0-9]{4}$",
@@ -267,6 +267,13 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               in: "query",
               description:
                 "Pass `1` or `true` to use the AU totals for students without A Level Physics who need to read PH1012 Physics A.",
+              schema: { type: "string", enum: ["1", "true"] }
+            },
+            {
+              name: "includeYears",
+              in: "query",
+              description:
+                "Pass `1` or `true` to include year-by-year AU totals on list responses with more than 10 programmes.",
               schema: { type: "string", enum: ["1", "true"] }
             }
           ],
@@ -332,7 +339,8 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               content: json(ref("Error"), { error: "Invalid query parameter" })
             },
             "404": {
-              description: "No programme with that `id` in the cohort.",
+              description:
+                "No programme with that `id` in the cohort, or the requested `cohort` does not exist.",
               content: json(ref("Error"), {
                 error: "No programme not/a-real-programme in cohort 2026-2027"
               })
@@ -709,11 +717,26 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
         },
         ProgrammeAuProgramme: {
           type: "object",
+          required: [
+            "id",
+            "name",
+            "category",
+            "categoryLabel",
+            "durationYears",
+            "flags",
+            "page",
+            "totals"
+          ],
           properties: {
             id: {
               type: "string",
               description:
                 "Programme id, such as `single-major/accountancy-group-a`."
+            },
+            cohort: {
+              type: "string",
+              description:
+                "Cohort id returned on single-programme (`id`) responses."
             },
             name: { type: "string", description: "Programme name." },
             group: {
@@ -770,7 +793,8 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             },
             years: {
               type: "array",
-              description: "Computed AU totals by year of study.",
+              description:
+                "Computed AU totals by year of study. Omitted on list responses with more than 10 programmes unless `includeYears=1` is passed.",
               items: {
                 type: "object",
                 properties: {
@@ -786,6 +810,14 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
         },
         ProgrammeAuResponse: {
           type: "object",
+          required: [
+            "cohort",
+            "availableCohorts",
+            "updatedOn",
+            "sourceUrl",
+            "count",
+            "programmes"
+          ],
           properties: {
             cohort: { type: "string", description: "Cohort returned." },
             availableCohorts: {

@@ -332,6 +332,33 @@ class UpsyncHistoricalTests(unittest.TestCase):
         problems = pa.check_upsync(smaller)
         self.assertTrue(any("existing 2026-2027" in p for p in problems))
 
+    def test_upsync_refuses_when_populated_programmes_become_tbc(self):
+        old_meta = cohort_meta_file("2026-2027", "2026-07-22", count=300)
+        old_file = make_dataset("2026-2027", "2026-07-22", count=300)
+        self._seed_existing([old_meta], {"2026-2027": old_file})
+
+        degraded = make_dataset("2026-2027", "2026-08-01", count=300)
+        for p in degraded["programmes"][:200]:
+            p["flags"] = {"isTbc": True}
+            p["years"] = []
+            p["totals"] = {"total": {"au": 0}}
+
+        problems = pa.check_upsync(degraded)
+        self.assertTrue(any("populated programme count dropped >15%" in p for p in problems))
+        returned = pa.upsync(degraded, dry_run=False, force=False)
+        self.assertTrue(returned)
+        self.assertEqual(
+            json.loads((pa.API_DIR / "2026-2027.json").read_text())["updatedOn"],
+            "2026-07-22",
+        )
+
+    def test_quirks_are_scoped_to_2026_2027(self):
+        data = copy.deepcopy(load_dataset())
+        data["cohort"] = "2027-2028"
+        problems, warnings = pa.check_dataset(data)
+        self.assertTrue(problems)
+        self.assertFalse(any("PDF typo" in w for w in warnings))
+
     def test_dry_run_writes_nothing(self):
         data = make_dataset("2026-2027", "2026-07-22")
         problems = pa.upsync(data, dry_run=True, force=False)

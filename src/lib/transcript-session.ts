@@ -20,6 +20,27 @@ function storage(): Storage | null {
   }
 }
 
+const VALID_MOD_STATUSES = new Set(["graded", "fgo", "other"])
+
+function isValidMod(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false
+  const m = value as Record<string, unknown>
+  return (
+    typeof m.id === "string" &&
+    typeof m.code === "string" &&
+    typeof m.term === "string" &&
+    typeof m.grade === "string" &&
+    typeof m.au === "number" &&
+    Number.isFinite(m.au) &&
+    m.au >= 0 &&
+    typeof m.gp === "number" &&
+    Number.isFinite(m.gp) &&
+    typeof m.status === "string" &&
+    VALID_MOD_STATUSES.has(m.status) &&
+    typeof m.locked === "boolean"
+  )
+}
+
 function isSessionTranscript(value: unknown): value is SessionTranscript {
   if (!value || typeof value !== "object") return false
   const candidate = value as Record<string, unknown>
@@ -29,7 +50,9 @@ function isSessionTranscript(value: unknown): value is SessionTranscript {
   const parsed = candidate.parsed
   if (!parsed || typeof parsed !== "object") return false
   const transcript = parsed as Record<string, unknown>
-  if (!Array.isArray(transcript.mods)) return false
+  if (!Array.isArray(transcript.mods) || !transcript.mods.every(isValidMod)) {
+    return false
+  }
   if (
     transcript.statedCgpa !== null &&
     typeof transcript.statedCgpa !== "number"

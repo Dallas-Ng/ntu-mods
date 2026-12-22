@@ -36,14 +36,7 @@ import {
 } from "@/lib/mcp/validate"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { hhmmToMinutes } from "@/lib/parse-time"
-import {
-  computeBucketTargets,
-  getProgrammeAuCohort,
-  getProgrammeAuCohorts,
-  getProgrammeById,
-  searchProgrammes,
-  type ProgrammeAuEntry
-} from "@/lib/programme-au"
+import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
 import {
   LATEST_SEMESTER_LABEL,
@@ -512,6 +505,18 @@ const PAGES = [
     "/tools/fgo-optimiser",
     "Pick modules for the Flexible Grading Option from a transcript PDF."
   ],
+  [
+    "/tools/degree-audit",
+    "Track completed and remaining AUs across Core, ICC and BDE buckets from a Degree Audit or transcript PDF."
+  ],
+  [
+    "/tools/au-requirements",
+    "Check Core, Major PE, ICC, BDE and total AU requirements for NTU degree programmes."
+  ],
+  [
+    "/tools/compare-programmes",
+    "Compare AU requirements for up to three NTU degree programmes side by side."
+  ],
   ["/articles", "Guides on STARS, planning, honours and FGO."],
   ["/links", "Student portals: STARS, NTULearn, degree audit and more."],
   ["/faq", "Frequently asked questions."],
@@ -717,64 +722,10 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
   },
 
   get_programme_au: (args) => {
-    const { query, id, category, cohort, noPhysics, limit } =
+    const { unknownCohort: _, ...result } = queryProgrammeAu(
       programmeAuArgs(args)
-    const availableCohorts = getProgrammeAuCohorts()
-    const file = getProgrammeAuCohort(cohort)
-    const matched = id
-      ? (() => {
-          const entry = getProgrammeById(id, file.cohort)
-          return entry ? [entry] : []
-        })()
-      : searchProgrammes(file.programmes, query, {
-          category,
-          includeTbc: true
-        })
-    const includeYears = Boolean(id) || matched.length <= 3
-    const shown = matched.slice(0, limit)
-    const programmeJson = (entry: ProgrammeAuEntry) => ({
-      id: entry.id,
-      name: entry.name,
-      ...(entry.group ? { group: entry.group } : {}),
-      category: entry.category,
-      categoryLabel: entry.categoryLabel,
-      ...(entry.subCategory ? { subCategory: entry.subCategory } : {}),
-      durationYears: entry.durationYears,
-      flags: entry.flags,
-      page: entry.page,
-      totals: computeBucketTargets(entry, { noPhysics }),
-      ...(includeYears
-        ? {
-            years: entry.years.map((year) => ({
-              year: year.year,
-              ...computeBucketTargets({ ...entry, totals: year }, { noPhysics })
-            }))
-          }
-        : {})
-    })
-    return {
-      cohort: file.cohort,
-      academicYear: file.academicYear,
-      label: file.label,
-      updatedOn: file.updatedOn,
-      sourceUrl: file.sourceUrl,
-      availableCohorts,
-      footnotes: file.footnotes,
-      noPhysics,
-      total: matched.length,
-      shown: shown.length,
-      programmes: shown.map(programmeJson),
-      ...(id
-        ? {
-            found: matched.length > 0,
-            ...(matched.length === 0
-              ? {
-                  note: `No programme ${id} exists in cohort ${file.cohort}. Use a query to find related programmes.`
-                }
-              : {})
-          }
-        : {})
-    }
+    )
+    return result
   },
 
   get_timetable: (args) => describePlan(planOf(args)),

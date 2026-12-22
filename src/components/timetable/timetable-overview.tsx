@@ -4,20 +4,23 @@ import { useEffect, useState } from "react"
 
 import { track } from "@/lib/analytics"
 import {
-  computeBucketTargets,
-  formatProgrammeDisplayName,
-  getProgrammeById,
   PROGRAMME_AU_CHANGE_EVENT,
   readSavedProgrammeSelection,
   type ProgrammeAuSelection
-} from "@/lib/programme-au"
+} from "@/lib/programme-au-storage"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { useAllModules } from "@/hooks/use-all-modules"
 import { useSeasonExams } from "@/hooks/use-season-exams"
 import { useTimetable } from "@/hooks/use-timetable"
 import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 
-const TimetableOverview = () => {
+interface TimetableOverviewProps {
+  hideProgrammeCue?: boolean
+}
+
+const TimetableOverview = ({
+  hideProgrammeCue = false
+}: TimetableOverviewProps = {}) => {
   const { timetable } = useTimetable()
   const year = latestYear
   const semester = latestSemester
@@ -28,11 +31,15 @@ const TimetableOverview = () => {
     useState<ProgrammeAuSelection | null>(null)
 
   useEffect(() => {
+    if (hideProgrammeCue) {
+      setSavedProgramme(null)
+      return
+    }
     const sync = () => setSavedProgramme(readSavedProgrammeSelection())
     sync()
     window.addEventListener(PROGRAMME_AU_CHANGE_EVENT, sync)
     return () => window.removeEventListener(PROGRAMME_AU_CHANGE_EVENT, sync)
-  }, [])
+  }, [hideProgrammeCue])
 
   const moduleMetaMap = Object.fromEntries(
     modules
@@ -48,20 +55,17 @@ const TimetableOverview = () => {
     return acc + au
   }, 0)
 
-  const savedEntry = savedProgramme
-    ? getProgrammeById(savedProgramme.id, savedProgramme.cohort)
-    : undefined
-  const savedTotals = savedEntry
-    ? computeBucketTargets(savedEntry, {
-        noPhysics: savedProgramme?.noPhysics === true
-      })
-    : null
+  const savedName = savedProgramme?.name
+  const savedTotalAu = savedProgramme?.totalAu
+  const savedDurationYears = savedProgramme?.durationYears
   const typicalLoad =
-    savedEntry &&
-    savedTotals &&
-    savedEntry.durationYears > 0 &&
-    savedTotals.total > 0
-      ? Math.round(savedTotals.total / (savedEntry.durationYears * 2))
+    !hideProgrammeCue &&
+    savedName &&
+    savedTotalAu !== undefined &&
+    savedTotalAu > 0 &&
+    savedDurationYears !== undefined &&
+    savedDurationYears > 0
+      ? Math.round(savedTotalAu / (savedDurationYears * 2))
       : null
 
   return (
@@ -124,10 +128,10 @@ const TimetableOverview = () => {
           </tfoot>
         </table>
       </div>
-      {savedEntry && typicalLoad !== null && (
+      {savedName && typicalLoad !== null && (
         <p className="text-muted-foreground mt-2 text-xs">
           Your timetable has {totalAu.toFixed(1)} AU. Typical load for{" "}
-          {formatProgrammeDisplayName(savedEntry)}: ~{typicalLoad} AU/sem.{" "}
+          {savedName}: ~{typicalLoad} AU/sem.{" "}
           <TextLink href="/tools/au-requirements" variant="muted">
             Programme AU requirements
           </TextLink>

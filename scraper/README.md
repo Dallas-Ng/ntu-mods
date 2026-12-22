@@ -56,7 +56,7 @@ python3 academic_calendar.py --pdf file.pdf         # a local copy
 
 ## Programme AU requirements
 
-`programme_au.py` reads NTU's "Summary of Academic Unit Requirements for Degree Programme at NTU" PDF for one admission cohort into `src/data/api/programme-au/<cohort>.json` (e.g. `2026-2027.json`) and updates `src/data/api/programme-au/cohorts.json`. It needs `liteparse` (see Setup). The data feeds `/tools/au-requirements`, the BDE quota lookup on `/bde`, the timetable's typical-load cue and the `get_programme_au` tool.
+`programme_au.py` reads NTU's "Summary of Academic Unit Requirements for Degree Programme at NTU" PDF for one admission cohort into `src/data/api/programme-au/<cohort>.json` (e.g. `2026-2027.json`) and updates `src/data/api/programme-au/cohorts.json`. It needs `liteparse` (see Setup). The data feeds `/tools/au-requirements`, the timetable's typical-load cue and the `get_programme_au` tool.
 
 ```bash
 python3 programme_au.py                        # download the default AY2026-27 PDF, parse + check, write scratch JSON

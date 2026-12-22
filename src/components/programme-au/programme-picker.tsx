@@ -36,6 +36,7 @@ interface ProgrammePickerProps {
   onClear?: () => void
   categoryFilter?: ProgrammeCategory | "all"
   label?: string
+  ariaLabel?: string
   placeholder?: string
   formatMeta?: (entry: ProgrammeAuEntry) => string
   className?: string
@@ -48,12 +49,12 @@ export function ProgrammePicker({
   onClear,
   categoryFilter = "all",
   label,
+  ariaLabel,
   placeholder = "Select a programme",
   formatMeta,
   className
 }: ProgrammePickerProps) {
   const id = useId()
-  const listId = useId()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
 
@@ -96,9 +97,8 @@ export function ProgrammePicker({
               id={id}
               type="button"
               variant="outline"
-              role="combobox"
               aria-expanded={open}
-              aria-controls={listId}
+              aria-label={label ? undefined : (ariaLabel ?? placeholder)}
               className="bg-background h-auto min-h-9 w-full justify-between gap-2 py-1.5">
               <span
                 className={cn(
@@ -120,7 +120,7 @@ export function ProgrammePicker({
                 value={query}
                 onValueChange={setQuery}
               />
-              <CommandList id={listId} className="max-h-80">
+              <CommandList className="max-h-80">
                 {visible.length === 0 ? (
                   <CommandEmpty>No programmes match.</CommandEmpty>
                 ) : (

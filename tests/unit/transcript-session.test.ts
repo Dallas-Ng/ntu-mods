@@ -83,6 +83,48 @@ describe("transcript session cache", () => {
       JSON.stringify({ fileName: "a.pdf", parsed: { mods: "no" } })
     )
     expect(readSessionTranscript()).toBeNull()
+
+    const validMod = {
+      id: "1",
+      code: "SC1001",
+      name: "DATA STRUCTURES",
+      term: "2024-2025 SEMESTER 1",
+      au: 3,
+      grade: "A",
+      gp: 5,
+      status: "graded",
+      locked: false
+    }
+    const invalidMods = [
+      { ...validMod, id: 123 },
+      { ...validMod, code: null },
+      { ...validMod, term: undefined },
+      { ...validMod, grade: 5 },
+      { ...validMod, au: -1 },
+      { ...validMod, au: "3" },
+      { ...validMod, gp: "5" },
+      { ...validMod, status: "unknown" },
+      { ...validMod, locked: "false" }
+    ]
+    for (const badMod of invalidMods) {
+      sessionStorage.setItem(
+        TRANSCRIPT_SESSION_KEY,
+        JSON.stringify({
+          fileName: "a.pdf",
+          parsed: { mods: [badMod], statedCgpa: 4.0 }
+        })
+      )
+      expect(readSessionTranscript()).toBeNull()
+    }
+
+    sessionStorage.setItem(
+      TRANSCRIPT_SESSION_KEY,
+      JSON.stringify({
+        fileName: "a.pdf",
+        parsed: { mods: [validMod], statedCgpa: 4.0 }
+      })
+    )
+    expect(readSessionTranscript()?.parsed.mods).toEqual([validMod])
   })
 
   it("returns safely when window or sessionStorage is unavailable", () => {

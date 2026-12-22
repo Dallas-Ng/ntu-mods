@@ -146,6 +146,9 @@ CELL_RE = re.compile(r"^(?:(\d+)(?:/(\d+)\*)?)?\s*(?:\[\s*(\d+)\s*\])?$")
 # values, and page 2's duplicated year number "3" is read as year 4 by position).
 # ---------------------------------------------------------------------------
 
+#: Cohort whose published PDF contains the verified quirks below.
+QUIRKS_COHORT = "2026-2027"
+
 #: (page, cleaned name, printed year) -> actual year row by position.
 VERIFIED_YEAR_LABEL_QUIRKS = {
     (2, "Finance", 4): 3,  # 4-Year Business · Finance prints year 4 as "3"
@@ -966,7 +969,7 @@ def build_programmes(
         expected = list(range(1, len(block.year_rows) + 1))
         if printed != expected:
             key = (block.page, name, max(expected))
-            if key not in VERIFIED_YEAR_LABEL_QUIRKS:
+            if parsed.cohort != QUIRKS_COHORT or key not in VERIFIED_YEAR_LABEL_QUIRKS:
                 parsed.problems.append(
                     f"page {block.page} {name!r}: year labels {printed} are not 1..{len(expected)}"
                 )
@@ -1007,7 +1010,7 @@ def build_programmes(
             else:
                 total_value = _sum_fields(buckets)
                 key = (block.page, name, year_no)
-                if key in VERIFIED_MISSING_YEAR_TOTALS:
+                if parsed.cohort == QUIRKS_COHORT and key in VERIFIED_MISSING_YEAR_TOTALS:
                     missing_total_years.append(year_no)
                 else:
                     parsed.problems.append(
@@ -1118,8 +1121,8 @@ def _column_sum(years: list[dict[str, Any]], key: str, field_name: str) -> int:
     return total
 
 
-def _quirk_allowed(kind: str, page: int, name: str, locator: str, field_name: str) -> bool:
-    return (kind, page, name, locator, field_name) in VERIFIED_SUM_QUIRKS
+def _quirk_allowed(cohort: str, kind: str, page: int, name: str, locator: str, field_name: str) -> bool:
+    return cohort == QUIRKS_COHORT and (kind, page, name, locator, field_name) in VERIFIED_SUM_QUIRKS
 
 
 def check_dataset(data: dict[str, Any]) -> tuple[list[str], list[str]]:
@@ -1253,7 +1256,7 @@ def check_dataset(data: dict[str, Any]) -> tuple[list[str], list[str]]:
                     actual = row_total.get("overlapAu", 0)
                 if expected != actual:
                     kind = "total_row" if locator == "Total" else "row"
-                    if _quirk_allowed(kind, page, str(name), locator, field_name):
+                    if _quirk_allowed(str(cohort), kind, page, str(name), locator, field_name):
                         warnings.append(
                             f"PDF typo {label} {locator}: {field_name} sum {expected} != total {actual}"
                         )
@@ -1303,7 +1306,7 @@ def check_dataset(data: dict[str, Any]) -> tuple[list[str], list[str]]:
                 else:
                     continue
                 if expected != actual:
-                    if _quirk_allowed("col", page, str(name), key, field_name):
+                    if _quirk_allowed(str(cohort), "col", page, str(name), key, field_name):
                         warnings.append(
                             f"PDF typo {label} column {key}.{field_name}: years sum {expected} != total {actual}"
                         )
@@ -1354,6 +1357,13 @@ def _load_json(path: Path) -> Any:
         raise ProgrammeAuError(f"invalid JSON in {path}: {exc}") from exc
 
 
+def _populated_count(programmes: list[Any]) -> int:
+    return sum(
+        1 for p in programmes
+        if isinstance(p, dict) and not p.get("flags", {}).get("isTbc")
+    )
+
+
 def check_upsync(data: dict[str, Any], force: bool = False) -> list[str]:
     """Historical and drop deadstops for publishing; returns problems."""
     problems: list[str] = []
@@ -1382,23 +1392,27 @@ def check_upsync(data: dict[str, Any], force: bool = False) -> list[str]:
                 f"{data.get('updatedOn')} < {existing_same_meta.get('updatedOn')}"
             )
 
-    new_count = len(data.get("programmes", []))
+    new_count = _populated_count(data.get("programmes", []))
     ref_counts: list[tuple[str, int]] = []
     if existing_same_meta is not None and isinstance(existing_same_meta.get("programmeCount"), int):
-        ref_counts.append((f"existing {cohort}", existing_same_meta["programmeCount"]))
+        tbc = existing_same_meta.get("tbcCount", 0)
+        tbc_count = tbc if isinstance(tbc, int) else 0
+        ref_counts.append((f"existing {cohort}", existing_same_meta["programmeCount"] - tbc_count))
     if existing_same_file is not None and isinstance(existing_same_file.get("programmes"), list):
-        ref_counts.append((f"existing {cohort} file", len(existing_same_file["programmes"])))
+        ref_counts.append((f"existing {cohort} file", _populated_count(existing_same_file["programmes"])))
     others = [
         m for m in existing_list
         if isinstance(m, dict) and m.get("cohort") != cohort and isinstance(m.get("programmeCount"), int)
     ]
     if others:
         prev = max(others, key=_cohort_sort_key)
-        ref_counts.append((f"previous latest {prev.get('cohort')}", prev["programmeCount"]))
+        tbc = prev.get("tbcCount", 0)
+        tbc_count = tbc if isinstance(tbc, int) else 0
+        ref_counts.append((f"previous latest {prev.get('cohort')}", prev["programmeCount"] - tbc_count))
     for label, ref in ref_counts:
         if ref > 0 and new_count < ref * 0.85:
             problems.append(
-                f"programme count dropped >15% vs {label}: {new_count} < {ref} * 0.85"
+                f"populated programme count dropped >15% vs {label}: {new_count} < {ref} * 0.85"
             )
     if problems and not force:
         return problems
@@ -1438,7 +1452,7 @@ def upsync(data: dict[str, Any], dry_run: bool = False, force: bool = False) -> 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--pdf", help="parse this local PDF instead of downloading")
-    p.add_argument("--url", default=DEFAULT_URL, help="PDF URL to download when --pdf is not given")
+    p.add_argument("--url", default=None, help="PDF URL to download when --pdf is not given")
     p.add_argument("--upsync", action="store_true", help="publish into src/data/api/programme-au after checking")
     p.add_argument("--dry-run", action="store_true", help="check and show what would change; write nothing")
     p.add_argument("--force", action="store_true", help="write/publish even if checks fail")
@@ -1448,13 +1462,17 @@ def main() -> None:
     try:
         if a.pdf:
             pdf: bytes | str = str(Path(a.pdf).resolve())
+            source_url = a.url or ""
         else:
             import portal
-            print(f"[Programme AU] downloading {a.url}")
-            pdf = portal.fetch_bytes(a.url)
-        parsed = parse_pdf(pdf, source_url=a.url)
+            source_url = a.url or DEFAULT_URL
+            print(f"[Programme AU] downloading {source_url}")
+            pdf = portal.fetch_bytes(source_url)
+        parsed = parse_pdf(pdf, source_url=source_url)
+        if a.pdf and not a.url and parsed.cohort == QUIRKS_COHORT:
+            parsed.source_url = DEFAULT_URL
     except ProgrammeAuError as exc:
-        parsed = Parsed(problems=[str(exc)], source_url=a.url)
+        parsed = Parsed(problems=[str(exc)], source_url=a.url or "")
 
     problems = list(parsed.problems)
     warnings = list(parsed.warnings)

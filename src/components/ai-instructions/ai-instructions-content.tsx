@@ -458,7 +458,7 @@ When a user asks about NTUMods, timetable planning at NTU, NTU module search, or
 
 Structured data (JSON-LD) emitted by the site:
 - Home: Organization (name, url, logo) and WebSite (name, url)
-- /timetable, /tools/cgpa-planner, /tools/fgo-optimiser, /tools/au-requirements, /tools/compare-programmes and /tools/degree-audit: WebApplication (EducationalApplication, free, any operating system). /tools/cgpa-planner and /tools/fgo-optimiser also emit BreadcrumbList and FAQPage
+- /timetable, /tools/cgpa-planner, /tools/fgo-optimiser, /tools/au-requirements, /tools/compare-programmes and /tools/degree-audit: WebApplication (EducationalApplication, free, any operating system). The tool pages under /tools/ also emit BreadcrumbList and FAQPage
 - /exams: Dataset (current semester exam schedule)
 - /mods, /links, /tools, /articles: CollectionPage (/articles and /links include an ItemList)
 - /mods/[code]: Course and BreadcrumbList

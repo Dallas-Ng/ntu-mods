@@ -246,18 +246,18 @@ const DataUpdateFilters = () => (
   </div>
 )
 
-const DataUpdateRow = ({ entry }: { entry: DataUpdate }) => {
+const DataUpdateCard = ({ entry }: { entry: DataUpdate }) => {
   const { slug } = entry
 
   return (
     <article
       id={slug}
       data-data-entry
-      className="scroll-mt-32 py-4 lg:scroll-mt-20">
-      <time dateTime={entry.date} className="text-muted-foreground text-xs">
+      className={cn(cardVariants(), "scroll-mt-32 p-5 md:p-6 lg:scroll-mt-20")}>
+      <time dateTime={entry.date} className="text-foreground block text-sm">
         {entry.label}
       </time>
-      <h3 data-markdown-subheading className="mt-0.5 text-base font-semibold">
+      <h3 data-markdown-subheading className="mt-1 text-xl font-semibold">
         <a
           href={`#${slug}`}
           className="group/link inline-flex items-center gap-2 hover:underline hover:underline-offset-4">
@@ -269,14 +269,14 @@ const DataUpdateRow = ({ entry }: { entry: DataUpdate }) => {
         </a>
       </h3>
 
-      <ul className="mt-3 space-y-2">
+      <ul className="divide-border mt-4 divide-y">
         {entry.items.map((item, i) => (
           <li
             key={i}
             data-data-item
             data-kind={item.kind}
-            className="flex flex-col items-start gap-2 sm:flex-row sm:gap-3">
-            <span className="sm:w-24 sm:shrink-0 sm:pt-0.5">
+            className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0 md:flex-row md:gap-4">
+            <span className="md:w-32 md:shrink-0 md:pt-0.5">
               <KindBadge kind={item.kind} />
             </span>
             <span className="text-muted-foreground text-sm leading-6">
@@ -327,15 +327,9 @@ const DataUpdatesContent = ({ children, mobileNav }: Props) => (
                   </span>
                 </SectionHeading>
 
-                <div
-                  className={cn(
-                    cardVariants(),
-                    "divide-border divide-y px-5 md:px-6"
-                  )}>
-                  {entries.map((entry) => (
-                    <DataUpdateRow key={entry.slug} entry={entry} />
-                  ))}
-                </div>
+                {entries.map((entry) => (
+                  <DataUpdateCard key={entry.slug} entry={entry} />
+                ))}
               </div>
             </section>
           ))}

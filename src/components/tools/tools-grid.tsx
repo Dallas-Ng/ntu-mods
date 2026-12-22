@@ -19,6 +19,7 @@ import { cardVariants, controlOnCard } from "@/components/ui/card"
 import { CardCta } from "@/components/ui/text-link"
 import { SectionHeading } from "@/components/header"
 import { NewBadge } from "@/components/new-dot"
+import { TOOL_PREVIEWS } from "@/components/tools/tool-previews"
 
 const TOOL_ICONS: Record<string, LucideIcon> = {
   "/tools/fgo-optimiser": TrendingUp,
@@ -70,6 +71,7 @@ const ToolsGrid = () => (
             )}>
             {tools.map((tool) => {
               const Icon = TOOL_ICONS[tool.href]
+              const Preview = TOOL_PREVIEWS[tool.href]
               return (
                 <div
                   key={tool.href}
@@ -78,28 +80,36 @@ const ToolsGrid = () => (
                     "group relative isolate flex flex-col justify-between gap-4 p-4 sm:p-5"
                   )}>
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      {Icon && (
-                        <span className="bg-background text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-                          <Icon className="size-4" aria-hidden />
-                        </span>
-                      )}
-                      {tool.isNew && <NewBadge size="sm" />}
-                    </div>
+                    {Preview && (
+                      <div className="bg-background flex h-36 items-center justify-center overflow-hidden rounded-xl px-4 py-3">
+                        <Preview compact />
+                      </div>
+                    )}
                     <div className="space-y-1.5">
-                      <h3 className="text-base leading-snug font-semibold">
-                        <a
-                          href={tool.href}
-                          onClick={() =>
-                            track("tool_opened", {
-                              tool: tool.name,
-                              source: "tools_page"
-                            })
-                          }
-                          className="after:absolute after:inset-0 after:rounded-2xl">
-                          {tool.name}
-                        </a>
-                      </h3>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          {Icon && (
+                            <Icon
+                              className="text-muted-foreground size-4 shrink-0"
+                              aria-hidden
+                            />
+                          )}
+                          <h3 className="text-base leading-snug font-semibold">
+                            <a
+                              href={tool.href}
+                              onClick={() =>
+                                track("tool_opened", {
+                                  tool: tool.name,
+                                  source: "tools_page"
+                                })
+                              }
+                              className="after:absolute after:inset-0 after:rounded-2xl">
+                              {tool.name}
+                            </a>
+                          </h3>
+                        </div>
+                        {tool.isNew && <NewBadge size="sm" />}
+                      </div>
                       <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
                         {tool.desc}
                       </p>

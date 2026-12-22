@@ -1,5 +1,9 @@
 // Shared limits for the MCP server and developer docs. Pure constants only:
-// no Cloudflare runtime imports, so docs pages and tests can use them too.
+// no Cloudflare runtime or dataset imports, so routes, docs and tests can
+// import them without pulling data bundles into cold starts.
+
+export const MODULE_CODE = /^[A-Z0-9]{2,12}$/
+export const MAX_QUERY_LENGTH = 100
 
 export const MAX_BODY_BYTES = 16 * 1024
 export const MAX_BODY_KB = MAX_BODY_BYTES / 1024

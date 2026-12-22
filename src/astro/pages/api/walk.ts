@@ -2,7 +2,7 @@ import type { APIRoute } from "astro"
 import { env, waitUntil } from "cloudflare:workers"
 
 import { rateLimit } from "@/lib/server/guard"
-import { json, jsonError } from "@/lib/server/json"
+import { json, jsonError, NOINDEX_HEADER } from "@/lib/server/json"
 import { type MetricContext, withApiMetric } from "@/lib/server/metrics"
 import { reverseWalk, type WalkResult } from "@/lib/venue-map"
 import {
@@ -24,7 +24,6 @@ export const prerender = false
 
 // The Workers edge cache; the DOM typings do not know `default`.
 const edge = () => (caches as unknown as { default: Cache }).default
-const NOINDEX = { "X-Robots-Tag": "noindex" } as const
 
 export const GET: APIRoute = ({ url, request }) =>
   withApiMetric("walk", "route", request, (metric) =>
@@ -35,7 +34,7 @@ async function serve(url: URL, request: Request, metric: MetricContext) {
   const a = parsePoint(url.searchParams.get("a"))
   const b = parsePoint(url.searchParams.get("b"))
   if (!a || !b)
-    return jsonError("a and b must be lon,lat,z on campus", 400, NOINDEX)
+    return jsonError("a and b must be lon,lat,z on campus", 400, NOINDEX_HEADER)
 
   // A to B and B to A share one entry; flip the answer when asked the other way.
   const { s, t, flip, key } = sortPair(a, b)
@@ -43,7 +42,7 @@ async function serve(url: URL, request: Request, metric: MetricContext) {
   // Browsers cannot be purged, so they keep it a day; the edge keeps it until
   // the version above changes.
   const headers = {
-    ...NOINDEX,
+    ...NOINDEX_HEADER,
     "Cache-Control": "public, max-age=86400, s-maxage=31536000"
   }
   const reply = (r: WalkResult) => json(flip ? reverseWalk(r) : r, 200, headers)
@@ -83,12 +82,13 @@ async function serve(url: URL, request: Request, metric: MetricContext) {
       signal: AbortSignal.timeout(8000)
     })
     if (!res.ok)
-      return jsonError("Walking route service unavailable", 502, NOINDEX)
+      return jsonError("Walking route service unavailable", 502, NOINDEX_HEADER)
     features = (await res.json()).path?.features ?? []
   } catch {
-    return jsonError("Walking route service unavailable", 502, NOINDEX)
+    return jsonError("Walking route service unavailable", 502, NOINDEX_HEADER)
   }
-  if (!features.length) return jsonError("No walking route found", 404, NOINDEX)
+  if (!features.length)
+    return jsonError("No walking route found", 404, NOINDEX_HEADER)
 
   const result = buildWalk(features)
 

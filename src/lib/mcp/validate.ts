@@ -6,8 +6,10 @@ import SEMESTERS from "@/data/api/semesters.json"
 
 import {
   MAX_PROGRAMME_ID_LENGTH,
+  MAX_QUERY_LENGTH,
   MCP_PROGRAMME_AU_DEFAULT_LIMIT,
-  MCP_PROGRAMME_AU_MAX_LIMIT
+  MCP_PROGRAMME_AU_MAX_LIMIT,
+  MODULE_CODE
 } from "@/lib/mcp/limits"
 import { MODULE_TOPICS, getTopic } from "@/lib/module-topics"
 import {
@@ -17,12 +19,12 @@ import {
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { ToolError } from "@/lib/webmcp/core"
 
+export { MAX_QUERY_LENGTH, MODULE_CODE }
+
 export type Args = Record<string, unknown>
 
-export const MODULE_CODE = /^[A-Z0-9]{2,12}$/
 const LEVEL = /^[1-7]$/ // e.g. "1" through "7"
 const SCHOOL = /^[A-Z0-9]{2,8}$/ // e.g. "CSC"
-export const MAX_QUERY_LENGTH = 100
 const CATEGORIES = ["CORE", "GLOAD", "MLOAD", "GERP", "CNY", "USP"]
 const KNOWN_SEMESTERS = new Set(SEMESTERS.map((s) => s.code))
 

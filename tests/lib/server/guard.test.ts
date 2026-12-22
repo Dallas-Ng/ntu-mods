@@ -172,13 +172,15 @@ describe("rateLimit", () => {
     expect(res?.headers.get("access-control-allow-origin")).toBeNull()
   })
 
-  it("includes CORS header on 429 when cors is enabled", async () => {
+  it("includes custom headers on 429 when passed", async () => {
     env.MCP_LIMITER = { limit: vi.fn(async () => ({ success: false })) }
     const res = await rateLimit("MCP_LIMITER", new Request(URL_), {
-      cors: true
+      "Access-Control-Allow-Origin": "*",
+      "X-Robots-Tag": "noindex"
     })
     expect(res?.status).toBe(429)
     expect(res?.headers.get("access-control-allow-origin")).toBe("*")
+    expect(res?.headers.get("x-robots-tag")).toBe("noindex")
   })
 
   it("fails open when the binding is missing", async () => {

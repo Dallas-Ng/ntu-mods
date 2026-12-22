@@ -53,8 +53,8 @@ const delivery = [
     "Their headers keep a short-lived copy, refresh it in the background and include an `X-Data-Version` header that changes whenever any published data file changes."
   ],
   [
-    "Module API, `/api/modules/{code}`",
-    "The database, kept in step with the files.",
+    "Module & Programme AU APIs, `/api/modules/{code}` and `/api/programme-au`",
+    "The database (modules) and bundled cohort files (programme AU), kept in step with the open data files.",
     `Browsers keep it for ${ON_DEMAND_CACHE_COPY.browser} and the edge for ${ON_DEMAND_CACHE_COPY.edge}. Deploys that change course data clear the edge copy.`
   ],
   [

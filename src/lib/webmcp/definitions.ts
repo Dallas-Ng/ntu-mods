@@ -5,8 +5,12 @@
 
 import {
   MAX_PROGRAMME_ID_LENGTH,
+  MCP_EXAMS_DEFAULT_LIMIT,
+  MCP_EXAMS_MAX_LIMIT,
   MCP_PROGRAMME_AU_DEFAULT_LIMIT,
-  MCP_PROGRAMME_AU_MAX_LIMIT
+  MCP_PROGRAMME_AU_MAX_LIMIT,
+  MCP_SEARCH_DEFAULT_LIMIT,
+  MCP_SEARCH_MAX_LIMIT
 } from "@/lib/mcp/limits"
 import { MODULE_TOPICS } from "@/lib/module-topics"
 import { PROGRAMME_CATEGORIES } from "@/lib/programme-au"
@@ -257,8 +261,8 @@ export const WEBMCP_TOOLS = [
       limit: {
         type: "integer",
         minimum: 1,
-        maximum: 100,
-        description: "Default 25."
+        maximum: MCP_SEARCH_MAX_LIMIT,
+        description: `Default ${MCP_SEARCH_DEFAULT_LIMIT}.`
       }
     }),
     readOnly: true
@@ -316,8 +320,8 @@ export const WEBMCP_TOOLS = [
       limit: {
         type: "integer",
         minimum: 1,
-        maximum: 200,
-        description: "Default 50."
+        maximum: MCP_EXAMS_MAX_LIMIT,
+        description: `Default ${MCP_EXAMS_DEFAULT_LIMIT}.`
       }
     }),
     readOnly: true

@@ -367,26 +367,25 @@ describe("data tools", () => {
     expect(await codes(1_000_000)).toEqual(["AA1001", "BB1002", "CC1003"])
   })
 
-  it("caps the search query at 200 characters", async () => {
-    vi.resetModules()
-    localStorage.setItem("ntumods-consent", "denied")
-    const fetchSpy = vi.fn(async (url: string) => {
-      if (url.endsWith("/modules.json")) return Response.json({ modules })
-      if (url.includes("/search/"))
-        return Response.json({
-          semester: `${latestYear}_${latestSemester}`,
-          modules: { BB1002: ["Beta", "x".repeat(200)] }
-        })
-      return new Response("{}", { status: 404 })
-    })
-    vi.stubGlobal("fetch", fetchSpy)
-    const { webMcpHandlers: fresh } = await import("@/lib/webmcp/handlers")
+  it("rejects search queries over 100 characters, matching MCP", async () => {
+    await expect(h.search_modules({ query: "x".repeat(101) })).rejects.toThrow(
+      /at most 100 characters/
+    )
+  })
 
-    const result = (await fresh.search_modules({ query: "x".repeat(250) })) as {
-      modules: { code: string }[]
-    }
-    expect(result.modules.map((m) => m.code)).toEqual(["BB1002"])
-    localStorage.removeItem("ntumods-consent")
+  it("rejects unknown semesters and surfaces network failures as errors", async () => {
+    await expect(
+      h.get_exam({ code: "AA1001", year: "1999", semester: "1" })
+    ).rejects.toThrow(/No data for 1999;1/)
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("error", { status: 503 }))
+    )
+    await expect(h.get_exam({ code: "AA1001" })).rejects.toThrow(/unavailable/)
+    await expect(h.get_module_indexes({ code: "AA1001" })).rejects.toThrow(
+      /unavailable/
+    )
   })
 
   it("rejects an unknown topic", async () => {

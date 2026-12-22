@@ -1,10 +1,9 @@
 import type { APIRoute } from "astro"
 import { env, waitUntil } from "cloudflare:workers"
 
-import { VACANCY_CACHE_CONTROL } from "@/lib/edge-cache"
-import { json, jsonError, PUBLIC_API_HEADERS } from "@/lib/server/json"
+import { jsonError, PUBLIC_API_HEADERS } from "@/lib/server/json"
 import { type MetricContext, withApiMetric } from "@/lib/server/metrics"
-import { readVacancyFeed } from "@/lib/server/vacancy/feed"
+import { readVacancyFeed, vacancyFeedResponse } from "@/lib/server/vacancy/feed"
 
 export const prerender = false
 
@@ -32,10 +31,7 @@ async function serve(url: URL, metric: MetricContext) {
       "Retry-After": "30"
     })
   }
-  const response = json(feed, 200, {
-    ...PUBLIC_API_HEADERS,
-    "Cache-Control": VACANCY_CACHE_CONTROL
-  })
+  const response = vacancyFeedResponse(feed)
   if (feed.semester !== null) {
     waitUntil(caches.default.put(cacheKey, response.clone()))
   }

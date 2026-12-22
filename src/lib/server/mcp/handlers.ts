@@ -301,8 +301,10 @@ export function createMcpHandlers(deps: McpDeps) {
       return moduleIndexesResult(code, semesterLabel, moduleIndexes)
     },
 
-    get_vacancies: async (args: Args) =>
-      vacancyToolResult(await readVacancyFeed(), moduleCode(args)),
+    get_vacancies: async (args: Args) => {
+      const code = moduleCode(args)
+      return vacancyToolResult(await readVacancyFeed(), code)
+    },
 
     get_exam: async (args: Args) => {
       const code = moduleCode(args)

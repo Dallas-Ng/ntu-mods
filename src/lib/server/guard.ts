@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers"
 
+import { jsonError } from "@/lib/server/json"
+
 type LimiterName =
   | "MODULE_API_LIMITER"
   | "FEEDBACK_LIMITER"
@@ -17,26 +19,17 @@ type LimiterName =
 export async function rateLimit(
   name: LimiterName,
   request: Request,
-  options?: { cors?: boolean }
+  headers?: HeadersInit
 ): Promise<Response | null> {
   const limiter = env[name]
   if (!limiter) return null
   const key = request.headers.get("cf-connecting-ip") ?? "unknown"
   const { success } = await limiter.limit({ key })
   if (success) return null
-  return new Response(
-    JSON.stringify({ error: "Rate limit exceeded. Retry in a minute." }),
-    {
-      status: 429,
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "X-Content-Type-Options": "nosniff",
-        "Retry-After": "60",
-        "Cache-Control": "no-store",
-        ...(options?.cors ? { "Access-Control-Allow-Origin": "*" } : {})
-      }
-    }
-  )
+  return jsonError("Rate limit exceeded. Retry in a minute.", 429, {
+    "Retry-After": "60",
+    ...headers
+  })
 }
 
 /**

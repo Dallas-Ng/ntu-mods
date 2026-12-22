@@ -1,23 +1,20 @@
 import type { APIRoute } from "astro"
 
 import { ON_DEMAND_CACHE_CONTROL } from "@/lib/edge-cache"
-import { MODULE_CODE } from "@/lib/mcp/validate"
+import { MODULE_CODE } from "@/lib/mcp/limits"
 import { toModuleJson } from "@/lib/module-json"
 import { getLatestModuleSnapshot } from "@/lib/server/edge/get-module-snapshot"
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { rateLimit } from "@/lib/server/guard"
-import { json, jsonError, PUBLIC_API_HEADERS } from "@/lib/server/json"
+import {
+  json,
+  jsonError,
+  PUBLIC_API_HEADERS,
+  PUBLIC_MISS_HEADERS
+} from "@/lib/server/json"
 import { withApiMetric } from "@/lib/server/metrics"
 
 export const prerender = false
-
-// A miss is one cheap D1 query, but every distinct code is a cache miss, so
-// unknown codes are cached too.
-const MISS_CACHE = "public, max-age=300, s-maxage=3600"
-const MISS_HEADERS = {
-  ...PUBLIC_API_HEADERS,
-  "Cache-Control": MISS_CACHE
-} as const
 
 /**
  * One module as JSON: the record behind /mods/CODE. Read by the WebMCP
@@ -41,11 +38,15 @@ async function serve(raw: string, url: URL, request: Request) {
   // Before the cheap branches too, so a flood of unique junk URLs (each one a
   // cache miss that still costs a worker run) is counted. Cached responses
   // never reach here.
-  const limited = await rateLimit("MODULE_API_LIMITER", request, { cors: true })
+  const limited = await rateLimit(
+    "MODULE_API_LIMITER",
+    request,
+    PUBLIC_API_HEADERS
+  )
   if (limited) return limited
 
   if (!MODULE_CODE.test(code)) {
-    return jsonError("Invalid module code", 400, MISS_HEADERS)
+    return jsonError("Invalid module code", 400, PUBLIC_MISS_HEADERS)
   }
 
   if (url.search || raw !== code) {
@@ -63,7 +64,7 @@ async function serve(raw: string, url: URL, request: Request) {
   // lookup per real module (then cached), however fast someone guesses codes.
   const codes = await getKnownCodes(url.origin)
   if (codes && !codes.has(code)) {
-    return jsonError(`No module ${code}`, 404, MISS_HEADERS)
+    return jsonError(`No module ${code}`, 404, PUBLIC_MISS_HEADERS)
   }
 
   let snapshot
@@ -78,7 +79,7 @@ async function serve(raw: string, url: URL, request: Request) {
   }
 
   if (!snapshot) {
-    return jsonError(`No module ${code}`, 404, MISS_HEADERS)
+    return jsonError(`No module ${code}`, 404, PUBLIC_MISS_HEADERS)
   }
 
   return json(toModuleJson(snapshot), 200, {

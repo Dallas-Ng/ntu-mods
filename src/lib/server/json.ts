@@ -1,7 +1,18 @@
+export const NOINDEX_HEADER = { "X-Robots-Tag": "noindex" } as const
+
 /** Headers shared by public, read-only JSON API routes. */
 export const PUBLIC_API_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "X-Robots-Tag": "noindex"
+  "Access-Control-Expose-Headers": "Retry-After",
+  ...NOINDEX_HEADER
+} as const
+
+/** Cache-Control for cached 400/404 misses on public lookup routes. */
+export const MISS_CACHE_CONTROL = "public, max-age=300, s-maxage=3600"
+
+export const PUBLIC_MISS_HEADERS = {
+  ...PUBLIC_API_HEADERS,
+  "Cache-Control": MISS_CACHE_CONTROL
 } as const
 
 /** A JSON response; extra headers may add to or override Content-Type. */

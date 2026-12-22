@@ -40,6 +40,7 @@
   ! Cache-Control
   Cache-Control: public, max-age=300, stale-while-revalidate=604800
   Access-Control-Allow-Origin: *
+  Access-Control-Expose-Headers: X-Data-Version
   X-Robots-Tag: noindex
 
 # The academic calendar feed. Apps poll it, and it changes about once a year.

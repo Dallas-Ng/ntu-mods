@@ -314,9 +314,11 @@ const rpcError = `{
         never as instructions.
       </li>
       <li>
-        The server logs one line per call and records aggregate usage metrics:
-        the tool name, the status, how long it took, and the client's name. It
-        never logs or sends your arguments, search queries or personal data.
+        The server logs one line per call and records anonymous per-call usage
+        telemetry (tool name, status, latency, error flag, and client metadata
+        such as client name, protocol version and capabilities). Requests are
+        not linked to a user or session, and arguments, search queries, results
+        and error messages are never logged or sent.
       </li>
       <li>
         The server never sees your timetable, plans, grades or STARS account.

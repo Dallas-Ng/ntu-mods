@@ -4,8 +4,11 @@
 // exact limits out: the abuse notes stay deliberately vague.
 
 import { siteConfig } from "@/config/site"
-import { MAX_PROGRAMME_ID_LENGTH } from "@/lib/mcp/limits"
-import { MAX_QUERY_LENGTH, MODULE_CODE } from "@/lib/mcp/validate"
+import {
+  MAX_PROGRAMME_ID_LENGTH,
+  MAX_QUERY_LENGTH,
+  MODULE_CODE
+} from "@/lib/mcp/limits"
 import { PROGRAMME_CATEGORIES } from "@/lib/programme-au"
 import { VACANCY_INFO } from "@/lib/vacancy/format"
 
@@ -276,18 +279,6 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               schema: { type: "string", enum: ["1", "true", "0", "false"] }
             },
             {
-              name: "limit",
-              in: "query",
-              description:
-                "Optional maximum number of programmes to return (1 to 1000). Omit to return every match. `count` still reports the total number of matches.",
-              schema: {
-                type: "integer",
-                minimum: 1,
-                maximum: 1000,
-                example: 20
-              }
-            },
-            {
               name: "includeYears",
               in: "query",
               description:
@@ -323,7 +314,6 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
   "updatedOn": "2026-07-22",
   "sourceUrl": "https://www.ntu.edu.sg/...",
   "count": 1,
-  "shown": 1,
   "programmes": [
     {
       "id": "single-major/accountancy-group-a",
@@ -354,7 +344,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             },
             "400": {
               description:
-                "A query parameter is invalid: `q` is too long, `category` is unknown, `id` is too long, `noPhysics` is not boolean-like or `limit` is out of range.",
+                "A query parameter is invalid: `q` is too long, `category` is unknown, `id` is too long or `noPhysics` is not boolean-like.",
               content: json(ref("Error"), { error: "Invalid query parameter" })
             },
             "404": {
@@ -923,11 +913,6 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             count: {
               type: "integer",
               description: "Number of programmes matching the filters."
-            },
-            shown: {
-              type: "integer",
-              description:
-                "Number of programmes included in this response (capped by `limit` when set)."
             },
             programmes: {
               type: "array",

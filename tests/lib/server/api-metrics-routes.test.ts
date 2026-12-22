@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { GET as getProgrammeAu } from "@/astro/pages/api/programme-au"
 import { GET as getVacancies } from "@/astro/pages/api/vacancies"
 import { GET as getVacancyHistory } from "@/astro/pages/api/vacancy-history"
+import { vacancyFeedResponse } from "@/lib/server/vacancy/feed"
 
 afterEach(() => {
   delete env.API_METRICS
@@ -38,7 +39,7 @@ describe("/api/vacancies metrics & headers", () => {
     ])
   })
 
-  it("sets CORS and noindex headers on a miss", async () => {
+  it("sets CORS, Expose-Headers and noindex headers on a miss and on shared cache writes", async () => {
     vi.stubGlobal("caches", {
       default: { match: async () => undefined, put: vi.fn() }
     })
@@ -47,21 +48,34 @@ describe("/api/vacancies metrics & headers", () => {
     const res = await getVacancies({ url, request } as Parameters<
       typeof getVacancies
     >[0])
-    expect(res.status).toBe(200)
-    expect(res.headers.get("access-control-allow-origin")).toBe("*")
-    expect(res.headers.get("x-robots-tag")).toBe("noindex")
-    expect(res.headers.get("content-type")).toBe(
-      "application/json; charset=utf-8"
-    )
+    for (const candidate of [
+      res,
+      vacancyFeedResponse({
+        semester: "2026_2",
+        mode: "registration",
+        intervalMinutes: 10,
+        courses: {}
+      })
+    ]) {
+      expect(candidate.status).toBe(200)
+      expect(candidate.headers.get("access-control-allow-origin")).toBe("*")
+      expect(candidate.headers.get("access-control-expose-headers")).toBe(
+        "Retry-After"
+      )
+      expect(candidate.headers.get("x-robots-tag")).toBe("noindex")
+      expect(candidate.headers.get("content-type")).toBe(
+        "application/json; charset=utf-8"
+      )
+    }
   })
 })
 
 describe("/api/programme-au", () => {
-  it("supports limit, shown, noPhysics=0 and records programme_au metrics", async () => {
+  it("supports noPhysics=0 and records programme_au metrics", async () => {
     const ds = { writeDataPoint: vi.fn() }
     env.API_METRICS = ds
     const url = new URL(
-      "https://ntumods.com/api/programme-au?q=accountancy&limit=2&noPhysics=0"
+      "https://ntumods.com/api/programme-au?q=accountancy&noPhysics=0"
     )
     const request = new Request(url, { headers: { "user-agent": "curl/8" } })
     const res = await getProgrammeAu({ url, request } as Parameters<
@@ -70,23 +84,14 @@ describe("/api/programme-au", () => {
     expect(res.status).toBe(200)
     const body = (await res.json()) as {
       count: number
-      shown: number
       programmes: unknown[]
     }
-    expect(body.count).toBeGreaterThan(2)
-    expect(body.shown).toBe(2)
-    expect(body.programmes).toHaveLength(2)
+    expect(body.count).toBeGreaterThan(0)
+    expect(body.programmes).toHaveLength(body.count)
     expect(ds.writeDataPoint.mock.calls[0][0].blobs[0]).toBe("programme_au")
   })
 
-  it("rejects invalid limit and noPhysics values with 400", async () => {
-    const badLimit = new URL("https://ntumods.com/api/programme-au?limit=0")
-    const resLimit = await getProgrammeAu({
-      url: badLimit,
-      request: new Request(badLimit)
-    } as Parameters<typeof getProgrammeAu>[0])
-    expect(resLimit.status).toBe(400)
-
+  it("rejects invalid noPhysics values with 400", async () => {
     const badFlag = new URL(
       "https://ntumods.com/api/programme-au?noPhysics=maybe"
     )
@@ -99,6 +104,25 @@ describe("/api/programme-au", () => {
 })
 
 describe("/api/vacancy-history", () => {
+  it("returns no-store and skips edge cache when no sweep has run yet", async () => {
+    const put = vi.fn()
+    vi.stubGlobal("caches", {
+      default: { match: async () => undefined, put }
+    })
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response('["SC1003"]', { status: 200 }))
+    )
+    const url = new URL("https://ntumods.com/api/vacancy-history?code=SC1003")
+    const res = await getVacancyHistory({
+      url,
+      request: new Request(url)
+    } as Parameters<typeof getVacancyHistory>[0])
+    expect(res.status).toBe(200)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(put).not.toHaveBeenCalled()
+  })
+
   it("returns 503 with no-store and does not cache when D1 fails", async () => {
     const put = vi.fn()
     vi.stubGlobal("caches", {

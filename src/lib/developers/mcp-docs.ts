@@ -118,15 +118,15 @@ export const mcpToolNotes: Record<
     tip: "Empty and not-found lookups are normal results, not tool errors."
   },
   list_exams: {
-    ask: "What else is on 27 April?",
+    ask: "What else is on 27 April 2027?",
     returns:
-      "{ semester, total, exams[] }, filtered by a text query on code or name and by date, capped by limit.",
-    tip: "The date can be 2027-04-27 or 27 April 2027."
+      "{ semester, total, shown, exams[] }, filtered by a text query on code or name and by date, capped by limit. total counts every match and shown is how many came back.",
+    tip: "The date can be 2027-04-27 or 27 April 2027. Any other format is an error."
   },
   get_programme_au: {
     ask: "How many core and BDE AUs does the NTU Accountancy degree need?",
     returns:
-      "{ cohort, academicYear, label, updatedOn, sourceUrl, availableCohorts[], footnotes[], noPhysics, total, shown, programmes[] }. Each programme has its id, name, category, flags, page, computed totals (core, majorPe, icc, bde, scholar, total, overlap) and, when id is given or at most 10 programmes match, years[]. An unknown id returns found: false with an empty programmes list as a normal result.",
+      "{ cohort, academicYear, label, updatedOn, sourceUrl, availableCohorts[], footnotes[], noPhysics, total, shown, programmes[] }. Each programme has its id, name, category, flags, page, computed totals (core, majorPe, icc, bde, scholar, total, overlap) and, when id is given or at most 10 programmes match, years[]. Pass includeYears to choose. An unknown cohort is an error that lists the available ones. An unknown id returns found: false with an empty programmes list as a normal result.",
     tip: "Use noPhysics for the totals for students without A Level Physics who read PH1012. Entries marked isTbc have no published numbers yet."
   }
 }

@@ -7,6 +7,8 @@ import { siteConfig } from "@/config/site"
 import {
   MAX_PROGRAMME_ID_LENGTH,
   MAX_QUERY_LENGTH,
+  PROGRAMME_AU_API_DEFAULT_LIMIT,
+  PROGRAMME_AU_API_MAX_LIMIT,
   MODULE_CODE
 } from "@/lib/mcp/limits"
 import { PROGRAMME_CATEGORIES } from "@/lib/programme-au-categories"
@@ -226,13 +228,13 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
           "x-last-updated": UPDATED,
           summary: "Programme AU requirements",
           description:
-            "Academic unit (AU) requirements by cohort for 600+ NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query or category, or pass id for one programme with its year-by-year totals. Pass noPhysics=1 for totals that include PH1012 Physics A. Programmes marked TBC have no published numbers yet.",
+            "Academic unit (AU) requirements by cohort for 600+ NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query or category, or pass id for one programme with its year-by-year totals. Pass noPhysics=1 for totals that include PH1012 Physics A. Programmes marked TBC have no published numbers yet. An unknown parameter returns 400, and an empty one counts as left out.",
           parameters: [
             {
               name: "cohort",
               in: "query",
               description:
-                "Cohort such as `2026-2027`. Defaults to the latest cohort; an unknown cohort returns `404`.",
+                "Cohort such as `2026-2027`. Defaults to the latest. An unknown cohort returns `404` and lists the available ones.",
               schema: {
                 type: "string",
                 pattern: "^[0-9]{4}-[0-9]{4}$",
@@ -240,7 +242,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               }
             },
             {
-              name: "q",
+              name: "query",
               in: "query",
               description:
                 "Text to find in the programme id, name, group or category.",
@@ -264,7 +266,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               name: "id",
               in: "query",
               description:
-                "Exact programme id. Returns that programme alone instead of a list, or `404` when it does not exist.",
+                "Exact programme id. Returns a list of that one programme, or `404` when it does not exist.",
               schema: {
                 type: "string",
                 maxLength: MAX_PROGRAMME_ID_LENGTH,
@@ -282,24 +284,32 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               name: "includeYears",
               in: "query",
               description:
-                "Pass `1` or `true` to include year-by-year AU totals on list responses with more than 10 programmes. Pass `0` or `false` (or omit) for the default.",
+                "Pass `1` or `true` to include year-by-year AU totals, or `0` or `false` to leave them out. By default they are included when `id` is given or at most 10 programmes match.",
               schema: { type: "string", enum: ["1", "true", "0", "false"] }
+            },
+            {
+              name: "limit",
+              in: "query",
+              description: `Most programmes to return. Default ${PROGRAMME_AU_API_DEFAULT_LIMIT}, at most ${PROGRAMME_AU_API_MAX_LIMIT}: a higher number is lowered to that, and anything that is not a positive number uses the default. \`total\` still counts every match.`,
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: PROGRAMME_AU_API_MAX_LIMIT,
+                default: PROGRAMME_AU_API_DEFAULT_LIMIT
+              }
             }
           ],
           responses: {
             "200": {
               description:
-                "Matching programmes, or the single programme when `id` is given.",
+                "Matching programmes. The shape is the same with `id`, which gives a list of one.",
               content: {
                 "application/json": {
-                  schema: {
-                    oneOf: [
-                      ref("ProgrammeAuResponse"),
-                      ref("ProgrammeAuProgramme")
-                    ]
-                  },
+                  schema: ref("ProgrammeAuResponse"),
                   "x-example-text": `{
   "cohort": "2026-2027",
+  "academicYear": "AY2026-27",
+  "label": "AY2026-27",
   "availableCohorts": [
     {
       "cohort": "2026-2027",
@@ -313,7 +323,10 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
   ],
   "updatedOn": "2026-07-22",
   "sourceUrl": "https://www.ntu.edu.sg/...",
-  "count": 1,
+  "footnotes": ["..."],
+  "noPhysics": false,
+  "total": 1,
+  "shown": 1,
   "programmes": [
     {
       "id": "single-major/accountancy-group-a",
@@ -344,14 +357,17 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             },
             "400": {
               description:
-                "A query parameter is invalid: `q` is too long, `category` is unknown, `id` is too long, or `noPhysics` or `includeYears` is not boolean-like.",
-              content: json(ref("Error"), { error: "Invalid query parameter" })
+                "A query parameter is unknown or invalid. The error names it.",
+              content: json(ref("Error"), {
+                error: "noPhysics must be 1, true, 0 or false."
+              })
             },
             "404": {
               description:
                 "No programme with that `id` in the cohort, or the requested `cohort` does not exist.",
               content: json(ref("Error"), {
-                error: "No programme not/a-real-programme in cohort 2026-2027"
+                error:
+                  "No programme not/a-real-programme exists in cohort 2026-2027. Use a query to find related programmes."
               })
             },
             "429": SLOW_DOWN
@@ -819,11 +835,6 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               description:
                 "Programme id, such as `single-major/accountancy-group-a`."
             },
-            cohort: {
-              type: "string",
-              description:
-                "Cohort id returned on single-programme (`id`) responses."
-            },
             name: { type: "string", description: "Programme name." },
             group: {
               type: "string",
@@ -870,7 +881,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             years: {
               type: "array",
               description:
-                "Computed AU totals by year of study. Omitted on list responses with more than 10 programmes unless `includeYears=1` is passed.",
+                "Computed AU totals by year of study. Included when `id` is given or at most 10 programmes match, unless `includeYears` says otherwise.",
               items: {
                 type: "object",
                 properties: {
@@ -888,14 +899,27 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
           type: "object",
           required: [
             "cohort",
+            "academicYear",
+            "label",
             "availableCohorts",
             "updatedOn",
             "sourceUrl",
-            "count",
+            "footnotes",
+            "noPhysics",
+            "total",
+            "shown",
             "programmes"
           ],
           properties: {
             cohort: { type: "string", description: "Cohort returned." },
+            academicYear: {
+              type: "string",
+              description: "Academic year of the cohort."
+            },
+            label: {
+              type: "string",
+              description: "Display name of the cohort."
+            },
             availableCohorts: {
               type: "array",
               items: ref("ProgrammeAuCohort"),
@@ -910,9 +934,22 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               format: "uri",
               description: "NTU's published Programme AU Requirements PDF."
             },
-            count: {
+            footnotes: {
+              type: "array",
+              items: { type: "string" },
+              description: "Footnotes from the PDF."
+            },
+            noPhysics: {
+              type: "boolean",
+              description: "Whether the totals are the no-physics ones."
+            },
+            total: {
               type: "integer",
               description: "Number of programmes matching the filters."
+            },
+            shown: {
+              type: "integer",
+              description: "Number of programmes returned, up to `limit`."
             },
             programmes: {
               type: "array",

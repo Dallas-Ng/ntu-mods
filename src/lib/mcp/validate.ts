@@ -105,7 +105,28 @@ export function topicOf(value: unknown): string | undefined {
 
 const MAX_COHORT_LENGTH = 20
 
-export function programmeAuArgs(args: Args) {
+/** Inputs of get_programme_au, and the query parameters of /api/programme-au. */
+export const PROGRAMME_AU_PARAMS = [
+  "query",
+  "id",
+  "category",
+  "cohort",
+  "noPhysics",
+  "includeYears",
+  "limit"
+] as const
+
+/**
+ * Input check shared by get_programme_au and GET /api/programme-au, which only
+ * differ in how many programmes they return.
+ */
+export function programmeAuArgs(
+  args: Args,
+  limits = {
+    default: MCP_PROGRAMME_AU_DEFAULT_LIMIT,
+    max: MCP_PROGRAMME_AU_MAX_LIMIT
+  }
+) {
   let id: string | undefined
   if (args.id !== undefined) {
     id = String(args.id).trim()
@@ -126,11 +147,13 @@ export function programmeAuArgs(args: Args) {
     }
   }
 
-  let category = String(args.category ?? "all")
+  const category = String(args.category ?? "all")
     .trim()
     .toLowerCase()
-  if (category === "all") category = "all"
-  else if (!(PROGRAMME_CATEGORIES as readonly string[]).includes(category)) {
+  if (
+    category !== "all" &&
+    !(PROGRAMME_CATEGORIES as readonly string[]).includes(category)
+  ) {
     throw new ToolError(
       `category must be one of ${PROGRAMME_CATEGORIES.join(", ")} or all.`
     )
@@ -142,11 +165,8 @@ export function programmeAuArgs(args: Args) {
     category: category as ProgrammeCategory | "all",
     cohort,
     noPhysics: flagOf(args.noPhysics, "noPhysics") ?? false,
-    limit: limitOf(
-      args.limit,
-      MCP_PROGRAMME_AU_DEFAULT_LIMIT,
-      MCP_PROGRAMME_AU_MAX_LIMIT
-    )
+    includeYears: flagOf(args.includeYears, "includeYears"),
+    limit: limitOf(args.limit, limits.default, limits.max)
   }
 }
 

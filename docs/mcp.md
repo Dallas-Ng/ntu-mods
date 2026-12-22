@@ -10,6 +10,19 @@ A public, read-only [MCP](https://modelcontextprotocol.io) server at `https://nt
 
 **Setup pages.** Menu names for the GUI clients were written from vendor docs and change often, so recheck them when a client updates.
 
+## Shared names
+
+Every public API and tool uses the same names, so what works in one works in the others:
+
+- **`code`**: a module code. **`query`**: search text, at most `MAX_QUERY_LENGTH` characters.
+- **`limit`**: how many results to return. A higher number is lowered to the maximum. In the result, **`total`** counts every match and **`shown`** is how many came back.
+- **`year`** and **`semester`**: passed together, or both left out for the latest semester.
+- **Semester code**: `2026;2` in tool results and records. `2026_2` is the same code in file names and the `/api/vacancies` feed.
+
+`get_programme_au` and `GET /api/programme-au` share one input check (`programmeAuArgs`) and one result builder (`queryProgrammeAu`). REST only turns the query text into booleans first, allows a higher `limit`, and answers 404 for an unknown `id`. `tests/policy/api-names.test.ts` fails if their inputs drift apart.
+
+An input that cannot match anything (an unknown cohort, a date in another format) is an error, never an empty result.
+
 ## Analytics
 
 Each finished tool call sends one PostHog `$mcp_tool_call`, and each 2025 `initialize` handshake one `$mcp_initialize`, so the MCP Analytics dashboard works. The code is `src/lib/server/mcp/analytics.ts`, written by hand from PostHog's [other-languages guide](https://posthog.com/docs/mcp-analytics/installation/other-languages) because `@posthog/mcp` wraps the Node SDK server, not this Workers handler.

@@ -140,7 +140,7 @@ export function buildAiCatalog({
         "application/json",
         "/api/programme-au",
         "Programme AU requirements API",
-        "GET /api/programme-au returns NTU programme AU requirements by cohort as JSON, with totals and year-by-year breakdowns. Filter by cohort, q, category or noPhysics, or pass id for one programme. The AI tools expose the same data as get_programme_au. No authentication, CORS open, read-only. Please cache responses and keep to a modest request rate; excessive use returns 429 with a Retry-After header.",
+        "GET /api/programme-au returns NTU programme AU requirements by cohort as JSON, with totals and year-by-year breakdowns. Filter by cohort, query, category or noPhysics, or pass id for one programme. The AI tools expose the same data as get_programme_au. No authentication, CORS open, read-only. Please cache responses and keep to a modest request rate; excessive use returns 429 with a Retry-After header.",
         ["api", "programmes", "au", "ntu"],
         [
           "What are the AU requirements for the NTU Aerospace Engineering programme?",

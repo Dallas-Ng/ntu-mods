@@ -5,6 +5,7 @@
 
 import {
   MAX_PROGRAMME_ID_LENGTH,
+  MAX_QUERY_LENGTH,
   MCP_EXAMS_DEFAULT_LIMIT,
   MCP_EXAMS_MAX_LIMIT,
   MCP_PROGRAMME_AU_DEFAULT_LIMIT,
@@ -213,6 +214,7 @@ export const WEBMCP_TOOLS = [
     inputSchema: object({
       query: {
         type: "string",
+        maxLength: MAX_QUERY_LENGTH,
         description:
           "Text to find in the code, title or description, e.g. 'SC10', 'data structures' or 'film'."
       },
@@ -314,8 +316,17 @@ export const WEBMCP_TOOLS = [
     description:
       "List exams for a semester, filtered by a text query on code or name and/or a date (YYYY-MM-DD, or written out like '23 November 2026').",
     inputSchema: object({
-      query: { type: "string" },
-      date: { type: "string" },
+      query: {
+        type: "string",
+        maxLength: MAX_QUERY_LENGTH,
+        description:
+          "Text to find in the module code or exam name, such as 'SC10' or 'calculus'."
+      },
+      date: {
+        type: "string",
+        description:
+          "Only exams on this day: YYYY-MM-DD, or written out with the year like '23 November 2026'. Any other format is an error."
+      },
       ...SEMESTER_PROPS,
       limit: {
         type: "integer",
@@ -334,6 +345,7 @@ export const WEBMCP_TOOLS = [
     inputSchema: object({
       query: {
         type: "string",
+        maxLength: MAX_QUERY_LENGTH,
         description:
           "Text to find in the programme id, name, group or category, such as 'accountancy' or 'aerospace engineering'."
       },
@@ -352,12 +364,17 @@ export const WEBMCP_TOOLS = [
         type: "string",
         pattern: "^\\d{4}-\\d{4}$",
         description:
-          "Cohort such as 2026-2027. Defaults to the latest cohort, and an unknown cohort falls back to it."
+          "Cohort such as 2026-2027. Defaults to the latest. An unknown cohort is an error that lists the available ones."
       },
       noPhysics: {
         type: "boolean",
         description:
           "Use the AU totals for students without A Level Physics who need to read PH1012 Physics A."
+      },
+      includeYears: {
+        type: "boolean",
+        description:
+          "Include year-by-year totals. By default they are included when id is given or at most 10 programmes match."
       },
       limit: {
         type: "integer",

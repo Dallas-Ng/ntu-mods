@@ -16,6 +16,9 @@ export const MCP_EXAMS_DEFAULT_LIMIT = 50
 export const MCP_EXAMS_MAX_LIMIT = 200
 export const MCP_PROGRAMME_AU_DEFAULT_LIMIT = 10
 export const MCP_PROGRAMME_AU_MAX_LIMIT = 25
+/** GET /api/programme-au, which can return longer lists than the AI tool. */
+export const PROGRAMME_AU_API_DEFAULT_LIMIT = 25
+export const PROGRAMME_AU_API_MAX_LIMIT = 100
 export const MAX_PROGRAMME_ID_LENGTH = 200
 
 /** Mirrors MCP_LIMITER in wrangler.jsonc. */

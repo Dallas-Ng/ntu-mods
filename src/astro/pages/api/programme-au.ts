@@ -1,12 +1,16 @@
 import type { APIRoute } from "astro"
 
 import { ON_DEMAND_CACHE_CONTROL } from "@/lib/edge-cache"
-import { MAX_PROGRAMME_ID_LENGTH, MAX_QUERY_LENGTH } from "@/lib/mcp/limits"
 import {
-  PROGRAMME_CATEGORIES,
-  type ProgrammeCategory
-} from "@/lib/programme-au"
-import { queryProgrammeAu } from "@/lib/programme-au-query"
+  PROGRAMME_AU_API_DEFAULT_LIMIT,
+  PROGRAMME_AU_API_MAX_LIMIT
+} from "@/lib/mcp/limits"
+import {
+  programmeAuArgs,
+  PROGRAMME_AU_PARAMS,
+  type Args
+} from "@/lib/mcp/validate"
+import { queryProgrammeAu, UnknownCohortError } from "@/lib/programme-au-query"
 import { rateLimit } from "@/lib/server/guard"
 import {
   json,
@@ -15,29 +19,53 @@ import {
   PUBLIC_MISS_HEADERS
 } from "@/lib/server/json"
 import { withApiMetric } from "@/lib/server/metrics"
+import { isToolError, ToolError } from "@/lib/webmcp/core"
 
 export const prerender = false
 
 // Programme AU requirements from NTU's official Programme AU Requirements PDF.
 // The cohorts are bundled with the worker, so this reads no database and
 // makes no upstream request. Public and read-only, with CORS open like the
-// module API.
+// module API. Parameters, checks and results are those of get_programme_au.
 
 const OK_HEADERS = {
   ...PUBLIC_API_HEADERS,
   "Cache-Control": ON_DEMAND_CACHE_CONTROL
 } as const
-const CATEGORIES = new Set<string>(PROGRAMME_CATEGORIES)
-const TRUE_VALUES = new Set(["1", "true"])
-const FALSE_VALUES = new Set(["0", "false", ""])
+const LIMITS = {
+  default: PROGRAMME_AU_API_DEFAULT_LIMIT,
+  max: PROGRAMME_AU_API_MAX_LIMIT
+}
+const FLAGS = new Set(["noPhysics", "includeYears"])
+const FLAG_VALUES: Record<string, boolean> = {
+  "1": true,
+  true: true,
+  "0": false,
+  false: false
+}
 
-const badRequest = (error: string) => jsonError(error, 400, PUBLIC_MISS_HEADERS)
-
-/** Boolean query flag: false when absent, null when the value is invalid. */
-function flagParam(url: URL, name: string): boolean | null {
-  const value = (url.searchParams.get(name) ?? "").trim().toLowerCase()
-  if (TRUE_VALUES.has(value)) return true
-  return FALSE_VALUES.has(value) ? false : null
+/** Query text as tool arguments. An empty value counts as left out. */
+function argsFromQuery(params: URLSearchParams): Args {
+  const args: Args = {}
+  for (const [name, raw] of params) {
+    if (!(PROGRAMME_AU_PARAMS as readonly string[]).includes(name)) {
+      throw new ToolError(
+        `Unknown parameter ${name.slice(0, 64)}. Use ${PROGRAMME_AU_PARAMS.join(", ")}.`
+      )
+    }
+    const value = raw.trim()
+    if (!value) continue
+    if (!FLAGS.has(name)) {
+      args[name] = value
+      continue
+    }
+    const flag = FLAG_VALUES[value.toLowerCase()]
+    if (flag === undefined) {
+      throw new ToolError(`${name} must be 1, true, 0 or false.`)
+    }
+    args[name] = flag
+  }
+  return args
 }
 
 export const GET: APIRoute = ({ url, request }) =>
@@ -53,73 +81,17 @@ async function serve(url: URL, request: Request) {
   )
   if (limited) return limited
 
-  const cohortParam = url.searchParams.get("cohort")?.trim() || undefined
-  const query = (url.searchParams.get("q") ?? "").trim()
-  if (query.length > MAX_QUERY_LENGTH) {
-    return badRequest(`q must be at most ${MAX_QUERY_LENGTH} characters`)
-  }
-
-  const categoryParam = (url.searchParams.get("category") ?? "all")
-    .trim()
-    .toLowerCase()
-  if (categoryParam !== "all" && !CATEGORIES.has(categoryParam)) {
-    return badRequest(
-      `category must be one of ${PROGRAMME_CATEGORIES.join(", ")} or all`
-    )
-  }
-
-  const id = url.searchParams.get("id")?.trim() || undefined
-  if (id && id.length > MAX_PROGRAMME_ID_LENGTH) {
-    return badRequest(
-      `id must be at most ${MAX_PROGRAMME_ID_LENGTH} characters`
-    )
-  }
-
-  const noPhysics = flagParam(url, "noPhysics")
-  if (noPhysics === null) {
-    return badRequest("noPhysics must be 1, true, 0 or false")
-  }
-  const includeYears = flagParam(url, "includeYears")
-  if (includeYears === null) {
-    return badRequest("includeYears must be 1, true, 0 or false")
-  }
-
-  const result = queryProgrammeAu({
-    id,
-    cohort: cohortParam,
-    query,
-    category: categoryParam as ProgrammeCategory | "all",
-    noPhysics,
-    // Off means the default: years on short lists only.
-    includeYears: includeYears || undefined
-  })
-
-  if (result.unknownCohort) {
-    return jsonError(`Unknown cohort ${cohortParam}`, 404, PUBLIC_MISS_HEADERS)
-  }
-
-  if (id) {
-    const entry = result.programmes[0]
-    if (!entry) {
-      return jsonError(
-        `No programme ${id} in cohort ${result.cohort}`,
-        404,
-        PUBLIC_MISS_HEADERS
-      )
+  try {
+    const args = programmeAuArgs(argsFromQuery(url.searchParams), LIMITS)
+    // An unknown id is a 404 here, so `found` and `note` are only for the tools.
+    const { found, note, ...body } = queryProgrammeAu(args)
+    if (found === false) {
+      return jsonError(note ?? "Not found", 404, PUBLIC_MISS_HEADERS)
     }
-    return json({ ...entry, cohort: result.cohort }, 200, OK_HEADERS)
+    return json(body, 200, OK_HEADERS)
+  } catch (error) {
+    if (!isToolError(error)) throw error
+    const status = error instanceof UnknownCohortError ? 404 : 400
+    return jsonError(error.message, status, PUBLIC_MISS_HEADERS)
   }
-
-  return json(
-    {
-      cohort: result.cohort,
-      availableCohorts: result.availableCohorts,
-      updatedOn: result.updatedOn,
-      sourceUrl: result.sourceUrl,
-      count: result.total,
-      programmes: result.programmes
-    },
-    200,
-    OK_HEADERS
-  )
 }

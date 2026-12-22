@@ -411,7 +411,7 @@ describe("data tools", () => {
     }
     expect(result).toMatchObject({
       code: "AA1001",
-      semester: `${latestYear}_${latestSemester}`,
+      semester: `${latestYear};${latestSemester}`,
       available: true,
       updatedAt: new Date(1_790_000_000_000).toISOString(),
       indexes: [{ index: "100", vacancies: 5, waitlist: 2 }]

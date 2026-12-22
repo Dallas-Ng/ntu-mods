@@ -162,6 +162,19 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             .
           </>
         )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Tidied the{" "}
+            <ChangelogLink href="/developers/mcp/tools">AI tools</ChangelogLink>
+            : <code>get_vacancies</code> now writes the semester as{" "}
+            <code>2026;2</code> like the others, and <code>list_exams</code>{" "}
+            understands short months such as 23 Nov 2026, reports how many exams
+            it shows, and says so when it cannot read a date.
+          </>
+        )
       }
     ]
   },

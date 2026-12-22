@@ -71,45 +71,72 @@ describe("/api/vacancies metrics & headers", () => {
 })
 
 describe("/api/programme-au", () => {
-  it("supports noPhysics=0 and records programme_au metrics", async () => {
-    const ds = { writeDataPoint: vi.fn() }
-    env.API_METRICS = ds
-    const url = new URL(
-      "https://ntumods.com/api/programme-au?q=accountancy&noPhysics=0"
-    )
+  const get = async (query: string) => {
+    const url = new URL(`https://ntumods.com/api/programme-au?${query}`)
     const request = new Request(url, { headers: { "user-agent": "curl/8" } })
     const res = await getProgrammeAu({ url, request } as Parameters<
       typeof getProgrammeAu
     >[0])
+    return { res, body: (await res.json()) as Record<string, unknown> }
+  }
+  const programmes = (body: Record<string, unknown>) =>
+    body.programmes as { id: string; years?: unknown[] }[]
+  const id = "single-major/accountancy-group-a"
+
+  it("filters by query and records programme_au metrics", async () => {
+    const ds = { writeDataPoint: vi.fn() }
+    env.API_METRICS = ds
+    const { res, body } = await get("query=accountancy&noPhysics=0&limit=5")
     expect(res.status).toBe(200)
-    const body = (await res.json()) as {
-      count: number
-      programmes: unknown[]
-    }
-    expect(body.count).toBeGreaterThan(0)
-    expect(body.programmes).toHaveLength(body.count)
+    expect(body.total).toBeGreaterThan(5)
+    expect(body.shown).toBe(5)
+    expect(programmes(body)).toHaveLength(5)
     expect(ds.writeDataPoint.mock.calls[0][0].blobs[0]).toBe("programme_au")
   })
 
-  it.each(["noPhysics=maybe", "includeYears=maybe"])(
-    "rejects %s with 400",
-    async (query) => {
-      const url = new URL(`https://ntumods.com/api/programme-au?${query}`)
-      const res = await getProgrammeAu({
-        url,
-        request: new Request(url)
-      } as Parameters<typeof getProgrammeAu>[0])
-      expect(res.status).toBe(400)
-    }
-  )
+  it.each([
+    ["", 25],
+    ["limit=", 25],
+    ["limit=abc", 25],
+    ["limit=500", 100]
+  ])("returns a capped list for ?%s", async (query, shown) => {
+    const { res, body } = await get(query)
+    expect(res.status).toBe(200)
+    expect(body.shown).toBe(shown)
+    expect(body.total).toBeGreaterThan(100)
+  })
 
-  it("returns 404 for an unknown cohort", async () => {
-    const url = new URL("https://ntumods.com/api/programme-au?cohort=1999-2000")
-    const res = await getProgrammeAu({
-      url,
-      request: new Request(url)
-    } as Parameters<typeof getProgrammeAu>[0])
+  it("returns the same shape with and without id", async () => {
+    const list = await get("query=accountancy")
+    const one = await get(`id=${id}`)
+    expect(Object.keys(one.body)).toEqual(Object.keys(list.body))
+    expect(one.body).toMatchObject({ total: 1, shown: 1 })
+    expect(programmes(one.body)[0].id).toBe(id)
+    expect(programmes(one.body)[0].years?.length).toBeGreaterThan(0)
+  })
+
+  it("leaves years out with includeYears=0", async () => {
+    const { body } = await get(`id=${id}&includeYears=0`)
+    expect(programmes(body)[0].years).toBeUndefined()
+  })
+
+  it.each([
+    ["noPhysics=maybe", "noPhysics"],
+    ["includeYears=maybe", "includeYears"],
+    ["q=accountancy", "Unknown parameter q."],
+    ["category=nope", "category"],
+    [`query=${"x".repeat(101)}`, "query"]
+  ])("rejects ?%s with 400 naming the problem", async (query, message) => {
+    const { res, body } = await get(query)
+    expect(res.status).toBe(400)
+    expect(body.error).toContain(message)
+  })
+
+  it("returns 404 for an unknown id or cohort", async () => {
+    expect((await get("id=not/real")).res.status).toBe(404)
+    const { res, body } = await get("cohort=1999-2000")
     expect(res.status).toBe(404)
+    expect(body.error).toContain("2026-2027")
   })
 })
 

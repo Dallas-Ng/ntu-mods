@@ -9,11 +9,13 @@ import { getModuleLabels, isBde } from "@/lib/module-labels"
 import { getTopic, matchesTopic } from "@/lib/module-topics"
 import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { latestSemester, latestYear } from "@/lib/semesters"
+import { ToolError } from "@/lib/webmcp/core"
 
 // Pure helpers shared by the browser WebMCP handlers and the worker's /mcp
 // handlers, so both search, filter and describe data the same way.
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/ // e.g. "2026-11-03"
+const WRITTEN_DATE = /^(\d{1,2}) +([a-z]{3,9}) +(\d{4})$/ // e.g. "3 nov 2026"
 
 export const DAYS = [
   "Online/TBA",
@@ -35,24 +37,44 @@ export const describeSlot = (slot: Index) => ({
   remarks: slot.isCustom ? "" : slot.remarks
 })
 
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december"
+]
+
 /**
- * "2026-11-23" or "23 Nov 2026" -> "23 november 2026", the casing list_exams
- * compares in.
+ * "2026-11-23", "23 Nov 2026" or "23 November 2026" -> "23 november 2026", the
+ * casing list_exams compares in. Blank means no date filter. Anything else is
+ * an error, because it would match no exam and read as "no exams that day".
  */
 export function normaliseDate(value: string): string {
-  const v = value.trim()
+  const v = value.trim().toLowerCase()
   if (!v) return ""
   const iso = ISO_DATE.exec(v)
-  if (iso) {
-    const month = new Date(
-      Date.UTC(2000, Number(iso[2]) - 1, 1)
-    ).toLocaleString("en-GB", {
-      month: "long",
-      timeZone: "UTC"
-    })
-    return `${Number(iso[3])} ${month} ${iso[1]}`.toLowerCase()
+  const written = WRITTEN_DATE.exec(v)
+  const year = Number(iso?.[1] ?? written?.[3])
+  const day = Number(iso?.[3] ?? written?.[1])
+  const month = iso
+    ? Number(iso[2]) - 1
+    : MONTHS.findIndex((name) => written && name.startsWith(written[2]))
+  const date = new Date(Date.UTC(year, month, day))
+  // Rejects dates that do not exist, such as 31 February.
+  if (month < 0 || date.getUTCMonth() !== month || date.getUTCDate() !== day) {
+    throw new ToolError(
+      `"${value.trim().slice(0, 40)}" is not a date. Use YYYY-MM-DD or a written date with the year, such as 23 November 2026.`
+    )
   }
-  return v.toLowerCase()
+  return `${day} ${MONTHS[month]} ${year}`
 }
 
 export interface SearchArgs {
@@ -187,26 +209,28 @@ export function moduleIndexesResult(
 
 /**
  * Get_vacancies result shared by /mcp and WebMCP, covering both found and
- * unavailable readings.
+ * unavailable readings. The feed writes the semester as "2026_2"; the tools all
+ * use "2026;2".
  */
 export function vacancyToolResult(feed: VacancyFeed, code: string) {
+  const semester = feed.semester?.replace("_", ";") ?? null
   const course = feed.semester ? feed.courses[code] : undefined
   if (!feed.semester || !course) {
     return {
       code,
-      semester: feed.semester,
+      semester,
       available: false,
       updatedAt: null,
       refresh: VACANCY_INFO,
       indexes: [],
-      note: feed.semester
-        ? `${code} has no vacancy data for ${feed.semester}.`
+      note: semester
+        ? `${code} has no vacancy data for ${semester}.`
         : "No vacancy data is currently available."
     }
   }
   return {
     code,
-    semester: feed.semester,
+    semester,
     available: true,
     updatedAt: new Date(course.at).toISOString(),
     refresh: VACANCY_INFO,
@@ -261,13 +285,11 @@ export function filterExams(
         e.name.toLowerCase().includes(query)) &&
       (!date || e.date.toLowerCase() === date)
   )
-  return { total: matches.length, exams: matches.slice(0, args.limit) }
+  const shown = matches.slice(0, args.limit)
+  return { total: matches.length, shown: shown.length, exams: shown }
 }
 
 /** Get_programme_au tool result shared by /mcp and WebMCP. */
 export function programmeAuToolResult(args: Args) {
-  const { unknownCohort: _, ...result } = queryProgrammeAu(
-    programmeAuArgs(args)
-  )
-  return result
+  return queryProgrammeAu(programmeAuArgs(args))
 }

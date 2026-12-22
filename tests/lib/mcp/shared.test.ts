@@ -46,6 +46,22 @@ describe("normaliseDate", () => {
     expect(normaliseDate("  23 November 2026 ")).toBe("23 november 2026")
   })
 
+  it("expands short months", () => {
+    expect(normaliseDate("3 Nov 2026")).toBe("3 november 2026")
+    expect(normaliseDate("03 Sept 2026")).toBe("3 september 2026")
+  })
+
+  it.each([
+    "23/11/2026",
+    "23 November",
+    "tomorrow",
+    "2026-13-01",
+    "31 Feb 2026",
+    "0026-11-23"
+  ])("rejects %s", (value) => {
+    expect(() => normaliseDate(value)).toThrow(/is not a date/)
+  })
+
   it("returns an empty string for blank input", () => {
     expect(normaliseDate("   ")).toBe("")
   })

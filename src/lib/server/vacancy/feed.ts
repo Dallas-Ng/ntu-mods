@@ -1,7 +1,16 @@
+import { VACANCY_CACHE_CONTROL } from "@/lib/edge-cache"
 import { readSession } from "@/lib/server/db/queries"
+import { json, PUBLIC_API_HEADERS } from "@/lib/server/json"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
 import type { VacancyCounts } from "@/lib/vacancy/parse"
 import { VACANCY_INTERVAL_MINUTES, vacancyMode } from "@/lib/vacancy/schedule"
+
+/** Canonical cached HTTP response for `/api/vacancies` (shared by REST and MCP). */
+export const vacancyFeedResponse = (feed: VacancyFeed) =>
+  json(feed, 200, {
+    ...PUBLIC_API_HEADERS,
+    "Cache-Control": VACANCY_CACHE_CONTROL
+  })
 
 const FEED_SQL =
   "SELECT sem, code, at, data FROM vacancy_latest WHERE sem = (SELECT sem FROM vacancy_latest ORDER BY at DESC LIMIT 1)"

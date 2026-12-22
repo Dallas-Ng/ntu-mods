@@ -4,20 +4,27 @@
 
 import SEMESTERS from "@/data/api/semesters.json"
 
+import {
+  MAX_PROGRAMME_ID_LENGTH,
+  MAX_QUERY_LENGTH,
+  MCP_PROGRAMME_AU_DEFAULT_LIMIT,
+  MCP_PROGRAMME_AU_MAX_LIMIT,
+  MODULE_CODE
+} from "@/lib/mcp/limits"
 import { MODULE_TOPICS, getTopic } from "@/lib/module-topics"
 import {
-  CATEGORY_SHORT_LABELS,
+  PROGRAMME_CATEGORIES,
   type ProgrammeCategory
-} from "@/lib/programme-au"
+} from "@/lib/programme-au-categories"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { ToolError } from "@/lib/webmcp/core"
 
+export { MAX_QUERY_LENGTH, MODULE_CODE }
+
 export type Args = Record<string, unknown>
 
-export const MODULE_CODE = /^[A-Z0-9]{2,12}$/
 const LEVEL = /^[1-7]$/ // e.g. "1" through "7"
 const SCHOOL = /^[A-Z0-9]{2,8}$/ // e.g. "CSC"
-export const MAX_QUERY_LENGTH = 100
 const CATEGORIES = ["CORE", "GLOAD", "MLOAD", "GERP", "CNY", "USP"]
 const KNOWN_SEMESTERS = new Set(SEMESTERS.map((s) => s.code))
 
@@ -96,11 +103,30 @@ export function topicOf(value: unknown): string | undefined {
   return slug
 }
 
-const PROGRAMME_CATEGORIES = Object.keys(CATEGORY_SHORT_LABELS)
-const MAX_PROGRAMME_ID_LENGTH = 200
 const MAX_COHORT_LENGTH = 20
 
-export function programmeAuArgs(args: Args) {
+/** Inputs of get_programme_au, and the query parameters of /api/programme-au. */
+export const PROGRAMME_AU_PARAMS = [
+  "query",
+  "id",
+  "category",
+  "cohort",
+  "noPhysics",
+  "includeYears",
+  "limit"
+] as const
+
+/**
+ * Input check shared by get_programme_au and GET /api/programme-au, which only
+ * differ in how many programmes they return.
+ */
+export function programmeAuArgs(
+  args: Args,
+  limits = {
+    default: MCP_PROGRAMME_AU_DEFAULT_LIMIT,
+    max: MCP_PROGRAMME_AU_MAX_LIMIT
+  }
+) {
   let id: string | undefined
   if (args.id !== undefined) {
     id = String(args.id).trim()
@@ -121,11 +147,13 @@ export function programmeAuArgs(args: Args) {
     }
   }
 
-  let category = String(args.category ?? "all")
+  const category = String(args.category ?? "all")
     .trim()
     .toLowerCase()
-  if (category === "all") category = "all"
-  else if (!PROGRAMME_CATEGORIES.includes(category)) {
+  if (
+    category !== "all" &&
+    !(PROGRAMME_CATEGORIES as readonly string[]).includes(category)
+  ) {
     throw new ToolError(
       `category must be one of ${PROGRAMME_CATEGORIES.join(", ")} or all.`
     )
@@ -137,7 +165,8 @@ export function programmeAuArgs(args: Args) {
     category: category as ProgrammeCategory | "all",
     cohort,
     noPhysics: flagOf(args.noPhysics, "noPhysics") ?? false,
-    limit: limitOf(args.limit, 10, 25)
+    includeYears: flagOf(args.includeYears, "includeYears"),
+    limit: limitOf(args.limit, limits.default, limits.max)
   }
 }
 

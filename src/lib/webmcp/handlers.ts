@@ -2,7 +2,6 @@
 // goes through the same store, data files and pure helpers the UI uses, so an
 // agent can do nothing a user could not do by clicking.
 
-import SEMESTERS from "@/data/api/semesters.json"
 import { useBoundState } from "@/state/bound.state"
 
 import { classFor, GRADES, planBands, projectedCgpa } from "@/lib/cgpa"
@@ -20,23 +19,33 @@ import {
 import { DEFAULT_GENERATION_CONFIG } from "@/lib/generation-config"
 import { getIcs } from "@/lib/get-ics"
 import {
+  MCP_EXAMS_DEFAULT_LIMIT,
+  MCP_EXAMS_MAX_LIMIT,
+  MCP_SEARCH_DEFAULT_LIMIT,
+  MCP_SEARCH_MAX_LIMIT
+} from "@/lib/mcp/limits"
+import {
   DAYS,
   describeSlot,
+  examResult,
   filterExams,
+  listSemestersResult,
+  moduleIndexesResult,
+  moduleNotFound,
+  programmeAuToolResult,
   searchModuleList,
-  vacancyResult
+  vacancyToolResult
 } from "@/lib/mcp/shared"
 import {
-  moduleCode,
-  flagOf,
   limitOf,
-  programmeAuArgs,
-  topicOf,
+  moduleCode,
+  queryOf,
+  searchFilters,
+  semesterOf,
   type Args
 } from "@/lib/mcp/validate"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { hhmmToMinutes } from "@/lib/parse-time"
-import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
 import {
   LATEST_SEMESTER_LABEL,
@@ -60,8 +69,6 @@ import type { WebMcpToolName } from "./definitions"
 // ─── small helpers ──────────────────────────────────────────────────────────
 
 const PLAN_COUNT = 5
-const YEAR = /^\d{4}$/ // e.g. "2026"
-const SEMESTER = /^[12ST]$/ // e.g. "1", "2", "S" or "T"
 const FIXED_TIME = /^\d{4}-\d{4}$/ // e.g. "0830-0920"
 const MODULE_PATH = /^\/mods\/([A-Z0-9]+)/i // e.g. "/mods/SC1001" -> "SC1001"
 const CLOCK_TIME = /^(\d{1,2})[.:](\d{2})\s*(am|pm)$/i // e.g. "9.00 am" -> "9", "00", "am"
@@ -78,30 +85,6 @@ const planOf = (args: Args): number => {
     throw new ToolError(`plan must be between 1 and ${PLAN_COUNT}.`)
   }
   return plan - 1
-}
-
-const semesterOf = (args: Args) => {
-  const hasYear = args.year !== undefined
-  const hasSemester = args.semester !== undefined
-  if (hasYear !== hasSemester) {
-    throw new ToolError(
-      "Pass both year and semester, or neither for the latest."
-    )
-  }
-  const year = String(args.year ?? latestYear).trim()
-  const semester = String(args.semester ?? latestSemester)
-    .trim()
-    .toUpperCase()
-  if (!YEAR.test(year) || !SEMESTER.test(semester)) {
-    throw new ToolError(
-      "year must be like 2026 and semester one of 1, 2, S, T."
-    )
-  }
-  return {
-    year,
-    semester,
-    isLatest: year === latestYear && semester === latestSemester
-  }
 }
 
 const hasFixedTime = (slot: Index) => slot.day > 0 && FIXED_TIME.test(slot.time)
@@ -123,6 +106,33 @@ const isValidHhmm = (value: unknown): value is number =>
 
 const loadModules = fetchAllModules
 const loadLatestIndexes = () => fetchSeasonIndexes(latestYear, latestSemester)
+
+/**
+ * Strict season file loader for WebMCP read tools: a 404 means no file exists
+ * yet (empty map), while a 5xx or network error throws ToolError instead of
+ * silently reporting "not offered" or "no exam".
+ */
+async function loadSeasonData<T>(
+  kind: "indexes" | "exams",
+  year: string,
+  semester: string
+): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`/data/api/${kind}/${year}_${semester}.json`)
+  } catch {
+    throw new ToolError(
+      `The ${kind} service is unavailable. Try again shortly.`
+    )
+  }
+  if (res.status === 404) return {} as T
+  if (!res.ok) {
+    throw new ToolError(
+      `The ${kind} service is unavailable. Try again shortly.`
+    )
+  }
+  return (await res.json()) as T
+}
 
 type SearchDescriptions = Record<string, [string, string]>
 
@@ -172,8 +182,7 @@ async function requireOffered(code: string) {
 
 async function fetchModuleRecord(code: string) {
   const res = await fetch(`/api/modules/${code}`)
-  if (res.status === 404)
-    throw new ToolError(`No module ${code} exists in the NTU data.`)
+  if (res.status === 404) return moduleNotFound(code)
   if (!res.ok)
     throw new ToolError("The module service is unavailable. Try again shortly.")
   return res.json()
@@ -572,16 +581,20 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
     return { navigating: true, path }
   },
 
-  list_semesters: () => ({
-    current: `${latestYear};${latestSemester}`,
-    semesters: SEMESTERS.map((s) => ({ code: s.code, name: s.name }))
-  }),
+  list_semesters: listSemestersResult,
 
   search_modules: async (args) => {
-    const query = String(args.query ?? "")
-      .trim()
-      .slice(0, 200)
-    const topic = topicOf(args.topic)
+    const query = queryOf(args.query)
+    const {
+      category,
+      level,
+      school,
+      au,
+      noExam,
+      noPrerequisites,
+      passFail,
+      topic
+    } = searchFilters(args)
     const wantsDescriptions =
       topic !== undefined || (query !== "" && !CODE_QUERY_RE.test(query))
     const [modules, descriptions] = await Promise.all([
@@ -592,16 +605,20 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
       modules,
       {
         query,
-        category: String(args.category ?? "all"),
-        school: args.school ? String(args.school).toUpperCase() : "all",
-        level: String(args.level ?? "all"),
-        au: args.au === undefined ? undefined : Number(args.au),
-        noExam: flagOf(args.noExam, "noExam"),
-        noPrerequisites: flagOf(args.noPrerequisites, "noPrerequisites"),
-        passFail: flagOf(args.passFail, "passFail"),
+        category,
+        school,
+        level,
+        au,
+        noExam,
+        noPrerequisites,
+        passFail,
         topic,
         currentOnly: args.currentSemesterOnly !== false,
-        limit: limitOf(args.limit, 25, 100)
+        limit: limitOf(
+          args.limit,
+          MCP_SEARCH_DEFAULT_LIMIT,
+          MCP_SEARCH_MAX_LIMIT
+        )
       },
       "",
       descriptions
@@ -619,20 +636,12 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
   get_module_indexes: async (args) => {
     const code = moduleCode(args)
     const { year, semester } = semesterOf(args)
-    const all = await fetchSeasonIndexes(year, semester)
-    const moduleIndexes = all[code]
-    if (!moduleIndexes) {
-      throw new ToolError(`${code} has no indexes in ${year};${semester}.`)
-    }
-    return {
-      code,
-      semester: `${year};${semester}`,
-      indexCount: Object.keys(moduleIndexes).length,
-      indexes: Object.entries(moduleIndexes).map(([index, slots]) => ({
-        index,
-        slots: slots.map(describeSlot)
-      }))
-    }
+    const all = await loadSeasonData<Record<string, Record<string, Index[]>>>(
+      "indexes",
+      year,
+      semester
+    )
+    return moduleIndexesResult(code, `${year};${semester}`, all[code])
   },
 
   get_vacancies: async (args) => {
@@ -643,13 +652,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
         "The vacancy service is unavailable. Try again shortly."
       )
     }
-    const result = vacancyResult((await res.json()) as VacancyFeed, code)
-    if (!result) {
-      throw new ToolError(
-        `${code} has no vacancy data for the current semester.`
-      )
-    }
-    return result
+    return vacancyToolResult((await res.json()) as VacancyFeed, code)
   },
 
   find_compatible_indexes: async (args) => {
@@ -697,36 +700,30 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
   get_exam: async (args) => {
     const code = moduleCode(args)
     const { year, semester } = semesterOf(args)
-    const exam = (await fetchSeasonExams(year, semester))[code]
-    if (!exam)
-      throw new ToolError(`${code} has no exam listed for ${year};${semester}.`)
-    return {
-      code,
-      semester: `${year};${semester}`,
-      ...exam,
-      venue: "not published in this data"
-    }
+    const all = await loadSeasonData<Record<string, Exam>>(
+      "exams",
+      year,
+      semester
+    )
+    return examResult(code, `${year};${semester}`, all[code])
   },
 
   list_exams: async (args) => {
     const { year, semester } = semesterOf(args)
-    const all = Object.values(await fetchSeasonExams(year, semester))
+    const all = Object.values(
+      await loadSeasonData<Record<string, Exam>>("exams", year, semester)
+    )
     return {
       semester: `${year};${semester}`,
       ...filterExams(all, {
-        query: String(args.query ?? ""),
+        query: queryOf(args.query),
         date: String(args.date ?? ""),
-        limit: Math.min(Number(args.limit) || 50, 200)
+        limit: limitOf(args.limit, MCP_EXAMS_DEFAULT_LIMIT, MCP_EXAMS_MAX_LIMIT)
       })
     }
   },
 
-  get_programme_au: (args) => {
-    const { unknownCohort: _, ...result } = queryProgrammeAu(
-      programmeAuArgs(args)
-    )
-    return result
-  },
+  get_programme_au: programmeAuToolResult,
 
   get_timetable: (args) => describePlan(planOf(args)),
 

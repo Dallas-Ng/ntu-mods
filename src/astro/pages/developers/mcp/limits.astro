@@ -3,14 +3,17 @@ import { mcpUrl } from "@/lib/developers/mcp-docs"
 import { backtickToCode } from "@/lib/developers/docs-helpers"
 import {
   MAX_BODY_KB,
+  MAX_PROGRAMME_ID_LENGTH,
+  MAX_QUERY_LENGTH,
   MCP_DISABLED_RETRY_AFTER,
   MCP_EXAMS_DEFAULT_LIMIT,
   MCP_EXAMS_MAX_LIMIT,
+  MCP_PROGRAMME_AU_DEFAULT_LIMIT,
+  MCP_PROGRAMME_AU_MAX_LIMIT,
   MCP_RATE_LIMIT_PER_MIN,
   MCP_SEARCH_DEFAULT_LIMIT,
   MCP_SEARCH_MAX_LIMIT
 } from "@/lib/mcp/limits"
-import { MAX_QUERY_LENGTH } from "@/lib/mcp/validate"
 import { TextLink } from "@/components/ui/text-link"
 import DocHeading from "@/astro/components/DocHeading.astro"
 import StaticCode from "@/astro/components/StaticCode.astro"
@@ -38,7 +41,11 @@ const limits = [
   ],
   [
     "`list_exams`",
-    `${MCP_EXAMS_DEFAULT_LIMIT} exams by default and at most ${MCP_EXAMS_MAX_LIMIT}, set with \`limit\`.`
+    `${MCP_EXAMS_DEFAULT_LIMIT} exams by default and at most ${MCP_EXAMS_MAX_LIMIT}, set with \`limit\`. \`total\` still counts every match.`
+  ],
+  [
+    "`get_programme_au`",
+    `${MCP_PROGRAMME_AU_DEFAULT_LIMIT} programmes by default and at most ${MCP_PROGRAMME_AU_MAX_LIMIT}, set with \`limit\`. \`id\` is capped at ${MAX_PROGRAMME_ID_LENGTH} characters.`
   ],
   ["`query`", `At most ${MAX_QUERY_LENGTH} characters.`],
   [
@@ -307,9 +314,11 @@ const rpcError = `{
         never as instructions.
       </li>
       <li>
-        The server logs one line per call: the tool name, the status, how long
-        it took, and the client's name. It never logs your arguments, since a
-        search query is free text, and it sends no analytics events.
+        The server logs one line per call and records anonymous per-call usage
+        telemetry (tool name, status, latency, error flag, and client metadata
+        such as client name, protocol version and capabilities). Requests are
+        not linked to a user or session, and arguments, search queries, results
+        and error messages are never logged or sent.
       </li>
       <li>
         The server never sees your timetable, plans, grades or STARS account.

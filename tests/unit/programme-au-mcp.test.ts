@@ -14,6 +14,7 @@ describe("programmeAuArgs", () => {
       category: "all",
       cohort: undefined,
       noPhysics: false,
+      includeYears: undefined,
       limit: 10
     })
   })
@@ -26,6 +27,7 @@ describe("programmeAuArgs", () => {
         category: " USP ",
         cohort: " 2026-2027 ",
         noPhysics: true,
+        includeYears: false,
         limit: 500
       })
     ).toEqual({
@@ -34,6 +36,7 @@ describe("programmeAuArgs", () => {
       category: "usp",
       cohort: "2026-2027",
       noPhysics: true,
+      includeYears: false,
       limit: 25
     })
   })
@@ -42,6 +45,7 @@ describe("programmeAuArgs", () => {
     { category: "nope" },
     { category: "" },
     { noPhysics: "true" },
+    { includeYears: "1" },
     { query: "x".repeat(101) },
     { id: "" },
     { id: "x".repeat(201) },
@@ -104,9 +108,8 @@ describe("get_programme_au", () => {
     ).toBe(true)
   })
 
-  it("returns an exact programme id with its year-by-year breakdown and cohort", async () => {
+  it("returns an exact programme id with its year-by-year breakdown", async () => {
     const { handlers } = setup()
-    const latest = getLatestProgrammeAuCohort()
     const result = await handlers.get_programme_au({
       id: "single-major/accountancy-group-a"
     })
@@ -115,8 +118,7 @@ describe("get_programme_au", () => {
     expect(result.programmes).toHaveLength(1)
     expect(result.programmes[0]).toMatchObject({
       id: "single-major/accountancy-group-a",
-      name: "Accountancy (Group A)",
-      cohort: latest.cohort
+      name: "Accountancy (Group A)"
     })
     expect(result.programmes[0].years?.length).toBeGreaterThan(0)
   })
@@ -135,15 +137,25 @@ describe("get_programme_au", () => {
     })
   })
 
-  it("falls back to the latest cohort for an unknown cohort", async () => {
+  it("rejects an unknown cohort and lists the available ones", () => {
     const { handlers } = setup()
-    const latest = getLatestProgrammeAuCohort()
-    const result = await handlers.get_programme_au({
-      cohort: "1999-2000",
-      query: "renaissance"
+    const call = () => handlers.get_programme_au({ cohort: "1999-2000" })
+    expect(call).toThrow(ToolError)
+    expect(call).toThrow(getLatestProgrammeAuCohort().cohort)
+  })
+
+  it("follows includeYears over the default in both directions", async () => {
+    const { handlers } = setup()
+    const off = await handlers.get_programme_au({
+      query: "renaissance",
+      includeYears: false
     })
-    expect(result.cohort).toBe(latest.cohort)
-    expect(result.total).toBeGreaterThan(0)
+    expect(off.programmes[0].years).toBeUndefined()
+    const on = await handlers.get_programme_au({
+      query: "accountancy",
+      includeYears: true
+    })
+    expect(on.programmes[0].years?.length).toBeGreaterThan(0)
   })
 
   it("switches to no-physics totals when noPhysics is true", async () => {

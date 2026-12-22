@@ -9,7 +9,7 @@ import {
   rateLimit,
   readTextLimited
 } from "@/lib/server/guard"
-import { json } from "@/lib/server/json"
+import { json, jsonError } from "@/lib/server/json"
 import { getAllArticles } from "@/astro/lib/articles"
 
 export const prerender = false
@@ -17,6 +17,7 @@ export const prerender = false
 const SLUG = /^[a-z0-9-]{1,100}$/
 const VISITOR = /^[A-Za-z0-9_-]{8,64}$/
 const MAX_BODY_BYTES = 4_096
+const NO_STORE = { "Cache-Control": "no-store" } as const
 
 // All counts at once, for the articles list. Briefly cached: a stale list
 // count is harmless and this scans the whole table.
@@ -33,7 +34,7 @@ export const GET: APIRoute = async ({ url }) => {
     })
   }
   const { DB } = env
-  if (!DB) return json({ error: "DB not bound" }, 500)
+  if (!DB) return jsonError("DB not bound", 500)
 
   // View counts are cosmetic: if the query fails, answer with no counts
   // rather than a 500 in the browser console.
@@ -56,28 +57,28 @@ export const GET: APIRoute = async ({ url }) => {
       "article_views_get",
       e
     )
-    return json({ views: {} })
+    return json({ views: {} }, 200, NO_STORE)
   }
 }
 
 // Records this visitor (idempotent) and returns the unique-view count,
 // including the baseline from before the counter existed.
 export const POST: APIRoute = async ({ request, url }) => {
-  if (isCrossSite(request, url.origin)) return json({ error: "Forbidden" }, 403)
+  if (isCrossSite(request, url.origin)) return jsonError("Forbidden", 403)
   if (!isJsonContentType(request)) {
-    return json({ error: "Send application/json." }, 415)
+    return jsonError("Send application/json.", 415)
   }
   if (bodyTooLarge(request, MAX_BODY_BYTES)) {
-    return json({ error: "Request too large" }, 413)
+    return jsonError("Request too large", 413)
   }
   const limited = await rateLimit("VIEWS_LIMITER", request)
   if (limited) return limited
 
   const raw = await readTextLimited(request, MAX_BODY_BYTES)
-  if (raw === null) return json({ error: "Request too large" }, 413)
+  if (raw === null) return jsonError("Request too large", 413)
 
   const { DB } = env
-  if (!DB) return json({ error: "DB not bound" }, 500)
+  if (!DB) return jsonError("DB not bound", 500)
 
   let parsed: unknown
   try {
@@ -95,14 +96,14 @@ export const POST: APIRoute = async ({ request, url }) => {
     typeof visitorId !== "string" ||
     !VISITOR.test(visitorId)
   ) {
-    return json({ error: "Invalid slug or visitorId" }, 400)
+    return jsonError("Invalid slug or visitorId", 400)
   }
 
   // Only real articles get rows; otherwise anyone can grow the table with
   // made-up slugs.
   const articles = await getAllArticles()
   if (!articles.some((article) => article.slug === slug)) {
-    return json({ error: "Unknown article" }, 404)
+    return jsonError("Unknown article", 404)
   }
 
   try {
@@ -119,7 +120,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     ])
 
     const row = count?.results?.[0] as { n: number } | undefined
-    return json({ views: row?.n ?? 0 })
+    return json({ views: row?.n ?? 0 }, 200, NO_STORE)
   } catch (e) {
     reportServerError(
       env.PUBLIC_POSTHOG_TOKEN,
@@ -128,6 +129,6 @@ export const POST: APIRoute = async ({ request, url }) => {
       e,
       { slug }
     )
-    return json({ views: 0 })
+    return json({ views: 0 }, 200, NO_STORE)
   }
 }

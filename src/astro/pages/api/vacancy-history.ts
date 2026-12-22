@@ -1,9 +1,10 @@
 import type { APIRoute } from "astro"
 import { env, waitUntil } from "cloudflare:workers"
 
-import { rateLimit } from "@/lib/server/guard"
+import { MODULE_CODE } from "@/lib/mcp/limits"
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
-import { json } from "@/lib/server/json"
+import { rateLimit } from "@/lib/server/guard"
+import { json, jsonError, NOINDEX_HEADER } from "@/lib/server/json"
 import { type MetricContext, withApiMetric } from "@/lib/server/metrics"
 import { readVacancyHistory } from "@/lib/server/vacancy/history"
 import { timeToFull } from "@/lib/vacancy/history"
@@ -16,7 +17,6 @@ export const prerender = false
 // however many people are looking.
 
 const MAX_AGE = 300
-const CODE = /^[A-Z0-9]{2,12}$/
 
 export const GET: APIRoute = ({ url, request }) =>
   withApiMetric("vacancy_history", "history", request, (metric) =>
@@ -26,7 +26,8 @@ export const GET: APIRoute = ({ url, request }) =>
 async function serve(url: URL, request: Request, metric: MetricContext) {
   // One canonical cache key per module, whatever the query string's case.
   const code = (url.searchParams.get("code") ?? "").trim().toUpperCase()
-  if (!CODE.test(code)) return json({ error: "Invalid module code" }, 400)
+  if (!MODULE_CODE.test(code))
+    return jsonError("Invalid module code", 400, NOINDEX_HEADER)
 
   const cacheKey = new Request(`${url.origin}/api/vacancy-history?code=${code}`)
   const hit = await caches.default.match(cacheKey)
@@ -43,16 +44,33 @@ async function serve(url: URL, request: Request, metric: MetricContext) {
   const codes = await getKnownCodes(url.origin)
   if (codes && !codes.has(code)) {
     const response = json({ semester: null, timeToFull: {} }, 200, {
+      ...NOINDEX_HEADER,
       "Cache-Control": `public, max-age=${MAX_AGE}, s-maxage=${MAX_AGE}`
     })
     waitUntil(caches.default.put(cacheKey, response.clone()))
     return response
   }
 
-  const { semester, rows } = await readVacancyHistory(env.DB, code)
+  let history: Awaited<ReturnType<typeof readVacancyHistory>>
+  try {
+    history = await readVacancyHistory(env.DB, code)
+  } catch (error) {
+    console.error("[api/vacancy-history] read failed", error)
+    return jsonError("Temporarily unavailable", 503, {
+      ...NOINDEX_HEADER,
+      "Retry-After": "30"
+    })
+  }
+  const { semester, rows } = history
   const response = json({ semester, timeToFull: timeToFull(rows) }, 200, {
-    "Cache-Control": `public, max-age=${MAX_AGE}, s-maxage=${MAX_AGE}`
+    ...NOINDEX_HEADER,
+    "Cache-Control":
+      semester === null
+        ? "no-store"
+        : `public, max-age=${MAX_AGE}, s-maxage=${MAX_AGE}`
   })
-  waitUntil(caches.default.put(cacheKey, response.clone()))
+  if (semester !== null) {
+    waitUntil(caches.default.put(cacheKey, response.clone()))
+  }
   return response
 }

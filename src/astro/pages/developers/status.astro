@@ -23,8 +23,8 @@ export const prerender = true
 
 const limits = [
   [
-    "Module API, `/api/modules/{code}`",
-    `${MODULE_API_RATE_LIMIT_PER_MIN} requests a minute from one address, counted per Cloudflare location. Cached responses do not count.`,
+    "Module & Programme AU APIs, `/api/modules/{code}` and `/api/programme-au`",
+    `${MODULE_API_RATE_LIMIT_PER_MIN} requests a minute from one address (shared across both routes), counted per Cloudflare location. Cached responses do not count.`,
     "`429` with `Retry-After`"
   ],
   [
@@ -50,10 +50,13 @@ const codes = [
     "308",
     "The module URL was not canonical. Follow the `Location` header, or send an uppercase code and no query string."
   ],
-  ["400", "The module code is not letters and digits, 2 to 12 characters."],
+  [
+    "400",
+    "Invalid request parameter: a bad module code (must be 2 to 12 letters and digits), or an invalid query parameter on `/api/programme-au`."
+  ],
   [
     "404",
-    "No such module, or no such semester file. The error body names what was missing."
+    "No such module, programme id or semester file. The error body names what was missing."
   ],
   [
     "429",
@@ -174,7 +177,8 @@ const codes = [
         <tbody>
           <tr>
             <td>
-              <code>/api/modules/{"{code}"}</code>
+              <code>/api/modules/{"{code}"}</code> and{" "}
+              <code>/api/programme-au</code>
             </td>
             <td>
               Browsers keep it for {ON_DEMAND_CACHE_COPY.browser}, and the edge
@@ -220,10 +224,11 @@ const codes = [
     </div>
     <p>
       <Term id="cors" /> lets JavaScript on one site read a response from another.
-      The module API and the data files send <code
-        >Access-Control-Allow-Origin: *</code
-      >, so any site can read them. The MCP server does not send that header and
-      refuses browser requests from other sites.
+      The public API endpoints (<code>/api/modules/{"{code}"}</code>,{" "}
+      <code>/api/programme-au</code> and <code>/api/vacancies</code>) and the
+      data files send <code>Access-Control-Allow-Origin: *</code>, so any site
+      can read them. The MCP server does not send that header and refuses
+      browser requests from other sites.
     </p>
     <ul>
       <li>

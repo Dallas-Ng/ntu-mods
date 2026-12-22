@@ -98,7 +98,7 @@ describe("readVacancyHistory", () => {
     })
   })
 
-  it("returns nothing when the query fails", async () => {
+  it("returns nothing when the table does not exist yet", async () => {
     const bare = d1(new DatabaseSync(":memory:"))
     expect(await readVacancyHistory(bare, "SC2002")).toEqual({
       semester: null,

@@ -13,6 +13,10 @@ import {
   type ProgrammeAuFlags,
   type ProgrammeCategory
 } from "@/lib/programme-au"
+import { ToolError } from "@/lib/webmcp/core"
+
+/** A cohort with no published requirements. The REST route answers 404. */
+export class UnknownCohortError extends ToolError {}
 
 export interface SerialisedProgrammeYear extends BucketSummary {
   year: number
@@ -30,13 +34,11 @@ export interface SerialisedProgramme {
   page: number
   totals: BucketSummary
   years?: SerialisedProgrammeYear[]
-  cohort?: string
 }
 
 export interface SerialiseProgrammeOptions {
   noPhysics?: boolean
   includeYears?: boolean
-  cohort?: string
 }
 
 export function serialiseProgramme(
@@ -63,8 +65,7 @@ export function serialiseProgramme(
             ...computeBucketTargets({ ...entry, totals: year }, { noPhysics })
           }))
         }
-      : {}),
-    ...(opts.cohort ? { cohort: opts.cohort } : {})
+      : {})
   }
 }
 
@@ -80,7 +81,6 @@ export interface ProgrammeAuQueryArgs {
 
 export interface ProgrammeAuQueryResult {
   cohort: string
-  unknownCohort: boolean
   academicYear: string
   label: string
   updatedOn: string
@@ -95,7 +95,8 @@ export interface ProgrammeAuQueryResult {
   note?: string
 }
 
-const DEFAULT_LIST_YEARS_LIMIT = 10
+/** Year-by-year totals are on by default up to this many matches. */
+export const DEFAULT_LIST_YEARS_LIMIT = 10
 
 export function queryProgrammeAu(
   args: ProgrammeAuQueryArgs = {}
@@ -111,9 +112,14 @@ export function queryProgrammeAu(
   } = args
 
   const availableCohorts = getProgrammeAuCohorts()
-  const unknownCohort =
+  if (
     cohort !== undefined &&
     !availableCohorts.some((item) => item.cohort === cohort)
+  ) {
+    throw new UnknownCohortError(
+      `No cohort ${cohort}. Available cohorts: ${availableCohorts.map((item) => item.cohort).join(", ")}.`
+    )
+  }
   const file = getProgrammeAuCohort(cohort)
 
   const matched = id
@@ -132,7 +138,6 @@ export function queryProgrammeAu(
 
   return {
     cohort: file.cohort,
-    unknownCohort,
     academicYear: file.academicYear,
     label: file.label,
     updatedOn: file.updatedOn,
@@ -145,8 +150,7 @@ export function queryProgrammeAu(
     programmes: shown.map((entry) =>
       serialiseProgramme(entry, {
         noPhysics,
-        includeYears: shouldIncludeYears,
-        ...(id ? { cohort: file.cohort } : {})
+        includeYears: shouldIncludeYears
       })
     ),
     ...(id

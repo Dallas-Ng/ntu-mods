@@ -268,7 +268,7 @@ describe("get_vacancies", () => {
     const { handlers } = setup()
     expect(await handlers.get_vacancies({ code: "ab1000" })).toEqual({
       code: "AB1000",
-      semester: LATEST,
+      semester: LATEST.replace("_", ";"),
       available: true,
       updatedAt: new Date(1_790_000_000_000).toISOString(),
       refresh: expect.stringContaining("STARS has the final say"),
@@ -280,12 +280,12 @@ describe("get_vacancies", () => {
     const { handlers } = setup()
     expect(await handlers.get_vacancies({ code: "AB1001" })).toEqual({
       code: "AB1001",
-      semester: LATEST,
+      semester: LATEST.replace("_", ";"),
       available: false,
       updatedAt: null,
       refresh: expect.stringContaining("STARS has the final say"),
       indexes: [],
-      note: `AB1001 has no vacancy data for ${LATEST}.`
+      note: `AB1001 has no vacancy data for ${LATEST.replace("_", ";")}.`
     })
   })
 
@@ -361,7 +361,7 @@ describe("get_exam and list_exams", () => {
       loadAsset: vi.fn(async () => big)
     })
     const result = await handlers.list_exams({ limit: 9999 })
-    expect(result.total).toBe(300)
+    expect(result).toMatchObject({ total: 300, shown: 200 })
     expect(result.exams).toHaveLength(200)
   })
 

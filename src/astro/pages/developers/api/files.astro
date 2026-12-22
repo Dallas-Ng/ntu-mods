@@ -163,9 +163,10 @@ const structuredData = dataCatalogJsonLd({
     <p>
       Programme AU requirements are also served by the{" "}
       <code>/api/programme-au</code> endpoint, documented below. Pass{" "}
-      <code>cohort</code>, <code>q</code>, <code>category</code> or{" "}
+      <code>cohort</code>, <code>query</code>, <code>category</code> or{" "}
       <code>noPhysics</code> to filter, or <code>id</code> for one programme with
-      its year-by-year totals. Omit <code>cohort</code> for the latest.
+      its year-by-year totals. Omit <code>cohort</code> for the latest. Lists stop
+      at <code>limit</code>, and <code>total</code> counts every match.
     </p>
     <p>
       The files are <Term id="json" /> and are served from <code

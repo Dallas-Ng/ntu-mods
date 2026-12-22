@@ -56,7 +56,7 @@ export function buildAiCatalog({
         WEBMCP_MEDIA_TYPE,
         "/.well-known/webmcp.json",
         "NTUMods WebMCP tools",
-        "Tools the site registers with WebMCP (document.modelContext) in supporting browsers: search modules, read indexes, exams and programme AU requirements, build and generate timetables, export to calendar, plan CGPA and optimise FGO. This file lists their names and input schemas; calling them needs a browser tab on ntumods.com.",
+        "Tools the site registers with WebMCP (document.modelContext) in supporting browsers: search modules, read indexes, vacancies, exams and programme AU requirements, build and generate timetables, export to calendar, plan CGPA and optimise FGO. This file lists their names and input schemas; calling them needs a browser tab on ntumods.com.",
         ["webmcp", "tools", "timetable", "ntu"],
         [
           "How can I build an NTU timetable with an in-browser assistant?",
@@ -68,7 +68,7 @@ export function buildAiCatalog({
         "application/mcp-server-card+json",
         "/mcp/server-card",
         "NTUMods MCP server",
-        "Connection details for the public, read-only MCP server. It provides tools to list semesters, search modules, and read module records, class indexes, exams and programme AU requirements (get_programme_au).",
+        "Connection details for the public, read-only MCP server. It provides tools to list semesters, search modules, and read module records, class indexes, vacancies, exams and programme AU requirements (get_programme_au).",
         ["mcp", "tools", "modules", "ntu"],
         [
           "How do I connect an MCP client to NTUMods?",
@@ -124,11 +124,23 @@ export function buildAiCatalog({
         ]
       ),
       entry(
+        "vacancies-api",
+        "application/json",
+        "/api/vacancies",
+        "Index vacancies API",
+        "GET /api/vacancies returns index vacancies and waitlist lengths for every NTU module in the active registration semester as JSON, refreshed from NTU's public vacancy page. No authentication, CORS open, read-only. Numbers can lag STARS.",
+        ["api", "vacancies", "stars", "ntu"],
+        [
+          "How many vacancies and waitlisted students does SC1003 have?",
+          "Where can I fetch NTU class index vacancy counts as JSON?"
+        ]
+      ),
+      entry(
         "programme-au-api",
         "application/json",
         "/api/programme-au",
         "Programme AU requirements API",
-        "GET /api/programme-au returns NTU programme AU requirements by cohort as JSON, with totals and year-by-year breakdowns. Filter by cohort, q, category or noPhysics, or pass id for one programme. The AI tools expose the same data as get_programme_au. No authentication, CORS open, read-only. Please cache responses and keep to a modest request rate; excessive use returns 429 with a Retry-After header.",
+        "GET /api/programme-au returns NTU programme AU requirements by cohort as JSON, with totals and year-by-year breakdowns. Filter by cohort, query, category or noPhysics, or pass id for one programme. The AI tools expose the same data as get_programme_au. No authentication, CORS open, read-only. Please cache responses and keep to a modest request rate; excessive use returns 429 with a Retry-After header.",
         ["api", "programmes", "au", "ntu"],
         [
           "What are the AU requirements for the NTU Aerospace Engineering programme?",

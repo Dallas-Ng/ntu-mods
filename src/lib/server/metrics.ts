@@ -13,7 +13,13 @@ import { env } from "cloudflare:workers"
 export const METRIC_SCHEMA_VERSION = "1"
 
 export type MetricSurface =
-  "mcp" | "mcp_http" | "module_api" | "vacancies" | "vacancy_history"
+  | "mcp"
+  | "mcp_http"
+  | "module_api"
+  | "programme_au"
+  | "vacancies"
+  | "vacancy_history"
+  | "walk"
 
 export type MetricOutcome =
   | "ok"

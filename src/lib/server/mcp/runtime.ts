@@ -8,7 +8,7 @@ import {
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { createMcpEndpoint } from "@/lib/server/mcp/endpoint"
 import { createMcpHandlers } from "@/lib/server/mcp/handlers"
-import { readVacancyFeed } from "@/lib/server/vacancy/feed"
+import { readVacancyFeed, vacancyFeedResponse } from "@/lib/server/vacancy/feed"
 
 // The vacancy feed is every course's newest reading (~1,150 D1 rows), so keep
 // it per isolate for a minute, as /api/vacancies does at the edge. The sweep
@@ -45,15 +45,7 @@ const createVacancyFeedReader = (origin: string) => {
         if (resolved.semester !== null) {
           waitUntil(
             caches.default
-              .put(
-                cacheKey,
-                new Response(JSON.stringify(resolved), {
-                  headers: {
-                    "Content-Type": "application/json; charset=utf-8",
-                    "Cache-Control": "public, max-age=60, s-maxage=60"
-                  }
-                })
-              )
+              .put(cacheKey, vacancyFeedResponse(resolved))
               .catch((error) => {
                 console.error("[mcp] vacancy feed cache write failed", error)
               })

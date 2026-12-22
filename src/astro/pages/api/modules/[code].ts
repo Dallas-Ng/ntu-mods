@@ -1,34 +1,20 @@
 import type { APIRoute } from "astro"
 
 import { ON_DEMAND_CACHE_CONTROL } from "@/lib/edge-cache"
+import { MODULE_CODE } from "@/lib/mcp/limits"
 import { toModuleJson } from "@/lib/module-json"
 import { getLatestModuleSnapshot } from "@/lib/server/edge/get-module-snapshot"
 import { getKnownCodes } from "@/lib/server/edge/known-codes"
 import { rateLimit } from "@/lib/server/guard"
+import {
+  json,
+  jsonError,
+  PUBLIC_API_HEADERS,
+  PUBLIC_MISS_HEADERS
+} from "@/lib/server/json"
 import { withApiMetric } from "@/lib/server/metrics"
 
 export const prerender = false
-
-const headers = {
-  "Content-Type": "application/json; charset=utf-8",
-  "X-Content-Type-Options": "nosniff",
-  "Access-Control-Allow-Origin": "*",
-  // A JSON duplicate of /mods/CODE: keep it out of search results.
-  "X-Robots-Tag": "noindex"
-}
-
-// Same shape the data layer accepts; rejecting the rest here costs no D1 query.
-const CODE = /^[A-Z0-9]{2,12}$/
-
-// A miss is one cheap D1 query, but every distinct code is a cache miss, so
-// unknown codes are cached too.
-const MISS_CACHE = "public, max-age=300, s-maxage=3600"
-
-const reply = (body: unknown, status: number, extra: HeadersInit = {}) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...headers, ...extra }
-  })
 
 /**
  * One module as JSON: the record behind /mods/CODE. Read by the WebMCP
@@ -52,17 +38,15 @@ async function serve(raw: string, url: URL, request: Request) {
   // Before the cheap branches too, so a flood of unique junk URLs (each one a
   // cache miss that still costs a worker run) is counted. Cached responses
   // never reach here.
-  const limited = await rateLimit("MODULE_API_LIMITER", request)
-  if (limited) {
-    // Without this a browser on another origin cannot read the 429.
-    limited.headers.set("Access-Control-Allow-Origin", "*")
-    return limited
-  }
+  const limited = await rateLimit(
+    "MODULE_API_LIMITER",
+    request,
+    PUBLIC_API_HEADERS
+  )
+  if (limited) return limited
 
-  if (!CODE.test(code)) {
-    return reply({ error: "Invalid module code" }, 400, {
-      "Cache-Control": MISS_CACHE
-    })
+  if (!MODULE_CODE.test(code)) {
+    return jsonError("Invalid module code", 400, PUBLIC_MISS_HEADERS)
   }
 
   if (url.search || raw !== code) {
@@ -71,7 +55,7 @@ async function serve(raw: string, url: URL, request: Request) {
       headers: {
         Location: `/api/modules/${encodeURIComponent(code)}`,
         "Cache-Control": "public, max-age=86400",
-        "Access-Control-Allow-Origin": "*"
+        ...PUBLIC_API_HEADERS
       }
     })
   }
@@ -80,9 +64,7 @@ async function serve(raw: string, url: URL, request: Request) {
   // lookup per real module (then cached), however fast someone guesses codes.
   const codes = await getKnownCodes(url.origin)
   if (codes && !codes.has(code)) {
-    return reply({ error: `No module ${code}` }, 404, {
-      "Cache-Control": MISS_CACHE
-    })
+    return jsonError(`No module ${code}`, 404, PUBLIC_MISS_HEADERS)
   }
 
   let snapshot
@@ -90,19 +72,18 @@ async function serve(raw: string, url: URL, request: Request) {
     snapshot = await getLatestModuleSnapshot(code)
   } catch (error) {
     console.error("[api/modules] snapshot failed", error)
-    return reply({ error: "Temporarily unavailable" }, 503, {
-      "Retry-After": "30",
-      "Cache-Control": "no-store"
+    return jsonError("Temporarily unavailable", 503, {
+      ...PUBLIC_API_HEADERS,
+      "Retry-After": "30"
     })
   }
 
   if (!snapshot) {
-    return reply({ error: `No module ${code}` }, 404, {
-      "Cache-Control": MISS_CACHE
-    })
+    return jsonError(`No module ${code}`, 404, PUBLIC_MISS_HEADERS)
   }
 
-  return new Response(JSON.stringify(toModuleJson(snapshot)), {
-    headers: { ...headers, "Cache-Control": ON_DEMAND_CACHE_CONTROL }
+  return json(toModuleJson(snapshot), 200, {
+    ...PUBLIC_API_HEADERS,
+    "Cache-Control": ON_DEMAND_CACHE_CONTROL
   })
 }

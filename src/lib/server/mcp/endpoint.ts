@@ -13,6 +13,7 @@ import {
   rateLimit,
   readTextLimited
 } from "@/lib/server/guard"
+import { jsonError } from "@/lib/server/json"
 import {
   metricsSink,
   withApiMetric,
@@ -25,16 +26,8 @@ import { createMcpServer } from "./server"
 
 export { MAX_BODY_BYTES }
 
-const reply = (status: number, error: string, extra: HeadersInit = {}) =>
-  new Response(JSON.stringify({ error }), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-      ...extra
-    }
-  })
+const reply = (status: number, error: string, extra?: HeadersInit) =>
+  jsonError(error, status, extra)
 
 // The SDK warns on every createMcpHandler call with responseMode "json" that
 // mid-call notifications are dropped. No tool here sends any (each returns

@@ -13,7 +13,7 @@ export const GET: APIRoute = () =>
       title: siteConfig.name,
       version: "1.0.0",
       description:
-        "Read-only access to NTU module records, class indexes, index vacancies and exam timetables. No sign-in required.",
+        "Read-only access to NTU module records, class indexes, index vacancies, exam timetables and programme AU requirements. No sign-in required.",
       websiteUrl: siteConfig.url,
       remotes: [
         {

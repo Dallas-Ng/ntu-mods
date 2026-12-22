@@ -152,4 +152,24 @@ describe("feedback field caps", () => {
     })
     expect(errorSpy).toHaveBeenCalled()
   })
+
+  it("returns consistent { success: false } shape with no-store on 429", async () => {
+    env.FEEDBACK_LIMITER = { limit: vi.fn(async () => ({ success: false })) }
+    const request = new Request("https://ntumods.com/api/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ feedback: "Nice site" })
+    })
+    const res = await feedbackPost({
+      request,
+      url: new URL(request.url)
+    } as never)
+    expect(res.status).toBe(429)
+    expect(res.headers.get("retry-after")).toBe("60")
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.json()).toEqual({
+      success: false,
+      error: "Rate limit exceeded. Retry in a minute."
+    })
+  })
 })

@@ -7,6 +7,13 @@ type ClassType = "LEC" | "LAB" | "SEM" | "TUT" | "DES" | "PRJ"
 const MIN_GUTTER = 64
 // From this width drawings are full size; below it they shrink to fit.
 const ROOMY_GUTTER = 184
+// The heights in the lists below are out of this, then stretched to the window.
+const PATTERN_HEIGHT = 1000
+// Room above the window for the tallest drawing to leave before it wraps.
+const OFFSCREEN = 160
+// How fast each side scrolls against the page. Every piece on a side shares one
+// rate: with their own, they would drift into each other on a long page.
+const SCROLL_RATE = { left: 0.88, right: 0.8 }
 
 /** The class type's solid colour. Follows the palette picked in Appearance. */
 const solid = (type: ClassType) =>
@@ -129,47 +136,81 @@ const popIn = (parents: Element[]) => {
   }
 }
 
+const stickyBox = (side: HTMLElement) => {
+  const box = document.createElement("div")
+  box.className = "sticky top-0 h-screen"
+  side.append(box)
+  return box
+}
+
 /** One thing in a gutter: where it is, and how far away it seems. */
 interface Drift {
   element: Element
   side: "left" | "right"
+  /** Position down the window, out of PATTERN_HEIGHT. */
   top: number
   /** Position across the gutter, 0 to 1. */
   across: number
   tilt?: number
-  /** Pixels moved per pixel scrolled: larger is closer. */
-  speed: number
 }
 
-/** Loose pieces in the empty space beside the content, if there is enough. */
+/**
+ * Loose pieces in the empty space beside the content, from the top of the page
+ * to the footer. Each side is a window-high box that sticks while the page
+ * scrolls, and a piece leaving its top comes back in at the bottom, so a long
+ * page needs no more elements than a short one.
+ */
 const decorateSides = (drifts: Drift[]) => {
   const main = document.querySelector("main")
+  const page = main?.parentElement
   // Full-width pages mark the element their text lines up with.
   const content =
     main?.querySelector("[data-content-edge]") ?? main?.firstElementChild
-  if (!main || !content) return
+  if (!main || !page || !content) return
+  const feedback = document
+    .getElementById("feedback-heading")
+    ?.closest("section")?.firstElementChild
+  const footer = page.querySelector(":scope > footer")
 
+  // `clip`, not `hidden`: a hidden overflow would stop the box from sticking.
   const sides = {
-    left: layer("absolute inset-y-0 left-0 overflow-hidden"),
-    right: layer("absolute inset-y-0 right-0 overflow-hidden")
+    left: layer("absolute top-0 left-0 overflow-clip"),
+    right: layer("absolute top-0 right-0 overflow-clip")
   }
-  const pieces = drifts.map(({ element, side, top, across, tilt, speed }) => {
+  const boxes = { left: stickyBox(sides.left), right: stickyBox(sides.right) }
+  const pieces = drifts.map(({ element, side, top, across, tilt }) => {
     const piece = document.createElement("div")
-    piece.className = "absolute"
-    piece.style.top = `${top}px`
+    piece.className = "absolute top-0"
     piece.style.left = `${across * 100}%`
-    piece.style.translate = "-50% 0"
     piece.style.rotate = `${tilt ?? 0}deg`
     piece.append(element)
-    sides[side].append(piece)
-    return { piece, element, speed }
+    boxes[side].append(piece)
+    return { piece, element, side, top }
   })
 
+  const still = reducedMotion()
+  const place = () => {
+    if (sides.left.hidden) return
+    const range = window.innerHeight + OFFSCREEN
+    const scrolled = still ? 0 : window.scrollY
+    for (const { piece, side, top } of pieces) {
+      const y = (top / PATTERN_HEIGHT) * range - scrolled * SCROLL_RATE[side]
+      const wrapped = ((y % range) + range) % range
+      // The last stretch of the range is above the window, out of sight.
+      const shown = wrapped > window.innerHeight ? wrapped - range : wrapped
+      piece.style.translate = `-50% ${shown}px`
+    }
+  }
+
   const fit = () => {
-    const gutter =
+    const box = main.getBoundingClientRect()
+    const edge =
       content.getBoundingClientRect().left +
-      parseFloat(getComputedStyle(content).paddingLeft) -
-      main.getBoundingClientRect().left
+      parseFloat(getComputedStyle(content).paddingLeft)
+    // The feedback panel below can be wider than the content.
+    const gutter =
+      Math.min(edge, feedback?.getBoundingClientRect().left ?? edge) - box.left
+    const bottom = footer?.getBoundingClientRect().top ?? box.bottom
     const scale = Math.min(1, gutter / ROOMY_GUTTER)
     for (const { piece, element } of pieces) {
       // Class blocks keep their size, so their text stays readable.
@@ -178,31 +219,27 @@ const decorateSides = (drifts: Drift[]) => {
     for (const side of Object.values(sides)) {
       side.hidden = gutter < MIN_GUTTER
       side.style.width = `${gutter}px`
+      side.style.height = `${bottom - box.top}px`
     }
+    place()
   }
   fit()
   // Before the content, so anything the page layers on top covers it.
   main.prepend(sides.left, sides.right)
-  new ResizeObserver(fit).observe(main)
-
   popIn([sides.left, sides.right])
+  new ResizeObserver(fit).observe(page)
+  window.addEventListener("resize", place, { passive: true })
 
   // Pieces only move while the page is scrolled, never by themselves.
-  if (reducedMotion()) return
+  if (still) return
   let frame = 0
-  const drift = () => {
-    frame = 0
-    if (sides.left.hidden) return
-    for (const { piece, speed } of pieces) {
-      piece.style.translate = `-50% ${window.scrollY * speed}px`
-    }
-  }
-  // The page may already be scrolled: start in place, not with a jump.
-  drift()
   window.addEventListener(
     "scroll",
     () => {
-      frame ||= requestAnimationFrame(drift)
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        place()
+      })
     },
     { passive: true }
   )
@@ -230,52 +267,47 @@ const snowflake = (size: number) => {
 
 // Uneven on purpose: matching heights on both sides look like a frame.
 const snowfall = (): Drift[] => [
-  { element: snowflake(20), side: "left", top: 70, across: 0.3, speed: 0.12 },
+  { element: snowflake(20), side: "left", top: 70, across: 0.3 },
   {
     element: looseBlock("LAB"),
     side: "left",
     top: 190,
     across: 0.62,
-    tilt: -14,
-    speed: 0.22
+    tilt: -14
   },
-  { element: snowflake(14), side: "left", top: 330, across: 0.2, speed: 0.08 },
-  { element: snowflake(28), side: "left", top: 520, across: 0.5, speed: 0.18 },
+  { element: snowflake(14), side: "left", top: 330, across: 0.2 },
+  { element: snowflake(28), side: "left", top: 520, across: 0.5 },
   {
     element: looseBlock("PRJ"),
     side: "left",
     top: 700,
     across: 0.3,
-    tilt: 18,
-    speed: 0.25
+    tilt: 18
   },
-  { element: snowflake(16), side: "left", top: 900, across: 0.7, speed: 0.1 },
-  { element: snowflake(14), side: "right", top: 40, across: 0.7, speed: 0.08 },
+  { element: snowflake(16), side: "left", top: 900, across: 0.7 },
+  { element: snowflake(14), side: "right", top: 40, across: 0.7 },
   {
     element: snowflake(26),
     side: "right",
     top: 150,
-    across: 0.35,
-    speed: 0.18
+    across: 0.35
   },
   {
     element: looseBlock("LEC"),
     side: "right",
     top: 360,
     across: 0.65,
-    tilt: 12,
-    speed: 0.24
+    tilt: 12
   },
-  { element: snowflake(16), side: "right", top: 480, across: 0.25, speed: 0.1 },
+  { element: snowflake(16), side: "right", top: 480, across: 0.25 },
   {
     element: looseBlock("SEM"),
     side: "right",
     top: 640,
     across: 0.45,
-    tilt: -20,
-    speed: 0.2
+    tilt: -20
   },
-  { element: snowflake(22), side: "right", top: 820, across: 0.7, speed: 0.14 }
+  { element: snowflake(22), side: "right", top: 820, across: 0.7 }
 ]
 
 const fireworks = (year: number): Drift[] => [
@@ -283,50 +315,43 @@ const fireworks = (year: number): Drift[] => [
     element: firework(["SEM", "PRJ", "SEM"], 120),
     side: "left",
     top: 50,
-    across: 0.4,
-    speed: 0.1
+    across: 0.4
   },
   {
     element: firework(["TUT", "LEC", "TUT"], 64),
     side: "left",
     top: 230,
-    across: 0.72,
-    speed: 0.2
+    across: 0.72
   },
   {
     element: firework(["DES", "TUT", "DES"], 88),
     side: "left",
     top: 560,
-    across: 0.35,
-    speed: 0.14
+    across: 0.35
   },
   {
     element: firework(["LEC", "LAB", "LEC"], 72),
     side: "right",
     top: 110,
-    across: 0.7,
-    speed: 0.18
+    across: 0.7
   },
   {
     element: firework(["PRJ", "DES", "PRJ"], 136),
     side: "right",
     top: 300,
-    across: 0.45,
-    speed: 0.1
+    across: 0.45
   },
   {
     element: firework(["SEM", "LAB", "SEM"], 60),
     side: "right",
     top: 720,
-    across: 0.65,
-    speed: 0.22
+    across: 0.65
   },
   {
     element: yearBlocks(year),
     side: "right",
     top: 520,
-    across: 0.5,
-    speed: 0.14
+    across: 0.5
   }
 ]
 

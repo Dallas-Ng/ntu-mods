@@ -113,7 +113,7 @@ export function ProgrammePicker({
           </PopoverTrigger>
           <PopoverContent
             align="start"
-            className="w-[min(30rem,calc(100vw-2rem))] p-0">
+            className="w-[var(--radix-popover-trigger-width)] min-w-[min(22rem,calc(100vw-2rem))] p-0">
             <Command shouldFilter={false} loop>
               <CommandInput
                 placeholder="Search programmes..."

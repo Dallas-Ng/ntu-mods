@@ -43,6 +43,7 @@
 - Search across titles, descriptions and topics, with phrases such as "BDE with no exam not on Friday" turned into removable filters
 - Module pages with prerequisites, exam dates, workload information and past index history
 - Exam timetable browser with search and grouping
+- Academic calendar with a subscription feed for your calendar app
 - Favourite modules, and a student links page for STARS, NTULearn, Degree Audit and other portals
 
 **Campus map**
@@ -55,6 +56,8 @@
 
 - CGPA planner: the average grade needed for each honours class, from a manual entry or an uploaded transcript
 - FGO optimiser: which modules to Flexible-Grade for the highest CGPA, accounting for earlier FGO and S/U use
+- Degree Audit checker: AU progress by requirement, from an uploaded Degree Audit or transcript
+- Programme AU requirements, and a side-by-side comparison of up to three programmes
 - Timetable wallpaper maker
 
 **For developers and AI assistants**
@@ -75,7 +78,7 @@
 
 ## Getting started
 
-You need Node.js 22+ and [pnpm](https://pnpm.io/).
+You need Node.js 22.5+ and [pnpm](https://pnpm.io/).
 
 ```bash
 git clone https://github.com/Dallas-Ng/ntu-mods.git
@@ -123,12 +126,12 @@ Contributions of every size are welcome, whether that is a typo fix, a bug repor
 
 1. For anything beyond a small fix, open an issue first so we can agree on the approach.
 2. Fork the repository and create a branch, for example `feat/my-feature`.
-3. Make your change, then run `pnpm lint` and `pnpm test`.
+3. Make your change, then run `pnpm lint`, `pnpm format:check` and `pnpm test`.
 4. Open a pull request and fill in the template.
 
 Setup steps and the full checklist are in [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, see [SECURITY.md](SECURITY.md). Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md). If you get stuck, open an issue or ask in your pull request; questions are welcome.
 
-Maintainers: `python3 scraper/main.py --help` covers course data refreshes, and [data-publish.yml](.github/workflows/data-publish.yml) shows how a refresh is published.
+Maintainers: `python3 scraper/main.py --help` covers course data refreshes, and [data-publish.yml](.github/workflows/data-publish.yml) shows how a refresh is published. Cloudflare dashboard settings are in [docs/deployment.md](docs/deployment.md).
 
 ## Support
 

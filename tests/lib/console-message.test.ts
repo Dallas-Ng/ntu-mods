@@ -10,6 +10,9 @@ const INTERNAL_PATHS = [
   "/developers/mcp"
 ]
 
+const { serveTakeaway } = vi.hoisted(() => ({ serveTakeaway: vi.fn() }))
+vi.mock("@/astro/lib/console-takeaway", () => ({ serveTakeaway }))
+
 const load = async () => {
   vi.resetModules()
   return import("@/astro/lib/console-message")
@@ -43,6 +46,26 @@ describe("console message", () => {
     const repo = CONSOLE_LINKS.find((link) => link.label === "GitHub")
     expect(repo && "url" in repo ? repo.url : undefined).toBe(
       siteConfig.links.repo
+    )
+  })
+
+  it("passes the order on and returns a line instead of undefined", async () => {
+    serveTakeaway.mockResolvedValue(undefined)
+    await load()
+
+    expect(window.takeaway?.("SC1003")).toBe("Order received!")
+    await vi.waitFor(() => expect(serveTakeaway).toHaveBeenCalledWith("SC1003"))
+  })
+
+  it("says the kitchen is closed when an order fails", async () => {
+    serveTakeaway.mockRejectedValue(new Error("stale chunk"))
+    await load()
+
+    window.takeaway?.()
+    await vi.waitFor(() =>
+      expect(log).toHaveBeenLastCalledWith(
+        expect.stringContaining("kitchen is closed")
+      )
     )
   })
 

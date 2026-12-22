@@ -4,10 +4,11 @@ import { env, waitUntil } from "cloudflare:workers"
 import { rateLimit } from "@/lib/server/guard"
 import { json, jsonError, NOINDEX_HEADER } from "@/lib/server/json"
 import { type MetricContext, withApiMetric } from "@/lib/server/metrics"
-import { reverseWalk, type WalkResult } from "@/lib/venue-map"
+import { pointWalk, reverseWalk, type WalkResult } from "@/lib/venue-map"
 import {
   buildWalk,
   parsePoint,
+  pointKey,
   ROUTE_CACHE_VERSION,
   sortPair,
   UPSTREAM,
@@ -46,6 +47,9 @@ async function serve(url: URL, request: Request, metric: MetricContext) {
     "Cache-Control": "public, max-age=86400, s-maxage=31536000"
   }
   const reply = (r: WalkResult) => json(flip ? reverseWalk(r) : r, 200, headers)
+
+  // Two venues at the same point: MazeMap has no zero-length route.
+  if (pointKey(a) === pointKey(b)) return reply(pointWalk(s))
 
   // Hits skip the rate limit and MazeMap.
   const cacheKey = new Request(

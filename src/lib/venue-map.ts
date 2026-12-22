@@ -229,10 +229,19 @@ export const reverseWalk = (w: WalkResult): WalkResult => ({
   changes: w.changes.map((c) => ({ ...c, from: c.to, to: c.from })).reverse()
 })
 
+/** A walk from a point to itself: two venues can share one map point. */
+export const pointWalk = (p: Place): WalkResult => ({
+  metres: 0,
+  seconds: 0,
+  segments: [{ z: p.z, pts: [p.lon, p.lat, p.lon, p.lat] }],
+  changes: []
+})
+
 const walkCache = new Map<string, Promise<WalkResult | null>>()
 const walkKey = (p: Place) => `${p.lon},${p.lat},${p.z}`
 
 export const fetchWalk = (a: Place, b: Place) => {
+  if (walkKey(a) === walkKey(b)) return Promise.resolve(pointWalk(a))
   const key = `${walkKey(a)}>${walkKey(b)}`
   const back = walkCache.get(`${walkKey(b)}>${walkKey(a)}`)
   let p = walkCache.get(key)

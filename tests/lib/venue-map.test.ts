@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
   dayStops,
+  fetchWalk,
   findStopClashes,
   fmtMin,
   formatOtherVenues,
   legStatus,
   levelLabel,
   levelShort,
+  pointWalk,
   project,
   reverseWalk,
   ringsBounds,
@@ -15,6 +17,10 @@ import {
   type MapVenue,
   type VenueData
 } from "@/lib/venue-map"
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 const venue = (key: string): MapVenue => ({
   poi: 1,
@@ -296,5 +302,25 @@ describe("reverseWalk", () => {
 
   it("is its own inverse", () => {
     expect(reverseWalk(reverseWalk(walk))).toEqual(walk)
+  })
+})
+
+describe("pointWalk and fetchWalk", () => {
+  const p = { lon: 103.680353, lat: 1.346624, z: -2 }
+
+  it("builds a zero-length walk with one degenerate segment", () => {
+    expect(pointWalk(p)).toEqual({
+      metres: 0,
+      seconds: 0,
+      segments: [{ z: -2, pts: [103.680353, 1.346624, 103.680353, 1.346624] }],
+      changes: []
+    })
+  })
+
+  it("does not call the API for two venues at the same point", async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    await expect(fetchWalk(p, { ...p })).resolves.toEqual(pointWalk(p))
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,8 @@
 import {
   CLIENT_INFO_META_KEY,
-  createMcpHandler
+  createMcpHandler,
+  MissingRequiredClientCapabilityError,
+  UnsupportedProtocolVersionError
 } from "@modelcontextprotocol/server"
 import { env, waitUntil } from "cloudflare:workers"
 
@@ -50,6 +52,13 @@ function withoutJsonModeWarning<T>(build: () => T): T {
   }
 }
 
+// The SDK reports rejected caller requests through onerror as well as our own
+// faults. Keep the rejections at warn so real faults remain errors.
+const isCallerRejection = (error: Error) =>
+  error instanceof UnsupportedProtocolVersionError ||
+  error instanceof MissingRequiredClientCapabilityError ||
+  error.message.startsWith("Rejected inbound request")
+
 // Anything else is "other", so callers cannot invent method labels.
 const KNOWN_METHODS = new Set([
   "initialize",
@@ -97,7 +106,11 @@ export function createMcpEndpoint(handlers: McpHandlers) {
       {
         legacy: "stateless",
         responseMode: "json",
-        onerror: (error) => console.error("[mcp] protocol error", error.message)
+        onerror: (error) =>
+          (isCallerRejection(error) ? console.warn : console.error)(
+            "[mcp] protocol error",
+            error.message
+          )
       }
     )
   )

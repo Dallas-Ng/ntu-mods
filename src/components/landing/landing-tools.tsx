@@ -2,20 +2,28 @@ import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { cardVariants, controlOnCard } from "@/components/ui/card"
-import { TextLink } from "@/components/ui/text-link"
+import { TextLink, CardCta } from "@/components/ui/text-link"
 import { NewBadge } from "@/components/new-dot"
 
 // The two tools students ask about most, as large tiles with their guide.
 const FEATURED: string[] = ["/tools/fgo-optimiser", "/tools/cgpa-planner"]
 
+// Additional degree and audit tools, shown as a compact row underneath.
+const SECONDARY: string[] = [
+  "/tools/degree-audit",
+  "/tools/au-requirements",
+  "/tools/compare-programmes"
+]
+
 const LandingTools = () => {
-  const tools = siteConfig.tools.filter((t) => FEATURED.includes(t.href))
+  const featured = siteConfig.tools.filter((t) => FEATURED.includes(t.href))
+  const secondary = siteConfig.tools.filter((t) => SECONDARY.includes(t.href))
 
   return (
     <section className="mx-auto max-w-7xl px-4">
       <div className="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <h2 className="landing-reveal max-w-2xl text-3xl leading-none font-bold tracking-tighter md:text-4xl">
-          Tools for your grades
+          Tools for your grades and degree
         </h2>
         <TextLink href="/tools" variant="action" className="text-base">
           All student tools
@@ -23,7 +31,7 @@ const LandingTools = () => {
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
-        {tools.map((tool) => (
+        {featured.map((tool) => (
           <div
             key={tool.href}
             className={cn(
@@ -55,6 +63,29 @@ const LandingTools = () => {
               )}
             </div>
           </div>
+        ))}
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {secondary.map((tool) => (
+          <a
+            key={tool.href}
+            href={tool.href}
+            className={cn(
+              cardVariants({ interactive: true }),
+              "landing-reveal group flex flex-col justify-between gap-4 p-5"
+            )}>
+            <div>
+              <h3 className="text-base leading-snug font-bold">
+                {tool.name}
+                {tool.isNew && (
+                  <NewBadge size="md" className="ml-2 align-middle" />
+                )}
+              </h3>
+              <p className="text-muted-foreground mt-2 text-sm">{tool.desc}</p>
+            </div>
+            <CardCta>Open</CardCta>
+          </a>
         ))}
       </div>
     </section>

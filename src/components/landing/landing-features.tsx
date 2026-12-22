@@ -117,7 +117,7 @@ const FEATURES: Feature[] = [
   {
     name: "Student tools",
     href: "/tools",
-    desc: "Free tools that run in your browser, from FGO planning to CGPA targets."
+    desc: "Free browser tools for FGO, CGPA targets, Degree Audit and programme AU requirements."
   }
 ]
 

@@ -30,6 +30,13 @@ const TIMEOUT_MS = 10_000
 const RUN_DEADLINE_MS = 45_000
 /** Only one run at a time: the lease outlasts the longest possible run. */
 const LEASE_MS = 70_000
+/**
+ * Requests stop by RUN_DEADLINE_MS and the last may take TIMEOUT_MS, so the
+ * run's whole limit stays inside the lease. D1 retries share that limit.
+ */
+const RUN_LIMIT_MS = Math.min(LEASE_MS, RUN_DEADLINE_MS + TIMEOUT_MS)
+/** Wait between retries while D1 is busy with a long export or import. */
+const DB_RETRY_MS = 1_000
 /** A reply slower than this means NTU is struggling: stop the run. */
 const SLOW_MS = 5_000
 /** Consecutive failed runs before the breaker first pauses all sweeps. */
@@ -116,6 +123,7 @@ export interface SweepResult {
   status:
     | "paused"
     | "busy"
+    | "db-busy"
     | "off"
     | "closed"
     | "no-semester"
@@ -153,6 +161,46 @@ const SAVE_HISTORY_SQL = `INSERT OR IGNORE INTO vacancy_history
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/** D1 rejects every query while it runs a long export or import. */
+function isDbBusy(error: unknown): boolean {
+  const message = errorMessage(error)
+  return (
+    message.includes("long-running export") ||
+    message.includes("long-running import")
+  )
+}
+
+/**
+ * Retry a D1 call while it is busy with an export or import, until `deadline`
+ * (a clock() time). Any other error is rethrown at once.
+ */
+async function retryDbBusy<T>(
+  call: () => Promise<T>,
+  sleep: (ms: number) => Promise<void>,
+  clock: () => number,
+  deadline: number
+): Promise<T> {
+  let waited = 0
+  const started = clock()
+  for (;;) {
+    try {
+      return await call()
+    } catch (error) {
+      if (!isDbBusy(error)) throw error
+      const now = Math.max(clock(), started + waited)
+      if (now >= deadline) throw error
+      const wait = Math.min(DB_RETRY_MS, deadline - now)
+      waited += wait
+      await sleep(wait)
+      if (Math.max(clock(), started + waited) >= deadline) throw error
+    }
+  }
+}
+
 /**
  * A missing or unreadable breaker row reads as closed, so it cannot wedge the
  * sweep.
@@ -181,6 +229,15 @@ function shuffle<T>(items: T[], random: () => number): T[] {
   return out
 }
 
+async function releaseLease(db: D1Database, token: string): Promise<void> {
+  try {
+    await db.prepare(RELEASE_LEASE_SQL).bind(token).run()
+  } catch (error) {
+    // Busy release must not hide the result; the lease expires on its own.
+    if (!isDbBusy(error)) throw error
+  }
+}
+
 /** `now` is the cron's scheduled time; it picks the slice and stamps rows. */
 export async function runVacancySweep(
   deps: SweepDeps,
@@ -188,11 +245,19 @@ export async function runVacancySweep(
 ): Promise<SweepResult> {
   const { db } = deps
   const clock = deps.clock ?? Date.now
+  const deadline = clock() + RUN_LIMIT_MS
 
   // Both reads in one query, so one D1 round trip.
-  const state = await db
-    .prepare(START_SQL)
-    .first<{ breaker: string | null; sem: string | null }>()
+  let state: { breaker: string | null; sem: string | null } | null
+  try {
+    state = await db
+      .prepare(START_SQL)
+      .first<{ breaker: string | null; sem: string | null }>()
+  } catch (error) {
+    if (isDbBusy(error))
+      return { status: "db-busy", reason: errorMessage(error) }
+    throw error
+  }
   const breaker = readBreaker(state?.breaker ?? undefined)
   if (breaker.pausedUntil > now) return { status: "paused" }
   if (!state?.sem) return { status: "no-semester" }
@@ -207,12 +272,23 @@ export async function runVacancySweep(
   // The expiry doubles as this run's token, so a run that overran its lease
   // cannot release the next run's.
   const token = String(clock() + LEASE_MS)
-  const lease = await db.prepare(TAKE_LEASE_SQL).bind(token, clock()).run()
+  let lease
+  try {
+    lease = await db.prepare(TAKE_LEASE_SQL).bind(token, clock()).run()
+  } catch (error) {
+    if (isDbBusy(error))
+      return { status: "db-busy", sem, reason: errorMessage(error) }
+    throw error
+  }
   if (!lease.meta.changes) return { status: "busy", sem }
   try {
-    return await sweepSlice(deps, now, sem, interval, breaker)
+    return await sweepSlice(deps, now, sem, interval, breaker, deadline)
+  } catch (error) {
+    if (isDbBusy(error))
+      return { status: "db-busy", sem, reason: errorMessage(error) }
+    throw error
   } finally {
-    await db.prepare(RELEASE_LEASE_SQL).bind(token).run()
+    await releaseLease(db, token)
   }
 }
 
@@ -221,7 +297,8 @@ async function sweepSlice(
   now: number,
   sem: string,
   interval: number,
-  breaker: Breaker
+  breaker: Breaker,
+  deadline: number
 ): Promise<SweepResult> {
   const { db } = deps
   const doFetch = deps.fetch ?? fetch
@@ -367,7 +444,8 @@ async function sweepSlice(
     : nextBreaker(breaker, failed, now, retryAfter)
   if (JSON.stringify(after) !== JSON.stringify(breaker))
     writes.push(db.prepare(SAVE_BREAKER_SQL).bind(JSON.stringify(after)))
-  if (writes.length) await db.batch(writes)
+  if (writes.length)
+    await retryDbBusy(() => db.batch(writes), sleep, clock, deadline)
 
   // A mismatch that has lasted this long needs a human: a data refresh has not
   // caught up, and the sweep can go on checking hourly indefinitely.

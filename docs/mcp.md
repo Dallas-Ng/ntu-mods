@@ -15,7 +15,7 @@ A public, read-only [MCP](https://modelcontextprotocol.io) server at `https://nt
 Every public API and tool uses the same names, so what works in one works in the others:
 
 - **`code`**: a module code. **`query`**: search text, at most `MAX_QUERY_LENGTH` characters.
-- **`limit`**: how many results to return. A higher number is lowered to the maximum. In the result, **`total`** counts every match and **`shown`** is how many came back.
+- **`limit`**: how many results to return. `/api/programme-au` lowers a higher number to its maximum, while `/mcp` rejects it, because the tool schema states the maximum. In the result, **`total`** counts every match and **`shown`** is how many came back.
 - **`year`** and **`semester`**: passed together, or both left out for the latest semester.
 - **Semester code**: `2026;2` in tool results and records. `2026_2` is the same code in file names and the `/api/vacancies` feed.
 

@@ -717,7 +717,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
       semester: `${year};${semester}`,
       ...filterExams(all, {
         query: queryOf(args.query),
-        date: String(args.date ?? "").slice(0, 40),
+        date: String(args.date ?? ""),
         limit: limitOf(args.limit, MCP_EXAMS_DEFAULT_LIMIT, MCP_EXAMS_MAX_LIMIT)
       })
     }

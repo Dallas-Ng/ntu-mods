@@ -4,6 +4,7 @@ import { backtickToCode } from "@/lib/developers/docs-helpers"
 import {
   MAX_BODY_KB,
   MAX_PROGRAMME_ID_LENGTH,
+  MAX_QUERY_LENGTH,
   MCP_DISABLED_RETRY_AFTER,
   MCP_EXAMS_DEFAULT_LIMIT,
   MCP_EXAMS_MAX_LIMIT,
@@ -13,7 +14,6 @@ import {
   MCP_SEARCH_DEFAULT_LIMIT,
   MCP_SEARCH_MAX_LIMIT
 } from "@/lib/mcp/limits"
-import { MAX_QUERY_LENGTH } from "@/lib/mcp/validate"
 import { TextLink } from "@/components/ui/text-link"
 import DocHeading from "@/astro/components/DocHeading.astro"
 import StaticCode from "@/astro/components/StaticCode.astro"

@@ -320,7 +320,7 @@ export function createMcpHandlers(deps: McpDeps) {
         semester: `${year};${semester}`,
         ...filterExams(Object.values(await loadExams(year, semester)), {
           query: queryOf(args.query),
-          date: String(args.date ?? "").slice(0, 40),
+          date: String(args.date ?? ""),
           limit: limitOf(
             args.limit,
             MCP_EXAMS_DEFAULT_LIMIT,

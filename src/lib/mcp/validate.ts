@@ -15,7 +15,7 @@ import { MODULE_TOPICS, getTopic } from "@/lib/module-topics"
 import {
   PROGRAMME_CATEGORIES,
   type ProgrammeCategory
-} from "@/lib/programme-au"
+} from "@/lib/programme-au-categories"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { ToolError } from "@/lib/webmcp/core"
 

@@ -37,12 +37,12 @@ const LIMITS = {
   max: PROGRAMME_AU_API_MAX_LIMIT
 }
 const FLAGS = new Set(["noPhysics", "includeYears"])
-const FLAG_VALUES: Record<string, boolean> = {
-  "1": true,
-  true: true,
-  "0": false,
-  false: false
-}
+const FLAG_VALUES = new Map([
+  ["1", true],
+  ["true", true],
+  ["0", false],
+  ["false", false]
+])
 
 /** Query text as tool arguments. An empty value counts as left out. */
 function argsFromQuery(params: URLSearchParams): Args {
@@ -53,13 +53,16 @@ function argsFromQuery(params: URLSearchParams): Args {
         `Unknown parameter ${name.slice(0, 64)}. Use ${PROGRAMME_AU_PARAMS.join(", ")}.`
       )
     }
+    if (params.getAll(name).length > 1) {
+      throw new ToolError(`Pass ${name} only once.`)
+    }
     const value = raw.trim()
     if (!value) continue
     if (!FLAGS.has(name)) {
       args[name] = value
       continue
     }
-    const flag = FLAG_VALUES[value.toLowerCase()]
+    const flag = FLAG_VALUES.get(value.toLowerCase())
     if (flag === undefined) {
       throw new ToolError(`${name} must be 1, true, 0 or false.`)
     }

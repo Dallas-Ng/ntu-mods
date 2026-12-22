@@ -124,7 +124,10 @@ describe("/api/programme-au", () => {
     ["noPhysics=maybe", "noPhysics"],
     ["includeYears=maybe", "includeYears"],
     ["q=accountancy", "Unknown parameter q."],
+    ["noPhysics=constructor", "noPhysics must be 1, true, 0 or false."],
+    ["includeYears=__proto__", "includeYears must be 1, true, 0 or false."],
     ["category=nope", "category"],
+    ["category=nope&category=usp", "Pass category only once."],
     [`query=${"x".repeat(101)}`, "query"]
   ])("rejects ?%s with 400 naming the problem", async (query, message) => {
     const { res, body } = await get(query)

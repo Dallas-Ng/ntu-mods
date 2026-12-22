@@ -69,7 +69,12 @@ export function normaliseDate(value: string): string {
     : MONTHS.findIndex((name) => written && name.startsWith(written[2]))
   const date = new Date(Date.UTC(year, month, day))
   // Rejects dates that do not exist, such as 31 February.
-  if (month < 0 || date.getUTCMonth() !== month || date.getUTCDate() !== day) {
+  if (
+    month < 0 ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month ||
+    date.getUTCDate() !== day
+  ) {
     throw new ToolError(
       `"${value.trim().slice(0, 40)}" is not a date. Use YYYY-MM-DD or a written date with the year, such as 23 November 2026.`
     )

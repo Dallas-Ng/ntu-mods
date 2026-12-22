@@ -357,8 +357,8 @@ export const WEBMCP_TOOLS = [
       },
       category: {
         type: "string",
-        enum: PROGRAMME_CATEGORIES,
-        description: "Only programmes in this category. Omit for all."
+        enum: ["all", ...PROGRAMME_CATEGORIES],
+        description: "Only programmes in this category, or 'all' (default)."
       },
       cohort: {
         type: "string",

@@ -446,3 +446,31 @@ describe("metrics", () => {
     expect(blobs().map((b) => b[1])).toEqual(["other", ""])
   })
 })
+
+describe("inputs through the tool schema", () => {
+  const run = async (name: string, args: Record<string, unknown>) => {
+    vi.spyOn(console, "log").mockImplementation(() => {})
+    const res = await handle()(call(name, args))
+    return (await res.text()).replaceAll("\\", "")
+  }
+
+  it("accepts category all, as the REST API does", async () => {
+    const body = await run("get_programme_au", { category: "all", limit: 1 })
+    expect(body).toContain('"shown":1')
+  })
+
+  it("rejects a limit over the maximum", async () => {
+    const body = await run("get_programme_au", { limit: 500 })
+    expect(body).toContain("limit must be <= 25")
+  })
+
+  it("checks the whole date, however much space surrounds it", async () => {
+    const pad = " ".repeat(40)
+    expect(await run("list_exams", { date: `${pad}not-a-date` })).toContain(
+      "is not a date"
+    )
+    expect(
+      await run("list_exams", { date: `${pad}23 November 2026` })
+    ).toContain('"total":')
+  })
+})

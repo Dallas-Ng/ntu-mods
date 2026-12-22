@@ -6,6 +6,14 @@
 // `node:fs`.
 
 import COHORTS_JSON from "@/data/api/programme-au/cohorts.json"
+
+import type { ProgrammeCategory } from "./programme-au-categories"
+
+export {
+  CATEGORY_SHORT_LABELS,
+  PROGRAMME_CATEGORIES,
+  type ProgrammeCategory
+} from "./programme-au-categories"
 export {
   PROGRAMME_AU_CHANGE_EVENT,
   PROGRAMME_AU_STORAGE_KEY,
@@ -13,17 +21,6 @@ export {
   saveProgrammeSelection,
   type ProgrammeAuSelection
 } from "./programme-au-storage"
-
-export type ProgrammeCategory =
-  | "single-major"
-  | "second-major"
-  | "double-major"
-  | "cn-yang"
-  | "double-degree"
-  | "integrated"
-  | "usp"
-  | "taisp"
-  | "ngl"
 
 export interface AuValue {
   au: number
@@ -105,22 +102,6 @@ export interface BucketSummary {
 }
 
 export const MINOR_AU_REQUIREMENT = 15
-
-export const CATEGORY_SHORT_LABELS: Record<ProgrammeCategory, string> = {
-  "single-major": "Single Major",
-  "second-major": "Second Major",
-  "double-major": "Double Major",
-  "cn-yang": "CN Yang",
-  "double-degree": "Double Degree",
-  integrated: "Integrated",
-  usp: "USP",
-  taisp: "TAISP",
-  ngl: "NGL"
-}
-
-export const PROGRAMME_CATEGORIES = Object.keys(
-  CATEGORY_SHORT_LABELS
-) as ProgrammeCategory[]
 
 const COHORTS = COHORTS_JSON as ProgrammeAuCohortMeta[]
 

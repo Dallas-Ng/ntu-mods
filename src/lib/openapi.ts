@@ -9,7 +9,7 @@ import {
   MAX_QUERY_LENGTH,
   MODULE_CODE
 } from "@/lib/mcp/limits"
-import { PROGRAMME_CATEGORIES } from "@/lib/programme-au"
+import { PROGRAMME_CATEGORIES } from "@/lib/programme-au-categories"
 import { VACANCY_INFO } from "@/lib/vacancy/format"
 
 export interface OpenApiInput {
@@ -282,8 +282,8 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               name: "includeYears",
               in: "query",
               description:
-                "Pass `1` or `true` to include year-by-year AU totals on list responses with more than 10 programmes.",
-              schema: { type: "string", enum: ["1", "true"] }
+                "Pass `1` or `true` to include year-by-year AU totals on list responses with more than 10 programmes. Pass `0` or `false` (or omit) for the default.",
+              schema: { type: "string", enum: ["1", "true", "0", "false"] }
             }
           ],
           responses: {
@@ -344,7 +344,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             },
             "400": {
               description:
-                "A query parameter is invalid: `q` is too long, `category` is unknown, `id` is too long or `noPhysics` is not boolean-like.",
+                "A query parameter is invalid: `q` is too long, `category` is unknown, `id` is too long, or `noPhysics` or `includeYears` is not boolean-like.",
               content: json(ref("Error"), { error: "Invalid query parameter" })
             },
             "404": {

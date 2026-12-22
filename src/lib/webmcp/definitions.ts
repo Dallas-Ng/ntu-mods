@@ -13,7 +13,7 @@ import {
   MCP_SEARCH_MAX_LIMIT
 } from "@/lib/mcp/limits"
 import { MODULE_TOPICS } from "@/lib/module-topics"
-import { PROGRAMME_CATEGORIES } from "@/lib/programme-au"
+import { PROGRAMME_CATEGORIES } from "@/lib/programme-au-categories"
 
 import type { ToolDefinition } from "./core"
 

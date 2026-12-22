@@ -33,6 +33,13 @@ const FALSE_VALUES = new Set(["0", "false", ""])
 
 const badRequest = (error: string) => jsonError(error, 400, PUBLIC_MISS_HEADERS)
 
+/** Boolean query flag: false when absent, null when the value is invalid. */
+function flagParam(url: URL, name: string): boolean | null {
+  const value = (url.searchParams.get(name) ?? "").trim().toLowerCase()
+  if (TRUE_VALUES.has(value)) return true
+  return FALSE_VALUES.has(value) ? false : null
+}
+
 export const GET: APIRoute = ({ url, request }) =>
   withApiMetric("programme_au", "get_programme_au", request, () =>
     serve(url, request)
@@ -68,23 +75,14 @@ async function serve(url: URL, request: Request) {
     )
   }
 
-  const rawNoPhysics = url.searchParams.get("noPhysics")
-  const noPhysicsParam = rawNoPhysics?.trim().toLowerCase() ?? ""
-  if (
-    rawNoPhysics !== null &&
-    !TRUE_VALUES.has(noPhysicsParam) &&
-    !FALSE_VALUES.has(noPhysicsParam)
-  ) {
+  const noPhysics = flagParam(url, "noPhysics")
+  if (noPhysics === null) {
     return badRequest("noPhysics must be 1, true, 0 or false")
   }
-  const noPhysics = TRUE_VALUES.has(noPhysicsParam)
-
-  const includeYearsParam = url.searchParams
-    .get("includeYears")
-    ?.trim()
-    .toLowerCase()
-  const includeYears =
-    includeYearsParam === "1" || includeYearsParam === "true" ? true : undefined
+  const includeYears = flagParam(url, "includeYears")
+  if (includeYears === null) {
+    return badRequest("includeYears must be 1, true, 0 or false")
+  }
 
   const result = queryProgrammeAu({
     id,
@@ -92,7 +90,8 @@ async function serve(url: URL, request: Request) {
     query,
     category: categoryParam as ProgrammeCategory | "all",
     noPhysics,
-    includeYears
+    // Off means the default: years on short lists only.
+    includeYears: includeYears || undefined
   })
 
   if (result.unknownCohort) {

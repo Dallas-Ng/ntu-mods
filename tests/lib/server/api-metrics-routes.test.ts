@@ -91,15 +91,25 @@ describe("/api/programme-au", () => {
     expect(ds.writeDataPoint.mock.calls[0][0].blobs[0]).toBe("programme_au")
   })
 
-  it("rejects invalid noPhysics values with 400", async () => {
-    const badFlag = new URL(
-      "https://ntumods.com/api/programme-au?noPhysics=maybe"
-    )
-    const resFlag = await getProgrammeAu({
-      url: badFlag,
-      request: new Request(badFlag)
+  it.each(["noPhysics=maybe", "includeYears=maybe"])(
+    "rejects %s with 400",
+    async (query) => {
+      const url = new URL(`https://ntumods.com/api/programme-au?${query}`)
+      const res = await getProgrammeAu({
+        url,
+        request: new Request(url)
+      } as Parameters<typeof getProgrammeAu>[0])
+      expect(res.status).toBe(400)
+    }
+  )
+
+  it("returns 404 for an unknown cohort", async () => {
+    const url = new URL("https://ntumods.com/api/programme-au?cohort=1999-2000")
+    const res = await getProgrammeAu({
+      url,
+      request: new Request(url)
     } as Parameters<typeof getProgrammeAu>[0])
-    expect(resFlag.status).toBe(400)
+    expect(res.status).toBe(404)
   })
 })
 

@@ -14,6 +14,41 @@ import { runVacancySweep } from "@/lib/server/vacancy/sweep"
 const ARCHIVE_OFFERING_PATH = /^\/mods\/[A-Z0-9]+\/\d{4}\/(?:1|2|S|T)(?:\.md)?$/
 const ARCHIVE_ASSET_PATH = /^\/_astro\//
 
+const JUNK_PREFIXES = ["/wp-admin", "/wp-content", "/wp-includes", "/wp-json"]
+const PHP_SUFFIX = /\.php(?:\.(?:bak|old|save|swp|txt)|~)?$/i
+const JUNK_NOT_FOUND_CACHE = "public, max-age=300, s-maxage=3600"
+const ASSET_NOT_FOUND_CACHE = "public, max-age=60"
+
+// Paths this site can never serve: answer them without an archive or Astro
+// lookup, which would only add a second 404 span.
+export function isJunkPath(pathname: string): boolean {
+  if (pathname.startsWith("/_next/")) return true
+  if (PHP_SUFFIX.test(pathname)) return true
+  if (
+    JUNK_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
+  ) {
+    return true
+  }
+  if (pathname === "/.well-known" || pathname.startsWith("/.well-known/")) {
+    return false
+  }
+  return pathname.split("/").some((segment) => segment.startsWith("."))
+}
+
+function notFoundResponse(method: string, cacheControl: string): Response {
+  return new Response(method === "HEAD" ? null : "Not found", {
+    status: 404,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex",
+      "Cache-Control": cacheControl
+    }
+  })
+}
+
 export function shouldProxyToArchive(
   method: string,
   pathname: string
@@ -45,6 +80,12 @@ export default {
       const { handleMcpRequest } = await import("@/lib/server/mcp/runtime")
       return handleMcpRequest(request, url.origin)
     }
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      isJunkPath(pathname)
+    ) {
+      return notFoundResponse(request.method, JUNK_NOT_FOUND_CACHE)
+    }
     const isOfferingPath = ARCHIVE_OFFERING_PATH.test(pathname)
     let archiveFallback = false
     if (env.ARCHIVE && shouldProxyToArchive(request.method, pathname)) {
@@ -65,6 +106,11 @@ export default {
         err = error
       }
       void res?.body?.cancel?.()
+      // Static assets are served before the Worker, so a missing /_astro/*
+      // file is final; do not repeat the lookup inside Astro.
+      if (res?.status === 404 && ARCHIVE_ASSET_PATH.test(pathname)) {
+        return notFoundResponse(request.method, ASSET_NOT_FOUND_CACHE)
+      }
       archiveFallback = true
       if (isOfferingPath) {
         const log =

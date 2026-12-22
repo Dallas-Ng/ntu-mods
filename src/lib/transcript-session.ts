@@ -2,6 +2,7 @@
 // transcript), shared by the AU progress, CGPA planner and FGO optimiser tools.
 // Everything stays in the browser tab and clears when the tab closes.
 
+import { isAuTargets, type AuTargets } from "@/lib/au-targets"
 import type { ParsedTranscript } from "@/lib/fgo"
 
 export const TRANSCRIPT_SESSION_KEY = "ntumods:transcript-session"
@@ -9,6 +10,8 @@ export const TRANSCRIPT_SESSION_KEY = "ntumods:transcript-session"
 export interface SessionTranscript {
   fileName: string
   parsed: ParsedTranscript
+  /** Required AUs the student typed in for this PDF. */
+  editedAu?: AuTargets
 }
 
 function storage(): Storage | null {
@@ -54,6 +57,13 @@ function isSessionTranscript(value: unknown): value is SessionTranscript {
     return false
   }
   if (
+    transcript.requiredAu !== undefined &&
+    !isAuTargets(transcript.requiredAu)
+  )
+    return false
+  if (candidate.editedAu !== undefined && !isAuTargets(candidate.editedAu))
+    return false
+  if (
     transcript.statedCgpa !== null &&
     typeof transcript.statedCgpa !== "number"
   ) {
@@ -74,7 +84,11 @@ export function readSessionTranscript(): SessionTranscript | null {
     if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
     if (!isSessionTranscript(parsed)) return null
-    return { fileName: parsed.fileName, parsed: parsed.parsed }
+    return {
+      fileName: parsed.fileName,
+      parsed: parsed.parsed,
+      ...(parsed.editedAu ? { editedAu: parsed.editedAu } : {})
+    }
   } catch {
     return null
   }
@@ -82,14 +96,15 @@ export function readSessionTranscript(): SessionTranscript | null {
 
 export function saveSessionTranscript(
   fileName: string,
-  parsed: ParsedTranscript
+  parsed: ParsedTranscript,
+  editedAu?: AuTargets
 ): void {
   const store = storage()
   if (!store) return
   try {
     store.setItem(
       TRANSCRIPT_SESSION_KEY,
-      JSON.stringify({ fileName, parsed } satisfies SessionTranscript)
+      JSON.stringify({ fileName, parsed, editedAu } satisfies SessionTranscript)
     )
   } catch {
     return

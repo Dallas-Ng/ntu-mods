@@ -1,8 +1,10 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { Pencil } from "lucide-react"
 
-import { reportError } from "@/lib/analytics"
+import { reportError, track } from "@/lib/analytics"
+import { resolveAuTargets, type AuTargets } from "@/lib/au-targets"
 import {
   isExpectedTranscriptError,
   readTranscriptPdf,
@@ -30,6 +32,7 @@ import { cn } from "@/lib/utils"
 import { useAllModules } from "@/hooks/use-all-modules"
 import { useTimetable } from "@/hooks/use-timetable"
 import { SectionHeading } from "@/components/header"
+import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { TextLink } from "@/components/ui/text-link"
@@ -37,6 +40,7 @@ import { RelatedTools } from "@/components/tools/related-tools"
 import { TranscriptDropzone } from "@/components/tools/transcript-dropzone"
 import { TranscriptSource } from "@/components/tools/transcript-source"
 import { ProgrammePicker } from "./programme-picker"
+import { AuTargetEditor } from "./au-target-editor"
 import { DetectedProgrammeNote, fmtAu, OlderIntakeNotice } from "./au-shared"
 
 function ProgressBar({
@@ -113,6 +117,8 @@ export default function AuProgress({
   const [fileName, setFileName] = useState("")
   const [matchedProgramme, setMatchedProgramme] =
     useState<ProgrammeAuEntry | null>(null)
+  const [editedAu, setEditedAu] = useState<AuTargets>()
+  const [editingAu, setEditingAu] = useState(false)
   const [includePlan, setIncludePlan] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -165,6 +171,7 @@ export default function AuProgress({
     if (!cached) return
     setParsed(cached.parsed)
     setFileName(cached.fileName)
+    setEditedAu(cached.editedAu)
     if (cached.parsed.programme) {
       const matched = matchProgrammeFromDegreeAudit(
         getProgrammeAuCohort(effectiveCohort).programmes,
@@ -180,7 +187,15 @@ export default function AuProgress({
     // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
+  /** Set or drop the typed-in AUs, kept with the PDF for the other tools. */
+  const changeEditedAu = (next: AuTargets | undefined) => {
+    setEditedAu(next)
+    setEditingAu(false)
+    if (parsed) saveSessionTranscript(fileName, parsed, next)
+  }
+
   const selectProgramme = (id: string) => {
+    changeEditedAu(undefined)
     const entry = programmes.find((item) => item.id === id)
     setProgrammeId(id)
     setNoPhysics(false)
@@ -188,32 +203,36 @@ export default function AuProgress({
   }
 
   const clearProgramme = () => {
+    changeEditedAu(undefined)
     setProgrammeId("")
     setNoPhysics(false)
     saveProgrammeSelection(null)
   }
 
   const changeNoPhysics = (next: boolean) => {
+    changeEditedAu(undefined)
     setNoPhysics(next)
     if (selected) {
       persistProgramme(cohort, selected, next)
     }
   }
 
+  /** Returns whether the PDF's programme matched a published one. */
   function applyParsed(next: ParsedTranscript, name: string) {
     setParsed(next)
     setFileName(name)
-    if (next.programme) {
-      const matched = matchProgrammeFromDegreeAudit(programmes, next.programme)
-      setMatchedProgramme(matched ?? null)
-      if (matched && !programmeId) {
-        setProgrammeId(matched.id)
-        setNoPhysics(false)
-        persistProgramme(cohort, matched, false)
-      }
-    } else {
-      setMatchedProgramme(null)
+    setEditedAu(undefined)
+    setEditingAu(false)
+    const matched = next.programme
+      ? matchProgrammeFromDegreeAudit(programmes, next.programme)
+      : undefined
+    setMatchedProgramme(matched ?? null)
+    if (matched && !programmeId) {
+      setProgrammeId(matched.id)
+      setNoPhysics(false)
+      persistProgramme(cohort, matched, false)
     }
+    return Boolean(matched)
   }
 
   async function load(file: File | undefined) {
@@ -223,7 +242,14 @@ export default function AuProgress({
     try {
       const next = await readTranscriptPdf(file)
       saveSessionTranscript(file.name, next)
-      applyParsed(next, file.name)
+      const programmeMatched = applyParsed(next, file.name)
+      // Counts and flags only: never the programme, module codes or grades.
+      track("degree_audit_transcript_loaded", {
+        format: next.format ?? "transcript",
+        modules: next.mods.length,
+        required_au_read: Boolean(next.requiredAu),
+        programme_matched: programmeMatched
+      })
     } catch (e) {
       const props = transcriptErrorProps(e, file)
       if (!isExpectedTranscriptError(e)) {
@@ -232,6 +258,7 @@ export default function AuProgress({
           ...props
         })
       }
+      track("degree_audit_upload_failed", props)
       setError(
         isExpectedTranscriptError(e)
           ? (e as Error).message
@@ -246,6 +273,8 @@ export default function AuProgress({
     setParsed(null)
     setFileName("")
     setMatchedProgramme(null)
+    setEditedAu(undefined)
+    setEditingAu(false)
     setIncludePlan(false)
     setError("")
     clearSessionTranscript()
@@ -275,9 +304,19 @@ export default function AuProgress({
     return { au, count }
   }, [modules, parsed, stateTimetable])
 
-  const targets = selected
+  const programmeTargets = selected
     ? computeBucketTargets(selected, { noPhysics })
     : undefined
+  const unedited = resolveAuTargets({
+    stated: parsed?.requiredAu,
+    programme: programmeTargets,
+    statedProgrammeId: matchedProgramme?.id,
+    selectedProgrammeId: selected?.id
+  })
+  const resolved = editedAu
+    ? { targets: editedAu, source: "edited" as const }
+    : unedited
+  const targets = resolved?.targets
   const summary = parsed ? summariseModBuckets(parsed.mods) : undefined
   const projectedTotal =
     (summary?.total ?? 0) + (includePlan ? planProjection.au : 0)
@@ -367,20 +406,21 @@ export default function AuProgress({
             matchedProgramme && matchedProgramme.id === programmeId
           )}
         />
-        {selected?.flags.hasPhysicsOption && (
-          <div className="flex items-center justify-between gap-4">
-            <label
-              htmlFor="au-progress-no-physics"
-              className="text-sm font-medium">
-              No A-Level Physics (PH1012)
-            </label>
-            <Switch
-              id="au-progress-no-physics"
-              checked={noPhysics}
-              onCheckedChange={changeNoPhysics}
-            />
-          </div>
-        )}
+        {selected?.flags.hasPhysicsOption &&
+          unedited?.source !== "degree_audit" && (
+            <div className="flex items-center justify-between gap-4">
+              <label
+                htmlFor="au-progress-no-physics"
+                className="text-sm font-medium">
+                No A-Level Physics (PH1012)
+              </label>
+              <Switch
+                id="au-progress-no-physics"
+                checked={noPhysics}
+                onCheckedChange={changeNoPhysics}
+              />
+            </div>
+          )}
       </div>
 
       {!parsed ? (
@@ -389,7 +429,8 @@ export default function AuProgress({
             <p className="font-medium">{selected.name}</p>
             <p className="text-muted-foreground text-xs leading-relaxed">
               Upload your Degree Audit or transcript above to see your progress
-              against this programme's {fmtAu(targets?.total ?? 0)} AU total.
+              against this programme's {fmtAu(programmeTargets?.total ?? 0)} AU
+              total.
             </p>
           </div>
         ) : (
@@ -399,24 +440,55 @@ export default function AuProgress({
             against a programme.
           </div>
         )
-      ) : selected && targets && summary ? (
+      ) : resolved && targets && summary ? (
         <div className="space-y-4">
-          <OlderIntakeNotice
-            cohort={cohort}
-            cohortLabel={cohortFile.label}
-            admissionYear={parsed.admissionYear}
-            context="targets"
-          />
+          {resolved.source === "programme" && (
+            <OlderIntakeNotice
+              cohort={cohort}
+              cohortLabel={cohortFile.label}
+              admissionYear={parsed.admissionYear}
+              context="targets"
+            />
+          )}
           <div className={cn(cardVariants(), "space-y-5 p-5")}>
-            <div className="space-y-1">
-              <SectionHeading as="h3">{selected.name}</SectionHeading>
-              <p className="text-muted-foreground text-xs">
-                {selected.durationYears} years, {fmtAu(targets.total)} AU
-                requirement ({cohortFile.label} intake)
-              </p>
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <SectionHeading as="h3">
+                  {selected?.name ?? parsed.programme ?? "Your degree"}
+                </SectionHeading>
+                <p className="text-muted-foreground text-xs">
+                  {fmtAu(targets.total)} AU required,{" "}
+                  {resolved.source === "edited"
+                    ? "edited by you"
+                    : resolved.source === "degree_audit"
+                      ? "from your Degree Audit"
+                      : `${cohortFile.label} intake`}
+                </p>
+              </div>
+              {!editingAu && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="bg-background shrink-0"
+                  onClick={() => setEditingAu(true)}>
+                  <Pencil />
+                  Edit AUs
+                </Button>
+              )}
             </div>
 
-            {isTranscript ? (
+            {editingAu ? (
+              <AuTargetEditor
+                targets={targets}
+                totalOnly={isTranscript}
+                onSave={(next) => {
+                  changeEditedAu(next)
+                  track("degree_audit_au_edited", { total_only: isTranscript })
+                }}
+                onCancel={() => setEditingAu(false)}
+                onReset={editedAu ? () => changeEditedAu(undefined) : undefined}
+              />
+            ) : isTranscript ? (
               <div className="space-y-1.5">
                 <ProgressBar
                   label="Total completed AUs"

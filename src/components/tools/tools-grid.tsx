@@ -114,9 +114,6 @@ const ToolsGrid = () => (
                         {tool.desc}
                       </p>
                     </div>
-                    <p className="text-muted-foreground text-xs">
-                      {[...tool.facts, tool.time].join(", ")}
-                    </p>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-1">

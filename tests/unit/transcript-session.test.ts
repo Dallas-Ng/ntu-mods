@@ -53,6 +53,21 @@ describe("transcript session cache", () => {
     })
   })
 
+  it("keeps edited AUs with the PDF and rejects malformed ones", () => {
+    const sessionStorage = memoryStorage()
+    vi.stubGlobal("window", { sessionStorage })
+    const editedAu = { core: 58, majorPe: 24, icc: 32, bde: 18, total: 132 }
+
+    saveSessionTranscript("degree-audit.pdf", parsed, editedAu)
+    expect(readSessionTranscript()?.editedAu).toEqual(editedAu)
+
+    sessionStorage.setItem(
+      TRANSCRIPT_SESSION_KEY,
+      JSON.stringify({ fileName: "a.pdf", parsed, editedAu: { core: "58" } })
+    )
+    expect(readSessionTranscript()).toBeNull()
+  })
+
   it("clears the cached transcript", () => {
     const sessionStorage = memoryStorage()
     vi.stubGlobal("window", { sessionStorage })

@@ -5,6 +5,7 @@ import { Sparkles } from "lucide-react"
 
 import { reportError, track as trackEvent } from "@/lib/analytics"
 import type { EventSuffix } from "@/lib/analytics-events"
+import { resolveAuTargets, type AuTargets } from "@/lib/au-targets"
 import {
   cgpa,
   FGO_CORE_SUBCAP,
@@ -103,6 +104,8 @@ const SAMPLE_NAME = "Sample transcript"
 export default function FgoOptimiser() {
   const [data, setData] = useState<ParsedTranscript | null>(null)
   const [fileName, setFileName] = useState("")
+  /** AUs the student typed in on the Degree Audit Checker for this PDF. */
+  const [editedAu, setEditedAu] = useState<AuTargets>()
   const [share, setShare] = useState(false)
   const [quota, setQuota] = useState("24")
   const [bde, setBde] = useState<Set<string>>(new Set())
@@ -138,7 +141,8 @@ export default function FgoOptimiser() {
       if (!cached) return
       applyParsed(cached.parsed, cached.fileName, {
         preserveProgramme: hasSaved,
-        cohort: initialCohort
+        cohort: initialCohort,
+        editedAu: cached.editedAu
       })
     } catch {
       clearSessionTranscript()
@@ -178,6 +182,7 @@ export default function FgoOptimiser() {
   function loadSample() {
     setData(parseTranscriptLines(SAMPLE_LINES))
     setFileName(SAMPLE_NAME)
+    setEditedAu(undefined)
     setBde(new Set())
     setPicked(new Set())
     setExtraCore("0")
@@ -189,9 +194,14 @@ export default function FgoOptimiser() {
   function applyParsed(
     parsed: ParsedTranscript,
     fileName: string,
-    options?: { preserveProgramme?: boolean; cohort?: string }
+    options?: {
+      preserveProgramme?: boolean
+      cohort?: string
+      editedAu?: AuTargets
+    }
   ) {
     setData(parsed)
+    setEditedAu(options?.editedAu)
     setFileName(fileName)
     setBde(new Set(parsed.mods.filter((m) => m.bde).map((m) => m.id)))
     setPicked(new Set())
@@ -372,7 +382,19 @@ export default function FgoOptimiser() {
     : null
   const programmeTarget = programme
     ? computeBucketTargets(programme, { noPhysics: programmeNoPhysics })
-    : null
+    : undefined
+  const required = resolveAuTargets({
+    edited: editedAu,
+    stated: data.requiredAu,
+    programme: programmeTarget,
+    statedProgrammeId: data.programme
+      ? matchProgrammeFromDegreeAudit(
+          getProgrammeAuCohort(programmeCohort).programmes,
+          data.programme
+        )?.id
+      : undefined,
+    selectedProgrammeId: programme?.id
+  })
   const bdeUsed =
     data.format === "degree_audit" ? summariseModBuckets(data.mods).bde : 0
   const sample = fileName === SAMPLE_NAME
@@ -446,11 +468,21 @@ export default function FgoOptimiser() {
               />
             </div>
 
-            {programme && programmeCohortFile && programmeTarget && (
+            {required && (
               <p className="text-muted-foreground text-xs">
+                {programme
+                  ? formatProgrammeDisplayName(programme)
+                  : "Your degree"}{" "}
+                (
+                {required.source === "edited"
+                  ? "edited by you"
+                  : required.source === "degree_audit"
+                    ? "from your Degree Audit"
+                    : programmeCohortFile?.label}
+                ):{" "}
                 {data.format === "degree_audit"
-                  ? `${formatProgrammeDisplayName(programme)} (${programmeCohortFile.label}): ${bdeUsed} / ${programmeTarget.bde} BDE AU.`
-                  : `${formatProgrammeDisplayName(programme)} (${programmeCohortFile.label}): ${programmeTarget.bde} BDE AU target.`}{" "}
+                  ? `${bdeUsed} / ${required.targets.bde} BDE AU.`
+                  : `${required.targets.bde} BDE AU target.`}{" "}
                 <TextLink href="/tools/au-requirements" variant="muted">
                   Programme AU requirements
                 </TextLink>

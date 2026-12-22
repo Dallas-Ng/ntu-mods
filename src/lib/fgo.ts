@@ -2,6 +2,8 @@
 // modules to Flexible-Grade that maximises CGPA. Pure functions, no DOM, so it
 // runs in the browser (transcripts never leave the device) and under vitest.
 
+import { parseStatedAuTargets, type AuTargets } from "@/lib/au-targets"
+
 export const FGO_CORE_SUBCAP = 12
 
 const GRADE_POINTS: Record<string, number> = {
@@ -116,6 +118,8 @@ export interface ParsedTranscript {
   extraFgoUsed?: ExtraUsage | null
   /** Programme name stated on a Degree Audit header. */
   programme?: string
+  /** Required AUs stated in a Degree Audit's AU Requirements table. */
+  requiredAu?: AuTargets
   /** Admission/cohort year from a Degree Audit, or its earliest term year. */
   admissionYear?: number
 }
@@ -326,6 +330,7 @@ export function parseDegreeAuditLines(
   const programmeMatch = headerProgramme?.found
     ? headerProgramme.value
     : extractDegreeAuditProgramme(normalized).value
+  const requiredAu = parseStatedAuTargets(normalized)
   const admissionYearMatch = DA_ADMISSION_YEAR_RE.exec(fullText)
   let admissionYear = admissionYearMatch
     ? Number(admissionYearMatch[1])
@@ -484,6 +489,7 @@ export function parseDegreeAuditLines(
     fgoQuota,
     extraFgoUsed,
     ...(programmeMatch ? { programme: programmeMatch } : {}),
+    ...(requiredAu ? { requiredAu } : {}),
     ...(admissionYear !== undefined ? { admissionYear } : {})
   }
 }

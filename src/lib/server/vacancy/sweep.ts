@@ -11,7 +11,7 @@ import {
  * One minute's slice of the vacancy sweep, run by the cron trigger in
  * src/worker.ts. Reads NTU's public vacancy page for each course in the slice,
  * one request at a time with jittered gaps spread over the minute, and stops at
- * the first sign of trouble. Design and limits: docs/vacancies.md.
+ * the first sign of trouble.
  */
 
 export const VACANCY_URL =

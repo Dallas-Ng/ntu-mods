@@ -180,7 +180,7 @@ export default defineConfig({
   // extended one behind unicode-range that only downloads when a page needs one
   // of its characters. Both are the same family and the same weights, so Astro's
   // generated fallback faces and `display` are unchanged. The files are made by
-  // scripts/fonts/subset-fonts.py (docs/fonts.md); don't edit them by hand.
+  // scripts/fonts/subset-fonts.py; don't edit them by hand.
   fonts: [
     {
       provider: fontProviders.local(),
@@ -215,7 +215,7 @@ export default defineConfig({
   prefetch: false,
   // Prerender on every core. ~34,000 module pages make the build CPU-bound,
   // and the main thread only hands out pages, so it gets no core of its own
-  // (Astro's default is one fewer). See docs/architecture.md, "Build".
+  // (Astro's default is one fewer).
   experimental: {
     parallelPrerender: { workers: PRERENDER_WORKERS }
   },

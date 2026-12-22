@@ -7,8 +7,8 @@ import { runVacancySweep } from "@/lib/server/vacancy/sweep"
  * request, except historical offering HTML/Markdown and fallback `/_astro/*`
  * assets, which are proxied to the `ntu-mods-archive` worker via the ARCHIVE
  * service binding when present. This file also adds the cron trigger, which
- * runs one slice of the vacancy sweep a minute while NTU's vacancy page is open
- * (docs/vacancies.md).
+ * runs one slice of the vacancy sweep a minute while NTU's vacancy page is
+ * open.
  */
 
 const ARCHIVE_OFFERING_PATH = /^\/mods\/[A-Z0-9]+\/\d{4}\/(?:1|2|S|T)(?:\.md)?$/

@@ -18,12 +18,7 @@
 - [Features](#features)
 - [Getting started](#getting-started)
 - [Project structure](#project-structure)
-- [Architecture](docs/architecture.md)
-- [Design rules](docs/design.md)
-- [Fonts](docs/fonts.md)
 - [Contributing](#contributing)
-- [Deployment](docs/deployment.md)
-- [Scraper](scraper/README.md)
 - [Changelog](https://ntumods.com/changelog)
 - [Developers](https://ntumods.com/developers)
 
@@ -32,7 +27,7 @@
 **Timetable planning**
 
 - Visual timetable builder with named plans, clash detection and an index picker that highlights alternatives
-- Index vacancies and waitlists from NTU, refreshed every 10 minutes during registration, on module pages and in the index picker; see [docs/vacancies.md](docs/vacancies.md)
+- Index vacancies and waitlists from NTU, refreshed every 10 minutes during registration, on module pages and in the index picker
 - Generate mode that produces up to 60 distinct timetables, with constraints for day hours, lunch breaks and spacing, module locks and blocked slots
 - Custom courses and blocks (gym, CCA, work) with multiple options, treated as real obstacles during generation
 - Walking time between back-to-back classes, shown on the campus map with a warning when the gap is too short
@@ -65,9 +60,9 @@
 **For developers and AI assistants**
 
 - Free public module API and open JSON data for modules, indexes and exams, documented in the [developer docs](https://ntumods.com/developers) with an OpenAPI file
-- A public, read-only [MCP server](https://ntumods.com/developers/mcp) for Claude, ChatGPT, Claude Code and Cursor; see [docs/mcp.md](docs/mcp.md)
+- A public, read-only [MCP server](https://ntumods.com/developers/mcp) for Claude, ChatGPT, Claude Code and Cursor
 - [WebMCP](https://github.com/webmachinelearning/webmcp) support (developer preview), so a supporting browser can let an assistant search modules and generate timetables from your saved plans
-- `llms.txt` for AI crawlers and [per-page Markdown](docs/markdown.md)
+- `llms.txt` for AI crawlers and per-page Markdown
 
 **Guides and community**
 
@@ -77,8 +72,6 @@
 ## Built with
 
 [Astro](https://astro.build/) and React, TypeScript, Tailwind CSS with [shadcn/ui](https://ui.shadcn.com/), and Zustand. Course data is scraped from NTU portals by a Python pipeline and served from static JSON plus Cloudflare D1. The site runs on Cloudflare Workers.
-
-See [docs/architecture.md](docs/architecture.md) for how the pieces fit together.
 
 ## Getting started
 
@@ -96,25 +89,24 @@ Open [http://localhost:4321](http://localhost:4321). Re-run `pnpm db:seed-local`
 
 Useful commands:
 
-| Command             | What it does                     |
-| ------------------- | -------------------------------- |
-| `pnpm dev`          | Start the dev server             |
-| `pnpm lint`         | oxlint, `astro check`, and `tsc` |
-| `pnpm format:check` | Prettier check                   |
-| `pnpm test`         | Unit tests (Vitest)              |
-| `pnpm test:e2e`     | End-to-end tests (Playwright)    |
-| `pnpm build`        | Production build                 |
+| Command              | What it does                         |
+| -------------------- | ------------------------------------ |
+| `pnpm dev`           | Start the dev server                 |
+| `pnpm lint`          | oxlint, `astro check`, and `tsc`     |
+| `pnpm format:check`  | Prettier check                       |
+| `pnpm test`          | Unit tests (Vitest)                  |
+| `pnpm test:e2e`      | End-to-end tests (Playwright)        |
+| `pnpm build`         | Production build                     |
 | `pnpm preview:build` | Build and serve locally on port 8787 |
 
 ## Project structure
 
-| Path                | Contents                                         | Docs                                   |
-| ------------------- | ------------------------------------------------ | -------------------------------------- |
-| `src/`              | Pages, components, hooks, and server helpers     | [src/README.md](src/README.md)         |
-| `scraper/`          | Python scrapers that produce the course data     | [scraper/README.md](scraper/README.md) |
-| `db/`               | D1 schema and database tooling                   | [db/README.md](db/README.md)           |
-| `content/articles/` | Markdown articles                                |                                        |
-| `docs/`             | Architecture, deployment, and reference guides   | [docs/](docs/)                         |
+| Path                | Contents                                     |
+| ------------------- | -------------------------------------------- |
+| `src/`              | Pages, components, hooks, and server helpers |
+| `scraper/`          | Python scrapers that produce the course data |
+| `db/`               | D1 schema and database tooling               |
+| `content/articles/` | Markdown articles                            |
 
 ## Contributing
 
@@ -136,7 +128,7 @@ Contributions of every size are welcome, whether that is a typo fix, a bug repor
 
 Setup steps and the full checklist are in [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, see [SECURITY.md](SECURITY.md). Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md). If you get stuck, open an issue or ask in your pull request; questions are welcome.
 
-Maintainers: see [scraper/README.md](scraper/README.md) for course data refreshes and [docs/deployment.md](docs/deployment.md) for releases.
+Maintainers: `python3 scraper/main.py --help` covers course data refreshes, and [data-publish.yml](.github/workflows/data-publish.yml) shows how a refresh is published.
 
 ## Support
 

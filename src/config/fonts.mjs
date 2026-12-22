@@ -1,7 +1,6 @@
 // Variants for Astro's `local` font provider (see `fonts` in astro.config.mjs).
 // Files and unicode-ranges come from the manifest that scripts/fonts/subset-fonts.py
 // writes next to them, so a range can never drift from the font it describes.
-// docs/fonts.md explains the split.
 import manifest from "../assets/fonts/manifest.json" with { type: "json" }
 
 /**

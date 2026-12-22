@@ -30,40 +30,40 @@ const VISUAL_RULES: RuleId[] = [
   "card-classes"
 ]
 
-// docs/design.md: "Exempt everywhere unless a rule says otherwise: the
+// Exempt everywhere unless a rule says otherwise: the
 // timetable grid (and its miniature previews in settings and on /tools), the
 // campus map (including the map guide's copies of map controls), the landing
-// page's illustrations and display headings, and brand logos in brand-icons.tsx."
+// page's illustrations and display headings, and brand logos in brand-icons.tsx.
 const EXEMPT_AREAS: { file: RegExp; rules: RuleId[]; reason: string }[] = [
   {
     file: /^src\/components\/map\//,
     rules: VISUAL_RULES,
-    reason: "campus map (docs/design.md exempt area)"
+    reason: "campus map (exempt area)"
   },
   {
     file: /^src\/astro\/components\/MapGuide\.astro$/,
     rules: VISUAL_RULES,
-    reason: "map guide copies map controls (docs/design.md exempt area)"
+    reason: "map guide copies map controls (exempt area)"
   },
   {
     file: /^src\/components\/timetable-table\//,
     rules: VISUAL_RULES,
-    reason: "timetable grid (docs/design.md exempt area)"
+    reason: "timetable grid (exempt area)"
   },
   {
     file: /^src\/components\/landing\/timetable-generation-preview\.tsx$/,
     rules: VISUAL_RULES,
-    reason: "landing timetable preview (docs/design.md exempt area)"
+    reason: "landing timetable preview (exempt area)"
   },
   {
     file: /^src\/components\/landing\/landing-showcase\.tsx$/,
     rules: VISUAL_RULES,
-    reason: "landing illustration (docs/design.md exempt area)"
+    reason: "landing illustration (exempt area)"
   },
   {
     file: /^src\/components\/brand-icons\.tsx$/,
     rules: VISUAL_RULES,
-    reason: "brand logos (docs/design.md exempt area)"
+    reason: "brand logos (exempt area)"
   }
 ]
 
@@ -91,22 +91,21 @@ const ALLOWANCES: {
     rule: "text-px",
     file: /^src\/components\/new-dot\.tsx$/,
     token: /^text-\[[0-9.]+px\]$/,
-    reason:
-      "NewBadge sm 10px pill is the off-scale exception in docs/design.md Type"
+    reason: "NewBadge sm 10px pill is the off-scale exception"
   },
   {
     rule: "text-px",
     file: /^src\/components\/settings\/appearance-settings\.tsx$/,
     token: /^text-\[10px\]$/,
     reason:
-      "miniature timetable preview cells in Appearance (docs/design.md exempt timetable previews)"
+      "miniature timetable preview cells in Appearance (exempt timetable previews)"
   },
   {
     rule: "text-px",
     file: /^src\/components\/tools\/tools-grid\.tsx$/,
     token: /^text-\[10px\]$/,
     reason:
-      "miniature timetable preview on the /tools card (docs/design.md exempt timetable previews)"
+      "miniature timetable preview on the /tools card (exempt timetable previews)"
   },
   {
     rule: "size-3.5",
@@ -147,48 +146,46 @@ const ALLOWANCES: {
     rule: "palette-color",
     file: /^src\/components\/new-dot\.tsx$/,
     token: /yellow-400/,
-    reason:
-      "NewBadge/PulseDot yellow-400 with black text (docs/design.md Colour exception)"
+    reason: "NewBadge/PulseDot yellow-400 with black text (exception)"
   },
   {
     rule: "palette-color",
     file: /^(?:src\/components\/banner\.tsx|src\/astro\/layouts\/BaseLayout\.astro)$/,
     token: /yellow-400/,
-    reason:
-      "Announcement banner yellow-400 with black text (docs/design.md Colour exception)"
+    reason: "Announcement banner yellow-400 with black text (exception)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/settings\/appearance-settings\.tsx$/,
     token: /(?:slate-(?:400|800|900)|yellow-400)/,
     reason:
-      "Light/Dark appearance preview mock uses slate shades, and appearance may use yellow-400 for the NewBadge/pulse (docs/design.md Colour exceptions)"
+      "Light/Dark appearance preview mock uses slate shades, and appearance may use yellow-400 for the NewBadge/pulse (exceptions)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/tools\/tools-grid\.tsx$/,
     token: /(?:emerald-500|amber-500|rose-500)/,
     reason:
-      "static tool-preview miniatures (CGPA chart and miniature timetable) on /tools (docs/design.md exempt previews/illustrations)"
+      "static tool-preview miniatures (CGPA chart and miniature timetable) on /tools (exempt previews/illustrations)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/mods\/mods-favourite-button\.tsx$/,
     token: /rose-500/,
-    reason: "favourite heart state colour (docs/design.md Colour exception)"
+    reason: "favourite heart state colour (exception)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/mods\/mods-page\.tsx$/,
     token: /rose-500/,
-    reason: "favourite heart state colour (docs/design.md Colour exception)"
+    reason: "favourite heart state colour (exception)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/timetable\/mode-generation\/timetable-blacklist-editor\.tsx$/,
     token: /amber-400/,
     reason:
-      "lunch-constraint cells in the timetable blacklist grid (docs/design.md exempt timetable grid)"
+      "lunch-constraint cells in the timetable blacklist grid (exempt timetable grid)"
   },
   {
     rule: "card-classes",
@@ -302,7 +299,7 @@ describe("design rules policy", () => {
     )
     expect(
       violations,
-      "Use the docs/design.md type scale (text-3xl/xl/base/sm/xs); only NewBadge sm 10px is exempt."
+      "Use the type scale (text-3xl/xl/base/sm/xs); only NewBadge sm 10px is exempt."
     ).toEqual([])
   })
 
@@ -310,7 +307,7 @@ describe("design rules policy", () => {
     const violations = scan("size-3.5", [".tsx", ".astro"], /\bsize-3\.5\b/g)
     expect(
       violations,
-      "Use size-3, size-4, size-5 or size-6 for lucide icons as documented in docs/design.md Icons."
+      "Use size-3, size-4, size-5 or size-6 for lucide icons."
     ).toEqual([])
   })
 
@@ -322,7 +319,7 @@ describe("design rules policy", () => {
     )
     expect(
       violations,
-      "The placeholder must match the typed text; remove the placeholder:text-* size in docs/design.md Type."
+      "The placeholder must match the typed text; remove the placeholder:text-* size."
     ).toEqual([])
   })
 
@@ -346,7 +343,7 @@ describe("design rules policy", () => {
     ]
     expect(
       violations,
-      "Only tabular-nums and weights 400-700 are allowed; change the font script instead as noted in docs/design.md Type."
+      "Only tabular-nums and weights 400-700 are allowed; change the font script instead."
     ).toEqual([])
   })
 
@@ -358,7 +355,7 @@ describe("design rules policy", () => {
     )
     expect(
       violations,
-      "Use text-foreground or text-muted-foreground only, per docs/design.md Colour."
+      "Use text-foreground or text-muted-foreground only."
     ).toEqual([])
   })
 
@@ -370,7 +367,7 @@ describe("design rules policy", () => {
     )
     expect(
       violations,
-      "Use the single hover signal in docs/design.md Hover (no lift, scale, opacity or border-colour hovers)."
+      "Use the single hover signal (no lift, scale, opacity or border-colour hovers)."
     ).toEqual([])
   })
 
@@ -382,10 +379,7 @@ describe("design rules policy", () => {
     ).filter(
       (violation) => !violation.startsWith("src/lib/webmcp/handlers.ts:")
     )
-    expect(
-      violations,
-      "Use ConfirmDialog/ResponsiveModal as documented in docs/design.md Dialogs."
-    ).toEqual([])
+    expect(violations, "Use ConfirmDialog/ResponsiveModal.").toEqual([])
   })
 
   it("rule 8: no ExternalLink import from lucide-react", () => {
@@ -417,7 +411,7 @@ describe("design rules policy", () => {
 
     expect(
       violations,
-      "Use ExternalLinkIcon from src/components/ui/text-link instead, per docs/design.md Use the shared piece."
+      "Use ExternalLinkIcon from src/components/ui/text-link instead."
     ).toEqual([])
   })
 
@@ -425,7 +419,7 @@ describe("design rules policy", () => {
     const violations = scan("palette-color", [".tsx", ".astro"], PALETTE_COLOR)
     expect(
       violations,
-      "Use semantic token surfaces/text colours and the documented exceptions in docs/design.md Colour."
+      "Use semantic token surfaces/text colours only; exceptions go in ALLOWANCES above."
     ).toEqual([])
   })
 
@@ -445,7 +439,7 @@ describe("design rules policy", () => {
 
     expect(
       violations,
-      "Use cardVariants() from src/components/ui/card instead of copying card classes, as documented in docs/design.md Use the shared piece."
+      "Use cardVariants() from src/components/ui/card instead of copying card classes."
     ).toEqual([])
   })
 
@@ -470,7 +464,7 @@ describe("design rules policy", () => {
 
     expect(
       violations,
-      "One sentence has no full stop; two sentences do (docs/design.md Copy)."
+      "One sentence has no full stop; two sentences do."
     ).toEqual([])
   })
 
@@ -551,7 +545,7 @@ describe("design rules policy", () => {
 
     expect(
       violations,
-      "Use Header for the page title, per docs/design.md Use the shared piece; only an sr-only h1 outside it is allowed."
+      "Use Header for the page title; only an sr-only h1 outside it is allowed."
     ).toEqual([])
   })
 

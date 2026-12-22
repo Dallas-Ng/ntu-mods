@@ -36,8 +36,8 @@
   "preview_urls": true,
   "compatibility_date": "2025-11-01",
   // Every minute from 9:00am to 9:59pm Singapore time (01:00 to 13:59 UTC),
-  // the hours NTU's vacancy page is open: one slice of the vacancy sweep
-  // (docs/vacancies.md). The handler itself decides whether this minute has
+  // the hours NTU's vacancy page is open: one slice of the vacancy sweep.
+  // The handler itself decides whether this minute has
   // work (cadence, opening hours, breaker, VACANCY_SWEEP_DISABLED). Keep the
   // hours in step with NTU_VACANCY_HOURS in src/lib/vacancy/schedule.ts.
   "triggers": { "crons": ["* 1-13 * * *"] },
@@ -55,11 +55,11 @@
   "compatibility_flags": ["nodejs_compat", "disable_nodejs_process_v2"],
   // Proxy historical offering HTML/Markdown and fallback /_astro/* assets to
   // the ntu-mods-archive worker when it has them, saving D1/Astro SSR work.
-  // Deploy ntu-mods-archive once (see docs/deployment.md) before the first
+  // Deploy ntu-mods-archive once before the first
   // production deploy that references it here. Deliberately not in "previews":
   // previews must deploy without depending on the archive worker.
   "services": [{ "binding": "ARCHIVE", "service": "ntu-mods-archive" }],
-  // API and MCP usage counts (docs/metrics.md). Not in "previews", so preview
+  // API and MCP usage counts. Not in "previews", so preview
   // traffic stays out of production counts.
   "analytics_engine_datasets": [
     { "binding": "API_METRICS", "dataset": "ntu_mods_api_metrics" }

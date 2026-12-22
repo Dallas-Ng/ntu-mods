@@ -99,7 +99,7 @@
 }
 
 @layer base {
-  /* Colour rules (see src/README.md): every text pair below is at least
+  /* Colour rules: every text pair below is at least
      4.5:1. Surfaces are told apart by fill, not borders, so muted, accent
      and primary-subtle are set dark enough to show against the page. */
   :root {

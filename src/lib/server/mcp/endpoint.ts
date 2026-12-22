@@ -79,7 +79,7 @@ function clientName(params: unknown): string | undefined {
  * POST /mcp. Checks run cheapest first and each rejects before any later work,
  * so a caller without a valid-looking request costs the worker almost nothing.
  * There is no sign-in: the only limiter is a high per-IP flood ceiling, and
- * every tool is cheap by construction (see docs/mcp.md).
+ * every tool is cheap by construction.
  */
 export function createMcpEndpoint(handlers: McpHandlers) {
   const capture = createMcpCapture(env.PUBLIC_POSTHOG_TOKEN, waitUntil)

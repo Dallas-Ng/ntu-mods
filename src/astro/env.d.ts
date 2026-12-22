@@ -67,11 +67,11 @@ interface WorkerEnv {
   GITHUB_READ_TOKEN?: string
   // Any value turns /mcp off (503). A secret, so deploys keep it.
   MCP_DISABLED?: string
-  // Any value stops the vacancy sweep (docs/vacancies.md). A secret, like
+  // Any value stops the vacancy sweep. A secret, like
   // MCP_DISABLED, so deploys keep it.
   VACANCY_SWEEP_DISABLED?: string
   PUBLIC_POSTHOG_TOKEN?: string
-  // docs/metrics.md. Absent in local dev and previews.
+  // Usage counts (src/lib/server/metrics.ts). Absent in local dev and previews.
   API_METRICS?: AnalyticsEngineDataset
   API_METRICS_DISABLED?: string
   // Service binding to the ntu-mods-archive worker. Absent in previews and

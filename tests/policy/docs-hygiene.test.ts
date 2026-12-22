@@ -129,6 +129,29 @@ describe("docs hygiene", () => {
     }
   })
 
+  it("never points code or config at a doc that does not exist", () => {
+    const self = "tests/policy/docs-hygiene.test.ts"
+    const code = /\.(?:[cm]?[jt]sx?|astro|css|sql|py|ya?ml|jsonc|toml|sh)$/
+    const files = [".github", ".claude", "."].flatMap((dir) =>
+      walk(
+        dir,
+        (name) => code.test(name) || name === "PULL_REQUEST_TEMPLATE.md"
+      )
+    )
+    const dangling = [...new Set(files)].flatMap((file) => {
+      if (file === self) return []
+      const text = readFileSync(path.join(ROOT, file), "utf8")
+      return [
+        ...text.matchAll(
+          /(?<![\w./-])(?:docs\/[\w/-]+|(?:src|db|scraper)\/README)\.md\b/g
+        )
+      ]
+        .filter(([target]) => !existsSync(path.join(ROOT, target)))
+        .map(([target]) => `${file} -> ${target}`)
+    })
+    expect(dangling, "Remove or repoint these references").toEqual([])
+  })
+
   it("keeps explicit line references within the target file", () => {
     for (const file of markdownFiles()) {
       const abs = path.join(ROOT, file)

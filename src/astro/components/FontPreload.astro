@@ -2,7 +2,7 @@
 // Preloads a family's core font file, which is the first one in `fontData`
 // (src/config/fonts.mjs lists it first). `<Font preload>` cannot be used:
 // it preloads every file, and the extended one must only download when a
-// page contains one of its characters (docs/fonts.md).
+// page contains one of its characters.
 import { fontData } from "astro:assets"
 
 interface Props {

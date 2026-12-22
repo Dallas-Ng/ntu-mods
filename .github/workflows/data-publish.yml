@@ -12,7 +12,6 @@ name: Data publish
 #   CLOUDFLARE_ZONE_ID      optional, with CLOUDFLARE_PURGE_TOKEN, for the purge
 #   CLOUDFLARE_PURGE_TOKEN  Zone > Cache Purge
 # ntu-mods-archive is connected to Git and rebuilds from the same push.
-# See docs/deployment.md.
 
 on:
   push:

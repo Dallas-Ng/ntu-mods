@@ -301,10 +301,9 @@ export const CompareProgrammesPreview = ({
   ]
   const visibleRows = compact ? rows.slice(0, 3) : rows
 
-  const slideBase =
-    "w-11 shrink-0 translate-x-2 text-right font-medium opacity-0 transition-[transform,opacity] duration-500 ease-out group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:translate-x-0 motion-reduce:opacity-100 motion-reduce:transition-none [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100"
-  const slideDsai = cn("text-primary", slideBase)
-  const slideCe = cn("text-success delay-500", slideBase)
+  const column = "w-11 shrink-0 text-right font-medium"
+  const dsaiColumn = cn(column, "text-primary")
+  const ceColumn = cn(column, "text-success")
 
   return (
     <div
@@ -315,9 +314,9 @@ export const CompareProgrammesPreview = ({
       aria-hidden>
       <div className="flex items-center px-2.5 pb-0.5">
         <span className="flex-1" />
-        <span className="w-11 shrink-0 text-right font-medium">CS</span>
-        <span className={slideDsai}>DSAI</span>
-        <span className={slideCe}>CE</span>
+        <span className={column}>CS</span>
+        <span className={dsaiColumn}>DSAI</span>
+        <span className={ceColumn}>CE</span>
       </div>
       {visibleRows.map(({ label, cs, dsai, ce }) => (
         <div
@@ -327,11 +326,9 @@ export const CompareProgrammesPreview = ({
             compact ? "py-1" : "py-1.5"
           )}>
           <span className="text-muted-foreground flex-1">{label}</span>
-          <span className="w-11 shrink-0 text-right font-medium tabular-nums">
-            {cs}
-          </span>
-          <span className={cn(slideDsai, "tabular-nums")}>{dsai}</span>
-          <span className={cn(slideCe, "tabular-nums")}>{ce}</span>
+          <span className={cn(column, "tabular-nums")}>{cs}</span>
+          <span className={cn(dsaiColumn, "tabular-nums")}>{dsai}</span>
+          <span className={cn(ceColumn, "tabular-nums")}>{ce}</span>
         </div>
       ))}
     </div>

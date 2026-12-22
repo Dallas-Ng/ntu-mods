@@ -20,6 +20,12 @@ import {
 import { DEFAULT_GENERATION_CONFIG } from "@/lib/generation-config"
 import { getIcs } from "@/lib/get-ics"
 import {
+  MCP_EXAMS_DEFAULT_LIMIT,
+  MCP_EXAMS_MAX_LIMIT,
+  MCP_SEARCH_DEFAULT_LIMIT,
+  MCP_SEARCH_MAX_LIMIT
+} from "@/lib/mcp/limits"
+import {
   DAYS,
   describeSlot,
   filterExams,
@@ -27,11 +33,10 @@ import {
   vacancyResult
 } from "@/lib/mcp/shared"
 import {
-  moduleCode,
-  flagOf,
   limitOf,
+  moduleCode,
   programmeAuArgs,
-  topicOf,
+  searchFilters,
   type Args
 } from "@/lib/mcp/validate"
 import { CODE_QUERY_RE } from "@/lib/module-search"
@@ -49,7 +54,7 @@ import {
   encodeTextBundle
 } from "@/lib/timetable-share"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
-import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
+import { VACANCY_CADENCE_SHORT, VACANCY_INFO } from "@/lib/vacancy/format"
 import { fetchAllModules } from "@/hooks/use-all-modules"
 import { fetchSeasonExams } from "@/hooks/use-season-exams"
 import { fetchSeasonIndexes } from "@/hooks/use-season-indexes"
@@ -172,8 +177,13 @@ async function requireOffered(code: string) {
 
 async function fetchModuleRecord(code: string) {
   const res = await fetch(`/api/modules/${code}`)
-  if (res.status === 404)
-    throw new ToolError(`No module ${code} exists in the NTU data.`)
+  if (res.status === 404) {
+    return {
+      code,
+      found: false,
+      note: `No module ${code} exists in the NTU data. Use search_modules to find related codes.`
+    }
+  }
   if (!res.ok)
     throw new ToolError("The module service is unavailable. Try again shortly.")
   return res.json()
@@ -581,7 +591,16 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
     const query = String(args.query ?? "")
       .trim()
       .slice(0, 200)
-    const topic = topicOf(args.topic)
+    const {
+      category,
+      level,
+      school,
+      au,
+      noExam,
+      noPrerequisites,
+      passFail,
+      topic
+    } = searchFilters(args)
     const wantsDescriptions =
       topic !== undefined || (query !== "" && !CODE_QUERY_RE.test(query))
     const [modules, descriptions] = await Promise.all([
@@ -592,16 +611,20 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
       modules,
       {
         query,
-        category: String(args.category ?? "all"),
-        school: args.school ? String(args.school).toUpperCase() : "all",
-        level: String(args.level ?? "all"),
-        au: args.au === undefined ? undefined : Number(args.au),
-        noExam: flagOf(args.noExam, "noExam"),
-        noPrerequisites: flagOf(args.noPrerequisites, "noPrerequisites"),
-        passFail: flagOf(args.passFail, "passFail"),
+        category,
+        school,
+        level,
+        au,
+        noExam,
+        noPrerequisites,
+        passFail,
         topic,
         currentOnly: args.currentSemesterOnly !== false,
-        limit: limitOf(args.limit, 25, 100)
+        limit: limitOf(
+          args.limit,
+          MCP_SEARCH_DEFAULT_LIMIT,
+          MCP_SEARCH_MAX_LIMIT
+        )
       },
       "",
       descriptions
@@ -619,14 +642,23 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
   get_module_indexes: async (args) => {
     const code = moduleCode(args)
     const { year, semester } = semesterOf(args)
+    const semesterLabel = `${year};${semester}`
     const all = await fetchSeasonIndexes(year, semester)
     const moduleIndexes = all[code]
-    if (!moduleIndexes) {
-      throw new ToolError(`${code} has no indexes in ${year};${semester}.`)
+    if (!moduleIndexes || Object.keys(moduleIndexes).length === 0) {
+      return {
+        code,
+        semester: semesterLabel,
+        offered: false,
+        indexCount: 0,
+        indexes: [],
+        note: `${code} has no indexes in ${semesterLabel}.`
+      }
     }
     return {
       code,
-      semester: `${year};${semester}`,
+      semester: semesterLabel,
+      offered: true,
       indexCount: Object.keys(moduleIndexes).length,
       indexes: Object.entries(moduleIndexes).map(([index, slots]) => ({
         index,
@@ -643,13 +675,22 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
         "The vacancy service is unavailable. Try again shortly."
       )
     }
-    const result = vacancyResult((await res.json()) as VacancyFeed, code)
+    const feed = (await res.json()) as VacancyFeed
+    const result = vacancyResult(feed, code)
     if (!result) {
-      throw new ToolError(
-        `${code} has no vacancy data for the current semester.`
-      )
+      return {
+        code,
+        semester: feed.semester,
+        available: false,
+        updatedAt: null,
+        refresh: VACANCY_INFO,
+        indexes: [],
+        note: feed.semester
+          ? `${code} has no vacancy data for ${feed.semester}.`
+          : "No vacancy data is currently available."
+      }
     }
-    return result
+    return { ...result, available: true }
   },
 
   find_compatible_indexes: async (args) => {
@@ -697,12 +738,21 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
   get_exam: async (args) => {
     const code = moduleCode(args)
     const { year, semester } = semesterOf(args)
+    const semesterLabel = `${year};${semester}`
     const exam = (await fetchSeasonExams(year, semester))[code]
-    if (!exam)
-      throw new ToolError(`${code} has no exam listed for ${year};${semester}.`)
+    if (!exam) {
+      return {
+        code,
+        semester: semesterLabel,
+        hasExam: false,
+        venue: "not published in this data",
+        note: `${code} has no exam listed for ${semesterLabel}.`
+      }
+    }
     return {
       code,
-      semester: `${year};${semester}`,
+      semester: semesterLabel,
+      hasExam: true,
       ...exam,
       venue: "not published in this data"
     }
@@ -716,7 +766,7 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
       ...filterExams(all, {
         query: String(args.query ?? ""),
         date: String(args.date ?? ""),
-        limit: Math.min(Number(args.limit) || 50, 200)
+        limit: limitOf(args.limit, MCP_EXAMS_DEFAULT_LIMIT, MCP_EXAMS_MAX_LIMIT)
       })
     }
   },

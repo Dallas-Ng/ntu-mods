@@ -405,6 +405,7 @@ describe("data tools", () => {
     const result = (await h.get_vacancies({ code: "aa1001" })) as {
       code: string
       semester: string
+      available: boolean
       updatedAt: string
       refresh: string
       indexes: { index: string; vacancies: number; waitlist: number }[]
@@ -412,16 +413,74 @@ describe("data tools", () => {
     expect(result).toMatchObject({
       code: "AA1001",
       semester: `${latestYear}_${latestSemester}`,
+      available: true,
       updatedAt: new Date(1_790_000_000_000).toISOString(),
       indexes: [{ index: "100", vacancies: 5, waitlist: 2 }]
     })
     expect(result.refresh).toContain("STARS has the final say")
   })
 
-  it("rejects a module the vacancy feed does not list", async () => {
-    await expect(h.get_vacancies({ code: "BB1002" })).rejects.toThrow(
-      /no vacancy data/
+  it("returns a structured not-found result for missing vacancies, exams, indexes and modules", async () => {
+    expect(await h.get_vacancies({ code: "BB1002" })).toMatchObject({
+      code: "BB1002",
+      available: false,
+      updatedAt: null,
+      indexes: [],
+      note: expect.stringContaining("no vacancy data")
+    })
+    expect(await h.get_exam({ code: "AA1001" })).toMatchObject({
+      code: "AA1001",
+      hasExam: false,
+      venue: "not published in this data",
+      note: expect.stringContaining("no exam listed")
+    })
+    expect(await h.get_module_indexes({ code: "ZZ9999" })).toMatchObject({
+      code: "ZZ9999",
+      offered: false,
+      indexCount: 0,
+      indexes: [],
+      note: expect.stringContaining("no indexes")
+    })
+    expect(await h.get_module({ code: "ZZ9999" })).toMatchObject({
+      code: "ZZ9999",
+      found: false,
+      note: expect.stringContaining("No module ZZ9999")
+    })
+  })
+
+  it("maps category BDE to GLOAD in search_modules", async () => {
+    vi.resetModules()
+    localStorage.setItem("ntumods-consent", "denied")
+    const bdeModules = [
+      {
+        code: "AA1001",
+        title: "Alpha",
+        au: "3.0",
+        categories: ["GLOAD"],
+        isCurrentSemester: true
+      },
+      {
+        code: "BB1002",
+        title: "Beta",
+        au: "3.0",
+        categories: ["CORE"],
+        isCurrentSemester: true
+      }
+    ]
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/modules.json"))
+          return Response.json({ modules: bdeModules })
+        return new Response("{}", { status: 404 })
+      })
     )
+    const { webMcpHandlers: fresh } = await import("@/lib/webmcp/handlers")
+    const result = (await fresh.search_modules({ category: "BDE" })) as {
+      modules: { code: string }[]
+    }
+    expect(result.modules.map((m) => m.code)).toEqual(["AA1001"])
+    localStorage.removeItem("ntumods-consent")
   })
 
   it("only navigates to pages of this site", async () => {

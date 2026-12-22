@@ -13,6 +13,8 @@ const PATTERN_HEIGHT = 1000
 const OFFSCREEN = 160
 // How fast each side scrolls against the page. Every piece on a side shares one
 // rate: with their own, they would drift into each other on a long page.
+type Side = "left" | "right"
+const SIDES: Side[] = ["left", "right"]
 const SCROLL_RATE = { left: 0.88, right: 0.8 }
 
 /** The class type's solid colour. Follows the palette picked in Appearance. */
@@ -39,6 +41,8 @@ const CHOPSTICKS = "M145 0H196L211 88 171 94ZM268 0H345V45L303 84 236 88Z"
 const santaHat = (logo: string) =>
   `<clipPath id="festive-hat"><path d="${CHOPSTICKS}"/></clipPath><g stroke="black" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path d="M92 146C104 84 164 46 236 50c74 4 122 44 138 104l-62-36Z" fill="hsl(var(--destructive))"/><rect x="66" y="124" width="262" height="48" rx="24" transform="rotate(-8 197 148)" fill="white"/><circle cx="374" cy="166" r="22" fill="white"/></g><image href="${logo}" width="400" height="400" clip-path="url(#festive-hat)"/><path d="M179 93L205 89M250 87L288 85" stroke="black" stroke-width="11" stroke-linecap="round"/>`
 
+const round = (value: number) => Number(value.toFixed(3))
+
 /**
  * A firework: three rings of round-ended strokes, one class colour each. Half
  * strength, like the year, so it stays quieter than the page's own content.
@@ -49,12 +53,15 @@ const firework = (types: [ClassType, ClassType, ClassType], size: number) => {
     { from: 24, to: 35, turn: 15 },
     { from: 42, to: 46, turn: 0 }
   ].map(({ from, to, turn }, ring) => {
-    const strokes = Array.from(
-      { length: 12 },
-      (_, i) =>
-        `<path d="M50 ${50 - from}V${50 - to}" transform="rotate(${i * 30 + turn} 50 50)"/>`
-    ).join("")
-    return `<g ${PIECE} stroke="${solid(types[ring])}">${strokes}</g>`
+    const strokes = Array.from({ length: 12 }, (_, i) => {
+      const angle = ((i * 30 + turn) * Math.PI) / 180
+      const sin = Math.sin(angle)
+      const cos = Math.cos(angle)
+      const at = (radius: number) =>
+        `${round(50 + radius * sin)} ${round(50 - radius * cos)}`
+      return `M${at(from)}L${at(to)}`
+    }).join("")
+    return `<g ${PIECE} stroke="${solid(types[ring])}"><path d="${strokes}"/></g>`
   })
   return fromHtml(
     `<svg viewBox="0 0 100 100" class="opacity-50" width="${size}" height="${size}" fill="none" stroke-width="3.5" stroke-linecap="round">${rings.join("")}</svg>`
@@ -76,15 +83,19 @@ const DIGITS = [
 ]
 const DIGIT_COLOURS: ClassType[] = ["TUT", "LEC", "SEM", "PRJ"]
 
+// A 9 by 9 cell with 2px rounded corners, as rect rx="2".
+const cell = (x: number, y: number) =>
+  `M${x + 2} ${y}h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z`
+
 /** The year, each digit filled in like slots on the timetable grid. */
 const yearBlocks = (year: number) => {
   const digits = Array.from(String(year), (digit, position) => {
     const cells = Array.from(DIGITS[Number(digit)], (on, i) =>
       on === "1"
-        ? `<rect x="${(position * 4 + (i % 3)) * 10}" y="${Math.floor(i / 3) * 10}" width="9" height="9" rx="2"/>`
+        ? cell((position * 4 + (i % 3)) * 10, Math.floor(i / 3) * 10)
         : ""
     ).join("")
-    return `<g ${PIECE} fill="${solid(DIGIT_COLOURS[position % 4])}">${cells}</g>`
+    return `<g ${PIECE} fill="${solid(DIGIT_COLOURS[position % 4])}"><path d="${cells}"/></g>`
   })
   return fromHtml(
     `<svg viewBox="0 0 149 49" width="112" height="37" class="opacity-50">${digits.join("")}</svg>`
@@ -139,14 +150,32 @@ const popIn = (parents: Element[]) => {
 const stickyBox = (side: HTMLElement) => {
   const box = document.createElement("div")
   box.className = "sticky top-0 h-screen"
+  const strip = document.createElement("div")
+  strip.className = "absolute inset-x-0 top-0"
+  strip.style.willChange = "transform"
+  box.append(strip)
   side.append(box)
-  return box
+  return strip
+}
+
+/**
+ * Drops pop-in hooks from a cloned pattern copy; only the primary copy
+ * animates.
+ */
+const withoutPiece = (element: Element) => {
+  const clone = element.cloneNode(true)
+  if (!(clone instanceof Element)) return element
+  clone.removeAttribute("data-piece")
+  clone.querySelectorAll("[data-piece]").forEach((piece) => {
+    piece.removeAttribute("data-piece")
+  })
+  return clone
 }
 
 /** One thing in a gutter: where it is, and how far away it seems. */
 interface Drift {
   element: Element
-  side: "left" | "right"
+  side: Side
   /** Position down the window, out of PATTERN_HEIGHT. */
   top: number
   /** Position across the gutter, 0 to 1. */
@@ -154,13 +183,25 @@ interface Drift {
   tilt?: number
 }
 
+interface Wrapper {
+  node: HTMLDivElement
+  top: number
+  copy: number
+  scalable: boolean
+}
+
+interface SideArt {
+  layer: HTMLElement
+  strip: HTMLElement
+}
+
 /**
  * Loose pieces in the empty space beside the content, from the top of the page
  * to the footer. Each side is a window-high box that sticks while the page
- * scrolls, and a piece leaving its top comes back in at the bottom, so a long
- * page needs no more elements than a short one.
+ * scrolls, holding one moving strip with two copies of the pattern a range
+ * apart, so a long page needs no more elements than a short one.
  */
-const decorateSides = (drifts: Drift[]) => {
+const decorateSides = (makeDrifts: () => Drift[]) => {
   const main = document.querySelector("main")
   const page = main?.parentElement
   // Full-width pages mark the element their text lines up with.
@@ -172,77 +213,240 @@ const decorateSides = (drifts: Drift[]) => {
     ?.closest("section")?.firstElementChild
   const footer = page.querySelector(":scope > footer")
 
-  // `clip`, not `hidden`: a hidden overflow would stop the box from sticking.
-  const sides = {
-    left: layer("absolute top-0 left-0 overflow-clip"),
-    right: layer("absolute top-0 right-0 overflow-clip")
-  }
-  const boxes = { left: stickyBox(sides.left), right: stickyBox(sides.right) }
-  const pieces = drifts.map(({ element, side, top, across, tilt }) => {
-    const piece = document.createElement("div")
-    piece.className = "absolute top-0"
-    piece.style.left = `${across * 100}%`
-    piece.style.rotate = `${tilt ?? 0}deg`
-    piece.append(element)
-    boxes[side].append(piece)
-    return { piece, element, side, top }
-  })
-
   const still = reducedMotion()
-  const place = () => {
-    if (sides.left.hidden) return
-    const range = window.innerHeight + OFFSCREEN
-    const scrolled = still ? 0 : window.scrollY
-    for (const { piece, side, top } of pieces) {
-      const y = (top / PATTERN_HEIGHT) * range - scrolled * SCROLL_RATE[side]
-      const wrapped = ((y % range) + range) % range
-      // The last stretch of the range is above the window, out of sight.
-      const shown = wrapped > window.innerHeight ? wrapped - range : wrapped
-      piece.style.translate = `-50% ${shown}px`
+  type ScrollTimelineCtor = new (options: {
+    source: Element
+    axis: "block"
+  }) => AnimationTimeline
+  const ScrollTimeline = (
+    window as Window & { ScrollTimeline?: ScrollTimelineCtor }
+  ).ScrollTimeline
+
+  const wrappers: Wrapper[] = []
+  let art: Record<Side, SideArt> | null = null
+  let currentRange = 0
+  let lastGutter: number | null = null
+  let lastHeight: number | null = null
+  let lastWindowHeight: number | null = null
+  let lastMaxScroll: number | null = null
+  let visible = false
+
+  const buildArt = () => {
+    const built = {} as Record<Side, SideArt>
+    // `clip`, not `hidden`: a hidden overflow would stop the box from sticking.
+    for (const side of SIDES) {
+      const sideLayer = layer(
+        side === "left"
+          ? "absolute top-0 left-0 overflow-clip"
+          : "absolute top-0 right-0 overflow-clip"
+      )
+      built[side] = { layer: sideLayer, strip: stickyBox(sideLayer) }
+    }
+    for (const { element, side, top, across, tilt } of makeDrifts()) {
+      for (const copy of [0, 1]) {
+        const piece = document.createElement("div")
+        piece.className = "absolute"
+        piece.style.left = `${across * 100}%`
+        piece.style.rotate = `${tilt ?? 0}deg`
+        piece.style.translate = "-50%"
+        piece.append(copy === 0 ? element : withoutPiece(element))
+        built[side].strip.append(piece)
+        wrappers.push({
+          node: piece,
+          top,
+          copy,
+          scalable: element instanceof SVGElement
+        })
+      }
+    }
+    return built
+  }
+
+  const applyRange = (range: number, windowHeight: number) => {
+    if (!art) return
+    for (const { node, top, copy } of wrappers) {
+      const base = (top / PATTERN_HEIGHT) * range
+      // A piece already past the bottom of the window belongs above it, as in
+      // the old per-piece wrap, so the copy that is visible at scroll 0 matches.
+      const start = base > windowHeight ? base - range : base
+      node.style.top = `${start + copy * range}px`
+    }
+    for (const side of SIDES) {
+      art[side].strip.style.height = `${range * 2}px`
+    }
+  }
+
+  const applyScale = (scale: number) => {
+    for (const { node, scalable } of wrappers) {
+      // Class blocks keep their size, so their text stays readable.
+      if (scalable) node.style.scale = `${scale}`
+    }
+  }
+
+  const animations: Record<Side, Animation | null> = { left: null, right: null }
+  let timeline: AnimationTimeline | null = null
+  let listening = false
+  let frame = 0
+
+  const place = (scrolled: number) => {
+    if (!art || still) return
+    for (const side of SIDES) {
+      const shift = (scrolled * SCROLL_RATE[side]) % currentRange
+      art[side].strip.style.transform = `translateY(${-shift}px)`
+    }
+  }
+
+  const onScroll = () => {
+    frame ||= requestAnimationFrame(() => {
+      frame = 0
+      if (listening) place(window.scrollY)
+    })
+  }
+
+  const startFallback = () => {
+    if (listening) return
+    listening = true
+    window.addEventListener("scroll", onScroll, { passive: true })
+  }
+
+  const stopFallback = () => {
+    if (!listening) return
+    listening = false
+    window.removeEventListener("scroll", onScroll)
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+  }
+
+  const stopAnimations = () => {
+    for (const side of SIDES) {
+      animations[side]?.cancel()
+      animations[side] = null
+    }
+  }
+
+  const syncAnimations = (maxScroll: number) => {
+    const current = art
+    if (!current || !ScrollTimeline) return
+    if (maxScroll <= 0) {
+      stopAnimations()
+      return
+    }
+    timeline ||= new ScrollTimeline({
+      source: document.documentElement,
+      axis: "block"
+    })
+    for (const side of SIDES) {
+      const iterations = (maxScroll * SCROLL_RATE[side]) / currentRange
+      const keyframes: Keyframe[] = [
+        { transform: "translateY(0)" },
+        { transform: `translateY(-${currentRange}px)` }
+      ]
+      const make = () =>
+        current[side].strip.animate(keyframes, {
+          easing: "linear",
+          fill: "both",
+          iterations,
+          timeline
+        })
+      const animation = animations[side]
+      if (!animation) {
+        animations[side] = make()
+      } else if (animation.effect instanceof KeyframeEffect) {
+        animation.effect.setKeyframes(keyframes)
+        animation.effect.updateTiming({ iterations })
+      } else {
+        animation.cancel()
+        animations[side] = make()
+      }
     }
   }
 
   const fit = () => {
     const box = main.getBoundingClientRect()
+    const contentBox = content.getBoundingClientRect()
     const edge =
-      content.getBoundingClientRect().left +
-      parseFloat(getComputedStyle(content).paddingLeft)
+      contentBox.left + parseFloat(getComputedStyle(content).paddingLeft)
+    const feedbackLeft = feedback?.getBoundingClientRect().left ?? edge
     // The feedback panel below can be wider than the content.
-    const gutter =
-      Math.min(edge, feedback?.getBoundingClientRect().left ?? edge) - box.left
+    const gutter = Math.min(edge, feedbackLeft) - box.left
     const bottom = footer?.getBoundingClientRect().top ?? box.bottom
-    const scale = Math.min(1, gutter / ROOMY_GUTTER)
-    for (const { piece, element } of pieces) {
-      // Class blocks keep their size, so their text stays readable.
-      if (element instanceof SVGElement) piece.style.scale = `${scale}`
-    }
-    for (const side of Object.values(sides)) {
-      side.hidden = gutter < MIN_GUTTER
-      side.style.width = `${gutter}px`
-      side.style.height = `${bottom - box.top}px`
-    }
-    place()
-  }
-  fit()
-  // Before the content, so anything the page layers on top covers it.
-  main.prepend(sides.left, sides.right)
-  popIn([sides.left, sides.right])
-  new ResizeObserver(fit).observe(page)
-  window.addEventListener("resize", place, { passive: true })
+    const height = bottom - box.top
+    const windowHeight = window.innerHeight
+    const range = windowHeight + OFFSCREEN
+    const maxScroll = Math.max(
+      0,
+      document.documentElement.scrollHeight - windowHeight
+    )
+    const scrolled = window.scrollY
+    const active = gutter >= MIN_GUTTER
 
-  // Pieces only move while the page is scrolled, never by themselves.
-  if (still) return
-  let frame = 0
-  window.addEventListener(
-    "scroll",
-    () => {
-      frame ||= requestAnimationFrame(() => {
-        frame = 0
-        place()
-      })
-    },
-    { passive: true }
-  )
+    // Narrow windows get no art at all; a later resize can build it.
+    const built = !art
+    if (!art) {
+      if (!active) return
+      art = buildArt()
+    }
+
+    const layoutChanged =
+      built ||
+      gutter !== lastGutter ||
+      height !== lastHeight ||
+      windowHeight !== lastWindowHeight
+    const maxScrollChanged = built || maxScroll !== lastMaxScroll
+    if (!layoutChanged && !maxScrollChanged) return
+
+    const rangeChanged = built || windowHeight !== lastWindowHeight
+    const gutterChanged = built || gutter !== lastGutter
+    const activeChanged = built || active !== visible
+    lastGutter = gutter
+    lastHeight = height
+    lastWindowHeight = windowHeight
+    lastMaxScroll = maxScroll
+
+    const current = art
+    if (rangeChanged) {
+      currentRange = range
+      applyRange(range, windowHeight)
+    }
+    if (layoutChanged) {
+      for (const side of SIDES) {
+        current[side].layer.hidden = !active
+        current[side].layer.style.width = `${gutter}px`
+        current[side].layer.style.height = `${height}px`
+      }
+      if (gutterChanged) {
+        applyScale(Math.min(1, gutter / ROOMY_GUTTER))
+      }
+    }
+    if (built) {
+      // Before the content, so anything the page layers on top covers it.
+      main.prepend(current.left.layer, current.right.layer)
+      popIn([current.left.layer, current.right.layer])
+    }
+    visible = active
+
+    if (!active || still) {
+      stopAnimations()
+      stopFallback()
+      return
+    }
+    if (ScrollTimeline) {
+      stopFallback()
+      if (rangeChanged || maxScrollChanged || activeChanged) {
+        syncAnimations(maxScroll)
+      }
+      return
+    }
+    stopAnimations()
+    if (rangeChanged || activeChanged) {
+      startFallback()
+      place(scrolled)
+    }
+  }
+
+  fit()
+  new ResizeObserver(fit).observe(page)
+  window.addEventListener("resize", fit, { passive: true })
 }
 
 /** A class block that has come loose from the timetable. */
@@ -255,13 +459,20 @@ const looseBlock = (type: ClassType) => {
 
 const snowflake = (size: number) => {
   const arms = [0, 60, 120, 180, 240, 300]
-    .map(
-      (turn) =>
-        `<path d="M12 12V2M9.500 4 12 6.500 14.500 4" transform="rotate(${turn} 12 12)"/>`
-    )
+    .map((turn) => {
+      const angle = (turn * Math.PI) / 180
+      const sin = Math.sin(angle)
+      const cos = Math.cos(angle)
+      const at = (x: number, y: number) => {
+        const dx = x - 12
+        const dy = y - 12
+        return `${round(12 + dx * cos - dy * sin)} ${round(12 + dx * sin + dy * cos)}`
+      }
+      return `M12 12L${at(12, 2)}M${at(9.5, 4)}L${at(12, 6.5)}L${at(14.5, 4)}`
+    })
     .join("")
   return fromHtml(
-    `<svg viewBox="0 0 24 24" width="${size}" height="${size}" class="text-muted-foreground" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ${PIECE}>${arms}</svg>`
+    `<svg viewBox="0 0 24 24" width="${size}" height="${size}" class="text-muted-foreground" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ${PIECE}><path d="${arms}"/></svg>`
   )
 }
 
@@ -372,7 +583,7 @@ const decorateLogo = (festival: Festival) => {
 
 export function decorate(festival: Festival) {
   decorateLogo(festival)
-  decorateSides(
+  decorateSides(() =>
     festival === "christmas" ? snowfall() : fireworks(festiveYear())
   )
 }

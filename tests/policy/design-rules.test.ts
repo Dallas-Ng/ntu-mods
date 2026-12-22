@@ -17,6 +17,9 @@ type RuleId =
   | "external-link-import"
   | "palette-color"
   | "card-classes"
+  | "raw-h1"
+  | "clipboard"
+  | "raw-table"
 
 const VISUAL_RULES: RuleId[] = [
   "text-px",
@@ -27,40 +30,40 @@ const VISUAL_RULES: RuleId[] = [
   "card-classes"
 ]
 
-// docs/design.md: "Exempt everywhere unless a rule says otherwise: the
+// Exempt everywhere unless a rule says otherwise: the
 // timetable grid (and its miniature previews in settings and on /tools), the
 // campus map (including the map guide's copies of map controls), the landing
-// page's illustrations and display headings, and brand logos in brand-icons.tsx."
+// page's illustrations and display headings, and brand logos in brand-icons.tsx.
 const EXEMPT_AREAS: { file: RegExp; rules: RuleId[]; reason: string }[] = [
   {
     file: /^src\/components\/map\//,
     rules: VISUAL_RULES,
-    reason: "campus map (docs/design.md exempt area)"
+    reason: "campus map (exempt area)"
   },
   {
     file: /^src\/astro\/components\/MapGuide\.astro$/,
     rules: VISUAL_RULES,
-    reason: "map guide copies map controls (docs/design.md exempt area)"
+    reason: "map guide copies map controls (exempt area)"
   },
   {
     file: /^src\/components\/timetable-table\//,
     rules: VISUAL_RULES,
-    reason: "timetable grid (docs/design.md exempt area)"
+    reason: "timetable grid (exempt area)"
   },
   {
     file: /^src\/components\/landing\/timetable-generation-preview\.tsx$/,
     rules: VISUAL_RULES,
-    reason: "landing timetable preview (docs/design.md exempt area)"
+    reason: "landing timetable preview (exempt area)"
   },
   {
     file: /^src\/components\/landing\/landing-showcase\.tsx$/,
     rules: VISUAL_RULES,
-    reason: "landing illustration (docs/design.md exempt area)"
+    reason: "landing illustration (exempt area)"
   },
   {
     file: /^src\/components\/brand-icons\.tsx$/,
     rules: VISUAL_RULES,
-    reason: "brand logos (docs/design.md exempt area)"
+    reason: "brand logos (exempt area)"
   }
 ]
 
@@ -72,25 +75,37 @@ const ALLOWANCES: {
   reason: string
 }[] = [
   {
+    rule: "clipboard",
+    file: /^src\/(?:components\/ui\/copy-button\.tsx|components\/map\/maps-page-content\.tsx|components\/timetable\/buttons\/timetable-share-dialog\.tsx|astro\/components\/StaticCode\.astro)$/,
+    token: /./,
+    reason:
+      "CopyButton itself, the two native-share fallbacks, and the script-only copy button for static pages"
+  },
+  {
+    rule: "raw-table",
+    file: /^src\/components\/(?:timetable-table\/|settings\/table-settings\.tsx|landing\/timetable-generation-preview\.tsx|timetable\/mode-generation\/timetable-blacklist-editor\.tsx)/,
+    token: /./,
+    reason: "the timetable grid, its previews and its settings"
+  },
+  {
     rule: "text-px",
     file: /^src\/components\/new-dot\.tsx$/,
     token: /^text-\[[0-9.]+px\]$/,
-    reason:
-      "NewBadge sm 10px pill is the off-scale exception in docs/design.md Type"
+    reason: "NewBadge sm 10px pill is the off-scale exception"
   },
   {
     rule: "text-px",
     file: /^src\/components\/settings\/appearance-settings\.tsx$/,
     token: /^text-\[10px\]$/,
     reason:
-      "miniature timetable preview cells in Appearance (docs/design.md exempt timetable previews)"
+      "miniature timetable preview cells in Appearance (exempt timetable previews)"
   },
   {
     rule: "text-px",
     file: /^src\/components\/tools\/tools-grid\.tsx$/,
     token: /^text-\[10px\]$/,
     reason:
-      "miniature timetable preview on the /tools card (docs/design.md exempt timetable previews)"
+      "miniature timetable preview on the /tools card (exempt timetable previews)"
   },
   {
     rule: "size-3.5",
@@ -114,6 +129,13 @@ const ALLOWANCES: {
       "overlapping assistant brand-logo illustration on the landing page (landing illustration exception)"
   },
   {
+    rule: "hover-motion",
+    file: /^src\/components\/timetable\/timetable-day-route\.tsx$/,
+    token: /^hover:border-foreground\/30$/,
+    reason:
+      "pre-existing card border hover in timetable day route; src edits are out of scope for this policy-test change"
+  },
+  {
     rule: "foreground-opacity",
     file: /^src\/components\/developers\/api-explorer\.tsx$/,
     token: /^text-foreground\/80$/,
@@ -124,48 +146,46 @@ const ALLOWANCES: {
     rule: "palette-color",
     file: /^src\/components\/new-dot\.tsx$/,
     token: /yellow-400/,
-    reason:
-      "NewBadge/PulseDot yellow-400 with black text (docs/design.md Colour exception)"
+    reason: "NewBadge/PulseDot yellow-400 with black text (exception)"
   },
   {
     rule: "palette-color",
     file: /^(?:src\/components\/banner\.tsx|src\/astro\/layouts\/BaseLayout\.astro)$/,
     token: /yellow-400/,
-    reason:
-      "Announcement banner yellow-400 with black text (docs/design.md Colour exception)"
+    reason: "Announcement banner yellow-400 with black text (exception)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/settings\/appearance-settings\.tsx$/,
     token: /(?:slate-(?:400|800|900)|yellow-400)/,
     reason:
-      "Light/Dark appearance preview mock uses slate shades, and appearance may use yellow-400 for the NewBadge/pulse (docs/design.md Colour exceptions)"
+      "Light/Dark appearance preview mock uses slate shades, and appearance may use yellow-400 for the NewBadge/pulse (exceptions)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/tools\/tools-grid\.tsx$/,
     token: /(?:emerald-500|amber-500|rose-500)/,
     reason:
-      "static tool-preview miniatures (CGPA chart and miniature timetable) on /tools (docs/design.md exempt previews/illustrations)"
+      "static tool-preview miniatures (CGPA chart and miniature timetable) on /tools (exempt previews/illustrations)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/mods\/mods-favourite-button\.tsx$/,
     token: /rose-500/,
-    reason: "favourite heart state colour (docs/design.md Colour exception)"
+    reason: "favourite heart state colour (exception)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/mods\/mods-page\.tsx$/,
     token: /rose-500/,
-    reason: "favourite heart state colour (docs/design.md Colour exception)"
+    reason: "favourite heart state colour (exception)"
   },
   {
     rule: "palette-color",
     file: /^src\/components\/timetable\/mode-generation\/timetable-blacklist-editor\.tsx$/,
     token: /amber-400/,
     reason:
-      "lunch-constraint cells in the timetable blacklist grid (docs/design.md exempt timetable grid)"
+      "lunch-constraint cells in the timetable blacklist grid (exempt timetable grid)"
   },
   {
     rule: "card-classes",
@@ -279,7 +299,7 @@ describe("design rules policy", () => {
     )
     expect(
       violations,
-      "Use the docs/design.md type scale (text-3xl/xl/base/sm/xs); only NewBadge sm 10px is exempt."
+      "Use the type scale (text-3xl/xl/base/sm/xs); only NewBadge sm 10px is exempt."
     ).toEqual([])
   })
 
@@ -287,7 +307,7 @@ describe("design rules policy", () => {
     const violations = scan("size-3.5", [".tsx", ".astro"], /\bsize-3\.5\b/g)
     expect(
       violations,
-      "Use size-3, size-4, size-5 or size-6 for lucide icons as documented in docs/design.md Icons."
+      "Use size-3, size-4, size-5 or size-6 for lucide icons."
     ).toEqual([])
   })
 
@@ -299,19 +319,31 @@ describe("design rules policy", () => {
     )
     expect(
       violations,
-      "The placeholder must match the typed text; remove the placeholder:text-* size in docs/design.md Type."
+      "The placeholder must match the typed text; remove the placeholder:text-* size."
     ).toEqual([])
   })
 
-  it("rule 4: no font-feature-settings or font-variation-settings", () => {
-    const violations = scan(
-      "font-settings",
-      [".ts", ".tsx", ".astro", ".css"],
-      /\bfont-(?:feature|variation)-settings\b/g
-    )
+  it("rule 4: no font settings, font-variant-* or off-scale font weights", () => {
+    const violations = [
+      ...scan(
+        "font-settings",
+        [".ts", ".tsx", ".astro", ".css"],
+        /\bfont-(?:feature|variation)-settings\b/g
+      ),
+      ...scan(
+        "font-settings",
+        [".tsx", ".astro", ".css"],
+        /\bfont-variant-[a-z-]+\b/g
+      ),
+      ...scan(
+        "font-settings",
+        [".tsx", ".astro", ".css"],
+        /\bfont-(?:thin|extralight|light|extrabold|black)\b/g
+      )
+    ]
     expect(
       violations,
-      "Only tabular-nums is allowed; change the font script instead as noted in docs/design.md Type."
+      "Only tabular-nums and weights 400-700 are allowed; change the font script instead."
     ).toEqual([])
   })
 
@@ -323,19 +355,19 @@ describe("design rules policy", () => {
     )
     expect(
       violations,
-      "Use text-foreground or text-muted-foreground only, per docs/design.md Colour."
+      "Use text-foreground or text-muted-foreground only."
     ).toEqual([])
   })
 
-  it("rule 6: no hover scale or lift transforms outside exempt areas", () => {
+  it("rule 6: no hover transforms, border colours or opacity outside exempt areas", () => {
     const violations = scan(
       "hover-motion",
       [".tsx", ".astro"],
-      /\bhover:(?:scale-|-?translate-y-)/g
+      /\bhover:(?:scale-|-?translate-y-|border-[^\s"'`]+|opacity-(?!100(?![\w/-]))[^\s"'`]+)/g
     )
     expect(
       violations,
-      "Use the single hover signal in docs/design.md Hover (no lift, scale, opacity or border-colour hovers)."
+      "Use the single hover signal (no lift, scale, opacity or border-colour hovers)."
     ).toEqual([])
   })
 
@@ -347,15 +379,12 @@ describe("design rules policy", () => {
     ).filter(
       (violation) => !violation.startsWith("src/lib/webmcp/handlers.ts:")
     )
-    expect(
-      violations,
-      "Use ConfirmDialog/ResponsiveModal as documented in docs/design.md Dialogs."
-    ).toEqual([])
+    expect(violations, "Use ConfirmDialog/ResponsiveModal.").toEqual([])
   })
 
   it("rule 8: no ExternalLink import from lucide-react", () => {
     const violations: string[] = []
-    const exemptFile = /^src\/components\/ui\/external-link-icon\.tsx$/
+    const exemptFile = /^src\/components\/ui\/text-link\.tsx$/
     const importPattern =
       /^[ \t]*import\s+(?:type\s+)?([\s\S]*?)\bfrom\s*["']([^"']+)["']/gm
 
@@ -382,7 +411,7 @@ describe("design rules policy", () => {
 
     expect(
       violations,
-      "Use ExternalLinkIcon from src/components/ui/text-link or src/components/ui/external-link-icon instead, per docs/design.md Use the shared piece."
+      "Use ExternalLinkIcon from src/components/ui/text-link instead."
     ).toEqual([])
   })
 
@@ -390,7 +419,7 @@ describe("design rules policy", () => {
     const violations = scan("palette-color", [".tsx", ".astro"], PALETTE_COLOR)
     expect(
       violations,
-      "Use semantic token surfaces/text colours and the documented exceptions in docs/design.md Colour."
+      "Use semantic token surfaces/text colours only; exceptions go in ALLOWANCES above."
     ).toEqual([])
   })
 
@@ -410,14 +439,14 @@ describe("design rules policy", () => {
 
     expect(
       violations,
-      "Use cardVariants() from src/components/ui/card instead of copying card classes, as documented in docs/design.md Use the shared piece."
+      "Use cardVariants() from src/components/ui/card instead of copying card classes."
     ).toEqual([])
   })
 
-  it("rule 11: single-sentence toast.success/info literals do not end with a full stop", () => {
+  it("rule 11: single-sentence toast.success/error/info literals do not end with a full stop", () => {
     const violations: string[] = []
     const toastCall =
-      /\btoast\.(?:success|info)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g
+      /\btoast\.(?:success|error|info)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g
 
     for (const file of sourceFiles([".ts", ".tsx"])) {
       const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
@@ -435,7 +464,7 @@ describe("design rules policy", () => {
 
     expect(
       violations,
-      "One sentence has no full stop; two sentences do (docs/design.md Copy)."
+      "One sentence has no full stop; two sentences do."
     ).toEqual([])
   })
 
@@ -492,6 +521,60 @@ describe("design rules policy", () => {
     expect(
       violations,
       "Astro drops a newline-containing whitespace edge next to inline tags. Break inside the tag (e.g. `<code\\n  >text</code\\n> more`) or keep the space on the same line as the tag, and do not change any words."
+    ).toEqual([])
+  })
+
+  it("rule 13: no raw visible h1 outside header.tsx and the landing page", () => {
+    const violations: string[] = []
+    const allowedFile =
+      /^(?:src\/components\/header\.tsx|src\/components\/landing\/)/
+    const h1Tag = /<h1\b[^>]*>/g
+
+    for (const file of sourceFiles([".tsx", ".astro"])) {
+      if (allowedFile.test(file)) continue
+      const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+      for (const match of content.matchAll(h1Tag)) {
+        if (/\bsr-only\b/.test(match[0])) continue
+        const offset = match.index ?? 0
+        const lineNumber = content.slice(0, offset).split("\n").length
+        const line =
+          content.split(/\r?\n/)[lineNumber - 1]?.trim() ?? match[0].trim()
+        violations.push(`${file}:${lineNumber}: ${line}`)
+      }
+    }
+
+    expect(
+      violations,
+      "Use Header for the page title; only an sr-only h1 outside it is allowed."
+    ).toEqual([])
+  })
+
+  it("rule 14: no hand-rolled clipboard writes outside CopyButton", () => {
+    const violations = scan(
+      "clipboard",
+      [".ts", ".tsx", ".astro"],
+      /\bclipboard\s*\??\.write(?:Text)?\b/g
+    )
+    expect(
+      violations,
+      "Use CopyButton from src/components/ui/copy-button (label, onCopied, onCopyError), which handles a missing clipboard API and only reports success after the write."
+    ).toEqual([])
+  })
+
+  it("rule 15: every table uses .data-table", () => {
+    const violations: string[] = []
+    for (const file of sourceFiles([".tsx", ".astro"])) {
+      if (isExempt("raw-table", file, "table")) continue
+      const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+      for (const match of content.matchAll(/<table\b[^>]*>?/g)) {
+        if (/\bdata-table\b/.test(match[0])) continue
+        const line = content.slice(0, match.index).split("\n").length
+        violations.push(`${file}:${line}: ${match[0].replace(/\s+/g, " ")}`)
+      }
+    }
+    expect(
+      violations,
+      'Add className="data-table". globals.css styles bare table, th and td outside any layer, so padding, border and weight utilities on them have no effect.'
     ).toEqual([])
   })
 })

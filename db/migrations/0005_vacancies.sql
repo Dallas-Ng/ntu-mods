@@ -1,6 +1,6 @@
 -- Index vacancies from NTU's public "Check Vacancies" page, written by the
 -- scheduled sweep (src/lib/server/vacancy/sweep.ts) and read by
--- /api/vacancies. See docs/vacancies.md.
+-- /api/vacancies.
 -- Not touched by reseed-d1.mjs or load-semester.mjs.
 
 -- The newest reading per course. data is {"<index>": [vacancies, waitlist]}.

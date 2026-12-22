@@ -3,6 +3,9 @@
 // name would silently start a new event and split its data. To add an event,
 // add its name here.
 //
+// Prefer a property on an existing event, or on $pageview
+// (setPageViewProperties), to a new event. Debounce searches by at least 800ms.
+//
 // Kept apart from analytics.ts, which imports posthog-js, so the server-side
 // feedback route can check its event name without bundling the browser SDK.
 export const ANALYTICS_EVENTS = [

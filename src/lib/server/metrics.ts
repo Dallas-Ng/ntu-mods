@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers"
 
-// Usage counts in Workers Analytics Engine; schema and queries: docs/metrics.md.
+// Usage counts in Workers Analytics Engine.
 // Columns are positional and permanent: append, never reorder or reuse, bump
 // METRIC_SCHEMA_VERSION when a meaning changes, and check /privacy before adding
 // a field. metrics.test.ts pins the layout.

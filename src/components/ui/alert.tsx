@@ -21,6 +21,7 @@ const alertVariants = cva(
   }
 )
 
+/** A notice on a page. Inside a dialog, use ModalNote. */
 function Alert({
   className,
   variant,

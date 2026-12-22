@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process"
 import fs from "node:fs/promises"
 
+import { runDeployChecks } from "./deploy-checks.mjs"
+
 const KEY = "59b2d3cb6fb844b8b9d417ea7c92c380"
 const HOST = "ntumods.com"
 const SITE = `https://${HOST}`
@@ -103,6 +105,13 @@ async function purgeCacheIfDataChanged(localVersion, liveVersion) {
   } catch (error) {
     console.warn("[Cache] Purge failed:", error.message)
   }
+}
+
+try {
+  runDeployChecks()
+} catch (error) {
+  console.error("[Deploy]", error.message)
+  process.exit(1)
 }
 
 const local = await fs.readFile(`dist/client/${MANIFEST}`, "utf8")

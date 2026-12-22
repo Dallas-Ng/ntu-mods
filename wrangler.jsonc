@@ -31,13 +31,13 @@
   // Preview URLs are a separate toggle from workers_dev, but default to
   // matching it when unset — so leaving this out silently killed PR/branch
   // preview deployments too. Force it on so Workers Builds keeps producing
-  // *.workers.dev preview links for non-production branches, without
+  // *.ntumods.com preview links for non-production branches, without
   // touching the workers_dev route above.
   "preview_urls": true,
   "compatibility_date": "2025-11-01",
   // Every minute from 9:00am to 9:59pm Singapore time (01:00 to 13:59 UTC),
-  // the hours NTU's vacancy page is open: one slice of the vacancy sweep
-  // (docs/vacancies.md). The handler itself decides whether this minute has
+  // the hours NTU's vacancy page is open: one slice of the vacancy sweep.
+  // The handler itself decides whether this minute has
   // work (cadence, opening hours, breaker, VACANCY_SWEEP_DISABLED). Keep the
   // hours in step with NTU_VACANCY_HOURS in src/lib/vacancy/schedule.ts.
   "triggers": { "crons": ["* 1-13 * * *"] },
@@ -55,24 +55,23 @@
   "compatibility_flags": ["nodejs_compat", "disable_nodejs_process_v2"],
   // Proxy historical offering HTML/Markdown and fallback /_astro/* assets to
   // the ntu-mods-archive worker when it has them, saving D1/Astro SSR work.
-  // Deploy ntu-mods-archive once (see docs/deployment.md) before the first
+  // Deploy ntu-mods-archive once before the first
   // production deploy that references it here. Deliberately not in "previews":
   // previews must deploy without depending on the archive worker.
   "services": [{ "binding": "ARCHIVE", "service": "ntu-mods-archive" }],
-  // API and MCP usage counts (docs/metrics.md). Not in "previews", so preview
+  // API and MCP usage counts. Not in "previews", so preview
   // traffic stays out of production counts.
   "analytics_engine_datasets": [
     { "binding": "API_METRICS", "dataset": "ntu_mods_api_metrics" }
   ],
   // Source of truth for all module data. The on-demand snapshot route
   // (src/lib/server/edge/get-module-snapshot.ts) queries it at request time
-  // through this binding; prerendered routes query the same schema at build
-  // time through node:sqlite against a local copy pulled with `pnpm db:pull`.
+  // through this binding; prerendered routes read src/data/api instead.
   //
-  // "remote": true makes `astro dev` query this binding over the network
-  // rather than an empty local D1 — without it the on-demand route errors in
-  // dev with "no such table: offerings". Safe because that route only ever
-  // reads. The db:* scripts (load, pull, verify --remote) also default to
+  // `astro dev` ignores "remote": true (remoteBindings: false in
+  // astro.config.mjs) and reads a local D1, which is empty until
+  // `pnpm db:seed-local` fills it: "no such table: offerings" means it has not
+  // been run. The db:* scripts (load, pull, verify --remote) default to
   // ntu-mods; set NTU_MODS_D1 to point them at a scratch database instead.
   "d1_databases": [
     {

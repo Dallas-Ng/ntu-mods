@@ -8,12 +8,14 @@ Scrape one semester (or all) from the NTU portals, convert, check, publish.
                             data/exams/exams-YYYY-YYYY-sN.csv
     convert  convert.py  -> data/03_mdata_YYYY_S.json, 04_indexes_YYYY_S.json, 05_exams_YYYY_S.json
     check    check.py    -> refuses to publish a broken or suspiciously shrunken semester
-    publish  --load      -> Cloudflare D1 (scripts/db/load-semester.mjs)
+    publish  --load      -> Cloudflare D1 (scripts/db/load-semester.mjs), after pulling a fresh local copy
              --upsync    -> src/data/api (commit + push this to update the site)
 
 Scrapes are cached: an existing 02_courses / exam CSV is reused unless --refetch.
 Conversion always re-runs (it's seconds). Semester codes are "YYYY;S" — quote
-them in the shell, ';' is a separator.
+them in the shell, ';' is a separator. NTU revises the exam timetable during the
+semester, so refetch exams rather than trust an old CSV. After --load, run
+`pnpm db:verify` from the repo root.
 
     python3 main.py                                   # latest semester, scrape if not cached
     python3 main.py -s "2026;2" --refetch             # fresh scrape
@@ -26,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import json
 import re
 import shutil
@@ -108,11 +111,19 @@ def scrape_exams(acadsem: str, refetch: bool, plan_no: int | None) -> str | None
     return path.read_text(encoding="utf-8-sig")
 
 
+@functools.cache
+def pull_d1() -> None:
+    """The load is staged in a local copy, so it must mirror D1. Once per run."""
+    print("[Load] pnpm db:pull")
+    subprocess.run(["pnpm", "db:pull"], cwd=REPO_ROOT, check=True)
+
+
 def run_load(acadsem: str, scope: str | None, dry_run: bool, force: bool) -> None:
     cmd = ["node", "scripts/db/load-semester.mjs", "--sem", acadsem]
     cmd += ["--scope", scope] if scope else []
     cmd += ["--dry-run"] if dry_run else []
     cmd += ["--force"] if force else []
+    pull_d1()
     print(f"[Load] {' '.join(cmd[1:])}")
     subprocess.run(cmd, cwd=REPO_ROOT, check=True)
 

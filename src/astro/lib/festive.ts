@@ -1,4 +1,7 @@
-// Festive art around the edges of the page (docs/design.md, Festive art).
+// Festive art around the edges of the page. It only fills empty space (side
+// gutters at least 64px wide, and over the navbar logo) and never takes a click,
+// moves the layout or reaches screen readers; reduced motion turns movement off.
+// A full-width page marks the parent of its text column with `data-content-edge`.
 // Pages are prerendered and cached, so the date is checked in the browser. The
 // art is a separate chunk that only downloads while a festival is on.
 import { festivalOn, isFestival } from "@/lib/festive"

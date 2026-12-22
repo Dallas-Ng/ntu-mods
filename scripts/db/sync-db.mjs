@@ -2,8 +2,8 @@
  * Get a local copy of db/ntu-mods.sqlite, either by rebuilding it from
  * src/data/api JSON or by downloading it from D1.
  *
- * `--if-missing` is what `pnpm data` uses before every build, so a database
- * already on disk is reused rather than re-pulled on every `pnpm dev`/build.
+ * With `--if-missing`, a database already on disk is reused rather than rebuilt
+ * or re-pulled.
  *
  * The default source is JSON, deliberately — every push to main triggers a
  * Workers Build regardless of whether the underlying data changed, and
@@ -169,8 +169,8 @@ function buildFromJson() {
 }
 
 /**
- * Download D1 into the local SQLite file the build reads. D1 is the source of
- * truth; this file is a derived read replica, rebuilt before each build.
+ * Download D1 into the local SQLite file that loads are staged in and
+ * `pnpm db:verify` reads. The site build never uses it.
  * `wrangler d1 export` emits SQL rather than a SQLite file (there is no binary
  * export), so this replays it through `node:sqlite`.
  */

@@ -5,7 +5,7 @@ Thank you for helping. Contributions of every size are welcome, and you do not n
 ## Before you start
 
 - For anything beyond a small fix, open an [issue](https://github.com/Dallas-Ng/ntu-mods/issues/new/choose) first so we can agree on the approach.
-- Orientation: [README.md](README.md), [docs/architecture.md](docs/architecture.md) and [src/README.md](src/README.md).
+- Orientation: [README.md](README.md) and [AGENTS.md](AGENTS.md).
 
 ## Set up
 
@@ -44,7 +44,7 @@ Pull requests are squash-merged. The `E2E SEO tests (Playwright)` check must pas
 
 ## Course data
 
-Do not edit files under `src/data/api/` or `scraper/` by hand. Course data is refreshed by the maintainer, see [AGENTS.md](AGENTS.md). If you spot wrong data, open an issue with the course code and semester.
+Do not edit files under `src/data/api/` or `scraper/` by hand. Course data is refreshed by the maintainer with `scraper/main.py` (`python3 scraper/main.py --help` explains how). If you spot wrong data, open an issue with the course code and semester.
 
 ## Previews
 

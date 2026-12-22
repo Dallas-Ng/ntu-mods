@@ -50,12 +50,20 @@ jobs:
         run: |
           code=true
           diff_ok=false
+          # Scraper tests run only when a file they read changes. A dispatch has no
+          # BASE: it is the daily data PR, which never touches these.
+          scraper=true
+          if [ -z "$BASE" ]; then scraper=false; fi
           if [ -n "$BASE" ] && [ "${BASE//0/}" != "" ] && git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null; then
             files=$(git diff --name-only "$BASE" HEAD || true)
             if [ -n "$files" ]; then
               diff_ok=true
               code=false
+              scraper=false
               while read -r f; do
+                case "$f" in
+                  scraper/*.py | scraper/requirements.txt | src/data/api/programme-au/* | .github/workflows/ci.yml) scraper=true ;;
+                esac
                 case "$f" in
                   content/*) code=true ;;
                   docs/* | .claude/* | .github/FUNDING.yml | .github/ISSUE_TEMPLATE/* | *.md) ;;
@@ -67,6 +75,7 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "diff_ok=$diff_ok" >> "$GITHUB_OUTPUT"
+          echo "scraper=$scraper" >> "$GITHUB_OUTPUT"
 
       - name: Restore node_modules
         if: steps.changes.outputs.code == 'true'
@@ -82,10 +91,17 @@ jobs:
           corepack enable pnpm
           pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
+      - name: Set up Python 3.12
+        if: steps.changes.outputs.scraper == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Lint, typecheck, format and unit tests
         if: steps.changes.outputs.code == 'true'
         env:
           DIFF_OK: ${{ steps.changes.outputs.diff_ok }}
+          SCRAPER: ${{ steps.changes.outputs.scraper }}
         run: |
           export PATH="$PWD/node_modules/.bin:$PATH"
           log_dir="$RUNNER_TEMP/ci-logs"
@@ -112,6 +128,17 @@ jobs:
             start format prettier --check "**/*.{ts,tsx,mdx,astro}" package.json --cache
           fi
           start test vitest run
+          if [ "$SCRAPER" = "true" ]; then
+            # Same packages as data-refresh.yml: the tests need nothing else.
+            start scraper bash -c '
+              set -eo pipefail
+              grep -E "^(requests|beautifulsoup4|soupsieve|urllib3|certifi|idna|charset-normalizer|typing_extensions)==" \
+                scraper/requirements.txt > "$RUNNER_TEMP/requirements-scrape.txt"
+              pip install --disable-pip-version-check -q -r "$RUNNER_TEMP/requirements-scrape.txt"
+              cd scraper
+              python -m unittest discover
+              python -m unittest discover -s tests'
+          fi
 
           failed=()
           for i in "${!pids[@]}"; do

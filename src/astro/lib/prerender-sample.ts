@@ -1,6 +1,6 @@
 /**
  * The items a build prerenders pages for: all of them, or with
- * PRERENDER_MODULE_LIMIT=N (CI uses 60) about N, every nth of the sorted list
+ * PRERENDER_MODULE_LIMIT=N (CI uses 20) about N, every nth of the sorted list
  * so they spread across schools and semesters. A module page left out renders
  * on demand through 404.astro.
  */

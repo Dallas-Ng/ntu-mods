@@ -99,9 +99,35 @@
 }
 
 @layer base {
-  /* Colour rules (see src/README.md): every text pair below is at least
-     4.5:1. Surfaces are told apart by fill, not borders, so muted, accent
-     and primary-subtle are set dark enough to show against the page. */
+  /* Design rules. Those a test can check are in tests/policy/design-rules.test.ts;
+     each shared component documents its own use.
+
+     Text: foreground is what people read, muted-foreground is what supports it
+     (subtitles, hints, captions, dates, counts, icons). Nothing in between.
+     Every text pair below is at least 4.5:1.
+
+     Surfaces: background is the page; muted is cards, chips and inline code;
+     accent is hover and pressed; card and popover float (dialogs, menus);
+     primary-subtle is callouts and the selected item; success, warning and
+     destructive are status only. They are told apart by fill, so muted, accent
+     and primary-subtle are set dark enough to show against the page.
+
+     Borders: only tables, form controls, outline buttons, floating layers,
+     dashed drop zones and kbd.
+
+     Sizes: 30px page title, 20px section, 16px sub-heading and article text,
+     14px everything else, 12px secondary details only. Icons: size-3 beside
+     12px text, size-4 by default, size-5 leading a card, size-6 in drop zones.
+
+     Hover: one signal per element. Surfaces go to accent and their text keeps
+     its colour; text links change colour.
+
+     Layers: 60 .toolbar-edge, 50 dialogs, drawers and popovers, 20 the floating
+     "On this page" button, 10 the navbar, 5 the docs bar. A component that uses
+     z-index inside itself needs `isolate`.
+
+     Copy: sentence case; title case only for names of articles, tools and
+     documents. */
   :root {
     --background: 240 97% 99.2%;
     --foreground: 222.2 84% 4.9%;

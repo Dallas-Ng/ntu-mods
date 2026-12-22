@@ -20,7 +20,6 @@ network. Output, per family:
                      astro.config.mjs reads it, so ranges can never drift from
                      the files.
 
-What is removed, and why rendering stays identical: see docs/fonts.md.
 Setup: pip install -r scripts/fonts/requirements.txt
 """
 
@@ -93,8 +92,8 @@ FAMILIES = [
         # the low end of the axis goes. The top stays at 900 on purpose: cutting it
         # to 700 would save ~1 KB per page, but the new end-point must store its
         # deltas in whole font units, which moves glyph edges by up to half a unit
-        # at 500/600/700 and changes antialiasing on every page (measured:
-        # docs/fonts.md). Use (400, 400, 700) only if that is approved.
+        # at 500/600/700 and changes antialiasing on every page (measured).
+        # Use (400, 400, 700) only if that is approved.
         axes={"wght": (400, 400, 900)},
         # calt, ccmp, kern, mark, mkmk are on by default in browsers. tnum is
         # switched on by Tailwind's `tabular-nums`. Not kept: frac/numr/dnom
@@ -107,7 +106,7 @@ FAMILIES = [
         # must list none) and no line of text on one straddles two files. Kerning
         # and contextual alternates do not cross files: `f` + `é` at 30px sits
         # 0.34px further right once `é` comes from the extended file.
-        # Found with a browser crawl, not by reading text (docs/fonts.md):
+        # Found with a browser crawl, not by reading text:
         #   ©  footer, every page.   ·  97% of pages.   —  74%.   ’ “ ”  articles.
         #   –  16 pages.   ×  ÷  −  the CGPA articles.
         #   …  in no markup: Chromium draws it for `text-overflow: ellipsis`
@@ -476,7 +475,7 @@ def audit(dist: Path, families: list[Family]) -> None:
     print("\nDrawn by the browser, not in the markup (static guess; a browser run is the real answer):")
     for cp, label, n in generated:
         print(f" {chr(cp):<3} U+{cp:04X} {n:>6} {100 * n / len(pages):>5.0f}%   {label}   {'core' if cp in core else 'ext'}")
-    print("\nThe exact check is a browser crawl: node scripts/fonts/measure.mjs (docs/fonts.md).")
+    print("\nThe exact check is a browser crawl: node scripts/fonts/measure.mjs")
 
 
 # --------------------------------------------------------------------------

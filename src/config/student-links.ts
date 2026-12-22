@@ -1,6 +1,7 @@
 /**
  * The NTU portals and NTUMods pages listed on /links. The navbar's Links menu
  * shows the QUICK_LINKS subset, so a portal renamed here is renamed there too.
+ * Open an NTU link before adding it; do not write a URL from memory.
  */
 
 export interface InternalLink {

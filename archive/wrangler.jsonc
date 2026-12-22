@@ -1,5 +1,8 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
+  // Built by its own Workers Builds project (dashboard: ntu-mods-archive): build
+  // `pnpm build:archive`, deploy `pnpm deploy:archive`, with build watch paths
+  // limited to the files it serves, so it only rebuilds when they change.
   "name": "ntu-mods-archive",
   "compatibility_date": "2025-11-01",
   "workers_dev": false,

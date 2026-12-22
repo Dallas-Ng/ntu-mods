@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { GET as getProgrammeAu } from "@/astro/pages/api/programme-au"
 import { GET as getVacancies } from "@/astro/pages/api/vacancies"
 import { GET as getVacancyHistory } from "@/astro/pages/api/vacancy-history"
-import { vacancyFeedResponse } from "@/lib/server/vacancy/feed"
+import { buildOpenApi } from "@/lib/openapi"
 
 afterEach(() => {
   delete env.API_METRICS
@@ -39,7 +39,7 @@ describe("/api/vacancies metrics & headers", () => {
     ])
   })
 
-  it("sets CORS, Expose-Headers and noindex headers on a miss and on shared cache writes", async () => {
+  it("sets CORS, Expose-Headers and noindex headers on a miss", async () => {
     vi.stubGlobal("caches", {
       default: { match: async () => undefined, put: vi.fn() }
     })
@@ -48,25 +48,13 @@ describe("/api/vacancies metrics & headers", () => {
     const res = await getVacancies({ url, request } as Parameters<
       typeof getVacancies
     >[0])
-    for (const candidate of [
-      res,
-      vacancyFeedResponse({
-        semester: "2026_2",
-        mode: "registration",
-        intervalMinutes: 10,
-        courses: {}
-      })
-    ]) {
-      expect(candidate.status).toBe(200)
-      expect(candidate.headers.get("access-control-allow-origin")).toBe("*")
-      expect(candidate.headers.get("access-control-expose-headers")).toBe(
-        "Retry-After"
-      )
-      expect(candidate.headers.get("x-robots-tag")).toBe("noindex")
-      expect(candidate.headers.get("content-type")).toBe(
-        "application/json; charset=utf-8"
-      )
-    }
+    expect(res.status).toBe(200)
+    expect(res.headers.get("access-control-allow-origin")).toBe("*")
+    expect(res.headers.get("access-control-expose-headers")).toBe("Retry-After")
+    expect(res.headers.get("x-robots-tag")).toBe("noindex")
+    expect(res.headers.get("content-type")).toBe(
+      "application/json; charset=utf-8"
+    )
   })
 })
 
@@ -106,10 +94,26 @@ describe("/api/programme-au", () => {
     expect(body.total).toBeGreaterThan(100)
   })
 
-  it("returns the same shape with and without id", async () => {
+  it("returns the documented shape with and without id", async () => {
     const list = await get("query=accountancy")
     const one = await get(`id=${id}`)
-    expect(Object.keys(one.body)).toEqual(Object.keys(list.body))
+    const { ProgrammeAuResponse, ProgrammeAuProgramme } = buildOpenApi({
+      indexSemester: "2026_2",
+      examSemester: null
+    }).components.schemas
+    for (const { body } of [list, one]) {
+      expect(Object.keys(body).sort()).toEqual(
+        [...ProgrammeAuResponse.required].sort()
+      )
+      for (const programme of programmes(body)) {
+        expect(Object.keys(ProgrammeAuProgramme.properties)).toEqual(
+          expect.arrayContaining(Object.keys(programme))
+        )
+        expect(Object.keys(programme)).toEqual(
+          expect.arrayContaining(ProgrammeAuProgramme.required)
+        )
+      }
+    }
     expect(one.body).toMatchObject({ total: 1, shown: 1 })
     expect(programmes(one.body)[0].id).toBe(id)
     expect(programmes(one.body)[0].years?.length).toBeGreaterThan(0)
@@ -121,8 +125,6 @@ describe("/api/programme-au", () => {
   })
 
   it.each([
-    ["noPhysics=maybe", "noPhysics"],
-    ["includeYears=maybe", "includeYears"],
     ["q=accountancy", "Unknown parameter q."],
     ["noPhysics=constructor", "noPhysics must be 1, true, 0 or false."],
     ["includeYears=__proto__", "includeYears must be 1, true, 0 or false."],

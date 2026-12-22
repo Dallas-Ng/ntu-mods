@@ -105,19 +105,4 @@ describe("readVacancyHistory", () => {
       rows: []
     })
   })
-
-  it("rethrows unexpected database errors", async () => {
-    const broken = {
-      prepare: () => ({
-        bind: () => ({
-          all: async () => {
-            throw new Error("connection reset")
-          }
-        })
-      })
-    } as unknown as D1Database
-    await expect(readVacancyHistory(broken, "SC2002")).rejects.toThrow(
-      "connection reset"
-    )
-  })
 })

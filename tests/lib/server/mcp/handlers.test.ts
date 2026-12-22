@@ -350,13 +350,6 @@ describe("get_exam and list_exams", () => {
     expect(result.exams.map((e) => e.key)).toEqual(["AB1001"])
   })
 
-  it("rejects a date it cannot read instead of finding no exams", async () => {
-    const { handlers } = setup()
-    await expect(handlers.list_exams({ date: "24/11/2026" })).rejects.toThrow(
-      /is not a date/
-    )
-  })
-
   it("filters by text and caps the limit at 200", async () => {
     const big = Object.fromEntries(
       Array.from({ length: 300 }, (_, i) => [

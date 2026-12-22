@@ -16,7 +16,7 @@ On-demand routes include `/cmd`, the owner-only dashboard with sign-in and sign-
 
 ## Adding a public API or dataset
 
-Public REST endpoints, open-data file families and the MCP server are registered in [`lib/developers/surfaces.ts`](lib/developers/surfaces.ts) (`PUBLIC_SURFACES`, `OPEN_DATA_FILES`, and `INTERNAL_API_ROUTES`). Developer docs pages (`/developers/api`, `/developers/api/files`, `/developers/status`, `/developers/freshness`), `ai-catalog.json`, `llms.md` and the Markdown build read from it.
+Public REST endpoints, open-data file families and the MCP server are registered in [`lib/developers/surfaces.ts`](lib/developers/surfaces.ts) (`PUBLIC_SURFACES`, `OPEN_DATA_FILES`, `INTERNAL_API_ROUTES`, and `INTERNAL_DATA_FILES`). Developer docs pages (`/developers/api`, `/developers/api/files`, `/developers/status`, `/developers/freshness`), `ai-catalog.json`, `llms.md` and the Markdown build read from it.
 
 To add a route under `src/astro/pages/api/`:
 

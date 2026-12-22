@@ -1,7 +1,11 @@
 ---
 import { siteConfig } from "@/config/site"
 import { backtickToCode } from "@/lib/developers/docs-helpers"
-import { PUBLIC_SURFACES } from "@/lib/developers/surfaces"
+import {
+  formatRateLimit,
+  PUBLIC_SURFACES,
+  surfaceTableLabel
+} from "@/lib/developers/surfaces"
 import DocHeading from "@/astro/components/DocHeading.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
@@ -10,12 +14,21 @@ import { MAX_BODY_KB } from "@/lib/mcp/limits"
 
 export const prerender = true
 
-const limits = PUBLIC_SURFACES.filter(
-  (s) => s.tableLabel !== null && s.rateLimit !== null
-).map((s) => [s.tableLabel!, s.rateLimit!.limit, s.rateLimit!.whenExceeded])
+const limits = PUBLIC_SURFACES.flatMap((s) => {
+  const rate = formatRateLimit(s)
+  return rate ? [[surfaceTableLabel(s), rate.limit, rate.whenExceeded]] : []
+})
 
 const cachedSurfaces = PUBLIC_SURFACES.flatMap((s) =>
-  s.caching ? [s.caching] : []
+  s.caching?.cacheControl
+    ? [
+        {
+          pathLabel: s.path,
+          summary: s.caching.summary,
+          cacheControl: s.caching.cacheControl
+        }
+      ]
+    : []
 )
 
 const corsRestPaths = PUBLIC_SURFACES.filter(

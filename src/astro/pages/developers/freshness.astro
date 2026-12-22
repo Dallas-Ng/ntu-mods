@@ -19,6 +19,7 @@ import {
 import {
   FRESHNESS_STAT_SPECS,
   PUBLIC_SURFACES,
+  surfaceTableLabel,
   type FreshnessStatId
 } from "@/lib/developers/surfaces"
 import { formatUpdatedDate } from "@/lib/freshness"
@@ -78,9 +79,11 @@ const statRows = FRESHNESS_STAT_SPECS.flatMap(({ id, label }) => {
   }))
 })
 
-const delivery = PUBLIC_SURFACES.filter(
-  (s) => s.tableLabel !== null && s.delivery !== null
-).map((s) => [s.tableLabel!, s.delivery!.readsFrom, s.delivery!.caching])
+const delivery = PUBLIC_SURFACES.flatMap((s) =>
+  s.caching
+    ? [[surfaceTableLabel(s), s.caching.readsFrom, s.caching.summary]]
+    : []
+)
 ---
 
 <DevDocsLayout
@@ -192,7 +195,9 @@ const delivery = PUBLIC_SURFACES.filter(
                   <Fragment set:html={backtickToCode(source)} />
                 </td>
                 <td>{from}</td>
-                <td>{caching}</td>
+                <td>
+                  <Fragment set:html={backtickToCode(caching)} />
+                </td>
               </tr>
             ))
           }

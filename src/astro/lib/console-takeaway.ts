@@ -7,7 +7,7 @@ import type { AllModule } from "@/types/mods"
 const STEP_MS = 700
 
 // What the kitchen says while an order is made: [first step, second step].
-export const ORDER_STEPS = [
+const ORDER_STEPS = [
   ["Packing your order...", "Adding chopsticks..."],
   ["Firing up the wok...", "Tossing in some AUs..."],
   ["Queueing at the canteen...", "Chope-ing a table with tissue paper..."],

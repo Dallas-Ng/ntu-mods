@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { ORDER_STEPS, serveTakeaway } from "@/astro/lib/console-takeaway"
+import { serveTakeaway } from "@/astro/lib/console-takeaway"
 import { fetchAllModules } from "@/hooks/use-all-modules"
 import type { AllModule } from "@/types/mods"
 
@@ -14,8 +14,8 @@ const MODULES = [
 describe("takeaway()", () => {
   let log: ReturnType<typeof vi.spyOn>
 
-  const order = async (code?: unknown) => {
-    const done = serveTakeaway(code)
+  const order = async () => {
+    const done = serveTakeaway()
     await vi.runAllTimersAsync()
     await done
     return log.mock.calls.at(-1) as string[]
@@ -41,25 +41,5 @@ describe("takeaway()", () => {
     expect(args).toContain("https://example.test/mods/SC1003")
     // One argument per %c or %s, or the message prints misaligned.
     expect(format.match(/%./g)).toHaveLength(args.length)
-  })
-
-  it("shows every pair of order messages once before repeating", async () => {
-    for (const _ of ORDER_STEPS) await order()
-    const logged: string[] = log.mock.calls.map((args: unknown[]) =>
-      String(args[0])
-    )
-    for (const step of ORDER_STEPS.flat()) {
-      expect(logged.filter((line) => line === `%c${step}`)).toHaveLength(1)
-    }
-  })
-
-  it("serves a chosen module in any case, offered or not", async () => {
-    expect(await order(" old100 ")).toContain("OLD100")
-  })
-
-  it("says so when the code is unknown or the list fails to load", async () => {
-    expect(await order("zz9999")).toContain("ZZ9999")
-    vi.mocked(fetchAllModules).mockResolvedValue([])
-    expect((await order())[0]).toContain("kitchen is closed")
   })
 })

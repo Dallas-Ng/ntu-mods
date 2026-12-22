@@ -122,6 +122,10 @@ Focus and cursor: clickable cards get the shared focus ring from `cardVariants({
 - The docs layout builds "On this page" from each page's `h2`s with an `id` (`lib/html-headings.ts`), so a docs section heading needs an `id` and a `HeadingAnchor`. It hides "On this page" on desktop and phones until a page has at least two `h2` headings. Below the title it shows compact breadcrumbs (`data-doc-chrome`) when there is more than one crumb, except on `/developers`, and the section name truncates first while the page name stays whole. The foot of the main column carries Previous and Next links from the same nav order (`data-doc-chrome`).
 - Nested developer docs nav items: the parent stays a real page link, and a `ChevronDown` button inside the right end of the same pill toggles its child list (rotated 180deg when open, animated over `200ms` with `--ease-out-strong` via a CSS grid-row and opacity transition, instant under `prefers-reduced-motion`). The button has no fill or hover background, only the grey-to-black icon colour, so the row reads as one item. A group starts open when it contains the current page and is closed otherwise.
 
+## Festive art
+
+Art for Christmas (21 to 27 December) and New Year (28 December to 3 January, Singapore time) sits only in empty space: scattered down the side gutters, from the top to the footer, when they are at least 64px wide (a full-width page puts `data-content-edge` on the parent of its text column) and over the navbar logo. It uses the timetable class blocks and class-type colours, so it follows the palette in Appearance. It never takes a click, moves the layout or reaches screen readers. It loads once the page is idle, pops in once per visit, then drifts only while the page scrolls (it stays still in browsers without `ScrollTimeline`); reduced motion turns both off. Fireworks and the year are drawn at half strength so they do not compete with the page. Dates live in `lib/festive.ts` and drawings in `astro/lib/festive-scene.ts`; add `#festive-christmas` or `#festive-new-year` to any page URL and reload to preview it.
+
 ## Layering
 
 | Layer   | What                                                 |

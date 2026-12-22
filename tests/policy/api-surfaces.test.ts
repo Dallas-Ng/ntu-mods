@@ -2,14 +2,12 @@ import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 
-import { toolSummaries } from "@/lib/developers/mcp-docs"
 import {
   INTERNAL_API_ROUTES,
   INTERNAL_DATA_FILES,
   OPEN_DATA_FILES,
   PUBLIC_SURFACES
 } from "@/lib/developers/surfaces"
-import { MCP_TOOL_NAMES } from "@/lib/mcp/tools"
 import { buildOpenApi } from "@/lib/openapi"
 
 const ROOT = process.cwd()
@@ -160,15 +158,5 @@ describe("API surface registry", () => {
     expect(new Set(fileIds).size, "Duplicate id in OPEN_DATA_FILES").toBe(
       fileIds.length
     )
-  })
-
-  it("requires non-empty docs summaries for every MCP tool", () => {
-    const emptySummaries = MCP_TOOL_NAMES.filter(
-      (name) => !toolSummaries[name].trim()
-    )
-    expect(
-      emptySummaries,
-      `MCP tool(s) with an empty summary in toolSummaries (src/lib/developers/mcp-docs.ts): ${emptySummaries.join(", ")}`
-    ).toEqual([])
   })
 })

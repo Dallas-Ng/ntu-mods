@@ -71,39 +71,39 @@ const block = (type: string) => {
 }
 
 // Left side, then right. Uneven on purpose: matching heights look like a frame.
-const ART: Record<Festival, () => Piece[][]> = {
-  christmas: () => [
-    [
-      [snowflake(20), 70, 30],
-      [block("lab"), 190, 62, -14],
-      [snowflake(14), 330, 20],
-      [snowflake(28), 520, 50],
-      [block("prj"), 700, 30, 18],
-      [snowflake(16), 900, 70]
-    ],
-    [
-      [snowflake(14), 40, 70],
-      [snowflake(26), 150, 35],
-      [block("lec"), 360, 65, 12],
-      [snowflake(16), 480, 25],
-      [block("sem"), 640, 45, -20],
-      [snowflake(22), 820, 70]
-    ]
-  ],
-  "new-year": () => [
-    [
-      [firework(120, "sem", "prj"), 50, 40],
-      [firework(64, "tut", "lec"), 230, 72],
-      [firework(88, "des", "tut"), 560, 35]
-    ],
-    [
-      [firework(72, "lec", "lab"), 110, 70],
-      [firework(136, "prj", "des"), 300, 45],
-      [yearBlocks(festiveYear()), 520, 50],
-      [firework(60, "sem", "lab"), 720, 65]
-    ]
-  ]
-}
+const art = (festival: Festival): Piece[][] =>
+  festival === "christmas"
+    ? [
+        [
+          [snowflake(20), 70, 30],
+          [block("lab"), 190, 62, -14],
+          [snowflake(14), 330, 20],
+          [snowflake(28), 520, 50],
+          [block("prj"), 700, 30, 18],
+          [snowflake(16), 900, 70]
+        ],
+        [
+          [snowflake(14), 40, 70],
+          [snowflake(26), 150, 35],
+          [block("lec"), 360, 65, 12],
+          [snowflake(16), 480, 25],
+          [block("sem"), 640, 45, -20],
+          [snowflake(22), 820, 70]
+        ]
+      ]
+    : [
+        [
+          [firework(120, "sem", "prj"), 50, 40],
+          [firework(64, "tut", "lec"), 230, 72],
+          [firework(88, "des", "tut"), 560, 35]
+        ],
+        [
+          [firework(72, "lec", "lab"), 110, 70],
+          [firework(136, "prj", "des"), 300, 45],
+          [yearBlocks(festiveYear()), 520, 50],
+          [firework(60, "sem", "lab"), 720, 65]
+        ]
+      ]
 
 // Drawn over the logo, in its own 400 by 400 frame. The hat is pulled over the
 // box, then the top of the logo is drawn again so the chopsticks poke through.
@@ -136,6 +136,7 @@ export function decorate(festival: Festival) {
   )
 
   const main = $("main")!
+  const page = main.parentElement!
   // Full-width pages mark the element whose children line up with their text.
   const content = $("[data-content-edge] > *") ?? main.firstElementChild!
   const feedback = $("#feedback-heading")?.closest("section")?.firstElementChild
@@ -152,7 +153,10 @@ export function decorate(festival: Festival) {
         feedback?.getBoundingClientRect().left ?? Infinity
       ) - left
     const height = $("body>div>footer")!.getBoundingClientRect().top - top
-    const maxScroll = document.documentElement.scrollHeight - innerHeight
+    // Not scrollHeight: the sides themselves can still be holding it at an old,
+    // taller value.
+    const maxScroll =
+      page.getBoundingClientRect().bottom + scrollY - innerHeight
     // Narrower than a class block: phones never build any of it.
     const hidden = gutter < 64
 
@@ -163,7 +167,7 @@ export function decorate(festival: Festival) {
       // a long page needs no more elements than a short one.
       main.insertAdjacentHTML(
         "afterbegin",
-        ART[festival]()
+        art(festival)
           .map(
             (pieces, side) =>
               `${LAYER}"${side ? "right" : "left"}:0"><div class="sticky top-0 h-screen"><div style="will-change:transform;height:calc(200vh + 320px)">` +
@@ -186,20 +190,24 @@ export function decorate(festival: Festival) {
       if (!still) {
         // Pop in once per visit, in the same task that adds the pieces: any
         // later and they would paint first, vanish, then pop.
-        if (!sessionStorage.festive) {
-          for (const strip of strips)
-            [...strip.children].forEach((piece, i) =>
-              piece.animate(
-                { opacity: [0, 1], transform: ["scale(.6)", "none"] },
-                {
-                  duration: 500,
-                  delay: (i % 6) * 150,
-                  easing: "ease-out",
-                  fill: "backwards"
-                }
+        try {
+          if (!sessionStorage.festive) {
+            for (const strip of strips)
+              [...strip.children].forEach((piece, i) =>
+                piece.animate(
+                  { opacity: [0, 1], transform: ["scale(.6)", "none"] },
+                  {
+                    duration: 500,
+                    delay: (i % 6) * 150,
+                    easing: "ease-out",
+                    fill: "backwards"
+                  }
+                )
               )
-            )
-          sessionStorage.festive = 1
+            sessionStorage.festive = 1
+          }
+        } catch {
+          // Storage can be blocked: no pop-in, but the art still works.
         }
         // The browser moves the strips itself, with no code running per frame.
         // Without ScrollTimeline they stay still, as with reduced motion.
@@ -229,6 +237,6 @@ export function decorate(festival: Festival) {
   }
 
   // Runs once on its own to start with, before the next paint.
-  new ResizeObserver(fit).observe(main.parentElement!)
+  new ResizeObserver(fit).observe(page)
   addEventListener("resize", fit)
 }

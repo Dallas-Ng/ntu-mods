@@ -1,6 +1,10 @@
 ---
 import { siteConfig } from "@/config/site"
-import { breadcrumbListJsonLd, webApplicationJsonLd } from "@/lib/json-ld"
+import {
+  breadcrumbListJsonLd,
+  faqPageJsonLd,
+  webApplicationJsonLd
+} from "@/lib/json-ld"
 import { cardVariants } from "@/components/ui/card"
 import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
@@ -17,7 +21,7 @@ const MAIN_GUIDE = {
   href: "/articles/ntu-degree-audit-guide",
   title: "NTU Degree Audit",
   description:
-    "How to read your official NTU Degree Audit: Core, Major PE, ICC and BDE buckets, graduation minimums, and how to check what you still need to clear."
+    "How to read your official NTU Degree Audit: Core, Major PE, ICC and BDE buckets, graduation minimums and how to check what you still need to clear."
 }
 
 const RELATED_GUIDES = [
@@ -41,53 +45,36 @@ const RELATED_GUIDES = [
   }
 ]
 
-const STEPS = [
-  {
-    title: "1. Pick your programme",
-    body: [
-      "Search by degree name, specialisation, or track (such as Second Major, Double Degree, USP, CN Yang, WSDeg or Accelerated). Optionally narrow the list by programme category.",
-      "If your programme lists an asterisk (*) for students without A-Level Physics, toggle the PH1012 option to see the adjusted Core and total AUs."
-    ]
-  },
-  {
-    title: "2. Read the AU breakdown",
-    body: [
-      "The cards show total AUs, Major (Core and Major PE), ICC and BDE, plus whether a 15 AU minor fits inside your BDE budget.",
-      "The tables split each bucket by year. Bracketed AUs show courses that can double-count towards a Second Major or Double Major."
-    ]
-  }
-]
-
 const FAQ = [
   {
-    question: "Which intake cohort are these AU requirements for?",
+    question: "Which intake cohort do these AU requirements apply to?",
     answer:
-      "Figures are based on NTU's latest AY2026-27 Year 1 intake summary. Previous intake years are no longer published. If you matriculated in an earlier batch, use the Degree Audit Checker or read the NTU Degree Audit guide."
+      "Figures come from NTU's AY2026-27 Year 1 intake summary. NTU no longer publishes earlier intake PDFs. If you matriculated before AY2026-27, confirm your exact targets in Degree Audit or upload it to the Degree Audit Checker."
   },
   {
-    question: "What do the numbers in square brackets [ ] mean?",
+    question: "What is the difference between Core, Major PE, ICC and BDE?",
     answer:
-      "For programmes with a Second Major or Double Major, bracketed AUs show courses that can double-count towards both your Major Requirements and your second major, assuming you pick the maximum overlapping courses."
+      "Core courses are mandatory modules for your major. Major Prescribed Electives (Major PE) are electives chosen from your school's approved list. The Interdisciplinary Collaborative Core (ICC) covers Common Core, Professional Series and Care, Serve, Learn. Broadening and Deepening Electives (BDEs) are open electives you can use for any eligible module, a minor or a second major."
   },
   {
-    question: "What does the asterisk (*) for Physics mean?",
+    question: "Can I fit a 15 AU minor inside my BDE budget?",
     answer:
-      "Engineering and science programmes marked with an asterisk require students without A-Level Physics to read PH1012 Physics A (4 AUs), which increases Core and total AUs by 1 AU."
+      "Most NTU minors require 15 AUs. If your programme has at least 15 BDE AUs, you can usually complete a minor within your graduation total without overloading. Programmes with fewer BDE AUs require extra AUs beyond the standard total."
   },
   {
-    question: "Can I fit a Minor inside my BDE budget?",
+    question: "What do bracketed AUs [ ] mean for second and double majors?",
     answer:
-      "Most NTU minors require 15 AUs. If your programme's BDE budget is at least 15 AUs, you can usually complete a minor within your BDEs without taking extra AUs beyond the graduation total."
+      "Bracketed numbers show AUs that can double-count towards both your Major Requirements and your second major, assuming you choose the maximum number of overlapping courses allowed by your school."
   },
   {
-    question: "Can I compare several programmes?",
+    question: "Who needs to read PH1012 Physics A?",
     answer:
-      "Yes. Open Compare Programmes to view up to three programmes side by side, including total AUs, Core, Major PE, ICC, BDE, minor fit and year-by-year loads."
+      "Engineering and science students admitted without A-Level Physics read PH1012 Physics A (4 AUs) instead of the standard 3 AU physics course, which adds 1 AU to Core and total graduation AUs."
   },
   {
-    question: "Is this tool official?",
+    question: "Are these figures official?",
     answer:
-      "No. It is an unofficial NTUMods tool compiled from NTU's published Programme AU Requirements summary. Always confirm graduation requirements with your school and Degree Audit."
+      "No. NTUMods compiles this data from NTU's published AY2026-27 Programme AU Requirements PDF. Always confirm your graduation requirements against Degree Audit and your school's curriculum."
   }
 ]
 
@@ -121,7 +108,8 @@ const breadcrumbs = [
           "Check whether a 15 AU minor fits inside the BDE budget"
         ]
       }),
-      breadcrumbListJsonLd(breadcrumbs)
+      breadcrumbListJsonLd(breadcrumbs),
+      faqPageJsonLd(FAQ)
     ]}
   />
 
@@ -137,48 +125,25 @@ const breadcrumbs = [
     <ProgrammeAuExplorer client:load />
   </div>
 
-  <section class="space-y-4 pt-4" aria-labelledby="how-to-use">
-    <SectionHeading id="how-to-use">
-      How to use Programme AU Requirements
-    </SectionHeading>
-    {
-      STEPS.map(({ title, body }) => (
-        <div class="space-y-1">
-          <SectionHeading as="h3">{title}</SectionHeading>
-          {body.map((line) => (
-            <p class="text-sm leading-relaxed">{line}</p>
-          ))}
-        </div>
-      ))
-    }
-    <p class="text-muted-foreground text-sm leading-relaxed">
-      Figures cover the AY2026-27 Year 1 intake. If you matriculated in an
-      earlier batch, use the{" "}
-      <TextLink href="/tools/degree-audit">Degree Audit Checker</TextLink> or read
-      the{" "}
-      <TextLink href="/articles/ntu-degree-audit-guide">
-        NTU Degree Audit guide
-      </TextLink>
-      . To compare programmes side by side, use{" "}
-      <TextLink href="/tools/compare-programmes">Compare Programmes</TextLink>.
-      Once you know your total AUs, use the{" "}
-      <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink> to work out the
-      average grade you need, or browse{" "}
-      <TextLink href="/bde">BDE modules</TextLink> to fill your elective budget.
-    </p>
-  </section>
-
   <section class="space-y-3 pt-4" aria-labelledby="about-au">
     <SectionHeading id="about-au">
-      About NTU Academic Unit requirements
+      How NTU Academic Unit requirements work
     </SectionHeading>
     <p class="text-sm leading-relaxed">
-      Every NTU undergraduate degree splits its graduation total across Major
-      Requirements (Core and Major Prescribed Electives), the Interdisciplinary
-      Collaborative Core (Common Core, Professional Series and Care, Serve,
-      Learn) and Broadening and Deepening Electives (BDEs). Scholar tracks such
-      as USP, TAISP and NGL add their own programme columns. This page looks up
-      one programme at a time, with the full breakdown and minor fit.
+      Every NTU undergraduate degree splits its graduation total into Major
+      Requirements (Core and Major PE), the Interdisciplinary Collaborative Core
+      (Common Core, Professional Series and Care, Serve, Learn) and Broadening
+      and Deepening Electives (BDEs). Scholar tracks such as USP, TAISP and NGL
+      add their own requirement columns.
+    </p>
+    <p class="text-muted-foreground text-sm leading-relaxed">
+      Weighing more than one offer or track? Use{" "}
+      <TextLink href="/tools/compare-programmes">Compare Programmes</TextLink> to
+      view up to three side by side. Already matriculated in an earlier batch? Upload
+      your PDF in the{" "}
+      <TextLink href="/tools/degree-audit">Degree Audit Checker</TextLink>, or
+      estimate grades in the{" "}
+      <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink>.
     </p>
     <div class="space-y-3 pt-2">
       <a

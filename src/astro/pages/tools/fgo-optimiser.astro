@@ -1,6 +1,10 @@
 ---
 import { siteConfig } from "@/config/site"
-import { breadcrumbListJsonLd, webApplicationJsonLd } from "@/lib/json-ld"
+import {
+  breadcrumbListJsonLd,
+  faqPageJsonLd,
+  webApplicationJsonLd
+} from "@/lib/json-ld"
 import { cardVariants } from "@/components/ui/card"
 import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
@@ -46,7 +50,7 @@ const FAQ = [
   {
     question: "Is my transcript uploaded anywhere?",
     answer:
-      "No. The PDF is read inside your browser and the module list never leaves your device. NTUMods has no server that receives your transcript. Anonymous usage counts, such as how many modules were picked, are recorded to improve the tool, never module codes, names or grades."
+      "No. Your PDF is read inside your browser and never uploaded to a server. Anonymous usage counts are recorded to improve the tool, and module grades are never shared unless you tick the optional sharing box."
   },
   {
     question: "What if I have already used FGO before?",
@@ -105,7 +109,8 @@ const breadcrumbs = [
           "Compare eligible module combinations within your remaining quota"
         ]
       }),
-      breadcrumbListJsonLd(breadcrumbs)
+      breadcrumbListJsonLd(breadcrumbs),
+      faqPageJsonLd(FAQ)
     ]}
   />
 

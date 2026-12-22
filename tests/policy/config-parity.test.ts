@@ -178,6 +178,22 @@ describe("config parity", () => {
     expect(pkg.scripts?.build ?? "").not.toMatch(/subset-fonts\.py|db:pull/)
   })
 
+  it("keeps the scripts the Cloudflare dashboard calls", () => {
+    const { scripts = {} } = JSON.parse(read("package.json")) as {
+      scripts?: Record<string, string>
+    }
+    expect(scripts["build:production"]).toMatch(/^pnpm install --prod /)
+    expect(scripts["deploy:preview"]).toMatch(/^npx wrangler preview /)
+    expect(Object.keys(scripts)).toEqual(
+      expect.arrayContaining([
+        "build",
+        "deploy",
+        "build:archive",
+        "deploy:archive"
+      ])
+    )
+  })
+
   it("keeps build and deploy tools in dependencies", () => {
     const { dependencies = {} } = JSON.parse(read("package.json")) as {
       dependencies?: Record<string, string>

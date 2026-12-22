@@ -66,13 +66,12 @@
   ],
   // Source of truth for all module data. The on-demand snapshot route
   // (src/lib/server/edge/get-module-snapshot.ts) queries it at request time
-  // through this binding; prerendered routes query the same schema at build
-  // time through node:sqlite against a local copy pulled with `pnpm db:pull`.
+  // through this binding; prerendered routes read src/data/api instead.
   //
-  // "remote": true makes `astro dev` query this binding over the network
-  // rather than an empty local D1 — without it the on-demand route errors in
-  // dev with "no such table: offerings". Safe because that route only ever
-  // reads. The db:* scripts (load, pull, verify --remote) also default to
+  // `astro dev` ignores "remote": true (remoteBindings: false in
+  // astro.config.mjs) and reads a local D1, which is empty until
+  // `pnpm db:seed-local` fills it: "no such table: offerings" means it has not
+  // been run. The db:* scripts (load, pull, verify --remote) default to
   // ntu-mods; set NTU_MODS_D1 to point them at a scratch database instead.
   "d1_databases": [
     {

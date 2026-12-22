@@ -44,7 +44,7 @@ Pull requests are squash-merged. The `E2E SEO tests (Playwright)` check must pas
 
 ## Course data
 
-Do not edit files under `src/data/api/` or `scraper/` by hand. Course data is refreshed by the maintainer, see [AGENTS.md](AGENTS.md). If you spot wrong data, open an issue with the course code and semester.
+Do not edit files under `src/data/api/` or `scraper/` by hand. Course data is refreshed by the maintainer with `scraper/main.py` (`python3 scraper/main.py --help` explains how). If you spot wrong data, open an issue with the course code and semester.
 
 ## Previews
 

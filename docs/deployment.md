@@ -1,12 +1,12 @@
 # Deployment
 
-Only the settings that live outside this repository. Everything else is in `wrangler.jsonc`, `scripts/deploy.mjs` and `.github/workflows/`.
+Only the settings that live outside this repository. Everything else is in `package.json`, `wrangler.jsonc`, `archive/wrangler.jsonc`, `scripts/deploy.mjs` and `.github/workflows/`.
 
 ## Workers Builds (dashboard: `ntu-mods`, Settings, Builds)
 
-- Production: build `pnpm install --prod --frozen-lockfile && pnpm build`, deploy `pnpm run deploy`.
-- Previews: build `pnpm build`, preview `npx wrangler preview --config dist/server/wrangler.json`.
-- Variables on both: `CLOUDFLARE_ACCOUNT_ID`, `PUBLIC_POSTHOG_TOKEN`. Production only: `SKIP_DEPENDENCY_INSTALL=1`, `POSTHOG_CLI_API_KEY`, `POSTHOG_CLI_PROJECT_ID`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_PURGE_TOKEN`.
+- Production: build `node --run build:production` (`pnpm` would install dev dependencies first), deploy `pnpm run deploy`.
+- Previews: build `pnpm build`, preview `pnpm deploy:preview`.
+- Variables: listed and checked in `scripts/deploy-checks.mjs`. Previews need only the required ones.
 - Previews do not inherit production secrets. Add them with `npx wrangler preview base-config secret put <NAME>`.
 - Keep Cloudflare Access on for Preview URLs; it is what keeps them private.
 - Workers Paid is required: the build emits about 69k files.

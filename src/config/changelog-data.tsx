@@ -19,6 +19,8 @@ export interface ChangelogRelease {
   items: ChangelogItem[]
 }
 
+// The ID includes items.length, so adding an item to a published release marks
+// it unread again for everyone who has seen it.
 const hashRelease = ({
   title,
   date,

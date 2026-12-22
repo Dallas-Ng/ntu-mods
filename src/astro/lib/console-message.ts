@@ -12,6 +12,9 @@ export const CONSOLE_LINKS = [
   }
 ] as const
 
+export const TRY_PATH = "/api/modules/SC1003"
+export const CONTRIBUTE_PATH = "/developers/github/first-contribution"
+
 const LABEL_WIDTH = Math.max(...CONSOLE_LINKS.map((link) => link.label.length))
 
 const absoluteHref = (link: (typeof CONSOLE_LINKS)[number]) =>
@@ -44,9 +47,19 @@ const rows = CONSOLE_LINKS.map(
 ).join("\n")
 
 console.log(
-  `%c${LOGO}\n%cNTUMods%c  Build with NTU course data\n\n${rows}\n`,
+  `%c${LOGO}\n%cNTUMods%c  Build with NTU course data
+
+${rows}
+
+%c${"Try it".padEnd(LABEL_WIDTH)}%c  await (await fetch("${TRY_PATH}")).json()
+
+Found a bug or have an idea? Pull requests welcome:
+${location.origin}${CONTRIBUTE_PATH}
+`,
   ACCENT,
   BADGE,
   PLAIN,
-  ...CONSOLE_LINKS.flatMap(() => [MUTED, PLAIN])
+  ...CONSOLE_LINKS.flatMap(() => [MUTED, PLAIN]),
+  MUTED,
+  PLAIN
 )

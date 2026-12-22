@@ -89,6 +89,83 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Programme AU tools and Degree Audit Checker",
+    date: "22 Dec 2026",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Added{" "}
+            <ChangelogLink href="/tools/au-requirements">
+              Programme AU Requirements
+            </ChangelogLink>{" "}
+            and{" "}
+            <ChangelogLink href="/tools/compare-programmes">
+              Compare Programmes
+            </ChangelogLink>{" "}
+            for incoming AY2026-27 Year 1 students to check Core, Major PE, ICC,
+            BDE budgets, 15 AU minor fit and year-by-year loads across 637 NTU
+            programme tracks.
+          </>
+        )
+      },
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Added the{" "}
+            <ChangelogLink href="/tools/degree-audit">
+              Degree Audit Checker
+            </ChangelogLink>{" "}
+            for all batches. Upload a Degree Audit or official transcript PDF in
+            your browser to track completed and remaining AUs per bucket, with
+            an option to include modules from your active timetable plan.
+          </>
+        )
+      },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            Uploading a Degree Audit or transcript PDF now carries across the{" "}
+            <ChangelogLink href="/tools/degree-audit">
+              Degree Audit Checker
+            </ChangelogLink>
+            ,{" "}
+            <ChangelogLink href="/tools/cgpa-planner">
+              CGPA Planner
+            </ChangelogLink>{" "}
+            and{" "}
+            <ChangelogLink href="/tools/fgo-optimiser">
+              FGO Optimiser
+            </ChangelogLink>{" "}
+            for the current tab, with a one-click clear button and document-type
+            badge. The <ChangelogLink href="/tools">Tools</ChangelogLink> page
+            is now grouped into Grades and results, Degree planning, and
+            Timetable and AI.
+          </>
+        )
+      },
+      {
+        category: "Data",
+        content: (
+          <>
+            Added NTU&apos;s AY2026-27 Programme AU Requirements dataset to the{" "}
+            <ChangelogLink href="/developers/api/files">
+              open JSON files
+            </ChangelogLink>
+            , <ChangelogLink href="/developers/data">data model</ChangelogLink>,{" "}
+            <code>/api/programme-au</code> endpoint and the{" "}
+            <code>get_programme_au</code>{" "}
+            <ChangelogLink href="/developers/mcp/tools">MCP tool</ChangelogLink>
+            .
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Anonymous API and MCP usage counts",
     date: "18 Dec 2026",
     items: [

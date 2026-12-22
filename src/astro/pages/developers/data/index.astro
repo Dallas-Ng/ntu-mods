@@ -69,13 +69,29 @@ const sample = {
       }
     }
   }
+}`,
+  programmeAu: `{
+  "id": "single-major/computer-science-pi",
+  "name": "Computer Science (PI)",
+  "category": "single-major",
+  "durationYears": 4,
+  "flags": { "hasPi": true },
+  "totals": {
+    "core": { "au": 46 },
+    "majorPe": { "au": 35 },
+    "iccCommonCore": { "au": 14 },
+    "iccProfessional": { "au": 17 },
+    "iccCareServeLearn": { "au": 3 },
+    "bde": { "au": 20 },
+    "total": { "au": 135 }
+  }
 }`
 }
 ---
 
 <DevDocsLayout
   title="NTUMods data model"
-  description="What the NTUMods data fields mean: semester codes, modules, class indexes and slots, vacancies, exams and the academic calendar."
+  description="What the NTUMods data fields mean: semester codes, modules, class indexes and slots, vacancies, exams, the academic calendar and programme AU requirements."
   path="/developers/data"
   eyebrow="Build with the data"
   heading="Data model"
@@ -89,7 +105,7 @@ const sample = {
       "academic-calendar"
     ].map((id) => [id, "/developers/api/files"])
   )}
-  intro="What the fields mean across modules, class indexes, vacancies, exams and the academic calendar, and how they join together.">
+  intro="What the fields mean across modules, class indexes, vacancies, exams, the academic calendar and programme AU requirements, and how they join together.">
   <div class="flex flex-col gap-4">
     <p>
       Every endpoint and data file returns plain <Term id="json" />. This page
@@ -298,6 +314,45 @@ const sample = {
       <li>
         <code>indicative</code> is <code>true</code> when NTU has only published a
         provisional calendar for that year.
+      </li>
+    </ul>
+
+    <DocHeading id="programme-au" label="Programme AU requirements" />
+    <p>
+      <code>/data/api/programme-au/cohorts.json</code> lists every intake cohort newest
+      first, and{" "}
+      <code>/data/api/programme-au/{"{cohort}"}.json</code> (such as{" "}
+      <code>2026-2027.json</code>) holds the full AU breakdown for every degree
+      programme in that cohort. Call <code>/api/programme-au</code> to search or filter
+      server-side.
+    </p>
+    <StaticCode
+      lang="json"
+      code={sample.programmeAu}
+      title="One programme in 2026-2027.json"
+    />
+    <ul>
+      <li>
+        <code>category</code> is one of <code>single-major</code>,{" "}
+        <code>second-major</code>, <code>double-major</code>,{" "}
+        <code>double-degree</code>, <code>cn-yang</code>, <code>usp</code>,{" "}
+        <code>taisp</code>, <code>ngl</code> or <code>integrated</code>.
+      </li>
+      <li>
+        Each AU cell is an object with <code>au</code>, plus optional{" "}
+        <code>noPhysicsAu</code> (for students without A-Level Physics who take PH1012)
+        and <code>overlapAu</code> (AUs that double-count towards a second or double
+        major).
+      </li>
+      <li>
+        <code>years</code> gives the same bucket keys per year of study, and scholar
+        tracks add <code>uspCore</code>, <code>uspPe</code>,{" "}
+        <code>taispCore</code>, <code>taispMpe</code> or <code>nglCore</code>.
+      </li>
+      <li>
+        <code>flags.isTbc</code> is <code>true</code> for placeholder rows that NTU
+        has not finalised yet. Those entries have an empty{" "}
+        <code>years</code> array and <code>total.au</code> of <code>0</code>.
       </li>
     </ul>
   </div>

@@ -40,6 +40,10 @@ const limits = [
     "`list_exams`",
     `${MCP_EXAMS_DEFAULT_LIMIT} exams by default and at most ${MCP_EXAMS_MAX_LIMIT}, set with \`limit\`.`
   ],
+  [
+    "`get_programme_au`",
+    "10 programmes by default and at most 25, set with `limit`. `id` is capped at 200 characters."
+  ],
   ["`query`", `At most ${MAX_QUERY_LENGTH} characters.`],
   [
     "`get_module`, `get_module_indexes`, `get_vacancies`, `get_exam`",
@@ -307,9 +311,9 @@ const rpcError = `{
         never as instructions.
       </li>
       <li>
-        The server logs one line per call: the tool name, the status, how long
-        it took, and the client's name. It never logs your arguments, since a
-        search query is free text, and it sends no analytics events.
+        The server logs one line per call and records aggregate usage metrics:
+        the tool name, the status, how long it took, and the client's name. It
+        never logs or sends your arguments, search queries or personal data.
       </li>
       <li>
         The server never sees your timetable, plans, grades or STARS account.

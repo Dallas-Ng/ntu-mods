@@ -124,6 +124,18 @@ export function buildAiCatalog({
         ]
       ),
       entry(
+        "vacancies-api",
+        "application/json",
+        "/api/vacancies",
+        "Index vacancies API",
+        "GET /api/vacancies returns index vacancies and waitlist lengths for every NTU module in the active registration semester as JSON, refreshed from NTU's public vacancy page. No authentication, CORS open, read-only. Numbers can lag STARS.",
+        ["api", "vacancies", "stars", "ntu"],
+        [
+          "How many vacancies and waitlisted students does SC1003 have?",
+          "Where can I fetch NTU class index vacancy counts as JSON?"
+        ]
+      ),
+      entry(
         "programme-au-api",
         "application/json",
         "/api/programme-au",

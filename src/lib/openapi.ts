@@ -35,7 +35,7 @@ const SLOW_DOWN = {
 }
 
 // Bump when an endpoint's behavior or response shape changes.
-const UPDATED = "2026-12-21"
+const UPDATED = "2026-12-22"
 
 const PROGRAMME_AU_TOTALS = {
   core: { type: "number", description: "Core AU." },
@@ -186,10 +186,11 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
           "x-last-updated": UPDATED,
           summary: "Vacancies and waitlists",
           description: `Vacancies and waitlist length for every class index, by module code. Only the semester the sweep last read is included. ${VACANCY_INFO}`,
-          responses: ok("Vacancies by module code.", {
-            "application/json": {
-              schema: ref("VacancyFeed"),
-              "x-example-text": `{
+          responses: {
+            ...ok("Vacancies by module code.", {
+              "application/json": {
+                schema: ref("VacancyFeed"),
+                "x-example-text": `{
   "semester": "2026_2",
   "mode": "registration",
   "intervalMinutes": 10,
@@ -201,8 +202,15 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
     ...
   }
 }`
+              }
+            }),
+            "503": {
+              description:
+                "Temporarily unavailable. Retry after the number of seconds in the `Retry-After` header.",
+              headers: SLOW_DOWN.headers,
+              content: json(ref("Error"), { error: "Temporarily unavailable" })
             }
-          })
+          }
         }
       },
       "/api/programme-au": {
@@ -235,10 +243,12 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             {
               name: "category",
               in: "query",
-              description: "Only programmes in this category.",
+              description:
+                "Only programmes in this category, or `all` (default).",
               schema: {
                 type: "string",
                 enum: [
+                  "all",
                   "single-major",
                   "second-major",
                   "double-major",
@@ -266,8 +276,20 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               name: "noPhysics",
               in: "query",
               description:
-                "Pass `1` or `true` to use the AU totals for students without A Level Physics who need to read PH1012 Physics A.",
-              schema: { type: "string", enum: ["1", "true"] }
+                "Pass `1` or `true` to use the AU totals for students without A Level Physics who need to read PH1012 Physics A. Pass `0` or `false` (or omit) for standard totals.",
+              schema: { type: "string", enum: ["1", "true", "0", "false"] }
+            },
+            {
+              name: "limit",
+              in: "query",
+              description:
+                "Optional maximum number of programmes to return (1 to 1000). Omit to return every match. `count` still reports the total number of matches.",
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 1000,
+                example: 20
+              }
             },
             {
               name: "includeYears",
@@ -305,6 +327,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
   "updatedOn": "2026-07-22",
   "sourceUrl": "https://www.ntu.edu.sg/...",
   "count": 1,
+  "shown": 1,
   "programmes": [
     {
       "id": "single-major/accountancy-group-a",
@@ -335,7 +358,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
             },
             "400": {
               description:
-                "A query parameter is invalid: `q` is too long, `category` is unknown or `id` is too long.",
+                "A query parameter is invalid: `q` is too long, `category` is unknown, `id` is too long, `noPhysics` is not boolean-like or `limit` is out of range.",
               content: json(ref("Error"), { error: "Invalid query parameter" })
             },
             "404": {
@@ -459,6 +482,83 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               }
             }),
             "404": { description: "No data for that semester." }
+          }
+        }
+      },
+      "/data/api/calendar.json": {
+        get: {
+          tags: ["Open data"],
+          operationId: "getCalendar",
+          "x-last-updated": UPDATED,
+          summary: "Academic calendar",
+          description:
+            "NTU academic calendar by academic year: teaching weeks, recess, revision and exam periods, public holidays and no-class days. Dates are ISO YYYY-MM-DD.",
+          responses: ok("Academic calendar keyed by academic year.", {
+            "application/json": {
+              schema: { type: "object" },
+              "x-example-text": `{
+  "2026": {
+    "academicYear": 2026,
+    "indicative": false,
+    "semesters": {
+      "2026;1": {
+        "teachingWeeks": { "1": "2026-08-10", ... },
+        "recess": { "start": "2026-09-28", "end": "2026-10-02" },
+        "revisionAndExams": { "start": "2026-11-16", "end": "2026-12-04" }
+      }
+    }
+  }
+}`
+            }
+          })
+        }
+      },
+      "/data/api/programme-au/cohorts.json": {
+        get: {
+          tags: ["Open data"],
+          operationId: "getProgrammeAuCohorts",
+          "x-last-updated": UPDATED,
+          summary: "Programme AU cohorts",
+          description:
+            "Metadata for every published Programme AU Requirements cohort, newest first.",
+          responses: ok("List of published cohorts.", {
+            "application/json": {
+              schema: {
+                type: "array",
+                items: ref("ProgrammeAuCohort")
+              }
+            }
+          })
+        }
+      },
+      "/data/api/programme-au/{cohort}.json": {
+        get: {
+          tags: ["Open data"],
+          operationId: "getProgrammeAuFile",
+          "x-last-updated": UPDATED,
+          summary: "Programme AU requirements dataset",
+          description:
+            "Full Programme AU Requirements dataset for one intake cohort, including footnotes and raw AU cells (`au`, optional `noPhysicsAu` and `overlapAu`).",
+          parameters: [
+            {
+              name: "cohort",
+              in: "path",
+              required: true,
+              description: "Cohort id such as `2026-2027`.",
+              schema: {
+                type: "string",
+                pattern: "^[0-9]{4}-[0-9]{4}$",
+                example: "2026-2027"
+              }
+            }
+          ],
+          responses: {
+            ...ok("Full cohort dataset.", {
+              "application/json": {
+                schema: { type: "object" }
+              }
+            }),
+            "404": { description: "No data for that cohort." }
           }
         }
       },
@@ -838,6 +938,11 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               type: "integer",
               description: "Number of programmes matching the filters."
             },
+            shown: {
+              type: "integer",
+              description:
+                "Number of programmes included in this response (capped by `limit` when set)."
+            },
             programmes: {
               type: "array",
               items: ref("ProgrammeAuProgramme")
@@ -883,6 +988,31 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
                     type: "string",
                     description:
                       "Programmes that cannot take it. Only present when set."
+                  },
+                  notOfferedAsBde: {
+                    type: "boolean",
+                    description:
+                      "True when NTU marks the module as not offered as a BDE. Only present when true."
+                  },
+                  noPrerequisites: {
+                    type: "boolean",
+                    description:
+                      "True when NTU lists no prerequisite. Only present when true."
+                  },
+                  gradeType: {
+                    type: "string",
+                    description:
+                      "Grading scheme, such as `Pass/Fail`. Only present when set."
+                  },
+                  hasExam: {
+                    type: "boolean",
+                    description:
+                      "True when the module appears in the published exam timetable for its latest offering. Only present when true."
+                  },
+                  noExam: {
+                    type: "boolean",
+                    description:
+                      "True when the exam timetable for its latest offering is published and does not list this module. Only present when true."
                   }
                 }
               }

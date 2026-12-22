@@ -42,6 +42,7 @@ describe("ai catalog", () => {
       "https://ntumods.com/.well-known/webmcp.json"
     )
     const urls = catalog.entries.map((e) => e.url)
+    expect(urls).toContain("https://ntumods.com/api/vacancies")
     expect(urls).toContain("https://ntumods.com/data/api/indexes/2026_2.json")
     expect(urls).toContain("https://ntumods.com/data/api/exams/2026_2.json")
   })

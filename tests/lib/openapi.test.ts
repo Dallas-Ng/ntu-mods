@@ -43,12 +43,13 @@ describe("openapi", () => {
     ])
   })
 
-  it("documents the vacancy feed by module code", () => {
+  it("documents the vacancy feed by module code and 503 fallback", () => {
     const vacancies = spec.paths["/api/vacancies"].get
     expect(vacancies.responses["200"].content).toHaveProperty(
       "application/json.schema.$ref",
       "#/components/schemas/VacancyFeed"
     )
+    expect(vacancies.responses).toHaveProperty("503")
     expect(spec.components.schemas.VacancyFeed).toMatchObject({
       properties: {
         semester: { type: ["string", "null"] },

@@ -21,12 +21,14 @@ import {
 import {
   limitOf,
   moduleCode,
+  programmeAuArgs,
   queryOf,
   searchFilters,
   semesterOf,
   type Args
 } from "@/lib/mcp/validate"
 import { toModuleJson } from "@/lib/module-json"
+import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import type { ModuleFullSnapshot } from "@/lib/server/edge/get-module-snapshot"
@@ -387,6 +389,13 @@ export function createMcpHandlers(deps: McpDeps) {
           )
         })
       }
+    },
+
+    get_programme_au: async (args: Args) => {
+      const { unknownCohort: _, ...result } = queryProgrammeAu(
+        programmeAuArgs(args)
+      )
+      return result
     }
   }
 }

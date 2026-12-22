@@ -182,7 +182,10 @@ const CORE_ROUTES = [
   "/privacy",
   "/timetable",
   "/tools",
+  "/tools/au-requirements",
   "/tools/cgpa-planner",
+  "/tools/compare-programmes",
+  "/tools/degree-audit",
   "/tools/fgo-optimiser"
 ]
 

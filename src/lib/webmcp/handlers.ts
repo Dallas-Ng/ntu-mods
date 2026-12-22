@@ -30,11 +30,13 @@ import {
   moduleCode,
   flagOf,
   limitOf,
+  programmeAuArgs,
   topicOf,
   type Args
 } from "@/lib/mcp/validate"
 import { CODE_QUERY_RE } from "@/lib/module-search"
 import { hhmmToMinutes } from "@/lib/parse-time"
+import { queryProgrammeAu } from "@/lib/programme-au-query"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
 import {
   LATEST_SEMESTER_LABEL,
@@ -503,6 +505,18 @@ const PAGES = [
     "/tools/fgo-optimiser",
     "Pick modules for the Flexible Grading Option from a transcript PDF."
   ],
+  [
+    "/tools/degree-audit",
+    "Track completed and remaining AUs across Core, ICC and BDE buckets from a Degree Audit or transcript PDF."
+  ],
+  [
+    "/tools/au-requirements",
+    "Check Core, Major PE, ICC, BDE and total AU requirements for NTU degree programmes."
+  ],
+  [
+    "/tools/compare-programmes",
+    "Compare AU requirements for up to three NTU degree programmes side by side."
+  ],
   ["/articles", "Guides on STARS, planning, honours and FGO."],
   ["/links", "Student portals: STARS, NTULearn, degree audit and more."],
   ["/faq", "Frequently asked questions."],
@@ -705,6 +719,13 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
         limit: Math.min(Number(args.limit) || 50, 200)
       })
     }
+  },
+
+  get_programme_au: (args) => {
+    const { unknownCohort: _, ...result } = queryProgrammeAu(
+      programmeAuArgs(args)
+    )
+    return result
   },
 
   get_timetable: (args) => describePlan(planOf(args)),

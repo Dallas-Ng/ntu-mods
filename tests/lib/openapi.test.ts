@@ -9,7 +9,7 @@ describe("openapi", () => {
   it("only lists public routes", () => {
     for (const p of paths) {
       expect(p).toMatch(
-        /^\/(api\/(modules|vacancies)|data\/api|\.well-known|llms\.)/
+        /^\/(api\/(modules|vacancies|programme-au)|data\/api|\.well-known|llms\.)/
       )
     }
   })

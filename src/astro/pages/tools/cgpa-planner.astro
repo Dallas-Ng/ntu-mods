@@ -1,13 +1,16 @@
 ---
 import { siteConfig } from "@/config/site"
-import { breadcrumbListJsonLd, webApplicationJsonLd } from "@/lib/json-ld"
+import {
+  breadcrumbListJsonLd,
+  faqPageJsonLd,
+  webApplicationJsonLd
+} from "@/lib/json-ld"
 import { cardVariants } from "@/components/ui/card"
 import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
 import CgpaPlanner from "@/components/cgpa/cgpa-planner"
 import Header, { SectionHeading } from "@/components/header"
 import JsonLd from "@/astro/components/JsonLd.astro"
-import ToolGuideCallout from "@/astro/components/ToolGuideCallout.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
 export const prerender = true
@@ -130,7 +133,8 @@ const breadcrumbs = [
           "Read an uploaded transcript in your browser"
         ]
       }),
-      breadcrumbListJsonLd(breadcrumbs)
+      breadcrumbListJsonLd(breadcrumbs),
+      faqPageJsonLd(FAQ)
     ]}
   />
 
@@ -141,12 +145,6 @@ const breadcrumbs = [
       subtitle="Find the average grade you need over your remaining AU to reach each honours class."
     />
   </div>
-
-  <ToolGuideCallout
-    href="#how-to-use"
-    title="How to use the CGPA Planner"
-    description="Enter your grades, pick an honours class and drag the slider. Three steps with a worked example, below the planner."
-  />
 
   <div>
     <CgpaPlanner client:load />
@@ -165,10 +163,12 @@ const breadcrumbs = [
       ))
     }
     <p class="text-muted-foreground text-sm leading-relaxed">
-      The planner uses the bands most NTU honours degrees follow; a few
+      The planner uses the honours bands most NTU degrees follow. A few
       programmes publish their own, so check your Academic Handbook. To decide
       which modules to Flexible-Grade, use the{" "}
-      <TextLink href="/tools/fgo-optimiser">FGO Optimiser</TextLink>.
+      <TextLink href="/tools/fgo-optimiser">FGO Optimiser</TextLink>, or check
+      your remaining buckets in the{" "}
+      <TextLink href="/tools/degree-audit">Degree Audit Checker</TextLink>.
     </p>
   </section>
 

@@ -1,0 +1,195 @@
+---
+import { siteConfig } from "@/config/site"
+import {
+  breadcrumbListJsonLd,
+  faqPageJsonLd,
+  webApplicationJsonLd
+} from "@/lib/json-ld"
+import { cardVariants } from "@/components/ui/card"
+import { CardCta, TextLink } from "@/components/ui/text-link"
+import Breadcrumbs from "@/components/breadcrumbs"
+import AuCompare from "@/components/programme-au/au-compare"
+import Header, { SectionHeading } from "@/components/header"
+import JsonLd from "@/astro/components/JsonLd.astro"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+
+const { title, desc } = siteConfig.metatags.compareProgrammes
+
+const MAIN_GUIDE = {
+  href: "/articles/how-to-plan-for-modules",
+  title: "How to Plan Your Modules",
+  description:
+    "Map out Core, Major PE, ICC and BDE modules across your semesters and see how each requirement fits together."
+}
+
+const RELATED_GUIDES = [
+  {
+    href: "/articles/ntu-degree-audit-guide",
+    title: "NTU Degree Audit",
+    description:
+      "How to read your official Degree Audit and check what you still need to clear."
+  },
+  {
+    href: "/articles/bde-vs-minor-at-ntu",
+    title: "BDE vs Minor at NTU",
+    description:
+      "How a 15 AU minor fits inside your BDE budget without overloading."
+  },
+  {
+    href: "/articles/what-is-a-bde-at-ntu",
+    title: "What Is a BDE at NTU?",
+    description:
+      "How Broadening and Deepening Electives work and how they count towards your degree."
+  }
+]
+
+const FAQ = [
+  {
+    question:
+      "What is the difference between a Second Major, Double Major and Double Degree at NTU?",
+    answer:
+      "A Single Degree with Second Major awards one degree and typically uses your BDE budget plus overlapping courses for the second major. A Double Major splits two disciplines roughly evenly within one degree. A Double Degree awards two separate degrees, usually taking 4 to 5 years with a higher AU total."
+  },
+  {
+    question: "How does a 3-year Business degree compare to 4-year Business?",
+    answer:
+      "The 3-year Business track finishes in around 103 to 104 AUs with 14 BDE AUs, while the 4-year track runs to 128 to 129 AUs with 33 BDE AUs. That extra BDE room makes it easier to fit a minor, a second major or an exchange semester."
+  },
+  {
+    question: "Which intake cohort do these figures cover?",
+    answer:
+      "Figures come from NTU's AY2026-27 Year 1 intake summary. NTU no longer publishes earlier intake PDFs. If you matriculated earlier, use the Degree Audit Checker to review your own progress."
+  },
+  {
+    question: "What do bracketed overlap AUs [ ] mean?",
+    answer:
+      "For Second Major and Double Major programmes, bracketed AUs can double-count towards both Major Requirements and the second major when you pick the maximum overlapping courses."
+  },
+  {
+    question: "Are these figures official?",
+    answer:
+      "No. NTUMods compiles this comparison from NTU's published AY2026-27 Programme AU Requirements PDF. Always confirm graduation requirements with your school."
+  }
+]
+
+const breadcrumbs = [
+  { href: "/tools", label: "Tools", name: "Tools" },
+  {
+    href: "/tools/compare-programmes",
+    label: "Compare Programmes",
+    name: "Compare Programmes"
+  }
+]
+---
+
+<BaseLayout
+  title={title}
+  description={desc}
+  canonical="/tools/compare-programmes"
+  ogImage={`${siteConfig.url}/og/links.png`}
+  ogImageAlt="NTUMods Compare Programmes: total AUs, Core, Major PE, ICC and BDE budgets across up to three NTU programmes"
+  size="md"
+  containerClassName="space-y-8">
+  <JsonLd
+    data={[
+      webApplicationJsonLd({
+        name: "NTUMods Compare Programmes",
+        path: "/tools/compare-programmes",
+        description: desc,
+        featureList: [
+          "Compare up to three NTU programmes side by side",
+          "See total AUs, Core, Major PE, ICC and BDE budgets",
+          "Check 15 AU minor fit and year-by-year loads"
+        ]
+      }),
+      breadcrumbListJsonLd(breadcrumbs),
+      faqPageJsonLd(FAQ)
+    ]}
+  />
+
+  <div class="space-y-3">
+    <Breadcrumbs breadcrumbs={breadcrumbs} />
+    <Header
+      title="Compare NTU Programmes"
+      subtitle="Compare total AUs, Core, Major PE, ICC, BDE budgets and year-by-year loads across up to three NTU programmes."
+    />
+  </div>
+
+  <div>
+    <AuCompare client:load />
+  </div>
+
+  <section class="space-y-3 pt-4" aria-labelledby="about-compare">
+    <SectionHeading id="about-compare">
+      What to look at when comparing NTU degrees
+    </SectionHeading>
+    <p class="text-sm leading-relaxed">
+      Two NTU programmes with similar names can have very different workloads.
+      Look at total AUs and year-by-year loads to gauge semester intensity, and
+      check the BDE budget if you want room for a 15 AU minor, an overseas
+      exchange or electives outside your school.
+    </p>
+    <p class="text-muted-foreground text-sm leading-relaxed">
+      Want the full breakdown and PH1012 toggle for one degree? Open{" "}
+      <TextLink href="/tools/au-requirements"
+        >Programme AU Requirements</TextLink
+      >
+      . Already matriculated in an earlier batch? Use the{" "}
+      <TextLink href="/tools/degree-audit">Degree Audit Checker</TextLink> or estimate
+      honours bands in the{" "}
+      <TextLink href="/tools/cgpa-planner">CGPA Planner</TextLink>.
+    </p>
+    <div class="space-y-3 pt-2">
+      <a
+        href={MAIN_GUIDE.href}
+        class:list={[
+          cardVariants({ interactive: true }),
+          "group block space-y-2 p-5"
+        ]}>
+        <p
+          class="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          Main guide
+        </p>
+        <p class="text-xl leading-snug font-semibold tracking-tight">
+          {MAIN_GUIDE.title}
+        </p>
+        <p class="text-muted-foreground text-sm leading-relaxed">
+          {MAIN_GUIDE.description}
+        </p>
+        <CardCta className="pt-1">Read the guide</CardCta>
+      </a>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        {
+          RELATED_GUIDES.map(({ href, title, description }) => (
+            <a
+              href={href}
+              class:list={[cardVariants({ interactive: true }), "group p-4"]}>
+              <p class="text-sm leading-snug font-medium">{title}</p>
+              <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
+                {description}
+              </p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="space-y-4 pt-4" aria-labelledby="compare-faq">
+    <SectionHeading id="compare-faq">Frequently asked questions</SectionHeading>
+    {
+      FAQ.map(({ question, answer }) => (
+        <div class="space-y-1">
+          <SectionHeading as="h3">{question}</SectionHeading>
+          <p class="text-sm leading-relaxed">{answer}</p>
+        </div>
+      ))
+    }
+    <TextLink href="/tools" variant="action" arrow className="text-sm">
+      Browse all NTUMods tools
+    </TextLink>
+  </section>
+</BaseLayout>

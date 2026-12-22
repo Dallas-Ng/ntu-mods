@@ -12,7 +12,8 @@ export const MCP_TOOL_NAMES = [
   "get_module_indexes",
   "get_vacancies",
   "get_exam",
-  "list_exams"
+  "list_exams",
+  "get_programme_au"
 ] as const satisfies readonly WebMcpToolName[]
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number]

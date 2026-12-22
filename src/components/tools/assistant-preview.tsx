@@ -97,24 +97,26 @@ const AssistantPreview = ({ compact = false }: { compact?: boolean }) => {
 
   return (
     <div
-      className={`flex w-full max-w-md flex-col gap-3 text-sm ${compact ? "-mt-4" : ""}`}
+      className={`flex w-full max-w-md flex-col text-sm ${compact ? "gap-2 text-xs" : "gap-3"}`}
       aria-hidden>
       <div
-        className={`flex flex-col justify-end overflow-hidden ${compact ? "h-36" : "h-44 md:h-64"}`}>
+        className={`flex flex-col justify-end overflow-hidden ${compact ? "h-[74px]" : "h-44 md:h-64"}`}>
         {items.map(({ id, n, sent, tool, answer }, idx) => (
           <div
             key={id}
             className={`transition-opacity duration-500 ${idx < items.length - 1 ? "opacity-40" : ""}`}>
             <Reveal open={sent}>
               {/* the gap above is inside the Reveal, so it grows with it instead of jumping */}
-              <div className="pt-5">
-                <p className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl px-3.5 py-2">
+              <div className={compact ? "pt-2" : "pt-5"}>
+                <p
+                  className={`bg-muted ml-auto w-fit max-w-[85%] rounded-2xl ${compact ? "px-2.5 py-1" : "px-3.5 py-2"}`}>
                   {STEPS[n].q}
                 </p>
               </div>
             </Reveal>
             <Reveal open={tool}>
-              <p className="text-muted-foreground flex w-fit items-center gap-1.5 pt-2.5 text-xs">
+              <p
+                className={`text-muted-foreground flex w-fit items-center gap-1.5 text-xs ${compact ? "pt-1" : "pt-2.5"}`}>
                 <ClaudeIcon
                   className="size-3.5"
                   style={{ color: CLAUDE_COLOUR }}
@@ -124,13 +126,21 @@ const AssistantPreview = ({ compact = false }: { compact?: boolean }) => {
               </p>
             </Reveal>
             <Reveal open={answer}>
-              <p className="pt-2.5 leading-relaxed">{STEPS[n].a}</p>
+              <p
+                className={
+                  compact
+                    ? "truncate pt-1 leading-snug"
+                    : "pt-2.5 leading-relaxed"
+                }>
+                {STEPS[n].a}
+              </p>
             </Reveal>
           </div>
         ))}
       </div>
-      <div className="bg-muted flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
-        <span className="flex h-5 items-center">
+      <div
+        className={`bg-muted flex items-center justify-between gap-2 rounded-2xl ${compact ? "px-3 py-1.5" : "px-4 py-3"}`}>
+        <span className="flex h-5 items-center truncate">
           {typed === null ? (
             <span className="text-muted-foreground">Ask about NTU modules</span>
           ) : (
@@ -140,8 +150,9 @@ const AssistantPreview = ({ compact = false }: { compact?: boolean }) => {
             </>
           )}
         </span>
-        <span className="bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-lg">
-          <ArrowUp aria-hidden className="size-4" />
+        <span
+          className={`bg-primary text-primary-foreground grid shrink-0 place-items-center rounded-lg ${compact ? "size-6" : "size-7"}`}>
+          <ArrowUp aria-hidden className={compact ? "size-3" : "size-4"} />
         </span>
       </div>
     </div>

@@ -238,6 +238,21 @@ export const LINK_CATEGORIES: LinkCategory[] = [
         desc: "Upload your transcript and find the modules to Flexible-Grade for the highest CGPA"
       },
       {
+        name: "Degree Audit Checker",
+        href: "/tools/degree-audit",
+        desc: "Upload your Degree Audit or transcript PDF to track completed and remaining AUs across Core, ICC and BDE"
+      },
+      {
+        name: "Programme AU Requirements",
+        href: "/tools/au-requirements",
+        desc: "Check Core, Major PE, ICC, BDE and total AU requirements for 600+ NTU programmes"
+      },
+      {
+        name: "Compare Programmes",
+        href: "/tools/compare-programmes",
+        desc: "Compare AU requirements for up to three NTU degree programmes side by side"
+      },
+      {
         name: "Campus Map",
         href: "/maps",
         desc: "Find any room by its timetable code and get walking directions between classes"

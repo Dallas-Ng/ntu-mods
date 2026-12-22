@@ -236,6 +236,72 @@ describe("readTranscriptPdf", () => {
     })
   })
 
+  it("isolates the left-column Programme from right-column contact info in a two-column Degree Audit PDF", async () => {
+    getDocument.mockReturnValue({
+      promise: Promise.resolve({
+        numPages: 1,
+        getMetadata: async () => ({
+          info: { Producer: "Skia/PDF m158", Title: "Degree Audit" }
+        }),
+        getPage: async () => ({
+          getViewport: () => ({ width: 595, height: 842 }),
+          streamTextContent: () =>
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue({
+                  items: [
+                    { str: "Degree Audit", transform: [1, 0, 0, 1, 250, 810] },
+                    { str: "Programme", transform: [1, 0, 0, 1, 40, 780] },
+                    {
+                      str: "Computer Science (CSC)",
+                      transform: [1, 0, 0, 1, 150, 780]
+                    },
+                    { str: "Home Tel", transform: [1, 0, 0, 1, 330, 780] },
+                    { str: "60000000", transform: [1, 0, 0, 1, 420, 780] },
+                    {
+                      str: "Programme (for registration)",
+                      transform: [1, 0, 0, 1, 40, 760]
+                    },
+                    { str: "Computer", transform: [1, 0, 0, 1, 150, 760] },
+                    { str: "Contact Tel", transform: [1, 0, 0, 1, 330, 760] },
+                    { str: "90000000", transform: [1, 0, 0, 1, 420, 760] },
+                    {
+                      str: "Internship Programme",
+                      transform: [1, 0, 0, 1, 330, 740]
+                    },
+                    {
+                      str: "Professional Internship",
+                      transform: [1, 0, 0, 1, 430, 740]
+                    },
+                    {
+                      str: "Examination Results",
+                      transform: [1, 0, 0, 1, 240, 700]
+                    },
+                    {
+                      str: "Academic Year 2025 ,Semester 1",
+                      transform: [1, 0, 0, 1, 40, 670]
+                    },
+                    {
+                      str: "SC1003 INTRO TO COMPUTING",
+                      transform: [1, 0, 0, 1, 40, 645]
+                    },
+                    { str: "3", transform: [1, 0, 0, 1, 360, 645] },
+                    { str: "A", transform: [1, 0, 0, 1, 410, 645] },
+                    { str: "C", transform: [1, 0, 0, 1, 460, 645] }
+                  ]
+                })
+                controller.close()
+              }
+            })
+        })
+      })
+    })
+
+    const parsed = await readTranscriptPdf(file)
+    expect(parsed.format).toBe("degree_audit")
+    expect(parsed.programme).toBe("Computer Science (CSC)")
+  })
+
   it("rejects transcripts with only non-graded modules as NoGradedModulesError", async () => {
     mockPdf([
       [

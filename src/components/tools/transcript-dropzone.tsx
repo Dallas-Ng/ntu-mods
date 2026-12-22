@@ -12,21 +12,26 @@ import { ShareCheckbox } from "@/components/tools/share-checkbox"
 export const TRANSCRIPT_URL =
   "https://wis.ntu.edu.sg/webexe/owa/request_transcript_und.LoginN?pType=SH"
 
+export const DEGREE_AUDIT_URL =
+  "https://wish.wis.ntu.edu.sg/pls/webexe/ldap_login.login?w_url=https://wish.wis.ntu.edu.sg/pls/webexe/dars_result_ro.main_display"
+
 interface Props {
   busy: boolean
   error: string
-  share: boolean
-  onShareChange: (v: boolean) => void
+  share?: boolean
+  onShareChange?: (v: boolean) => void
   /** A dropped file. */
   onFile: (file: File | undefined) => void
   /** Open the parent's hidden file input. */
   onChoose: () => void
-  onSample: () => void
-  onLinkClick: () => void
+  onSample?: () => void
+  onLinkClick?: () => void
+  title?: string
+  busyTitle?: string
   description: string
 }
 
-// Shared by the FGO and CGPA tools so both upload prompts look the same.
+// Shared by the FGO, CGPA and AU tools so upload prompts look the same.
 export function TranscriptDropzone({
   busy,
   error,
@@ -36,7 +41,9 @@ export function TranscriptDropzone({
   onChoose,
   onSample,
   onLinkClick,
-  description
+  title = "Upload your Degree Audit",
+  busyTitle = "Reading your PDF...",
+  description = "Drop a Degree Audit PDF (recommended) or official transcript."
 }: Props) {
   const [dragging, setDragging] = useState(false)
   // The server-rendered buttons are visible before the file handlers attach.
@@ -63,7 +70,7 @@ export function TranscriptDropzone({
       </span>
       <div className="space-y-2">
         <h2 className="text-2xl font-bold tracking-tighter">
-          {busy ? "Reading your transcript..." : "Upload your NTU transcript"}
+          {busy ? busyTitle : title}
         </h2>
         <p className="text-muted-foreground mx-auto max-w-md text-sm leading-relaxed text-pretty">
           {description}
@@ -73,25 +80,29 @@ export function TranscriptDropzone({
         <Button disabled={busy || !hydrated} onClick={onChoose}>
           <Upload /> Choose PDF
         </Button>
-        <Button
-          variant="outline"
-          disabled={busy || !hydrated}
-          onClick={onSample}>
-          Try with sample data
-        </Button>
+        {onSample && (
+          <Button
+            variant="outline"
+            disabled={busy || !hydrated}
+            onClick={onSample}>
+            Try with sample data
+          </Button>
+        )}
       </div>
       <p className="text-muted-foreground max-w-md text-xs text-pretty">
         <Lock className="mr-1.5 inline size-3 align-[-2px]" />
-        Your PDF is read in your browser and never uploaded.{" "}
+        Read in your browser, never uploaded.{" "}
         <TextLink
-          href={TRANSCRIPT_URL}
+          href={DEGREE_AUDIT_URL}
           onClick={onLinkClick}
           target="_blank"
           rel="noopener noreferrer">
-          Get your transcript
+          Open Degree Audit
         </TextLink>
       </p>
-      <ShareCheckbox checked={share} onChange={onShareChange} />
+      {onShareChange && (
+        <ShareCheckbox checked={Boolean(share)} onChange={onShareChange} />
+      )}
       {error && <p className="text-destructive text-sm">{error}</p>}
     </div>
   )

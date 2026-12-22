@@ -5,6 +5,10 @@
 import SEMESTERS from "@/data/api/semesters.json"
 
 import { MODULE_TOPICS, getTopic } from "@/lib/module-topics"
+import {
+  CATEGORY_SHORT_LABELS,
+  type ProgrammeCategory
+} from "@/lib/programme-au"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { ToolError } from "@/lib/webmcp/core"
 
@@ -90,6 +94,51 @@ export function topicOf(value: unknown): string | undefined {
     )
   }
   return slug
+}
+
+const PROGRAMME_CATEGORIES = Object.keys(CATEGORY_SHORT_LABELS)
+const MAX_PROGRAMME_ID_LENGTH = 200
+const MAX_COHORT_LENGTH = 20
+
+export function programmeAuArgs(args: Args) {
+  let id: string | undefined
+  if (args.id !== undefined) {
+    id = String(args.id).trim()
+    if (!id || id.length > MAX_PROGRAMME_ID_LENGTH) {
+      throw new ToolError(
+        `id must be 1 to ${MAX_PROGRAMME_ID_LENGTH} characters.`
+      )
+    }
+  }
+
+  let cohort: string | undefined
+  if (args.cohort !== undefined) {
+    cohort = String(args.cohort).trim()
+    if (!cohort || cohort.length > MAX_COHORT_LENGTH) {
+      throw new ToolError(
+        `cohort must be 1 to ${MAX_COHORT_LENGTH} characters, such as 2026-2027.`
+      )
+    }
+  }
+
+  let category = String(args.category ?? "all")
+    .trim()
+    .toLowerCase()
+  if (category === "all") category = "all"
+  else if (!PROGRAMME_CATEGORIES.includes(category)) {
+    throw new ToolError(
+      `category must be one of ${PROGRAMME_CATEGORIES.join(", ")} or all.`
+    )
+  }
+
+  return {
+    query: queryOf(args.query),
+    id,
+    category: category as ProgrammeCategory | "all",
+    cohort,
+    noPhysics: flagOf(args.noPhysics, "noPhysics") ?? false,
+    limit: limitOf(args.limit, 10, 25)
+  }
 }
 
 /** Filters for search_modules. "all" means no filter. */

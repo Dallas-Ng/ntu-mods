@@ -147,7 +147,12 @@ const CardMeta = ({ link }: { link: MenuLink }) => {
 const CardPanel = ({ menu, name }: { menu: CardMenu; name: string }) => (
   <div>
     <SectionLabel>{menu.title}</SectionLabel>
-    <ul className="grid grid-cols-[repeat(2,15rem)] gap-2">
+    <ul
+      className={
+        menu.columns === 3
+          ? "grid grid-cols-[repeat(3,14rem)] gap-2"
+          : "grid grid-cols-[repeat(2,15rem)] gap-2"
+      }>
       {menu.items.map((link) => (
         // The card is not a link itself: its title link stretches over it
         // (after:inset-0), and the guide link sits above that layer.

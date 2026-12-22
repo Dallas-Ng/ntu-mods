@@ -13,6 +13,7 @@
  *   public/data/api/search/{sem}.json    lazy non-code module search
  *   public/data/api/random-samples.json  settings/table-settings.tsx
  *   public/data/api/calendar.json        open data only (/developers/api/files)
+ *   public/data/api/programme-au/*.json  open data only (/developers/api/files)
  *   public/data/api/status.json          nav/semester-status.tsx, nav/mega-menu.tsx
  *   src/data/api/semesters.json          bundled by src/lib/semesters.ts and exams/index.astro
  *
@@ -277,6 +278,28 @@ async function main() {
     JSON.parse(fsSync.readFileSync(path.join(SRC_DATA, "calendar.json"), "utf-8"))
   )
   console.log("  Wrote calendar.json")
+
+  // Programme AU requirements cohorts, as open data.
+  const programmeAuSrcDir = path.join(SRC_DATA, "programme-au")
+  if (fsSync.existsSync(programmeAuSrcDir)) {
+    const programmeAuFiles = fsSync
+      .readdirSync(programmeAuSrcDir)
+      .filter((f) => f.endsWith(".json"))
+      .sort()
+    const programmeAuOutDir = path.join(PUBLIC_DATA, "programme-au")
+    await fs.mkdir(programmeAuOutDir, { recursive: true })
+    await Promise.all(
+      programmeAuFiles.map((file) =>
+        write(
+          path.join(programmeAuOutDir, file),
+          JSON.parse(
+            fsSync.readFileSync(path.join(programmeAuSrcDir, file), "utf-8")
+          )
+        )
+      )
+    )
+    console.log(`  Wrote ${programmeAuFiles.length} programme-au/*.json`)
+  }
 
   const searchIndex = buildSearchIndex(latest.sem, latestMetadata)
   const searchBody = JSON.stringify(searchIndex)

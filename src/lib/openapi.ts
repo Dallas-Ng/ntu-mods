@@ -35,7 +35,27 @@ const SLOW_DOWN = {
 }
 
 // Bump when an endpoint's behavior or response shape changes.
-const UPDATED = "2026-10-19"
+const UPDATED = "2026-12-21"
+
+const PROGRAMME_AU_TOTALS = {
+  core: { type: "number", description: "Core AU." },
+  majorPe: { type: "number", description: "Major prescribed elective AU." },
+  icc: {
+    type: "number",
+    description:
+      "ICC AU: common core, professional and care, serve and learn combined."
+  },
+  bde: { type: "number", description: "BDE AU." },
+  scholar: {
+    type: "number",
+    description: "Scholar programme AU (USP, TAISP and NGL) combined."
+  },
+  total: { type: "number", description: "Total AU for the programme." },
+  overlap: {
+    type: "number",
+    description: "AU that can count towards two requirements at once."
+  }
+}
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` })
 
@@ -102,7 +122,10 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
     tags: [
       { name: "Modules", description: "One module as JSON." },
       { name: "Vacancies", description: "Index vacancies and waitlists." },
-      { name: "Open data", description: "Whole-dataset JSON files." },
+      {
+        name: "Open data",
+        description: "Whole-dataset JSON files and dataset endpoints."
+      },
       { name: "Discovery", description: "Files for tools and AI assistants." }
     ],
     paths: {
@@ -180,6 +203,150 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
 }`
             }
           })
+        }
+      },
+      "/api/programme-au": {
+        get: {
+          tags: ["Open data"],
+          operationId: "getProgrammeAu",
+          "x-last-updated": UPDATED,
+          summary: "Programme AU requirements",
+          description:
+            "Academic unit (AU) requirements by cohort for 600+ NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query or category, or pass id for one programme with its year-by-year totals. Pass noPhysics=1 for totals that include PH1012 Physics A. Programmes marked TBC have no published numbers yet.",
+          parameters: [
+            {
+              name: "cohort",
+              in: "query",
+              description:
+                "Cohort such as `2026-2027`. Defaults to the latest cohort; an unknown cohort returns `404`.",
+              schema: {
+                type: "string",
+                pattern: "^[0-9]{4}-[0-9]{4}$",
+                example: "2026-2027"
+              }
+            },
+            {
+              name: "q",
+              in: "query",
+              description:
+                "Text to find in the programme id, name, group or category.",
+              schema: { type: "string", maxLength: 100, example: "accountancy" }
+            },
+            {
+              name: "category",
+              in: "query",
+              description: "Only programmes in this category.",
+              schema: {
+                type: "string",
+                enum: [
+                  "single-major",
+                  "second-major",
+                  "double-major",
+                  "cn-yang",
+                  "double-degree",
+                  "integrated",
+                  "usp",
+                  "taisp",
+                  "ngl"
+                ]
+              }
+            },
+            {
+              name: "id",
+              in: "query",
+              description:
+                "Exact programme id. Returns that programme alone instead of a list, or `404` when it does not exist.",
+              schema: {
+                type: "string",
+                maxLength: 200,
+                example: "single-major/accountancy-group-a"
+              }
+            },
+            {
+              name: "noPhysics",
+              in: "query",
+              description:
+                "Pass `1` or `true` to use the AU totals for students without A Level Physics who need to read PH1012 Physics A.",
+              schema: { type: "string", enum: ["1", "true"] }
+            },
+            {
+              name: "includeYears",
+              in: "query",
+              description:
+                "Pass `1` or `true` to include year-by-year AU totals on list responses with more than 10 programmes.",
+              schema: { type: "string", enum: ["1", "true"] }
+            }
+          ],
+          responses: {
+            "200": {
+              description:
+                "Matching programmes, or the single programme when `id` is given.",
+              content: {
+                "application/json": {
+                  schema: {
+                    oneOf: [
+                      ref("ProgrammeAuResponse"),
+                      ref("ProgrammeAuProgramme")
+                    ]
+                  },
+                  "x-example-text": `{
+  "cohort": "2026-2027",
+  "availableCohorts": [
+    {
+      "cohort": "2026-2027",
+      "academicYear": "AY2026-27",
+      "label": "AY2026-27",
+      "updatedOn": "2026-07-22",
+      "sourceUrl": "https://www.ntu.edu.sg/...",
+      "programmeCount": 637,
+      "tbcCount": 31
+    }
+  ],
+  "updatedOn": "2026-07-22",
+  "sourceUrl": "https://www.ntu.edu.sg/...",
+  "count": 1,
+  "programmes": [
+    {
+      "id": "single-major/accountancy-group-a",
+      "name": "Accountancy (Group A)",
+      "category": "single-major",
+      "categoryLabel": "Single Degree (Single Major) Programmes",
+      "durationYears": 3,
+      "flags": {},
+      "page": 1,
+      "totals": {
+        "core": 70,
+        "majorPe": 0,
+        "icc": 32,
+        "bde": 9,
+        "scholar": 0,
+        "total": 111,
+        "overlap": 0
+      },
+      "years": [
+        { "year": 1, "core": 28, "majorPe": 0, "icc": 14, "bde": 0, "scholar": 0, "total": 42, "overlap": 0 },
+        ...
+      ]
+    }
+  ]
+}`
+                }
+              }
+            },
+            "400": {
+              description:
+                "A query parameter is invalid: `q` is too long, `category` is unknown or `id` is too long.",
+              content: json(ref("Error"), { error: "Invalid query parameter" })
+            },
+            "404": {
+              description:
+                "No programme with that `id` in the cohort, or the requested `cohort` does not exist.",
+              content: json(ref("Error"), {
+                error: "No programme not/a-real-programme in cohort 2026-2027"
+              })
+            },
+            "429": SLOW_DOWN
+          }
         }
       },
       "/data/api/modules.json": {
@@ -510,6 +677,170 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
               type: "string",
               format: "uri",
               description: "The module page."
+            }
+          }
+        },
+        ProgrammeAuCohort: {
+          type: "object",
+          properties: {
+            cohort: {
+              type: "string",
+              description: "Cohort id such as `2026-2027`."
+            },
+            academicYear: {
+              type: "string",
+              description: "Academic year such as `AY2026-27`."
+            },
+            label: {
+              type: "string",
+              description: "Short label for the cohort."
+            },
+            updatedOn: {
+              type: "string",
+              description: "Date the source PDF was published, as YYYY-MM-DD."
+            },
+            sourceUrl: {
+              type: "string",
+              format: "uri",
+              description: "NTU's published Programme AU Requirements PDF."
+            },
+            programmeCount: {
+              type: "integer",
+              description: "Number of programmes in the cohort."
+            },
+            tbcCount: {
+              type: "integer",
+              description:
+                "Number of programmes whose AU totals are not yet confirmed."
+            }
+          }
+        },
+        ProgrammeAuProgramme: {
+          type: "object",
+          required: [
+            "id",
+            "name",
+            "category",
+            "categoryLabel",
+            "durationYears",
+            "flags",
+            "page",
+            "totals"
+          ],
+          properties: {
+            id: {
+              type: "string",
+              description:
+                "Programme id, such as `single-major/accountancy-group-a`."
+            },
+            cohort: {
+              type: "string",
+              description:
+                "Cohort id returned on single-programme (`id`) responses."
+            },
+            name: { type: "string", description: "Programme name." },
+            group: {
+              type: "string",
+              description: "Group or track, when the source lists one."
+            },
+            category: {
+              type: "string",
+              enum: [
+                "single-major",
+                "second-major",
+                "double-major",
+                "cn-yang",
+                "double-degree",
+                "integrated",
+                "usp",
+                "taisp",
+                "ngl"
+              ],
+              description: "Programme category."
+            },
+            categoryLabel: {
+              type: "string",
+              description: "Category name as NTU publishes it."
+            },
+            subCategory: {
+              type: "string",
+              description: "Sub-category, when the source lists one."
+            },
+            durationYears: {
+              type: "integer",
+              description: "Normal duration in years."
+            },
+            flags: {
+              type: "object",
+              properties: {
+                hasPhysicsOption: { type: "boolean" },
+                hasOverlap: { type: "boolean" },
+                hasPi: { type: "boolean" },
+                hasPa: { type: "boolean" },
+                isWSDeg: { type: "boolean" },
+                isAccelerated: { type: "boolean" },
+                isTbc: { type: "boolean" }
+              }
+            },
+            page: {
+              type: "integer",
+              description: "Page of the source PDF this programme is on."
+            },
+            totals: {
+              type: "object",
+              description: "Computed AU totals for the programme.",
+              properties: PROGRAMME_AU_TOTALS
+            },
+            years: {
+              type: "array",
+              description:
+                "Computed AU totals by year of study. Omitted on list responses with more than 10 programmes unless `includeYears=1` is passed.",
+              items: {
+                type: "object",
+                properties: {
+                  year: {
+                    type: "integer",
+                    description: "Year of study, starting at 1."
+                  },
+                  ...PROGRAMME_AU_TOTALS
+                }
+              }
+            }
+          }
+        },
+        ProgrammeAuResponse: {
+          type: "object",
+          required: [
+            "cohort",
+            "availableCohorts",
+            "updatedOn",
+            "sourceUrl",
+            "count",
+            "programmes"
+          ],
+          properties: {
+            cohort: { type: "string", description: "Cohort returned." },
+            availableCohorts: {
+              type: "array",
+              items: ref("ProgrammeAuCohort"),
+              description: "Every published cohort, newest first."
+            },
+            updatedOn: {
+              type: "string",
+              description: "Date the source PDF was published, as YYYY-MM-DD."
+            },
+            sourceUrl: {
+              type: "string",
+              format: "uri",
+              description: "NTU's published Programme AU Requirements PDF."
+            },
+            count: {
+              type: "integer",
+              description: "Number of programmes matching the filters."
+            },
+            programmes: {
+              type: "array",
+              items: ref("ProgrammeAuProgramme")
             }
           }
         },

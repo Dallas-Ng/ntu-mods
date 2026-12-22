@@ -48,6 +48,9 @@ export function getLlmsIndex() {
 - [Exam schedule](${url}/exams.md): Officially published exam dates and times grouped by semester.
 - [Academic calendar](${url}/calendar.md): Teaching weeks, recess, exams and public holidays.
 - [Campus map](${url}/maps.md): Find venues and estimate walks between classes.
+- [Programme AU requirements](${url}/tools/au-requirements.md): Core, Major PE, ICC, BDE and total AU requirements for the AY2026-27 Year 1 intake.
+- [Compare programmes](${url}/tools/compare-programmes.md): Compare AU requirements for up to three programmes for the AY2026-27 Year 1 intake.
+- [Degree Audit Checker](${url}/tools/degree-audit.md): Track completed and remaining AUs across Core, ICC and BDE buckets from a Degree Audit or transcript PDF.
 
 ## Finding modules
 
@@ -66,7 +69,7 @@ ${landingLines(url)}
 ## Optional
 
 - [Articles](${url}/articles.md): Guides to NTU registration, tools and student services.
-- [Student tools](${url}/tools.md): CGPA planning, FGO optimisation and timetable exports.
+- [Student tools](${url}/tools.md): CGPA planning, FGO optimisation, Degree Audit progress, AU requirements, programme comparison and timetable exports.
 - [FAQ](${url}/faq.md): Common questions about the site.
 - [Privacy](${url}/privacy.md): Data handling, browser storage and analytics.
 `
@@ -91,9 +94,12 @@ NTU terminology used throughout this site: STARS (Student Allocation of Register
 - [Module Browser](${url}/mods): Search ${modules} NTU modules (${facts.semesterLabel}) by code or title, and filter by module type, school, level, semester, day and time range. View AU value, prerequisites, mutually exclusive modules, exam date and time, all ${indexes} class indexes with timeslots and venues, and an interactive prerequisite graph on each module page. Favourite modules (saved to localStorage) and add modules directly to any of 5 timetable plans. Every current module is also listed as a plain link under "Browse modules by code" on the page.
 - [Exam Schedule](${url}/exams): All ${facts.exams} NTU exams for the current semester with date, start and end time, and duration. Searchable by module code or name, and groupable by date or school. The data does not include exam venues or seat numbers; NTU publishes those separately about two weeks before exams.
 - [Academic calendar](${url}/calendar): See the current teaching week, semester dates, recess, revision and exams, public holidays and early dismissals from NTU's official academic calendar. Subscribe to the [iCalendar feed](${url}/calendar.ics) or read the [calendar dataset](${url}/data/api/calendar.json).
-- [Tools](${url}/tools): Index of free NTU student tools that run in the browser. Currently the CGPA Planner, the FGO Optimiser and the Wallpaper Maker.
+- [Tools](${url}/tools): Index of free NTU student tools that run in the browser: the CGPA Planner, the FGO Optimiser, the Degree Audit Checker, Programme AU Requirements, Compare Programmes, the Wallpaper Maker and the AI Assistant Connector.
 - [CGPA Planner](${url}/tools/cgpa-planner): Enter a current CGPA, letter-graded AU completed and AU still to take (or upload an NTU transcript PDF, parsed in the browser and never uploaded) to see the average grade needed over the remaining AU for each honours class: Highest Distinction (4.50), Distinction (4.00), Merit (3.50) and Honours (3.00). Shows whether each class is already secured, within reach or out of reach. Unofficial; some programmes set their own bands. Background: [NTU honours and CGPA guide](${url}/articles/ntu-honours-classification-cgpa-guide).
 - [FGO Optimiser](${url}/tools/fgo-optimiser): Upload an official NTU transcript PDF (parsed in the browser, never uploaded) to find the modules to put under the Flexible Grading Option (FGO) for the highest CGPA. Applies the 21 or 24 AU programme quota and the 12 AU combined cap on Major Core, ICC and MPE, counts FGO already used (including No Record AU entered manually), locks Final Year Projects and attachments, and shows the projected CGPA live. Unofficial; confirm against the NTU FGO portal. Background: [NTU FGO guide](${url}/articles/ntu-fgo-su-option-guide).
+- [Degree Audit Checker](${url}/tools/degree-audit): Upload an NTU Degree Audit or transcript PDF (parsed in the browser, never uploaded) to see completed AUs across Core, ICC and BDE buckets, compared against AY2026-27 intake targets. Earlier batches should confirm exact target totals against their official Degree Audit.
+- [Programme AU Requirements](${url}/tools/au-requirements): Check one NTU programme's Core, Major PE, ICC, BDE and total AU requirements for the AY2026-27 Year 1 intake, including whether a 15 AU minor fits within the BDE budget. Earlier cohorts should use the Degree Audit Checker or the Degree Audit guide. The get_programme_au tool returns one programme's AU buckets for an intake cohort.
+- [Compare Programmes](${url}/tools/compare-programmes): Compare up to three NTU programmes side by side for the AY2026-27 Year 1 intake, covering total AUs, Core, Major PE, ICC, BDE budget, whether a 15 AU minor fits and typical year-by-year loads.
 - [Student Links](${url}/links): Curated list of NTU student portals, split between NTUMods tools (unofficial) and official NTU portals: STARS, NTULearn, Degree Audit, Transcript, Class Schedule, FGO Portal, Academic Calendar, Library Booking, Facilities Booking, CareerAxis, InPlace, GEM Portal, Course Matching, and Financial Aid.
 - [AI Instructions](${url}/ai-instructions): Canonical long-form reference for AI systems: product description, feature details, FAQ, NTU terminology, LLM guidance, and structured data.
 

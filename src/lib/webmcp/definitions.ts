@@ -316,6 +316,58 @@ export const WEBMCP_TOOLS = [
     }),
     readOnly: true
   },
+  {
+    name: "get_programme_au",
+    title: "Get programme AU requirements",
+    description:
+      "Academic unit (AU) requirements by cohort for NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query, category or exact programme id. Returns cohort metadata, footnotes and matched programmes with computed bucket totals; year-by-year totals are included when id is given or at most 10 programmes match. Entries marked TBC have no published numbers yet. Use noPhysics for the totals for students without A Level Physics who read PH1012.",
+    inputSchema: object({
+      query: {
+        type: "string",
+        description:
+          "Text to find in the programme id, name, group or category, such as 'accountancy' or 'aerospace engineering'."
+      },
+      id: {
+        type: "string",
+        maxLength: 200,
+        description:
+          "Exact programme id, such as single-major/aerospace-engineering-pi. Returns that programme with its year-by-year totals."
+      },
+      category: {
+        type: "string",
+        enum: [
+          "single-major",
+          "second-major",
+          "double-major",
+          "cn-yang",
+          "double-degree",
+          "integrated",
+          "usp",
+          "taisp",
+          "ngl"
+        ],
+        description: "Only programmes in this category. Omit for all."
+      },
+      cohort: {
+        type: "string",
+        pattern: "^\\d{4}-\\d{4}$",
+        description:
+          "Cohort such as 2026-2027. Defaults to the latest cohort, and an unknown cohort falls back to it."
+      },
+      noPhysics: {
+        type: "boolean",
+        description:
+          "Use the AU totals for students without A Level Physics who need to read PH1012 Physics A."
+      },
+      limit: {
+        type: "integer",
+        minimum: 1,
+        maximum: 25,
+        description: "Default 10."
+      }
+    }),
+    readOnly: true
+  },
 
   // ── The user's timetable ────────────────────────────────────────────────
   {

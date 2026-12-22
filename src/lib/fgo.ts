@@ -30,6 +30,7 @@ const TERM_RE = /^(\d{4}-\d{4})\s+(SEMESTER\s+\d|SPECIAL TERM(?:\s+\d)?)/i
 const ROW_RE =
   /^\*?\s*([A-Z]{2,5}\d{1,4}[A-Z]?)\s+(?:(.*?)\s*)?(?<!\d)(\d{1,2}\.\d)\s+([A-Z][A-Za-z+-]*)(?:\s+\d{1,2}\.\d{1,2})?$/
 const CGPA_RE = /Cumulative Grade Point Average\s*:\s*(\d\.\d+)/i
+const TRANSCRIPT_PROGRAMME_RE = /^(?:Programme|Program|Degree)\s*:\s*(.+)$/i
 
 // NTU Degree Audit (wish.wis.ntu.edu.sg/pls/webexe/dars_result_ro) printed to
 // PDF from a browser. Uses "Academic Year YYYY ,Semester N" headers, integer
@@ -53,6 +54,19 @@ const DA_CODE_START_RE = /^\*?\s*([A-Z]{2,5}\d{1,4}[A-Z]?)(?:\s+(.*))?$/
 const DA_METRICS_TAIL_RE =
   /(?:^|\s)(\d{1,2}(?:\.\d)?)\s+(A\+|A-|A|B\+|B-|B|C\+|C|D\+|D|F|PASS|FAIL|P|S|U|EX|TC|IP|NR|DI|ABS|LOA|IC|I|W|AUD)\s+(C|P|BDE|UE|PE|MPE|CORE|ICC|GER-?PE|GER-?CORE|GER|MAJOR-?PE|2ND(?:\s+Spec-PE|-?(?:PE|MAJ|SPEC))?|SPEC-?PE|SP|MINOR|FC|CC|EL)(?:\s+(?!Yes\b|No\b)([A-Z0-9][A-Z0-9-]{0,11}))?(?:\s+(Yes|No))?$/i
 const DA_BDE_TYPE_RE = /^(?:BDE|UE)$/i
+const DA_HEADER_STOP_RE =
+  /^(?:Examination\s+Results|AU\s+Requirements|Overseas\/Exchange\s+Programme|Courses\s+Registered)\b/i
+const DA_PROGRAMME_RE =
+  /^(?:Programme|Program)(?:\s*:\s*|\s+(?!\(|Requirements?\b|AU\b|Electives?\b|Summary\b))(.+)$/i
+const DA_NEXT_HEADER_LABEL_RE =
+  /^(?:Name|Sex|Matric(?:ulation)?|Programme|Program|Student\s+Type|Study\s+Year|Minimum\s+Period|Maximum\s+Period|Period\s+of\s+Candidature|Cumulative\s+Grade|Total\s+(?:\(Grade|AU)|Status|Admission\s+Year|Cohort|School|Degree|Legend|Overseas\/Exchange|Examination\s+Results|AU\s+Requirements|Courses\s+Registered)\b/i
+const DA_RIGHT_COL_LABEL_RE =
+  /\s+(?:Home\s+(?:Address|Tel)|Contact\s+Tel|Mobile\s+Tel|Tel(?:\s+No)?|Email\s+Address|Hall\s+Address|English\s+Proficiency|In-House\s+Practical|Internship\s+(?:Status|Programme|Organisation)|Project\s+Eligible|FGO\s+(?:Quota|Exercised)|Student\s+Type|Study\s+Year|Admission\s+Year|Academic\s+Year|Matric(?:ulation)?)\b.*$/i
+const DA_TRAILING_CODE_CUT_RE =
+  /^(.*?\((?!HONS\)|HONOURS\)|GROUP\s+[A-Z0-9]+\))[A-Z]{2,6}(?:-[A-Z0-9]{1,4})?\))(?:\s+.*)?$/
+const DA_PII_RE = /\S+@\S+|\+\d|\b\d{6,}\b|\b\d{4}[-\s]\d{4}\b|#\d{1,3}-\d{1,4}/
+const DA_ADMISSION_YEAR_RE =
+  /\b(?:Admission\s+Year|Cohort(?:\s+Year)?)\s*[:#-]?\s*(?:AY\s*)?(20\d{2})\b/i
 const TERM_ORDER_RE =
   /^(\d{4})-\d{4}\s+(SEMESTER\s+(\d)|SPECIAL TERM(?:\s+(\d))?)$/i
 
@@ -70,6 +84,8 @@ export type ModStatus =
   /** EX, TC, IP, etc.: ignored entirely. */
   | "other"
 
+export type CourseGroup = "CORE" | "MPE" | "ICC" | "BDE" | "OTHER"
+
 export interface Mod {
   id: string
   code: string
@@ -82,7 +98,11 @@ export interface Mod {
   locked: boolean
   /** Pre-detected as BDE/UE (e.g. from a Degree Audit PDF). */
   bde?: boolean
+  /** Requirement bucket from a Degree Audit PDF. */
+  courseGroup?: CourseGroup
 }
+
+export type ParsedMod = Mod
 
 export type TranscriptFormat = "transcript" | "degree_audit"
 
@@ -94,21 +114,39 @@ export interface ParsedTranscript {
   fgoQuota?: number | null
   /** FGO AU exercised on the document beyond visible FGO rows (e.g. No Record). */
   extraFgoUsed?: ExtraUsage | null
+  /** Programme name stated on a Degree Audit header. */
+  programme?: string
+  /** Admission/cohort year from a Degree Audit, or its earliest term year. */
+  admissionYear?: number
 }
 
 export function parseTranscriptLines(lines: string[]): ParsedTranscript {
   const mods: Mod[] = []
   let term = ""
   let statedCgpa: number | null = null
+  let programme: string | undefined
+  let earliestYear: number | undefined
 
   for (const raw of lines) {
     const line = raw.replace(WHITESPACE_RE, " ").trim()
     const cgpa = CGPA_RE.exec(line)
     if (cgpa) statedCgpa = Number(cgpa[1])
 
+    if (!programme) {
+      const prog = TRANSCRIPT_PROGRAMME_RE.exec(line)
+      if (prog?.[1]?.trim()) programme = prog[1].trim()
+    }
+
     const t = TERM_RE.exec(line)
     if (t) {
       term = `${t[1]} ${t[2].toUpperCase()}`
+      const startYear = Number(t[1].slice(0, 4))
+      if (Number.isFinite(startYear)) {
+        earliestYear =
+          earliestYear === undefined
+            ? startYear
+            : Math.min(earliestYear, startYear)
+      }
       continue
     }
 
@@ -132,7 +170,13 @@ export function parseTranscriptLines(lines: string[]): ParsedTranscript {
       locked
     })
   }
-  return { mods, statedCgpa, format: "transcript" }
+  return {
+    mods,
+    statedCgpa,
+    format: "transcript",
+    ...(programme ? { programme } : {}),
+    ...(earliestYear !== undefined ? { admissionYear: earliestYear } : {})
+  }
 }
 
 function termSortKey(term: string): number {
@@ -150,6 +194,7 @@ interface PendingDegreeAuditRow {
     au: number
     grade: string
     courseType: string
+    courseGroup: string
     fgoOptIn: boolean
   } | null
 }
@@ -163,20 +208,101 @@ function matchDegreeAuditMetrics(text: string) {
       au: Number(m[1]),
       grade: m[2],
       courseType: m[3],
+      courseGroup: m[4] ?? "",
       fgoOptIn: /^yes$/i.test(m[5] ?? "")
     }
   }
+}
+
+function degreeAuditCourseGroup(
+  courseGroup: string,
+  courseType: string
+): CourseGroup {
+  for (const token of [courseGroup, courseType]) {
+    const value = token.trim().toUpperCase()
+    if (!value) continue
+    if (value === "BDE" || value === "UE") return "BDE"
+    if (value === "CORE" || value === "C") return "CORE"
+    if (value === "MPE" || value === "PE" || value === "P") return "MPE"
+    if (
+      value === "ICC" ||
+      value === "GER-CORE" ||
+      value === "GER-PE" ||
+      value === "GERCORE" ||
+      value === "GERPE"
+    ) {
+      return "ICC"
+    }
+  }
+  return "OTHER"
+}
+
+function cleanProgrammeLine(raw: string): {
+  text: string
+  endedAtCode: boolean
+} {
+  const stripped = raw
+    .replace(DA_RIGHT_COL_LABEL_RE, "")
+    .replace(WHITESPACE_RE, " ")
+    .trim()
+  const codeCut = DA_TRAILING_CODE_CUT_RE.exec(stripped)
+  if (codeCut) return { text: codeCut[1].trim(), endedAtCode: true }
+  return { text: stripped, endedAtCode: false }
+}
+
+function extractDegreeAuditProgramme(lines: string[]): {
+  found: boolean
+  value?: string
+} {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (DA_HEADER_STOP_RE.test(line) || DA_TERM_RE.test(line)) break
+    const match = DA_PROGRAMME_RE.exec(line)
+    if (!match?.[1]) continue
+
+    const first = cleanProgrammeLine(match[1])
+    const parts = first.text ? [first.text] : []
+    let endedAtCode = first.endedAtCode
+
+    for (let j = i + 1; !endedAtCode && j < lines.length && j <= i + 2; j++) {
+      const next = lines[j]
+      if (
+        DA_HEADER_STOP_RE.test(next) ||
+        DA_TERM_RE.test(next) ||
+        DA_NEXT_HEADER_LABEL_RE.test(next)
+      ) {
+        break
+      }
+      const cont = cleanProgrammeLine(next)
+      if (!cont.text) break
+      parts.push(cont.text)
+      endedAtCode = cont.endedAtCode
+    }
+
+    const joined = parts.join(" ").replace(WHITESPACE_RE, " ").trim()
+    if (!joined || DA_PII_RE.test(joined)) return { found: true }
+    return { found: true, value: joined }
+  }
+  return { found: false }
 }
 
 /**
  * Parse lines extracted (without a midpoint split) from an NTU Degree Audit PDF
  * printed from a browser (`dars_result_ro`). Handles vertically centred metrics
  * when long course titles wrap across 2+ lines, and stops before `Courses
- * Registered`.
+ * Registered`. When `headerLines` (left-column lines from page 1) are provided,
+ * the programme name is extracted from them first to avoid right-column
+ * leakage.
  */
-export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
+export function parseDegreeAuditLines(
+  lines: string[],
+  headerLines?: string[]
+): ParsedTranscript {
   const normalized = lines
     .map((raw) => raw.replace(WHITESPACE_RE, " ").trim())
+    .filter(Boolean)
+  const normalizedHeader = headerLines
+    ?.map((raw) => raw.replace(WHITESPACE_RE, " ").trim())
     .filter(Boolean)
   const fullText = normalized.join(" ")
 
@@ -192,10 +318,23 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
   const fgoExercisedBde = exercisedBdeMatch
     ? Number(exercisedBdeMatch[1])
     : null
+  const headerProgramme = normalizedHeader
+    ? extractDegreeAuditProgramme(normalizedHeader)
+    : undefined
+  // When left-column lines exist and contain a Programme row that was rejected
+  // (e.g. leaked PII), do not fall back to merged full-width lines.
+  const programmeMatch = headerProgramme?.found
+    ? headerProgramme.value
+    : extractDegreeAuditProgramme(normalized).value
+  const admissionYearMatch = DA_ADMISSION_YEAR_RE.exec(fullText)
+  let admissionYear = admissionYearMatch
+    ? Number(admissionYearMatch[1])
+    : undefined
 
   let term = ""
   let seenTerm = false
   let firstSemesterCgpa: number | null = null
+  const termsSeen = new Set<string>()
   const byTerm = new Map<string, Omit<Mod, "id">[]>()
   let pending: PendingDegreeAuditRow | null = null
 
@@ -217,6 +356,10 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
     const grade = isFgo && rawGrade === "P" ? "PASS" : rawGrade
     const locked = status === "graded" && LOCKED_NAME_RE.test(name)
     const bde = DA_BDE_TYPE_RE.test(metrics.courseType)
+    const courseGroup = degreeAuditCourseGroup(
+      metrics.courseGroup,
+      metrics.courseType
+    )
     const bucket = byTerm.get(term) ?? []
     bucket.push({
       code,
@@ -227,7 +370,8 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
       gp: gp ?? 0,
       status,
       locked,
-      ...(bde ? { bde: true } : {})
+      ...(bde ? { bde: true } : {}),
+      courseGroup
     })
     byTerm.set(term, bucket)
     pending = null
@@ -244,6 +388,7 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
       flushPending()
       const year = Number(t[1])
       term = `${year}-${year + 1} ${t[2].replace(WHITESPACE_RE, " ").toUpperCase()}`
+      termsSeen.add(term)
       seenTerm = true
       continue
     }
@@ -324,13 +469,108 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
   const extraFgoUsed =
     extraCore > 0 || extraBde > 0 ? { core: extraCore, bde: extraBde } : null
 
+  if (admissionYear === undefined && termsSeen.size > 0) {
+    const earliest = [...termsSeen].sort(
+      (a, b) => termSortKey(a) - termSortKey(b)
+    )[0]
+    const yearMatch = /^(\d{4})/.exec(earliest)
+    if (yearMatch) admissionYear = Number(yearMatch[1])
+  }
+
   return {
     mods,
     statedCgpa: summaryCgpa ?? firstSemesterCgpa,
     format: "degree_audit",
     fgoQuota,
-    extraFgoUsed
+    extraFgoUsed,
+    ...(programmeMatch ? { programme: programmeMatch } : {}),
+    ...(admissionYear !== undefined ? { admissionYear } : {})
   }
+}
+
+const EARNED_GRADES = new Set([
+  "A+",
+  "A",
+  "A-",
+  "B+",
+  "B",
+  "B-",
+  "C+",
+  "C",
+  "D+",
+  "D",
+  "P",
+  "PASS",
+  "S",
+  "EX",
+  "TC",
+  "DI"
+])
+
+export interface ModBucketSummary {
+  core: number
+  majorPe: number
+  icc: number
+  bde: number
+  other: number
+  total: number
+  inProgress: number
+}
+
+/**
+ * Sum earned AUs per requirement bucket from Degree Audit rows using an
+ * explicit allowlist of earned grades, deduplicated by course code. In-progress
+ * (`IP`) rows without an earned row for the same code are tracked separately in
+ * `inProgress` and excluded from `total`.
+ */
+export function summariseModBuckets(mods: ParsedMod[]): ModBucketSummary {
+  const summary: ModBucketSummary = {
+    core: 0,
+    majorPe: 0,
+    icc: 0,
+    bde: 0,
+    other: 0,
+    total: 0,
+    inProgress: 0
+  }
+  const earnedCodes = new Set<string>()
+  for (const m of mods) {
+    if (!(m.au > 0)) continue
+    const grade = m.grade.toUpperCase()
+    if (!EARNED_GRADES.has(grade)) continue
+    const code = m.code.trim().toUpperCase()
+    if (earnedCodes.has(code)) continue
+    earnedCodes.add(code)
+    switch (m.courseGroup ?? "OTHER") {
+      case "CORE":
+        summary.core += m.au
+        break
+      case "MPE":
+        summary.majorPe += m.au
+        break
+      case "ICC":
+        summary.icc += m.au
+        break
+      case "BDE":
+        summary.bde += m.au
+        break
+      default:
+        summary.other += m.au
+    }
+    summary.total += m.au
+  }
+
+  const ipCodes = new Set<string>()
+  for (const m of mods) {
+    if (!(m.au > 0)) continue
+    if (m.grade.toUpperCase() !== "IP") continue
+    const code = m.code.trim().toUpperCase()
+    if (earnedCodes.has(code) || ipCodes.has(code)) continue
+    ipCodes.add(code)
+    summary.inProgress += m.au
+  }
+
+  return summary
 }
 
 /** CGPA over letter-graded modules, treating `selected` as Flexible-Graded. */
@@ -794,6 +1034,7 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
     stage = "extract_text"
     const lines: string[] = []
     const pagesItems: TextItem[][] = []
+    const pageWidths: number[] = []
     let itemCount = 0
     let emptyPages = 0
     let portraitPages = 0
@@ -818,6 +1059,7 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
         }
       }
       pagesItems.push(items)
+      pageWidths.push(width)
       const pageLines = itemsToLines(items, width)
       if (pageLines.length === 0) emptyPages++
       lines.push(...pageLines)
@@ -844,7 +1086,14 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
     const singleParsed = parseTranscriptLines(singleLines)
     if (hasGradedModules(singleParsed)) return singleParsed
 
-    const degreeAuditParsed = parseDegreeAuditLines(singleLines)
+    const leftHeaderLines =
+      pagesItems.length > 0 && pageWidths[0] > 0
+        ? groupColumnLines(pagesItems[0].filter((i) => i.x < pageWidths[0] / 2))
+        : undefined
+    const degreeAuditParsed = parseDegreeAuditLines(
+      singleLines,
+      leftHeaderLines
+    )
     if (hasGradedModules(degreeAuditParsed)) return degreeAuditParsed
 
     const diag = transcriptDiagnostics(lines, parsed)

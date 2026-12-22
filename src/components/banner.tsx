@@ -1,8 +1,8 @@
 import { LinkArrow } from "@/components/ui/text-link"
 
 export const BANNER_TEXT =
-  "New: redesigned developer docs, AI assistant guides and data freshness"
-export const BANNER_HREF = "/developers"
+  "New: Programme AU Requirements, Compare Programmes and Degree Audit Checker"
+export const BANNER_HREF = "/tools"
 
 /**
  * Derived from the text, so editing the banner re-shows it to people who closed

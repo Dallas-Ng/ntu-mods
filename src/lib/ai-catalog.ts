@@ -3,6 +3,7 @@
 // (specVersion 1.0, entries typed by `type`, each with `url` or inline `data`).
 
 import { siteConfig } from "@/config/site"
+import { getLatestProgrammeAuCohort } from "@/lib/programme-au"
 
 export interface AiCatalogInput {
   /** Latest semester with class data, e.g. "2026_2". */
@@ -21,6 +22,7 @@ export function buildAiCatalog({
 }: AiCatalogInput) {
   const abs = (path: string) => `${siteConfig.url}${path}`
   const publisher = new URL(siteConfig.url).hostname
+  const programmeAu = getLatestProgrammeAuCohort()
   const entry = (
     identifier: string,
     type: string,
@@ -54,7 +56,7 @@ export function buildAiCatalog({
         WEBMCP_MEDIA_TYPE,
         "/.well-known/webmcp.json",
         "NTUMods WebMCP tools",
-        "Tools the site registers with WebMCP (document.modelContext) in supporting browsers: search modules, read indexes and exams, build and generate timetables, export to calendar, plan CGPA and optimise FGO. This file lists their names and input schemas; calling them needs a browser tab on ntumods.com.",
+        "Tools the site registers with WebMCP (document.modelContext) in supporting browsers: search modules, read indexes, exams and programme AU requirements, build and generate timetables, export to calendar, plan CGPA and optimise FGO. This file lists their names and input schemas; calling them needs a browser tab on ntumods.com.",
         ["webmcp", "tools", "timetable", "ntu"],
         [
           "How can I build an NTU timetable with an in-browser assistant?",
@@ -66,7 +68,7 @@ export function buildAiCatalog({
         "application/mcp-server-card+json",
         "/mcp/server-card",
         "NTUMods MCP server",
-        "Connection details for the public, read-only MCP server. It provides tools to list semesters, search modules, and read module records, class indexes and exams.",
+        "Connection details for the public, read-only MCP server. It provides tools to list semesters, search modules, and read module records, class indexes, exams and programme AU requirements (get_programme_au).",
         ["mcp", "tools", "modules", "ntu"],
         [
           "How do I connect an MCP client to NTUMods?",
@@ -119,6 +121,30 @@ export function buildAiCatalog({
         [
           "How do I fetch the NTU SC1003 module record as JSON?",
           "Where can I look up the prerequisites and exclusions for an NTU module by code?"
+        ]
+      ),
+      entry(
+        "programme-au-api",
+        "application/json",
+        "/api/programme-au",
+        "Programme AU requirements API",
+        "GET /api/programme-au returns NTU programme AU requirements by cohort as JSON, with totals and year-by-year breakdowns. Filter by cohort, q, category or noPhysics, or pass id for one programme. The AI tools expose the same data as get_programme_au. No authentication, CORS open, read-only. Please cache responses and keep to a modest request rate; excessive use returns 429 with a Retry-After header.",
+        ["api", "programmes", "au", "ntu"],
+        [
+          "What are the AU requirements for the NTU Aerospace Engineering programme?",
+          "How many core and BDE AUs does an NTU Accountancy degree need?"
+        ]
+      ),
+      entry(
+        "programme-au-dataset",
+        "application/json",
+        `/data/api/programme-au/${programmeAu.cohort}.json`,
+        `NTU programme AU requirements, ${programmeAu.label}`,
+        "Academic unit requirements for every NTU degree programme in the latest cohort, with footnotes, totals and year-by-year breakdowns. Replace the cohort in the path for earlier cohorts listed in cohorts.json.",
+        ["dataset", "programmes", "au", "ntu"],
+        [
+          "Where can I download the NTU programme AU requirements dataset?",
+          "Which dataset lists AU requirements by NTU degree programme and year?"
         ]
       ),
       entry(
@@ -200,6 +226,30 @@ export function buildAiCatalog({
         [
           "Which eligible modules should I use FGO on?",
           "How would FGO change my CGPA within my quota?"
+        ]
+      ),
+      entry(
+        "degree-audit",
+        "text/html",
+        "/tools/degree-audit",
+        "NTU Degree Audit Checker",
+        "Browser-based Degree Audit and transcript progress checker. Upload a Degree Audit or transcript PDF to see completed AUs across Core, ICC and BDE buckets, compared against AY2026-27 intake targets (earlier batches should confirm target totals in their official Degree Audit). Files are processed locally.",
+        ["degree audit", "au", "grades", "ntu"],
+        [
+          "Which Core, ICC and BDE requirements do I still need to clear?",
+          "How many AUs have I completed towards graduation?"
+        ]
+      ),
+      entry(
+        "compare-programmes",
+        "text/html",
+        "/tools/compare-programmes",
+        "Compare NTU programmes",
+        "Side-by-side comparison of up to three NTU degree programmes for the AY2026-27 Year 1 intake. Shows total AUs, Core, Major PE, ICC, BDE budget, whether a 15 AU minor fits and typical year-by-year loads.",
+        ["programmes", "au", "degree", "ntu"],
+        [
+          "Compare NTU Computer Science and DSAI AU requirements.",
+          "Which NTU programmes leave room for a 15 AU minor?"
         ]
       ),
       ...(examSemester

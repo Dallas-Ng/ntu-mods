@@ -19,6 +19,7 @@ import {
   MousePointerClick,
   Presentation,
   Rocket,
+  Scale,
   Shapes,
   Smartphone,
   Tags,
@@ -77,11 +78,12 @@ export interface ListMenu extends MenuBase {
   columns?: 2
 }
 
-/** Cards in a 2-column grid: a name, what it does, and a fact or guide. */
+/** Cards in a grid: a name, what it does, and a fact or guide. */
 export interface CardMenu extends MenuBase {
   kind: "cards"
   title: string
   items: MenuLink[]
+  columns?: 2 | 3
 }
 
 export type Menu = ListMenu | CardMenu
@@ -98,6 +100,18 @@ const TOOL_DETAILS: Record<string, { icon: LucideIcon; desc: string }> = {
   "/tools/cgpa-planner": {
     icon: Calculator,
     desc: "The grades you need for each honours class"
+  },
+  "/tools/au-requirements": {
+    icon: GraduationCap,
+    desc: "Core, Major PE, ICC and BDE requirements for the AY2026-27 intake"
+  },
+  "/tools/compare-programmes": {
+    icon: Scale,
+    desc: "Compare up to three programmes side by side"
+  },
+  "/tools/degree-audit": {
+    icon: ClipboardCheck,
+    desc: "Track AU progress across Core, ICC and BDE"
   },
   "/screenshot": {
     icon: Smartphone,
@@ -275,19 +289,22 @@ export const NAV_MENUS: Record<string, Menu> = {
   "/tools": {
     kind: "cards",
     title: "Tools",
-    items: siteConfig.tools.map((tool) => ({
-      label: tool.name,
-      href: tool.href,
-      icon: TOOL_DETAILS[tool.href]?.icon,
-      desc: TOOL_DETAILS[tool.href]?.desc ?? tool.desc,
-      isNew: tool.isNew,
-      meta: `${tool.time} · ${tool.facts[0]}`,
-      // No guide link when the guide is the tool page itself.
-      guide:
-        tool.guide && tool.guide.href !== tool.href
-          ? { label: "Guide", href: tool.guide.href }
-          : undefined
-    })),
+    columns: 3,
+    items: siteConfig.tools
+      .filter((tool) => tool.href !== "/screenshot")
+      .map((tool) => ({
+        label: tool.name,
+        href: tool.href,
+        icon: TOOL_DETAILS[tool.href]?.icon,
+        desc: TOOL_DETAILS[tool.href]?.desc ?? tool.desc,
+        isNew: tool.isNew,
+        meta: `${tool.time} · ${tool.facts[0]}`,
+        // No guide link when the guide is the tool page itself.
+        guide:
+          tool.guide && tool.guide.href !== tool.href
+            ? { label: "Guide", href: tool.guide.href }
+            : undefined
+      })),
     footer: { label: "All tools", href: "/tools" }
   },
   "/articles": {

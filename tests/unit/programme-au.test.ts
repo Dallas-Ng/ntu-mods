@@ -248,6 +248,45 @@ describe("matchProgrammeFromDegreeAudit", () => {
       "double-degree/double-degree-in-computer-science-and-economics-pi"
     )
     expect(csEcon?.category).toBe("double-degree")
+
+    const csEconDouble = matchProgrammeFromDegreeAudit(
+      programmes,
+      "BACHELOR OF ENGINEERING (COMPUTER SCIENCE) AND BACHELOR OF SOCIAL SCIENCES (ECONOMICS)"
+    )
+    expect(csEconDouble?.id).toBe(
+      "double-degree/double-degree-in-computer-science-and-economics-pi"
+    )
+    expect(csEconDouble?.category).toBe("double-degree")
+
+    const busCsDouble = matchProgrammeFromDegreeAudit(
+      programmes,
+      "BACHELOR OF BUSINESS AND BACHELOR OF ENGINEERING (COMPUTER SCIENCE)"
+    )
+    expect(busCsDouble?.id).toBe(
+      "double-degree/double-degree-in-business-and-computer-science-with-nbs-professional-attachment"
+    )
+    expect(busCsDouble?.category).toBe("double-degree")
+
+    expect(
+      matchProgrammeFromDegreeAudit(
+        programmes,
+        "BACHELOR OF COMPUTING (HONS) IN COMPUTER SCIENCE"
+      )?.id
+    ).toBe("single-major/computer-science-pi")
+
+    expect(
+      matchProgrammeFromDegreeAudit(
+        programmes,
+        "BACHELOR OF ARTS (HONS) IN ECONOMICS"
+      )?.id
+    ).toBe("single-major/economics")
+
+    expect(
+      matchProgrammeFromDegreeAudit(
+        programmes,
+        "BACHELOR OF SOCIAL SCIENCES (HONS) IN PSYCHOLOGY"
+      )?.id
+    ).toBe("single-major/psychology")
   })
 
   it("rejects unknown, low-overlap and ambiguous queries", () => {
@@ -262,6 +301,9 @@ describe("matchProgrammeFromDegreeAudit", () => {
     ).toBeUndefined()
     expect(
       matchProgrammeFromDegreeAudit(programmes, "ACCOUNTANCY AND BUSINESS")
+    ).toBeUndefined()
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, "BUSINESS AND COMPUTER SCIENCE")
     ).toBeUndefined()
   })
 

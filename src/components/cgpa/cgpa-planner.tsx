@@ -217,7 +217,8 @@ const CgpaPlanner = () => {
         programme: entry ?? null,
         cohort,
         noPhysics: savedNoPhysics,
-        preserveProgramme: Boolean(entry)
+        preserveProgramme: Boolean(entry),
+        focusLeft: false
       })
     } catch {
       // Ignore a cached PDF with no usable modules.
@@ -276,10 +277,10 @@ const CgpaPlanner = () => {
 
   function handleDoneAuChange(value: string) {
     setDoneAu(value)
+    setEarnedAu(null)
     if (programme && leftAuAutoFilled.current) {
       const totalAu = computeBucketTargets(programme, { noPhysics }).total
-      const baseDone = earnedAu !== null ? String(earnedAu) : value
-      setLeftAu(leftAuForProgramme(totalAu, baseDone))
+      setLeftAu(leftAuForProgramme(totalAu, value))
     }
   }
 
@@ -316,6 +317,7 @@ const CgpaPlanner = () => {
       cohort: string
       noPhysics: boolean
       preserveProgramme?: boolean
+      focusLeft?: boolean
     }
   ) {
     const { mods } = parsed
@@ -328,12 +330,14 @@ const CgpaPlanner = () => {
     const fallbackProgramme =
       context !== undefined ? context.programme : programme
     const fallbackNoPhysics = context?.noPhysics ?? noPhysics
+    const preserveProgramme =
+      context?.preserveProgramme ?? Boolean(fallbackProgramme)
     setCgpa(fmt(points / au))
     setDoneAu(done)
     setEarnedAu(earned)
     setSource({ sample: false, name: fileName, format: parsed.format })
     const matched =
-      !context?.preserveProgramme && parsed.programme
+      !preserveProgramme && parsed.programme
         ? matchProgrammeFromDegreeAudit(
             getProgrammeAuCohort(activeCohort).programmes,
             parsed.programme
@@ -346,12 +350,13 @@ const CgpaPlanner = () => {
         doneAu: earnedStr
       })
     } else if (fallbackProgramme) {
-      const totalAu = computeBucketTargets(fallbackProgramme, {
-        noPhysics: fallbackNoPhysics
-      }).total
-      leftAuAutoFilled.current = true
-      setLeftAu(leftAuForProgramme(totalAu, earnedStr))
-    } else {
+      if (leftAuAutoFilled.current) {
+        const totalAu = computeBucketTargets(fallbackProgramme, {
+          noPhysics: fallbackNoPhysics
+        }).total
+        setLeftAu(leftAuForProgramme(totalAu, earnedStr))
+      }
+    } else if (context?.focusLeft !== false) {
       // No programme match, so the transcript cannot say how many AU are left.
       setTimeout(() => document.getElementById("left")?.focus(), 0)
     }

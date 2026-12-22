@@ -207,7 +207,7 @@ export default function AuProgress({
     if (next.programme) {
       const matched = matchProgrammeFromDegreeAudit(programmes, next.programme)
       setMatchedProgramme(matched ?? null)
-      if (matched) {
+      if (matched && !programmeId) {
         setProgrammeId(matched.id)
         setNoPhysics(false)
         persistProgramme(cohort, matched, false)

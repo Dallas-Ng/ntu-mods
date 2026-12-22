@@ -320,31 +320,68 @@ function matchSubjectTokens(text: string): string[] {
   )
 }
 
-function extractSubjectQuery(raw: string): string {
-  // For degree titles like "BACHELOR OF ENGINEERING (COMPUTER SCIENCE)" or
-  // "BACHELOR OF SCIENCE (EDUCATION)", prefer the parenthetical subject so
-  // the generic faculty word doesn't cause a false match (e.g. Computer
-  // Engineering instead of Computer Science).
-  const parens = [...raw.matchAll(/\(([^()]+)\)/g)]
+const DOUBLE_BACHELOR_RE = /\bbachelor\s+of\b.*\bbachelor\s+of\b/i
+const DOUBLE_BACHELOR_SPLIT_RE = /\band\s+(?=bachelor\s+of\b)/i
+const SINGLE_BACHELOR_RE = /\bbachelor\s+of\b/i
+const BACHELOR_IN_RE = /\bin\s+(.+)$/i
+
+function extractParenSubject(text: string): string | undefined {
+  const parens = [...text.matchAll(/\(([^()]+)\)/g)]
   for (let i = parens.length - 1; i >= 0; i--) {
     const inner = parens[i][1].trim()
     if (!inner || TRACK_PAREN_RE.test(inner)) continue
     if (matchSubjectTokens(inner).length > 0) return inner
   }
-  return raw
+  return undefined
 }
 
-function preferredMatchCategory(raw: string): ProgrammeCategory {
+function extractSubjectQuery(raw: string): string {
+  if (DOUBLE_BACHELOR_RE.test(raw)) {
+    const clauses = raw
+      .split(DOUBLE_BACHELOR_SPLIT_RE)
+      .map((clause) => clause.trim())
+      .filter(Boolean)
+    const parts = clauses
+      .map((clause) => {
+        const paren = extractParenSubject(clause)
+        if (paren) return paren
+        const inMatch = BACHELOR_IN_RE.exec(clause)
+        if (inMatch && matchSubjectTokens(inMatch[1]).length > 0) {
+          return inMatch[1].trim()
+        }
+        return clause.replace(/^\s*bachelor\s+of\s+/i, "").trim()
+      })
+      .filter(Boolean)
+    if (parts.length > 0) return parts.join(" ")
+  }
+
+  if (SINGLE_BACHELOR_RE.test(raw)) {
+    const inMatch = BACHELOR_IN_RE.exec(raw)
+    if (inMatch && matchSubjectTokens(inMatch[1]).length > 0) {
+      return inMatch[1].trim()
+    }
+  }
+
+  // For degree titles like "BACHELOR OF ENGINEERING (COMPUTER SCIENCE)" or
+  // "BACHELOR OF SCIENCE (EDUCATION)", prefer the parenthetical subject so
+  // the generic faculty word doesn't cause a false match (e.g. Computer
+  // Engineering instead of Computer Science).
+  return extractParenSubject(raw) ?? raw
+}
+
+function preferredMatchCategory(raw: string): ProgrammeCategory | null {
   const upper = raw.toUpperCase()
   if (/\bUSP\b|UNIVERSITY\s+SCHOLARS/.test(upper)) return "usp"
   if (/\bTAISP\b|TURING\s+AI/.test(upper)) return "taisp"
   if (/\bNGL\b|GLOBAL\s+LEADERS/.test(upper)) return "ngl"
   if (/\bCN[\s-]*YANG\b|\bCNYANG\b/.test(upper)) return "cn-yang"
-  if (/DOUBLE[\s-]*DEGREE/.test(upper)) return "double-degree"
+  if (/DOUBLE[\s-]*DEGREE/.test(upper) || DOUBLE_BACHELOR_RE.test(raw)) {
+    return "double-degree"
+  }
   if (/DOUBLE[\s-]+MAJOR/.test(upper)) return "double-major"
   if (/SECOND[\s-]+MAJOR/.test(upper)) return "second-major"
   if (/INTEGRATED|RENAISSANCE/.test(upper)) return "integrated"
-  return "single-major"
+  return null
 }
 
 /**
@@ -364,7 +401,8 @@ export function matchProgrammeFromDegreeAudit(
   if (rawTokens.length === 0) return undefined
   const rawTokenSet = new Set(rawTokens)
   const rawNorm = rawTokens.join(" ")
-  const preferred = preferredMatchCategory(raw)
+  const explicitCategory = preferredMatchCategory(raw)
+  const preferred = explicitCategory ?? "single-major"
   const upper = raw.toUpperCase()
   const wantsPi = /\bPI\b|PROFESSIONAL\s+INTERNSHIP/.test(upper)
   const wantsPa = /\bPA\b|PROFESSIONAL\s+ATTACHMENT/.test(upper)
@@ -374,6 +412,7 @@ export function matchProgrammeFromDegreeAudit(
   let best: ProgrammeAuEntry | undefined
   let bestScore = -Infinity
   let tied = false
+  const fullRecallCategories = new Set<ProgrammeCategory>()
 
   for (const entry of programmes) {
     if (entry.group?.toLowerCase().includes("individual degree requirements")) {
@@ -390,6 +429,7 @@ export function matchProgrammeFromDegreeAudit(
     if (matched === 0) continue
 
     const recall = matched / rawTokens.length
+    if (recall === 1) fullRecallCategories.add(entry.category)
     const unionSize = new Set([...rawTokens, ...entryTokenSet]).size
     const jaccard = unionSize > 0 ? matched / unionSize : 0
 
@@ -431,5 +471,13 @@ export function matchProgrammeFromDegreeAudit(
     }
   }
 
-  return tied ? undefined : best
+  if (tied || !best) return undefined
+  if (
+    explicitCategory === null &&
+    best.category !== "single-major" &&
+    fullRecallCategories.size > 1
+  ) {
+    return undefined
+  }
+  return best
 }

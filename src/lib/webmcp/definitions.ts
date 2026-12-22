@@ -320,7 +320,7 @@ export const WEBMCP_TOOLS = [
     name: "get_programme_au",
     title: "Get programme AU requirements",
     description:
-      "Academic unit (AU) requirements by cohort for NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query, category or exact programme id. Returns cohort metadata, footnotes and matched programmes with computed bucket totals; year-by-year totals are included when id is given or at most 3 programmes match. Entries marked TBC have no published numbers yet. Use noPhysics for the totals for students without A Level Physics who read PH1012.",
+      "Academic unit (AU) requirements by cohort for NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query, category or exact programme id. Returns cohort metadata, footnotes and matched programmes with computed bucket totals; year-by-year totals are included when id is given or at most 10 programmes match. Entries marked TBC have no published numbers yet. Use noPhysics for the totals for students without A Level Physics who read PH1012.",
     inputSchema: object({
       query: {
         type: "string",

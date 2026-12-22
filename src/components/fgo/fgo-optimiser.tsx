@@ -185,7 +185,8 @@ export default function FgoOptimiser() {
     setFileName(fileName)
     setBde(new Set(parsed.mods.filter((m) => m.bde).map((m) => m.id)))
     setPicked(new Set())
-    if (!options?.preserveProgramme) {
+    const preserveProgramme = options?.preserveProgramme ?? Boolean(programme)
+    if (!preserveProgramme) {
       const activeCohort = options?.cohort ?? programmeCohort
       const matched = parsed.programme
         ? matchProgrammeFromDegreeAudit(

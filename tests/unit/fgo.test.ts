@@ -6,6 +6,10 @@ import {
   summariseModBuckets,
   type Mod
 } from "@/lib/fgo"
+import {
+  getProgrammeAuCohort,
+  matchProgrammeFromDegreeAudit
+} from "@/lib/programme-au"
 
 const DA_HEADER_LINES = [
   "Degree Audit",
@@ -89,6 +93,94 @@ describe("parseDegreeAuditLines programme and course groups", () => {
     ])
     expect(transcript.mods[0].courseGroup).toBeUndefined()
     expect(transcript.programme).toBeUndefined()
+  })
+
+  it("extracts no-colon Programme from two-column Degree Audit headers and matches end to end", () => {
+    const parsedTwoCol = parseDegreeAuditLines([
+      "Degree Audit",
+      "Name ALEX TAN Home Address 12 Nanyang Ave",
+      "Sex M",
+      "Matric U2300001A Home Tel 60000000",
+      "Programme Computer Science (CSC) Contact Tel 90000000",
+      "Programme (for registration) Computer Email Address alex@e.ntu.edu.sg",
+      "Science (CSC) Hall Address Hall 1 #02-10",
+      "Student Type Full Time",
+      "Study Year 4 English Proficiency Passed HW0001",
+      "Study Year (for registration) 4 In-House Practical Training Not Eligible",
+      "Minimum Period of Candidature 3.5 years Internship Status Passed",
+      "Maximum Period of Candidature 6.0 years Internship Programme Professional",
+      "Period of Candidature To-date 3.0 years Internship",
+      "Cumulative Grade Point Average (CGPA) 4.32 Internship Organisation Example Corp",
+      "Total (Grade Point x AU) for CGPA Computation 410 FGO Quota (Total AU): 24",
+      "Total AU for CGPA Computation 95 FGO Exercised (Total AU): 0",
+      "Overseas/Exchange Programme",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 2 Study Year 4",
+      "Course Course AU Grade Course Type Course Group FGO Opt-In",
+      "SC4001 NEURAL NETWORKS 3 A P",
+      "Total AU Earned 3",
+      "CGPA 4.32"
+    ])
+
+    expect(parsedTwoCol.programme).toBe("Computer Science (CSC)")
+    const matched = matchProgrammeFromDegreeAudit(
+      getProgrammeAuCohort().programmes,
+      parsedTwoCol.programme!
+    )
+    expect(matched?.id).toBe("single-major/computer-science-pi")
+  })
+
+  it("strips merged right-column labels and drops values with leaked PII", () => {
+    const withHomeTel = parseDegreeAuditLines([
+      "Degree Audit",
+      "Programme Computer Science (CSC) Home Tel 60000000",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 1",
+      "SC1001 DATA STRUCTURES 3 A C"
+    ])
+    expect(withHomeTel.programme).toBe("Computer Science (CSC)")
+
+    const withEmail = parseDegreeAuditLines([
+      "Degree Audit",
+      "Programme Computer Science (CSC) Email Address alex@e.ntu.edu.sg",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 1",
+      "SC1001 DATA STRUCTURES 3 A C"
+    ])
+    expect(withEmail.programme).toBe("Computer Science (CSC)")
+
+    const leakedPhone = parseDegreeAuditLines([
+      "Degree Audit",
+      "Programme Computer Science (CSC) Unknown Field 60000000",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 1",
+      "SC1001 DATA STRUCTURES 3 A C"
+    ])
+    expect(leakedPhone.programme).toBeUndefined()
+
+    const leakedEmail = parseDegreeAuditLines([
+      "Degree Audit",
+      "Programme Computer Science (CSC) alex@e.ntu.edu.sg",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 1",
+      "SC1001 DATA STRUCTURES 3 A C"
+    ])
+    expect(leakedEmail.programme).toBeUndefined()
+  })
+
+  it("ignores lookalike programme lines such as registration, internship and exchange", () => {
+    const lookalikesOnly = parseDegreeAuditLines([
+      "Degree Audit",
+      "Programme (for registration) Computer",
+      "Science (CSC)",
+      "Maximum Period of Candidature 6.0 years Internship Programme Professional Internship",
+      "Overseas/Exchange Programme",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 1",
+      "Programme Design 3 A C",
+      "SC1001 DATA STRUCTURES 3 A C"
+    ])
+    expect(lookalikesOnly.programme).toBeUndefined()
   })
 })
 

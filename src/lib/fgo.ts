@@ -54,7 +54,14 @@ const DA_CODE_START_RE = /^\*?\s*([A-Z]{2,5}\d{1,4}[A-Z]?)(?:\s+(.*))?$/
 const DA_METRICS_TAIL_RE =
   /(?:^|\s)(\d{1,2}(?:\.\d)?)\s+(A\+|A-|A|B\+|B-|B|C\+|C|D\+|D|F|PASS|FAIL|P|S|U|EX|TC|IP|NR|DI|ABS|LOA|IC|I|W|AUD)\s+(C|P|BDE|UE|PE|MPE|CORE|ICC|GER-?PE|GER-?CORE|GER|MAJOR-?PE|2ND(?:\s+Spec-PE|-?(?:PE|MAJ|SPEC))?|SPEC-?PE|SP|MINOR|FC|CC|EL)(?:\s+(?!Yes\b|No\b)([A-Z0-9][A-Z0-9-]{0,11}))?(?:\s+(Yes|No))?$/i
 const DA_BDE_TYPE_RE = /^(?:BDE|UE)$/i
-const DA_PROGRAMME_RE = /^(?:Programme|Program)\s*:\s*(.+)$/i
+const DA_HEADER_STOP_RE =
+  /^(?:Examination\s+Results|AU\s+Requirements|Overseas\/Exchange\s+Programme|Courses\s+Registered)\b/i
+const DA_PROGRAMME_RE =
+  /^(?:Programme|Program)(?:\s*:\s*|\s+(?!\(|Requirements?\b|AU\b|Electives?\b|Summary\b))(.+)$/i
+const DA_RIGHT_COL_LABEL_RE =
+  /\s+(?:Home\s+(?:Address|Tel)|Contact\s+Tel|Mobile\s+Tel|Tel(?:\s+No)?|Email\s+Address|Hall\s+Address|English\s+Proficiency|In-House\s+Practical|Internship\s+(?:Status|Programme|Organisation)|Project\s+Eligible|FGO\s+(?:Quota|Exercised)|Student\s+Type|Study\s+Year|Admission\s+Year|Academic\s+Year|Matric(?:ulation)?)\b.*$/i
+const DA_PII_RE =
+  /\S+@\S+|\+\d|\b\d{6,}\b|\b\d{4}[-\s]\d{4}\b|#\d{1,3}-\d{1,4}|\b(?:SINGAPORE\s+\d{6}|BLK\s+\d|NANYANG\s+(?:CRESCENT|WALK|LINK|AVE)|HALL\s+\d)\b/i
 const DA_ADMISSION_YEAR_RE =
   /\b(?:Admission\s+Year|Cohort(?:\s+Year)?)\s*[:#-]?\s*(?:AY\s*)?(20\d{2})\b/i
 const TERM_ORDER_RE =
@@ -227,15 +234,38 @@ function degreeAuditCourseGroup(
   return "OTHER"
 }
 
+function extractDegreeAuditProgramme(lines: string[]): string | undefined {
+  for (const line of lines) {
+    if (DA_HEADER_STOP_RE.test(line) || DA_TERM_RE.test(line)) break
+    const match = DA_PROGRAMME_RE.exec(line)
+    if (!match?.[1]) continue
+    const cleaned = match[1]
+      .replace(DA_RIGHT_COL_LABEL_RE, "")
+      .replace(WHITESPACE_RE, " ")
+      .trim()
+    if (!cleaned || DA_PII_RE.test(cleaned)) return undefined
+    return cleaned
+  }
+  return undefined
+}
+
 /**
  * Parse lines extracted (without a midpoint split) from an NTU Degree Audit PDF
  * printed from a browser (`dars_result_ro`). Handles vertically centred metrics
  * when long course titles wrap across 2+ lines, and stops before `Courses
- * Registered`.
+ * Registered`. When `headerLines` (left-column lines from page 1) are provided,
+ * the programme name is extracted from them first to avoid right-column
+ * leakage.
  */
-export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
+export function parseDegreeAuditLines(
+  lines: string[],
+  headerLines?: string[]
+): ParsedTranscript {
   const normalized = lines
     .map((raw) => raw.replace(WHITESPACE_RE, " ").trim())
+    .filter(Boolean)
+  const normalizedHeader = headerLines
+    ?.map((raw) => raw.replace(WHITESPACE_RE, " ").trim())
     .filter(Boolean)
   const fullText = normalized.join(" ")
 
@@ -251,9 +281,10 @@ export function parseDegreeAuditLines(lines: string[]): ParsedTranscript {
   const fgoExercisedBde = exercisedBdeMatch
     ? Number(exercisedBdeMatch[1])
     : null
-  const programmeMatch = normalized
-    .map((line) => DA_PROGRAMME_RE.exec(line)?.[1]?.trim())
-    .find((value): value is string => Boolean(value))
+  const programmeMatch =
+    (normalizedHeader
+      ? extractDegreeAuditProgramme(normalizedHeader)
+      : undefined) ?? extractDegreeAuditProgramme(normalized)
   const admissionYearMatch = DA_ADMISSION_YEAR_RE.exec(fullText)
   let admissionYear = admissionYearMatch
     ? Number(admissionYearMatch[1])
@@ -962,6 +993,7 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
     stage = "extract_text"
     const lines: string[] = []
     const pagesItems: TextItem[][] = []
+    const pageWidths: number[] = []
     let itemCount = 0
     let emptyPages = 0
     let portraitPages = 0
@@ -986,6 +1018,7 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
         }
       }
       pagesItems.push(items)
+      pageWidths.push(width)
       const pageLines = itemsToLines(items, width)
       if (pageLines.length === 0) emptyPages++
       lines.push(...pageLines)
@@ -1012,7 +1045,14 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
     const singleParsed = parseTranscriptLines(singleLines)
     if (hasGradedModules(singleParsed)) return singleParsed
 
-    const degreeAuditParsed = parseDegreeAuditLines(singleLines)
+    const leftHeaderLines =
+      pagesItems.length > 0 && pageWidths[0] > 0
+        ? groupColumnLines(pagesItems[0].filter((i) => i.x < pageWidths[0] / 2))
+        : undefined
+    const degreeAuditParsed = parseDegreeAuditLines(
+      singleLines,
+      leftHeaderLines
+    )
     if (hasGradedModules(degreeAuditParsed)) return degreeAuditParsed
 
     const diag = transcriptDiagnostics(lines, parsed)

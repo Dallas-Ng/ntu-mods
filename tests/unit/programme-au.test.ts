@@ -226,6 +226,18 @@ describe("matchProgrammeFromDegreeAudit", () => {
     const cs = matchProgrammeFromDegreeAudit(programmes, "COMPUTER SCIENCE")
     expect(cs?.id).toBe("single-major/computer-science-pi")
 
+    const csCode = matchProgrammeFromDegreeAudit(
+      programmes,
+      "Computer Science (CSC)"
+    )
+    expect(csCode?.id).toBe("single-major/computer-science-pi")
+
+    const ceCode = matchProgrammeFromDegreeAudit(
+      programmes,
+      "Computer Engineering (CE)"
+    )
+    expect(ceCode?.id).toBe("single-major/computer-engineering-pi")
+
     const mech = matchProgrammeFromDegreeAudit(
       programmes,
       "MECHANICAL ENGINEERING"
@@ -304,6 +316,9 @@ describe("matchProgrammeFromDegreeAudit", () => {
     ).toBeUndefined()
     expect(
       matchProgrammeFromDegreeAudit(programmes, "BUSINESS AND COMPUTER SCIENCE")
+    ).toBeUndefined()
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, "Accountancy (ACC)")
     ).toBeUndefined()
   })
 

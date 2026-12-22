@@ -324,12 +324,26 @@ const DOUBLE_BACHELOR_RE = /\bbachelor\s+of\b.*\bbachelor\s+of\b/i
 const DOUBLE_BACHELOR_SPLIT_RE = /\band\s+(?=bachelor\s+of\b)/i
 const SINGLE_BACHELOR_RE = /\bbachelor\s+of\b/i
 const BACHELOR_IN_RE = /\bin\s+(.+)$/i
+const SHORT_CODE_RE = /^[A-Z]{2,6}(?:-[A-Z0-9]{1,4})?$/
+const TRAILING_CODE_PAREN_RE = /\s*\(([A-Z]{2,6}(?:-[A-Z0-9]{1,4})?)\)\s*$/
+
+function stripTrailingProgrammeCodes(text: string): string {
+  let current = text.trim()
+  while (TRAILING_CODE_PAREN_RE.test(current)) {
+    const next = current.replace(TRAILING_CODE_PAREN_RE, "").trim()
+    if (!next || matchSubjectTokens(next).length === 0) break
+    current = next
+  }
+  return current
+}
 
 function extractParenSubject(text: string): string | undefined {
   const parens = [...text.matchAll(/\(([^()]+)\)/g)]
   for (let i = parens.length - 1; i >= 0; i--) {
     const inner = parens[i][1].trim()
-    if (!inner || TRACK_PAREN_RE.test(inner)) continue
+    if (!inner || TRACK_PAREN_RE.test(inner) || SHORT_CODE_RE.test(inner)) {
+      continue
+    }
     if (matchSubjectTokens(inner).length > 0) return inner
   }
   return undefined
@@ -347,9 +361,11 @@ function extractSubjectQuery(raw: string): string {
         if (paren) return paren
         const inMatch = BACHELOR_IN_RE.exec(clause)
         if (inMatch && matchSubjectTokens(inMatch[1]).length > 0) {
-          return inMatch[1].trim()
+          return stripTrailingProgrammeCodes(inMatch[1])
         }
-        return clause.replace(/^\s*bachelor\s+of\s+/i, "").trim()
+        return stripTrailingProgrammeCodes(
+          clause.replace(/^\s*bachelor\s+of\s+/i, "")
+        )
       })
       .filter(Boolean)
     if (parts.length > 0) return parts.join(" ")
@@ -358,15 +374,17 @@ function extractSubjectQuery(raw: string): string {
   if (SINGLE_BACHELOR_RE.test(raw)) {
     const inMatch = BACHELOR_IN_RE.exec(raw)
     if (inMatch && matchSubjectTokens(inMatch[1]).length > 0) {
-      return inMatch[1].trim()
+      return stripTrailingProgrammeCodes(inMatch[1])
     }
+    // For degree titles like "BACHELOR OF ENGINEERING (COMPUTER SCIENCE)" or
+    // "BACHELOR OF SCIENCE (EDUCATION)", prefer the parenthetical subject so
+    // the generic faculty word doesn't cause a false match (e.g. Computer
+    // Engineering instead of Computer Science).
+    const paren = extractParenSubject(raw)
+    if (paren) return paren
   }
 
-  // For degree titles like "BACHELOR OF ENGINEERING (COMPUTER SCIENCE)" or
-  // "BACHELOR OF SCIENCE (EDUCATION)", prefer the parenthetical subject so
-  // the generic faculty word doesn't cause a false match (e.g. Computer
-  // Engineering instead of Computer Science).
-  return extractParenSubject(raw) ?? raw
+  return stripTrailingProgrammeCodes(raw)
 }
 
 function preferredMatchCategory(raw: string): ProgrammeCategory | null {

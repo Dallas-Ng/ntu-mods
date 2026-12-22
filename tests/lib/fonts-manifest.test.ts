@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import manifest from "@/assets/fonts/manifest.json"
 import { describe, expect, it } from "vitest"
@@ -54,3 +54,14 @@ describe.each(Object.entries(manifest.families))(
     })
   }
 )
+
+describe("font directory", () => {
+  it("contains only manifest.json and the declared subset files", () => {
+    const declared = Object.values(manifest.families).flatMap((fam) =>
+      Object.values(fam.files).map((file) => file.file)
+    )
+    expect(readdirSync(dir).sort()).toEqual(
+      ["manifest.json", ...declared].sort()
+    )
+  })
+})

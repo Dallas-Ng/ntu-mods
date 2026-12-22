@@ -34,4 +34,18 @@ describe("API and tool input names", () => {
       )
     }
   })
+
+  it("pairs year and semester inputs on every tool", () => {
+    for (const tool of MCP_TOOLS) {
+      const properties = inputs(tool.name)
+      expect(
+        "semester" in properties,
+        `${tool.name} takes year without semester`
+      ).toBe("year" in properties)
+      expect(
+        "year" in properties,
+        `${tool.name} takes semester without year`
+      ).toBe("semester" in properties)
+    }
+  })
 })

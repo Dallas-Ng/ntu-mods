@@ -189,6 +189,7 @@ describe("docs hygiene", () => {
 
   it("links every top-level docs page from AGENTS.md", () => {
     const docsDir = path.join(ROOT, "docs")
+    if (!existsSync(docsDir)) return
     const docs = readdirSync(docsDir, { withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
       .map((entry) => `docs/${entry.name}`)

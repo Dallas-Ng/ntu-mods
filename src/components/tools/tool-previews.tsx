@@ -268,40 +268,17 @@ export const CompareProgrammesPreview = ({
   compact = false
 }: ToolPreviewProps) => {
   const rows = [
-    {
-      label: "Total AU",
-      cs: "160",
-      dsai: "160",
-      rowHover: "",
-      valueHover: "",
-      delay: "delay-0"
-    },
-    {
-      label: "Core",
-      cs: "70",
-      dsai: "70",
-      rowHover: "",
-      valueHover: "",
-      delay: "delay-0"
-    },
-    {
-      label: "BDE",
-      cs: "12",
-      dsai: "15",
-      rowHover: "group-hover:bg-primary-subtle",
-      valueHover: "group-hover:text-primary",
-      delay: "delay-75"
-    },
-    {
-      label: "Minor",
-      cs: "Short",
-      dsai: "Fits",
-      rowHover: "group-hover:bg-success-subtle",
-      valueHover: "group-hover:text-success",
-      delay: "delay-150"
-    }
+    { label: "Total AU", cs: "135", dsai: "134", ce: "136" },
+    { label: "Core", cs: "46", dsai: "60", ce: "64" },
+    { label: "Major PE", cs: "35", dsai: "21", ce: "18" },
+    { label: "BDE", cs: "20", dsai: "19", ce: "20" }
   ]
-  const visibleRows = compact ? rows.slice(1) : rows
+  const visibleRows = compact ? rows.slice(0, 3) : rows
+
+  const slideDsai =
+    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-300 ease-out group-hover:max-w-11 group-hover:opacity-100 motion-reduce:max-w-11 motion-reduce:opacity-100 motion-reduce:transition-none"
+  const slideCe =
+    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-300 delay-150 ease-out group-hover:max-w-11 group-hover:opacity-100 motion-reduce:max-w-11 motion-reduce:opacity-100 motion-reduce:transition-none"
 
   return (
     <div
@@ -312,29 +289,36 @@ export const CompareProgrammesPreview = ({
       aria-hidden>
       <div className="flex items-center px-2.5 pb-0.5">
         <span className="flex-1" />
-        <span className="w-12 text-right font-medium">CS</span>
-        <span className="group-hover:text-primary w-12 text-right font-medium transition-colors duration-300 ease-out motion-reduce:transition-none">
-          DSAI
+        <span className="w-11 text-right font-medium">CS</span>
+        <span className={slideDsai}>
+          <span className="text-primary inline-block w-11 text-right font-medium">
+            DSAI
+          </span>
+        </span>
+        <span className={slideCe}>
+          <span className="text-success inline-block w-11 text-right font-medium">
+            CE
+          </span>
         </span>
       </div>
-      {visibleRows.map(({ label, cs, dsai, rowHover, valueHover, delay }) => (
+      {visibleRows.map(({ label, cs, dsai, ce }) => (
         <div
           key={label}
           className={cn(
-            "bg-muted flex items-center rounded-lg px-2.5 transition-colors duration-300 ease-out motion-reduce:transition-none",
-            compact ? "py-1" : "py-1.5",
-            rowHover,
-            delay
+            "bg-muted flex items-center rounded-lg px-2.5",
+            compact ? "py-1" : "py-1.5"
           )}>
           <span className="text-muted-foreground flex-1">{label}</span>
-          <span className="w-12 text-right tabular-nums">{cs}</span>
-          <span
-            className={cn(
-              "w-12 text-right font-medium tabular-nums transition-colors duration-300 ease-out motion-reduce:transition-none",
-              valueHover,
-              delay
-            )}>
-            {dsai}
+          <span className="w-11 text-right font-medium tabular-nums">{cs}</span>
+          <span className={slideDsai}>
+            <span className="text-primary inline-block w-11 text-right font-medium tabular-nums">
+              {dsai}
+            </span>
+          </span>
+          <span className={slideCe}>
+            <span className="text-success inline-block w-11 text-right font-medium tabular-nums">
+              {ce}
+            </span>
           </span>
         </div>
       ))}

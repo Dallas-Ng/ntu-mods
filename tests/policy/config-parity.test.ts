@@ -177,4 +177,32 @@ describe("config parity", () => {
     }
     expect(pkg.scripts?.build ?? "").not.toMatch(/subset-fonts\.py|db:pull/)
   })
+
+  it("keeps build and deploy tools in dependencies", () => {
+    const { dependencies = {} } = JSON.parse(read("package.json")) as {
+      dependencies?: Record<string, string>
+    }
+    const configImports = [
+      ...read("astro.config.mjs").matchAll(
+        /^import .* from "((?:@[^/"]+\/)?[^./"][^/"]*)/gm
+      )
+    ]
+      .map((match) => match[1])
+      .filter((name) => !name.startsWith("node:"))
+    expect(configImports).toContain("astro")
+
+    const missing = [
+      ...new Set([
+        ...configImports,
+        "@posthog/cli",
+        "tailwindcss",
+        "tsx",
+        "wrangler"
+      ])
+    ].filter((name) => !(name in dependencies))
+    expect(
+      missing,
+      "Production Workers Builds runs `pnpm install --prod`, so these must be in dependencies, not devDependencies"
+    ).toEqual([])
+  })
 })

@@ -402,19 +402,34 @@ function preferredMatchCategory(raw: string): ProgrammeCategory | null {
   return null
 }
 
+const TRUNCATED_END_RE = /\b(?:and|or|with|in|of|for)\s*$|[&,/-]\s*$/i
+
+function hasUnbalancedParens(text: string): boolean {
+  let depth = 0
+  for (const ch of text) {
+    if (ch === "(") depth++
+    else if (ch === ")") depth--
+    if (depth < 0) return true
+  }
+  return depth !== 0
+}
+
 /**
  * Match a Degree Audit's programme string to a programme entry using normalised
  * subject-token overlap. Excludes "Individual Degree Requirements" sub-rows,
  * prefers parenthetical subjects in full degree titles, and returns `undefined`
- * on weak matches or ambiguous ties.
+ * on weak matches, truncated strings or ambiguous ties.
  */
 export function matchProgrammeFromDegreeAudit(
   programmes: ProgrammeAuEntry[],
   rawProgramme: string
 ): ProgrammeAuEntry | undefined {
   const raw = rawProgramme?.trim()
-  if (!raw) return undefined
+  if (!raw || TRUNCATED_END_RE.test(raw) || hasUnbalancedParens(raw)) {
+    return undefined
+  }
   const subjectQuery = extractSubjectQuery(raw)
+  if (!subjectQuery || TRUNCATED_END_RE.test(subjectQuery)) return undefined
   const rawTokens = [...new Set(matchSubjectTokens(subjectQuery))]
   if (rawTokens.length === 0) return undefined
   const rawTokenSet = new Set(rawTokens)

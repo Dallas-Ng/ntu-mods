@@ -130,7 +130,7 @@ describe("parseDegreeAuditLines programme and course groups", () => {
     expect(matched?.id).toBe("single-major/computer-science-pi")
   })
 
-  it("strips merged right-column labels and drops values with leaked PII", () => {
+  it("strips merged right-column labels, cuts at trailing (CODE) and drops values with leaked PII", () => {
     const withHomeTel = parseDegreeAuditLines([
       "Degree Audit",
       "Programme Computer Science (CSC) Home Tel 60000000",
@@ -139,6 +139,15 @@ describe("parseDegreeAuditLines programme and course groups", () => {
       "SC1001 DATA STRUCTURES 3 A C"
     ])
     expect(withHomeTel.programme).toBe("Computer Science (CSC)")
+
+    const withStreet = parseDegreeAuditLines([
+      "Degree Audit",
+      "Programme Computer Science (CSC) Example Street",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 1",
+      "SC1001 DATA STRUCTURES 3 A C"
+    ])
+    expect(withStreet.programme).toBe("Computer Science (CSC)")
 
     const withEmail = parseDegreeAuditLines([
       "Degree Audit",
@@ -151,7 +160,7 @@ describe("parseDegreeAuditLines programme and course groups", () => {
 
     const leakedPhone = parseDegreeAuditLines([
       "Degree Audit",
-      "Programme Computer Science (CSC) Unknown Field 60000000",
+      "Programme Computer Science 60000000",
       "Examination Results",
       "Academic Year 2025 ,Semester 1",
       "SC1001 DATA STRUCTURES 3 A C"
@@ -160,12 +169,79 @@ describe("parseDegreeAuditLines programme and course groups", () => {
 
     const leakedEmail = parseDegreeAuditLines([
       "Degree Audit",
-      "Programme Computer Science (CSC) alex@e.ntu.edu.sg",
+      "Programme Computer Science alex@e.ntu.edu.sg",
       "Examination Results",
       "Academic Year 2025 ,Semester 1",
       "SC1001 DATA STRUCTURES 3 A C"
     ])
     expect(leakedEmail.programme).toBeUndefined()
+
+    // Left-column rejection must not fall back to merged full-width lines.
+    const rejectedLeftCol = parseDegreeAuditLines(
+      [
+        "Degree Audit",
+        "Programme Computer Science (CSC)",
+        "Examination Results",
+        "Academic Year 2025 ,Semester 1",
+        "SC1001 DATA STRUCTURES 3 A C"
+      ],
+      ["Degree Audit", "Programme Computer Science 60000000"]
+    )
+    expect(rejectedLeftCol.programme).toBeUndefined()
+  })
+
+  it("joins wrapped programme names in both left-column and merged-line paths", () => {
+    const programmes = getProgrammeAuCohort().programmes
+
+    const wrappedMerged = parseDegreeAuditLines([
+      "Degree Audit",
+      "Programme Mechanical Engineering and Home Tel 60000000",
+      "Economics (MEEC) Contact Tel 90000000",
+      "Programme (for registration) Mechanical",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 1",
+      "SC1001 DATA STRUCTURES 3 A C"
+    ])
+    expect(wrappedMerged.programme).toBe(
+      "Mechanical Engineering and Economics (MEEC)"
+    )
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, wrappedMerged.programme!)?.id
+    ).toBe(
+      "double-degree/double-degree-in-mechanical-engineering-and-economics-pi"
+    )
+
+    const wrappedDouble = parseDegreeAuditLines([
+      "Degree Audit",
+      "Programme Business and Computer",
+      "Science (BCG)",
+      "Student Type Full Time",
+      "Examination Results",
+      "Academic Year 2025 ,Semester 1",
+      "SC1001 DATA STRUCTURES 3 A C"
+    ])
+    expect(wrappedDouble.programme).toBe("Business and Computer Science (BCG)")
+
+    const wrappedLeftCol = parseDegreeAuditLines(
+      [
+        "Degree Audit",
+        "Programme Computer Home Tel 60000000",
+        "Science (CSC) Contact Tel 90000000",
+        "Examination Results",
+        "Academic Year 2025 ,Semester 1",
+        "SC1001 DATA STRUCTURES 3 A C"
+      ],
+      [
+        "Degree Audit",
+        "Programme Computer",
+        "Science (CSC)",
+        "Student Type Full Time"
+      ]
+    )
+    expect(wrappedLeftCol.programme).toBe("Computer Science (CSC)")
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, wrappedLeftCol.programme!)?.id
+    ).toBe("single-major/computer-science-pi")
   })
 
   it("ignores lookalike programme lines such as registration, internship and exchange", () => {

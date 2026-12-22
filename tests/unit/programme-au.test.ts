@@ -320,6 +320,15 @@ describe("matchProgrammeFromDegreeAudit", () => {
     expect(
       matchProgrammeFromDegreeAudit(programmes, "Accountancy (ACC)")
     ).toBeUndefined()
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, "Mechanical Engineering and")
+    ).toBeUndefined()
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, "Computer Science with")
+    ).toBeUndefined()
+    expect(
+      matchProgrammeFromDegreeAudit(programmes, "Computer Science (")
+    ).toBeUndefined()
   })
 
   it("excludes Individual Degree Requirements sub-rows", () => {

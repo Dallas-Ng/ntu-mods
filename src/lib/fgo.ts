@@ -58,10 +58,13 @@ const DA_HEADER_STOP_RE =
   /^(?:Examination\s+Results|AU\s+Requirements|Overseas\/Exchange\s+Programme|Courses\s+Registered)\b/i
 const DA_PROGRAMME_RE =
   /^(?:Programme|Program)(?:\s*:\s*|\s+(?!\(|Requirements?\b|AU\b|Electives?\b|Summary\b))(.+)$/i
+const DA_NEXT_HEADER_LABEL_RE =
+  /^(?:Name|Sex|Matric(?:ulation)?|Programme|Program|Student\s+Type|Study\s+Year|Minimum\s+Period|Maximum\s+Period|Period\s+of\s+Candidature|Cumulative\s+Grade|Total\s+(?:\(Grade|AU)|Status|Admission\s+Year|Cohort|School|Degree|Legend|Overseas\/Exchange|Examination\s+Results|AU\s+Requirements|Courses\s+Registered)\b/i
 const DA_RIGHT_COL_LABEL_RE =
   /\s+(?:Home\s+(?:Address|Tel)|Contact\s+Tel|Mobile\s+Tel|Tel(?:\s+No)?|Email\s+Address|Hall\s+Address|English\s+Proficiency|In-House\s+Practical|Internship\s+(?:Status|Programme|Organisation)|Project\s+Eligible|FGO\s+(?:Quota|Exercised)|Student\s+Type|Study\s+Year|Admission\s+Year|Academic\s+Year|Matric(?:ulation)?)\b.*$/i
-const DA_PII_RE =
-  /\S+@\S+|\+\d|\b\d{6,}\b|\b\d{4}[-\s]\d{4}\b|#\d{1,3}-\d{1,4}|\b(?:SINGAPORE\s+\d{6}|BLK\s+\d|NANYANG\s+(?:CRESCENT|WALK|LINK|AVE)|HALL\s+\d)\b/i
+const DA_TRAILING_CODE_CUT_RE =
+  /^(.*?\((?!HONS\)|HONOURS\)|GROUP\s+[A-Z0-9]+\))[A-Z]{2,6}(?:-[A-Z0-9]{1,4})?\))(?:\s+.*)?$/
+const DA_PII_RE = /\S+@\S+|\+\d|\b\d{6,}\b|\b\d{4}[-\s]\d{4}\b|#\d{1,3}-\d{1,4}/
 const DA_ADMISSION_YEAR_RE =
   /\b(?:Admission\s+Year|Cohort(?:\s+Year)?)\s*[:#-]?\s*(?:AY\s*)?(20\d{2})\b/i
 const TERM_ORDER_RE =
@@ -234,19 +237,53 @@ function degreeAuditCourseGroup(
   return "OTHER"
 }
 
-function extractDegreeAuditProgramme(lines: string[]): string | undefined {
-  for (const line of lines) {
+function cleanProgrammeLine(raw: string): {
+  text: string
+  endedAtCode: boolean
+} {
+  const stripped = raw
+    .replace(DA_RIGHT_COL_LABEL_RE, "")
+    .replace(WHITESPACE_RE, " ")
+    .trim()
+  const codeCut = DA_TRAILING_CODE_CUT_RE.exec(stripped)
+  if (codeCut) return { text: codeCut[1].trim(), endedAtCode: true }
+  return { text: stripped, endedAtCode: false }
+}
+
+function extractDegreeAuditProgramme(lines: string[]): {
+  found: boolean
+  value?: string
+} {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
     if (DA_HEADER_STOP_RE.test(line) || DA_TERM_RE.test(line)) break
     const match = DA_PROGRAMME_RE.exec(line)
     if (!match?.[1]) continue
-    const cleaned = match[1]
-      .replace(DA_RIGHT_COL_LABEL_RE, "")
-      .replace(WHITESPACE_RE, " ")
-      .trim()
-    if (!cleaned || DA_PII_RE.test(cleaned)) return undefined
-    return cleaned
+
+    const first = cleanProgrammeLine(match[1])
+    const parts = first.text ? [first.text] : []
+    let endedAtCode = first.endedAtCode
+
+    for (let j = i + 1; !endedAtCode && j < lines.length && j <= i + 2; j++) {
+      const next = lines[j]
+      if (
+        DA_HEADER_STOP_RE.test(next) ||
+        DA_TERM_RE.test(next) ||
+        DA_NEXT_HEADER_LABEL_RE.test(next)
+      ) {
+        break
+      }
+      const cont = cleanProgrammeLine(next)
+      if (!cont.text) break
+      parts.push(cont.text)
+      endedAtCode = cont.endedAtCode
+    }
+
+    const joined = parts.join(" ").replace(WHITESPACE_RE, " ").trim()
+    if (!joined || DA_PII_RE.test(joined)) return { found: true }
+    return { found: true, value: joined }
   }
-  return undefined
+  return { found: false }
 }
 
 /**
@@ -281,10 +318,14 @@ export function parseDegreeAuditLines(
   const fgoExercisedBde = exercisedBdeMatch
     ? Number(exercisedBdeMatch[1])
     : null
-  const programmeMatch =
-    (normalizedHeader
-      ? extractDegreeAuditProgramme(normalizedHeader)
-      : undefined) ?? extractDegreeAuditProgramme(normalized)
+  const headerProgramme = normalizedHeader
+    ? extractDegreeAuditProgramme(normalizedHeader)
+    : undefined
+  // When left-column lines exist and contain a Programme row that was rejected
+  // (e.g. leaked PII), do not fall back to merged full-width lines.
+  const programmeMatch = headerProgramme?.found
+    ? headerProgramme.value
+    : extractDegreeAuditProgramme(normalized).value
   const admissionYearMatch = DA_ADMISSION_YEAR_RE.exec(fullText)
   let admissionYear = admissionYearMatch
     ? Number(admissionYearMatch[1])

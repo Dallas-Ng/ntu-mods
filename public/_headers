@@ -99,6 +99,12 @@
   Cache-Control: public, max-age=3600
   Content-Type: text/plain; charset=utf-8
 
+# Chrome's private prefetch proxy fetches this fixed path with no extension.
+/.well-known/traffic-advice
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+  Content-Type: application/trafficadvice+json
+
 /.well-known/webmcp.json
   ! Cache-Control
   Cache-Control: public, max-age=3600, s-maxage=86400

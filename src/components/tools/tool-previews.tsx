@@ -276,9 +276,9 @@ export const CompareProgrammesPreview = ({
   const visibleRows = compact ? rows.slice(0, 3) : rows
 
   const slideDsai =
-    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-300 ease-out group-hover:max-w-11 group-hover:opacity-100 motion-reduce:max-w-11 motion-reduce:opacity-100 motion-reduce:transition-none"
+    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-500 ease-out group-hover:max-w-11 group-hover:opacity-100 motion-reduce:max-w-11 motion-reduce:opacity-100 motion-reduce:transition-none"
   const slideCe =
-    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-300 delay-150 ease-out group-hover:max-w-11 group-hover:opacity-100 motion-reduce:max-w-11 motion-reduce:opacity-100 motion-reduce:transition-none"
+    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-500 delay-500 ease-out group-hover:max-w-11 group-hover:opacity-100 motion-reduce:max-w-11 motion-reduce:opacity-100 motion-reduce:transition-none"
 
   return (
     <div

@@ -384,14 +384,12 @@ export default function AuProgress({
             </div>
 
             {isTranscript ? (
-              <div className="space-y-4">
-                <ProgressBar
-                  label="Total completed AUs"
-                  done={projectedTotal}
-                  target={targets.total}
-                  note={planNote}
-                />
-              </div>
+              <ProgressBar
+                label="Total completed AUs"
+                done={projectedTotal}
+                target={targets.total}
+                note={planNote}
+              />
             ) : (
               <>
                 <div className="space-y-4">

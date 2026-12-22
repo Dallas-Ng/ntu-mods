@@ -1,9 +1,81 @@
+import { Info } from "lucide-react"
+
 import { MINOR_AU_REQUIREMENT } from "@/lib/programme-au"
 import type { BucketSummary, ProgrammeAuEntry } from "@/lib/programme-au"
 import { cn } from "@/lib/utils"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 
 export const fmtAu = (value: number) =>
   Number.isInteger(value) ? String(value) : value.toFixed(1)
+
+export function formatCohortDate(iso: string): string {
+  const date = new Date(`${iso}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return iso
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC"
+  }).format(date)
+}
+
+export function CohortNotice({
+  label,
+  showGuideLink = false,
+  multipleCohorts = false
+}: {
+  label: string
+  showGuideLink?: boolean
+  multipleCohorts?: boolean
+}) {
+  return (
+    <Alert variant="warning" role="note">
+      <Info />
+      <AlertDescription>
+        <p>
+          Based on the latest {label} Year 1 intake. If you matriculated in an
+          earlier batch, check your{" "}
+          <TextLink href="/tools/degree-audit">Degree Audit</TextLink>
+          {showGuideLink && (
+            <>
+              {" "}
+              or read the{" "}
+              <TextLink href="/articles/ntu-degree-audit-guide">
+                Degree Audit guide
+              </TextLink>
+            </>
+          )}
+          .
+          {multipleCohorts &&
+            " You can switch cohort below if you matriculated in another year."}
+        </p>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+export function CohortSourceMeta({
+  updatedOn,
+  sourceUrl
+}: {
+  updatedOn: string
+  sourceUrl: string
+}) {
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <span>Updated {formatCohortDate(updatedOn)}</span>
+      <TextLink
+        href={sourceUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 text-xs">
+        Official NTU PDF
+        <ExternalLinkIcon className="size-3 text-current" />
+      </TextLink>
+    </div>
+  )
+}
 
 export const YEAR_COLUMNS = [
   { key: "core", label: "Core" },

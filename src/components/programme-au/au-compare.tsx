@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react"
 
-import { Info } from "lucide-react"
-
 import {
   CATEGORY_SHORT_LABELS,
   computeBucketTargets,
@@ -13,12 +11,16 @@ import {
 } from "@/lib/programme-au"
 import type { ProgrammeAuEntry } from "@/lib/programme-au"
 import { cn } from "@/lib/utils"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
-import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
+import { TextLink } from "@/components/ui/text-link"
 import { ProgrammePicker } from "./programme-picker"
-import { fmtAu, minorFitShort } from "./au-shared"
+import {
+  CohortNotice,
+  CohortSourceMeta,
+  fmtAu,
+  minorFitShort
+} from "./au-shared"
 
 const PRESETS: { id: string; label: string; ids: string[] }[] = [
   {
@@ -43,17 +45,6 @@ const PRESETS: { id: string; label: string; ids: string[] }[] = [
 type Slots = [string, string, string]
 
 const emptySlots: Slots = ["", "", ""]
-
-const formatDate = (iso: string) => {
-  const date = new Date(`${iso}T00:00:00Z`)
-  if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC"
-  }).format(date)
-}
 
 function presetSlots(programmes: ProgrammeAuEntry[], ids: string[]): Slots {
   const existing = ids.filter((id) =>
@@ -125,28 +116,12 @@ export default function AuCompare({
 
   return (
     <div className="space-y-5">
-      <Alert variant="warning" role="note">
-        <Info />
-        <AlertDescription>
-          <p>
-            Based on the latest {cohortFile.label} Year 1 intake. If you
-            matriculated in an earlier batch, check your{" "}
-            <TextLink href="/tools/degree-audit">Degree Audit</TextLink>.
-          </p>
-        </AlertDescription>
-      </Alert>
+      <CohortNotice label={cohortFile.label} />
 
-      <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        <span>Updated {formatDate(cohortFile.updatedOn)}</span>
-        <TextLink
-          href={cohortFile.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs">
-          Official NTU PDF
-          <ExternalLinkIcon className="size-3 text-current" />
-        </TextLink>
-      </div>
+      <CohortSourceMeta
+        updatedOn={cohortFile.updatedOn}
+        sourceUrl={cohortFile.sourceUrl}
+      />
 
       <div className="space-y-2">
         <p className="text-muted-foreground text-xs font-medium">

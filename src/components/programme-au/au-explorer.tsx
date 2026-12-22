@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react"
 
-import { Info } from "lucide-react"
-
 import {
   CATEGORY_SHORT_LABELS,
   computeBucketTargets,
@@ -21,7 +19,6 @@ import type {
 } from "@/lib/programme-au"
 import { cn } from "@/lib/utils"
 import { SectionHeading } from "@/components/header"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import {
@@ -32,10 +29,11 @@ import {
   SelectValue
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
 import {
   applicableYearColumns,
   bucketSubLabels,
+  CohortNotice,
+  CohortSourceMeta,
   fmtAu,
   minorFitLabel,
   SegmentedAuBar,
@@ -56,17 +54,6 @@ const CATEGORY_OPTIONS: { value: ProgrammeCategory | "all"; label: string }[] =
     { value: "ngl", label: "NGL" },
     { value: "integrated", label: "Integrated" }
   ]
-
-const formatDate = (iso: string) => {
-  const date = new Date(`${iso}T00:00:00Z`)
-  if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC"
-  }).format(date)
-}
 
 function ProgrammeDetail({
   entry,
@@ -398,23 +385,11 @@ export default function ProgrammeAuExplorer() {
 
   return (
     <div className="space-y-4">
-      <Alert variant="warning" role="note">
-        <Info />
-        <AlertDescription>
-          <p>
-            Based on the latest {cohortFile.label} Year 1 intake. If you
-            matriculated in an earlier batch, check your{" "}
-            <TextLink href="/tools/degree-audit">Degree Audit</TextLink> or read
-            the{" "}
-            <TextLink href="/articles/ntu-degree-audit-guide">
-              Degree Audit guide
-            </TextLink>
-            .
-            {cohorts.length > 1 &&
-              " You can switch cohort below if you matriculated in another year."}
-          </p>
-        </AlertDescription>
-      </Alert>
+      <CohortNotice
+        label={cohortFile.label}
+        showGuideLink
+        multipleCohorts={cohorts.length > 1}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         {cohorts.length > 1 ? (
@@ -439,17 +414,10 @@ export default function ProgrammeAuExplorer() {
         ) : (
           <span />
         )}
-        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span>Updated {formatDate(cohortFile.updatedOn)}</span>
-          <TextLink
-            href={cohortFile.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs">
-            Official NTU PDF
-            <ExternalLinkIcon className="size-3 text-current" />
-          </TextLink>
-        </div>
+        <CohortSourceMeta
+          updatedOn={cohortFile.updatedOn}
+          sourceUrl={cohortFile.sourceUrl}
+        />
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

@@ -62,6 +62,42 @@ export const FgoPreview = ({ compact = false }: ToolPreviewProps) => (
   </div>
 )
 
+type PreviewBarRowProps = {
+  title: React.ReactNode
+  status: string
+  color: string
+  widthClass: string
+  restScaleClass: string
+  delay: string
+}
+
+const PreviewBarRow = ({
+  title,
+  status,
+  color,
+  widthClass,
+  restScaleClass,
+  delay
+}: PreviewBarRowProps) => (
+  <div className="space-y-1">
+    <div className="flex justify-between gap-2">
+      {title}
+      <span className="text-muted-foreground shrink-0">{status}</span>
+    </div>
+    <div className="bg-muted h-1.5 overflow-hidden rounded-full">
+      <div
+        className={cn(
+          "h-full origin-left rounded-full transition-transform duration-500 ease-out group-hover:[transform:scaleX(1)] motion-reduce:transition-none",
+          color,
+          widthClass,
+          restScaleClass,
+          delay
+        )}
+      />
+    </div>
+  </div>
+)
+
 export const CgpaPreview = ({ compact = false }: ToolPreviewProps) => (
   <div
     className={cn(
@@ -75,7 +111,8 @@ export const CgpaPreview = ({ compact = false }: ToolPreviewProps) => (
         min: "4.50+",
         status: "Out of reach",
         color: "bg-muted-foreground",
-        widthClass: "w-[28%] group-hover:w-[40%]",
+        widthClass: "w-[40%]",
+        restScaleClass: "[transform:scaleX(0.7)]",
         delay: "delay-0"
       },
       {
@@ -83,7 +120,8 @@ export const CgpaPreview = ({ compact = false }: ToolPreviewProps) => (
         min: "4.00+",
         status: "Within reach",
         color: "bg-primary",
-        widthClass: "w-[62%] group-hover:w-[82%]",
+        widthClass: "w-[82%]",
+        restScaleClass: "[transform:scaleX(0.76)]",
         delay: "delay-75"
       },
       {
@@ -91,29 +129,21 @@ export const CgpaPreview = ({ compact = false }: ToolPreviewProps) => (
         min: "3.50+",
         status: "Secured",
         color: "bg-success",
-        widthClass: "w-[88%] group-hover:w-full",
+        widthClass: "w-full",
+        restScaleClass: "[transform:scaleX(0.88)]",
         delay: "delay-150"
       }
-    ].map(({ label, min, status, color, widthClass, delay }) => (
-      <div key={label} className="space-y-1">
-        <div className="flex justify-between gap-2">
+    ].map(({ label, min, ...bar }) => (
+      <PreviewBarRow
+        key={label}
+        {...bar}
+        title={
           <span className="truncate font-medium">
             {label}{" "}
             {!compact && <span className="text-muted-foreground">{min}</span>}
           </span>
-          <span className="text-muted-foreground shrink-0">{status}</span>
-        </div>
-        <div className="bg-muted h-1.5 overflow-hidden rounded-full">
-          <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none",
-              color,
-              widthClass,
-              delay
-            )}
-          />
-        </div>
-      </div>
+        }
+      />
     ))}
     {!compact && (
       <p className="bg-muted text-muted-foreground group-hover:bg-primary-subtle rounded-lg px-2.5 py-1.5 transition-colors delay-150 duration-300 ease-out motion-reduce:transition-none">
@@ -140,7 +170,8 @@ export const DegreeAuditPreview = ({ compact = false }: ToolPreviewProps) => (
         value: "70 / 70 AU",
         status: "Done",
         color: "bg-success",
-        widthClass: "w-[88%] group-hover:w-full",
+        widthClass: "w-full",
+        restScaleClass: "[transform:scaleX(0.88)]",
         delay: "delay-0"
       },
       {
@@ -148,7 +179,8 @@ export const DegreeAuditPreview = ({ compact = false }: ToolPreviewProps) => (
         value: "24 / 32 AU",
         status: "8 AU left",
         color: "bg-primary",
-        widthClass: "w-[60%] group-hover:w-[75%]",
+        widthClass: "w-[75%]",
+        restScaleClass: "[transform:scaleX(0.8)]",
         delay: "delay-75"
       },
       {
@@ -156,29 +188,21 @@ export const DegreeAuditPreview = ({ compact = false }: ToolPreviewProps) => (
         value: "6 / 18 AU",
         status: "12 AU left",
         color: "bg-warning",
-        widthClass: "w-[22%] group-hover:w-[33%]",
+        widthClass: "w-[33%]",
+        restScaleClass: "[transform:scaleX(0.67)]",
         delay: "delay-150"
       }
-    ].map(({ label, value, status, color, widthClass, delay }) => (
-      <div key={label} className="space-y-1">
-        <div className="flex justify-between gap-2">
+    ].map(({ label, value, ...bar }) => (
+      <PreviewBarRow
+        key={label}
+        {...bar}
+        title={
           <span className="font-medium">
             {label}{" "}
             <span className="text-muted-foreground tabular-nums">{value}</span>
           </span>
-          <span className="text-muted-foreground shrink-0">{status}</span>
-        </div>
-        <div className="bg-muted h-1.5 overflow-hidden rounded-full">
-          <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none",
-              color,
-              widthClass,
-              delay
-            )}
-          />
-        </div>
-      </div>
+        }
+      />
     ))}
     {!compact && (
       <p className="bg-muted text-muted-foreground group-hover:bg-success-subtle rounded-lg px-2.5 py-1.5 transition-colors delay-150 duration-300 ease-out motion-reduce:transition-none">
@@ -200,11 +224,13 @@ export const AuRequirementsPreview = ({
       compact ? "space-y-2" : "space-y-2.5"
     )}
     aria-hidden>
-    <div className="bg-muted flex h-2.5 w-full overflow-hidden rounded-full">
-      <div className="bg-primary w-[38%] transition-[width] duration-500 ease-out group-hover:w-[44%] motion-reduce:transition-none" />
-      <div className="bg-foreground w-[18%] transition-[width] delay-75 duration-500 ease-out group-hover:w-[20%] motion-reduce:transition-none" />
-      <div className="bg-success w-[16%] transition-[width] delay-100 duration-500 ease-out group-hover:w-[19%] motion-reduce:transition-none" />
-      <div className="bg-warning w-[14%] transition-[width] delay-150 duration-500 ease-out group-hover:w-[17%] motion-reduce:transition-none" />
+    <div className="bg-muted h-2.5 w-full overflow-hidden rounded-full">
+      <div className="flex h-full w-full origin-left [transform:scaleX(0.86)] transition-transform duration-500 ease-out group-hover:[transform:scaleX(1)] motion-reduce:transition-none">
+        <div className="bg-primary w-[44%]" />
+        <div className="bg-foreground w-[20%]" />
+        <div className="bg-success w-[19%]" />
+        <div className="bg-warning w-[17%]" />
+      </div>
     </div>
     <div className="grid grid-cols-2 gap-1.5">
       {[
@@ -275,10 +301,10 @@ export const CompareProgrammesPreview = ({
   ]
   const visibleRows = compact ? rows.slice(0, 3) : rows
 
-  const slideDsai =
-    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-500 ease-out group-hover:max-w-11 group-hover:opacity-100 motion-reduce:max-w-11 motion-reduce:opacity-100 motion-reduce:transition-none"
-  const slideCe =
-    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-500 delay-500 ease-out group-hover:max-w-11 group-hover:opacity-100 motion-reduce:max-w-11 motion-reduce:opacity-100 motion-reduce:transition-none"
+  const slideBase =
+    "w-11 shrink-0 translate-x-2 text-right font-medium opacity-0 transition-[transform,opacity] duration-500 ease-out group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:translate-x-0 motion-reduce:opacity-100 motion-reduce:transition-none"
+  const slideDsai = cn("text-primary", slideBase)
+  const slideCe = cn("text-success delay-500", slideBase)
 
   return (
     <div
@@ -289,17 +315,9 @@ export const CompareProgrammesPreview = ({
       aria-hidden>
       <div className="flex items-center px-2.5 pb-0.5">
         <span className="flex-1" />
-        <span className="w-11 text-right font-medium">CS</span>
-        <span className={slideDsai}>
-          <span className="text-primary inline-block w-11 text-right font-medium">
-            DSAI
-          </span>
-        </span>
-        <span className={slideCe}>
-          <span className="text-success inline-block w-11 text-right font-medium">
-            CE
-          </span>
-        </span>
+        <span className="w-11 shrink-0 text-right font-medium">CS</span>
+        <span className={slideDsai}>DSAI</span>
+        <span className={slideCe}>CE</span>
       </div>
       {visibleRows.map(({ label, cs, dsai, ce }) => (
         <div
@@ -309,17 +327,11 @@ export const CompareProgrammesPreview = ({
             compact ? "py-1" : "py-1.5"
           )}>
           <span className="text-muted-foreground flex-1">{label}</span>
-          <span className="w-11 text-right font-medium tabular-nums">{cs}</span>
-          <span className={slideDsai}>
-            <span className="text-primary inline-block w-11 text-right font-medium tabular-nums">
-              {dsai}
-            </span>
+          <span className="w-11 shrink-0 text-right font-medium tabular-nums">
+            {cs}
           </span>
-          <span className={slideCe}>
-            <span className="text-success inline-block w-11 text-right font-medium tabular-nums">
-              {ce}
-            </span>
-          </span>
+          <span className={cn(slideDsai, "tabular-nums")}>{dsai}</span>
+          <span className={cn(slideCe, "tabular-nums")}>{ce}</span>
         </div>
       ))}
     </div>
@@ -342,10 +354,38 @@ export const WallpaperPreview = ({ compact = false }: ToolPreviewProps) => (
       <div className="text-muted-foreground group-hover:text-foreground text-center text-xs font-medium transition-colors duration-300 ease-out motion-reduce:transition-none">
         Mon
       </div>
-      <div className="bg-primary h-4 w-[75%] rounded opacity-80 transition-[width,opacity] duration-300 ease-out group-hover:w-full group-hover:opacity-100 motion-reduce:transition-none" />
-      <div className="bg-success h-6 w-[88%] rounded opacity-80 transition-[width,opacity] delay-75 duration-300 ease-out group-hover:w-full group-hover:opacity-100 motion-reduce:transition-none" />
-      <div className="bg-warning h-5 w-[68%] rounded opacity-80 transition-[width,opacity] delay-150 duration-300 ease-out group-hover:w-full group-hover:opacity-100 motion-reduce:transition-none" />
-      <div className="bg-destructive h-6 w-[80%] rounded opacity-80 transition-[width,opacity] delay-200 duration-300 ease-out group-hover:w-full group-hover:opacity-100 motion-reduce:transition-none" />
+      {[
+        {
+          color: "bg-primary h-4",
+          scale: "[transform:scaleX(0.75)]",
+          delay: "delay-0"
+        },
+        {
+          color: "bg-success h-6",
+          scale: "[transform:scaleX(0.88)]",
+          delay: "delay-75"
+        },
+        {
+          color: "bg-warning h-5",
+          scale: "[transform:scaleX(0.68)]",
+          delay: "delay-150"
+        },
+        {
+          color: "bg-destructive h-6",
+          scale: "[transform:scaleX(0.8)]",
+          delay: "delay-200"
+        }
+      ].map(({ color, scale, delay }) => (
+        <div
+          key={color}
+          className={cn(
+            "w-full origin-left rounded opacity-80 transition-[transform,opacity] duration-300 ease-out group-hover:[transform:scaleX(1)] group-hover:opacity-100 motion-reduce:transition-none",
+            color,
+            scale,
+            delay
+          )}
+        />
+      ))}
     </div>
   </div>
 )

@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button"
 
 /**
  * The site's one copy-to-clipboard button. Icon only by default; pass `label`
- * to show "Copy" / "Copied" beside the icon. The tick stays for two seconds.
+ * to show "Copy" / "Copied" beside the icon, or a string for other text. The
+ * tick stays for two seconds.
  */
 function CopyButton({
   value,
   label = false,
   onCopied,
+  onCopyError,
   variant = "ghost",
   size,
   onClick,
@@ -20,8 +22,11 @@ function CopyButton({
 }: Omit<React.ComponentProps<typeof Button>, "value" | "children"> & {
   /** The text to copy, or a function that builds it at click time. */
   value: string | (() => string)
-  label?: boolean
+  label?: boolean | string
+  /** Runs only after the text is on the clipboard: toast and track here. */
   onCopied?: () => void
+  /** Runs when the browser blocks the copy or has no clipboard API. */
+  onCopyError?: (error: unknown) => void
 }) {
   const [copied, setCopied] = React.useState(false)
 
@@ -52,11 +57,11 @@ function CopyButton({
               setCopied(true)
               onCopied?.()
             })
-            .catch(() => {})
+            .catch((error: unknown) => onCopyError?.(error))
         }}
         {...props}>
         {copied ? <Check /> : <Copy />}
-        {label && (copied ? "Copied" : "Copy")}
+        {label && (copied ? "Copied" : label === true ? "Copy" : label)}
       </Button>
       <span aria-live="polite" className="sr-only">
         {copied ? "Copied" : ""}

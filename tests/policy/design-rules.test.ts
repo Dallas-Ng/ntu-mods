@@ -18,6 +18,8 @@ type RuleId =
   | "palette-color"
   | "card-classes"
   | "raw-h1"
+  | "clipboard"
+  | "raw-table"
 
 const VISUAL_RULES: RuleId[] = [
   "text-px",
@@ -72,6 +74,19 @@ const ALLOWANCES: {
   token: RegExp
   reason: string
 }[] = [
+  {
+    rule: "clipboard",
+    file: /^src\/(?:components\/ui\/copy-button\.tsx|components\/map\/maps-page-content\.tsx|components\/timetable\/buttons\/timetable-share-dialog\.tsx|astro\/components\/StaticCode\.astro)$/,
+    token: /./,
+    reason:
+      "CopyButton itself, the two native-share fallbacks, and the script-only copy button for static pages"
+  },
+  {
+    rule: "raw-table",
+    file: /^src\/components\/(?:timetable-table\/|settings\/table-settings\.tsx|landing\/timetable-generation-preview\.tsx|timetable\/mode-generation\/timetable-blacklist-editor\.tsx)/,
+    token: /./,
+    reason: "the timetable grid, its previews and its settings"
+  },
   {
     rule: "text-px",
     file: /^src\/components\/new-dot\.tsx$/,
@@ -537,6 +552,35 @@ describe("design rules policy", () => {
     expect(
       violations,
       "Use Header for the page title, per docs/design.md Use the shared piece; only an sr-only h1 outside it is allowed."
+    ).toEqual([])
+  })
+
+  it("rule 14: no hand-rolled clipboard writes outside CopyButton", () => {
+    const violations = scan(
+      "clipboard",
+      [".ts", ".tsx", ".astro"],
+      /\bclipboard\s*\??\.write(?:Text)?\b/g
+    )
+    expect(
+      violations,
+      "Use CopyButton from src/components/ui/copy-button (label, onCopied, onCopyError), which handles a missing clipboard API and only reports success after the write."
+    ).toEqual([])
+  })
+
+  it("rule 15: every table uses .data-table", () => {
+    const violations: string[] = []
+    for (const file of sourceFiles([".tsx", ".astro"])) {
+      if (isExempt("raw-table", file, "table")) continue
+      const content = readFileSync(path.join(REPO_ROOT, file), "utf8")
+      for (const match of content.matchAll(/<table\b[^>]*>?/g)) {
+        if (/\bdata-table\b/.test(match[0])) continue
+        const line = content.slice(0, match.index).split("\n").length
+        violations.push(`${file}:${line}: ${match[0].replace(/\s+/g, " ")}`)
+      }
+    }
+    expect(
+      violations,
+      'Add className="data-table". globals.css styles bare table, th and td outside any layer, so padding, border and weight utilities on them have no effect.'
     ).toEqual([])
   })
 })

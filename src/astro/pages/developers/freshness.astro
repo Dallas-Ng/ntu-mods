@@ -17,6 +17,7 @@ import {
   EARLIEST_YEAR
 } from "@/lib/developers/docs-helpers"
 import { formatUpdatedDate } from "@/lib/freshness"
+import { getLatestProgrammeAuCohort } from "@/lib/programme-au"
 import { formatSemesterLong } from "@/lib/semesters"
 import { ON_DEMAND_CACHE_COPY, VACANCY_CACHE_COPY } from "@/lib/edge-cache"
 import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
@@ -45,6 +46,7 @@ const examSemesters = await Promise.all(
 )
 
 const updated = getLastDataUpdate()
+const programmeAu = getLatestProgrammeAuCohort()
 
 const delivery = [
   [
@@ -103,6 +105,11 @@ const delivery = [
           />
         ))
       }
+      <StatusRow
+        label="Programmes with AU requirements"
+        value={n(programmeAu.programmeCount - programmeAu.tbcCount)}
+        detail={`${programmeAu.label} intake, ${n(programmeAu.tbcCount)} more to be confirmed by NTU`}
+      />
     </dl>
     <p>
       Class <Term id="index" /> counts are NTU's registration groups, and older semesters
@@ -111,8 +118,9 @@ const delivery = [
     <Alert variant="warning" role="note">
       <AlertDescription>
         NTUMods is not official. The data is copied from NTU's public course,
-        class schedule and exam timetable pages, so it can lag behind. Check
-        STARS before you register, bid or drop anything.
+        class schedule and exam timetable pages and its programme AU
+        requirements PDF, so it can lag behind. Check STARS before you register,
+        bid or drop anything.
       </AlertDescription>
     </Alert>
   </section>
@@ -136,6 +144,11 @@ const delivery = [
       </li>
       <li>When NTU corrects a course, class or exam date.</li>
     </ul>
+    <p>
+      Programme AU requirements are updated separately, from the PDF NTU
+      publishes for each intake. The {programmeAu.label} figures come from the version
+      dated {formatUpdatedDate(programmeAu.updatedOn)}.
+    </p>
     <p>
       Index vacancies move faster, so they are not in the data files. They come
       from NTU's public vacancy page through the{" "}

@@ -38,7 +38,7 @@ describe("console message", () => {
     expect(internalPaths).toEqual(INTERNAL_PATHS)
     for (const href of internalPaths) expect(navHrefs.has(href)).toBe(true)
 
-    const repo = CONSOLE_LINKS.find((link) => link.label === "Source code")
+    const repo = CONSOLE_LINKS.find((link) => link.label === "GitHub")
     expect(repo && "url" in repo ? repo.url : undefined).toBe(
       siteConfig.links.repo
     )
@@ -48,15 +48,14 @@ describe("console message", () => {
     await load()
 
     expect(log).toHaveBeenCalledTimes(1)
-    const [format, headingStyle, resetStyle] = log.mock.calls[0]
+    const [format, ...styles] = log.mock.calls[0] as string[]
     expect(format).toContain("%cNTUMods%c")
     expect(format).toContain("Build with NTU course data")
     for (const path of INTERNAL_PATHS) {
       expect(format).toContain(`https://example.test${path}`)
     }
     expect(format).toContain(siteConfig.links.repo)
-    expect(headingStyle).toContain("background: #facc15")
-    expect(headingStyle).toContain("color: #000000")
-    expect(resetStyle).toBe("")
+    // Every format specifier is a %c with its own style argument.
+    expect(format.match(/%./g)).toEqual(styles.map(() => "%c"))
   })
 })

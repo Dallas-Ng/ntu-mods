@@ -1,48 +1,39 @@
 ---
 import { siteConfig } from "@/config/site"
 import { backtickToCode } from "@/lib/developers/docs-helpers"
+import {
+  formatRateLimit,
+  PUBLIC_SURFACES,
+  surfaceTableLabel
+} from "@/lib/developers/surfaces"
 import DocHeading from "@/astro/components/DocHeading.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
 import { TextLink } from "@/components/ui/text-link"
-import {
-  MAX_BODY_KB,
-  MCP_EXAMS_MAX_LIMIT,
-  MCP_RATE_LIMIT_PER_MIN,
-  MCP_SEARCH_MAX_LIMIT,
-  MODULE_API_RATE_LIMIT_PER_MIN
-} from "@/lib/mcp/limits"
-import {
-  ON_DEMAND_CACHE_CONTROL,
-  ON_DEMAND_CACHE_COPY,
-  VACANCY_CACHE_CONTROL,
-  VACANCY_CACHE_COPY
-} from "@/lib/edge-cache"
+import { MAX_BODY_KB } from "@/lib/mcp/limits"
 
 export const prerender = true
 
-const limits = [
-  [
-    "Module & Programme AU APIs, `/api/modules/{code}` and `/api/programme-au`",
-    `${MODULE_API_RATE_LIMIT_PER_MIN} requests a minute from one address (shared across both routes), counted per Cloudflare location. Cached responses do not count.`,
-    "`429` with `Retry-After`"
-  ],
-  [
-    "Vacancies API, `/api/vacancies`",
-    `No fixed request limit. Each response is cached for ${VACANCY_CACHE_COPY} at the edge, so repeated calls cost little.`,
-    "Heavy use may be blocked"
-  ],
-  [
-    "Data files, `/data/api/*`",
-    "No fixed limit. They are static files served with their own cache headers, so download each one once.",
-    "Heavy use may be blocked"
-  ],
-  [
-    "MCP server, `/mcp`",
-    `${MCP_RATE_LIMIT_PER_MIN.toLocaleString("en-US")} requests a minute from one address. A body over ${MAX_BODY_KB} KB is refused, and results are capped at ${MCP_SEARCH_MAX_LIMIT} modules or ${MCP_EXAMS_MAX_LIMIT} exams.`,
-    "`429` with `Retry-After`"
-  ]
-]
+const limits = PUBLIC_SURFACES.flatMap((s) => {
+  const rate = formatRateLimit(s)
+  return rate ? [[surfaceTableLabel(s), rate.limit, rate.whenExceeded]] : []
+})
+
+const cachedSurfaces = PUBLIC_SURFACES.flatMap((s) =>
+  s.caching?.cacheControl
+    ? [
+        {
+          pathLabel: s.path,
+          summary: s.caching.summary,
+          cacheControl: s.caching.cacheControl
+        }
+      ]
+    : []
+)
+
+const corsRestPaths = PUBLIC_SURFACES.filter(
+  (s) => s.kind === "rest" && s.cors
+).map((s) => s.path)
 
 const codes = [
   ["200", "Success."],
@@ -175,60 +166,37 @@ const codes = [
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
-              <code>/api/modules/{"{code}"}</code> and{" "}
-              <code>/api/programme-au</code>
-            </td>
-            <td>
-              Browsers keep it for {ON_DEMAND_CACHE_COPY.browser}, and the edge
-              for {ON_DEMAND_CACHE_COPY.edge}. A stale copy can be served for{
-                " "
-              }
-              {ON_DEMAND_CACHE_COPY.stale} while a fresh one loads. A deploy that
-              changes course data clears the edge copy.
-            </td>
-            <td>
-              <code>{ON_DEMAND_CACHE_CONTROL}</code>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <code>/api/vacancies</code>
-            </td>
-            <td>
-              Browsers and the edge keep it for {VACANCY_CACHE_COPY}. The edge
-              reads the database at most once every {VACANCY_CACHE_COPY}.
-            </td>
-            <td>
-              <code>{VACANCY_CACHE_CONTROL}</code>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <code>/data/api/*</code>
-            </td>
-            <td>
-              Static files with their own cache headers and an{" "}
-              <code>X-Data-Version</code> header (on <code>200</code> and{" "}
-              <code>304</code>) that changes whenever any published data file
-              changes. Store <code>X-Data-Version</code> to skip re-downloading while
-              it stays the same.
-            </td>
-            <td>
-              <code>public, max-age=300, stale-while-revalidate=604800</code>
-            </td>
-          </tr>
+          {
+            cachedSurfaces.map((entry) => (
+              <tr>
+                <td>
+                  <code>{entry.pathLabel}</code>
+                </td>
+                <td>
+                  <Fragment set:html={backtickToCode(entry.summary)} />
+                </td>
+                <td>
+                  <code>{entry.cacheControl}</code>
+                </td>
+              </tr>
+            ))
+          }
         </tbody>
       </table>
     </div>
     <p>
       <Term id="cors" /> lets JavaScript on one site read a response from another.
-      The public API endpoints (<code>/api/modules/{"{code}"}</code>,{" "}
-      <code>/api/programme-au</code> and <code>/api/vacancies</code>) and the
-      data files send <code>Access-Control-Allow-Origin: *</code>, so any site
-      can read them. The MCP server does not send that header and refuses
-      browser requests from other sites.
+      The public API endpoints (
+      {
+        corsRestPaths.map((p, i) => (
+          <>
+            {i > 0 && (i === corsRestPaths.length - 1 ? " and " : ", ")}
+            <code>{p}</code>
+          </>
+        ))
+      }) and the data files send <code>Access-Control-Allow-Origin: *</code>, so
+      any site can read them. The MCP server does not send that header and
+      refuses browser requests from other sites.
     </p>
     <ul>
       <li>

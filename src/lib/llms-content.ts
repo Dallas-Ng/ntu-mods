@@ -1,5 +1,6 @@
 import { LANDING_PAGES } from "@/config/landing-pages"
 import { siteConfig } from "@/config/site"
+import { PUBLIC_SURFACES } from "@/lib/developers/surfaces"
 import { formatCount } from "@/lib/format"
 import { MCP_TOOLS } from "@/lib/mcp/tools"
 import { VACANCY_CADENCE_SHORT } from "@/lib/vacancy/format"
@@ -25,12 +26,18 @@ const landingLines = (url: string) =>
 
 const TOPIC_SLUGS = MODULE_TOPICS.map((topic) => topic.slug).join(", ")
 const LABEL_IDS = MODULE_LABELS.map((label) => label.id).join(", ")
-const MCP_TOOL_NAMES = (() => {
-  const names = MCP_TOOLS.map((t) => t.name)
-  return names.length > 1
-    ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
-    : (names[0] ?? "")
-})()
+const formatList = (items: string[]) =>
+  items.length > 1
+    ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`
+    : (items[0] ?? "")
+
+const MCP_TOOL_NAMES = formatList(MCP_TOOLS.map((t) => t.name))
+const API_SUMMARIES = (url: string) =>
+  formatList(
+    PUBLIC_SURFACES.flatMap((s) =>
+      s.llmsSummary ? [s.llmsSummary.replace("{url}", url)] : []
+    )
+  )
 
 export function getLlmsIndex() {
   const { url } = siteConfig
@@ -112,7 +119,7 @@ ${articleLines(facts)}
 - [Campus Map](${url}/maps): Interactive NTU campus map. Search any lecture theatre, tutorial room, hall or canteen, see which level it is on with indoor floor plans, and get walking directions with times. Standard, hybrid and satellite views, and links that share an exact view.
 - [WebMCP tools](${url}/.well-known/webmcp.json): Search modules, read indexes and exams, build timetables, export to calendar, plan CGPA and optimise FGO in supporting browsers. The grade tools calculate from numeric summaries supplied in the visitor's tab. Use the site tools for local transcript processing.
 - [MCP server](${url}/developers/mcp): A public, read-only MCP server at ${url}/mcp (POST, no sign-in). Tools: ${MCP_TOOL_NAMES}. search_modules filters by curated topic (${TOPIC_SLUGS}) and by objective label (${LABEL_IDS}). A BDE here means a module NTU tags GLOAD and does not mark as not offered as a BDE. Add it to Claude, ChatGPT, Claude Code or Cursor; steps are on the [MCP overview](${url}/developers/mcp) and [MCP tools](${url}/developers/mcp/tools).
-- [Module, Vacancies & Programme AU API](${url}/developers/api): GET /api/modules/{code} returns one module as JSON (example: [SC1003](${url}/api/modules/SC1003)), GET /api/vacancies returns live index vacancy counts, and GET /api/programme-au returns NTU programme AU requirements by cohort. Open data files: [modules](${url}/data/api/modules.json), the [academic calendar](${url}/data/api/calendar.json), programme AU cohorts under /data/api/programme-au/, plus class indexes and exams per semester under /data/api/indexes/ and /data/api/exams/. Docs: [API reference](${url}/developers/api), [JSON files](${url}/developers/api/files), [Data model](${url}/developers/data), [Data freshness](${url}/developers/freshness) and [WebMCP](${url}/developers/webmcp).
+- [Public REST API](${url}/developers/api): ${API_SUMMARIES(url)}. Open data files: [modules](${url}/data/api/modules.json), the [academic calendar](${url}/data/api/calendar.json), programme AU cohorts under /data/api/programme-au/, plus class indexes and exams per semester under /data/api/indexes/ and /data/api/exams/. Docs: [API reference](${url}/developers/api), [JSON files](${url}/developers/api/files), [Data model](${url}/developers/data), [Data freshness](${url}/developers/freshness) and [WebMCP](${url}/developers/webmcp).
 
 ## Guides & Reference
 

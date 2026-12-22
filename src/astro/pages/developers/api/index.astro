@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import { getApiGroups } from "@/lib/developers/api-groups"
+import { API_GROUP_PAGES, PUBLIC_SURFACES } from "@/lib/developers/surfaces"
 import DocHeading from "@/astro/components/DocHeading.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
@@ -12,19 +13,14 @@ const { title, desc } = siteConfig.metatags.developersApi
 
 // The endpoints used to live on this page, so an old link such as
 // /developers/api#getModule is sent on to the page that now holds it.
-const GROUP_PAGES: Record<string, string> = {
-  Modules: "/developers/api/modules",
-  Vacancies: "/developers/api/vacancies",
-  "Open data": "/developers/api/files"
-}
 const movedAnchors: Record<string, string> = {
-  modules: GROUP_PAGES.Modules,
-  vacancies: GROUP_PAGES.Vacancies,
-  "open-data": GROUP_PAGES["Open data"],
+  modules: API_GROUP_PAGES.Modules,
+  vacancies: API_GROUP_PAGES.Vacancies,
+  "open-data": API_GROUP_PAGES["Open data"],
   ...Object.fromEntries(
     (await getApiGroups()).flatMap((group) =>
-      GROUP_PAGES[group.name]
-        ? group.ops.map((op) => [op.id, GROUP_PAGES[group.name]])
+      API_GROUP_PAGES[group.name]
+        ? group.ops.map((op) => [op.id, API_GROUP_PAGES[group.name]])
         : []
     )
   )
@@ -61,54 +57,16 @@ const movedAnchors: Record<string, string> = {
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
-              <TextLink href="/developers/api/files">JSON files</TextLink>
-            </td>
-            <td>
-              Whole-dataset downloads for modules, indexes, exams, the academic
-              calendar and programme AU requirements.
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <TextLink href="/developers/api/modules">Module API</TextLink>
-            </td>
-            <td>
-              One module by code, including its title, AU, prerequisites and
-              exam.
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <TextLink href="/developers/api/vacancies">Vacancies API</TextLink
-              >
-            </td>
-            <td>
-              Index vacancies and waitlist lengths for the current registration
-              period.
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <TextLink href="/developers/mcp">MCP server</TextLink>
-            </td>
-            <td>
-              Letting an AI assistant query modules, class indexes, vacancies,
-              exams and programme AU requirements.
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <TextLink href="/developers/discovery"
-                >AI discovery files</TextLink
-              >
-            </td>
-            <td>
-              Plain files that point crawlers and AI tools to the public data
-              and OpenAPI description.
-            </td>
-          </tr>
+          {
+            PUBLIC_SURFACES.map((surface) => (
+              <tr>
+                <td>
+                  <TextLink href={surface.docsHref}>{surface.name}</TextLink>
+                </td>
+                <td>{surface.bestFor}</td>
+              </tr>
+            ))
+          }
         </tbody>
       </table>
     </div>

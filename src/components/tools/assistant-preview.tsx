@@ -109,14 +109,14 @@ const AssistantPreview = ({ compact = false }: { compact?: boolean }) => {
               {/* the gap above is inside the Reveal, so it grows with it instead of jumping */}
               <div className={compact ? "pt-2" : "pt-5"}>
                 <p
-                  className={`bg-muted ml-auto w-fit max-w-[85%] rounded-2xl ${compact ? "px-2.5 py-1" : "px-3.5 py-2"}`}>
+                  className={`bg-muted ml-auto w-fit max-w-[85%] rounded-2xl ${compact ? "group-hover:bg-accent px-2.5 py-1 transition-colors duration-200 motion-reduce:transition-none" : "px-3.5 py-2"}`}>
                   {STEPS[n].q}
                 </p>
               </div>
             </Reveal>
             <Reveal open={tool}>
               <p
-                className={`text-muted-foreground flex w-fit items-center gap-1.5 text-xs ${compact ? "pt-1" : "pt-2.5"}`}>
+                className={`text-muted-foreground flex w-fit items-center gap-1.5 text-xs ${compact ? "group-hover:text-foreground pt-1 transition-colors delay-75 duration-200 motion-reduce:transition-none" : "pt-2.5"}`}>
                 <ClaudeIcon
                   className="size-3.5"
                   style={{ color: CLAUDE_COLOUR }}
@@ -129,7 +129,7 @@ const AssistantPreview = ({ compact = false }: { compact?: boolean }) => {
               <p
                 className={
                   compact
-                    ? "truncate pt-1 leading-snug"
+                    ? "group-hover:bg-primary-subtle -mx-1.5 mt-1 truncate rounded-md px-1.5 py-0.5 leading-snug transition-colors delay-150 duration-300 motion-reduce:transition-none"
                     : "pt-2.5 leading-relaxed"
                 }>
                 {STEPS[n].a}
@@ -139,7 +139,7 @@ const AssistantPreview = ({ compact = false }: { compact?: boolean }) => {
         ))}
       </div>
       <div
-        className={`bg-muted flex items-center justify-between gap-2 rounded-2xl ${compact ? "px-3 py-1.5" : "px-4 py-3"}`}>
+        className={`bg-muted flex items-center justify-between gap-2 rounded-2xl ${compact ? "group-hover:bg-accent px-3 py-1.5 transition-colors duration-200 motion-reduce:transition-none" : "px-4 py-3"}`}>
         <span className="flex h-5 items-center truncate">
           {typed === null ? (
             <span className="text-muted-foreground">Ask about NTU modules</span>

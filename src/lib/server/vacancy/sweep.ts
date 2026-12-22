@@ -28,8 +28,12 @@ const TIMEOUT_MS = 10_000
  * - 10s) before the next minute's run.
  */
 const RUN_DEADLINE_MS = 45_000
-/** Only one run at a time: the lease outlasts the longest possible run. */
-const LEASE_MS = 70_000
+/**
+ * Only one run at a time: the lease outlasts the longest possible run, but ends
+ * before the next minute's, so a lease D1 would not let us release never costs
+ * that run.
+ */
+const LEASE_MS = 58_000
 /**
  * Requests stop by RUN_DEADLINE_MS and the last may take TIMEOUT_MS, so the
  * run's whole limit stays inside the lease. D1 retries share that limit.
@@ -233,7 +237,8 @@ async function releaseLease(db: D1Database, token: string): Promise<void> {
   try {
     await db.prepare(RELEASE_LEASE_SQL).bind(token).run()
   } catch (error) {
-    // Busy release must not hide the result; the lease expires on its own.
+    // Busy release must not hide the result; the lease expires before the next
+    // run.
     if (!isDbBusy(error)) throw error
   }
 }
@@ -444,8 +449,18 @@ async function sweepSlice(
     : nextBreaker(breaker, failed, now, retryAfter)
   if (JSON.stringify(after) !== JSON.stringify(breaker))
     writes.push(db.prepare(SAVE_BREAKER_SQL).bind(JSON.stringify(after)))
-  if (writes.length)
-    await retryDbBusy(() => db.batch(writes), sleep, clock, deadline)
+  if (writes.length) {
+    try {
+      await retryDbBusy(() => db.batch(writes), sleep, clock, deadline)
+    } catch (error) {
+      if (!isDbBusy(error)) throw error
+      // Keep why the run stopped: the breaker row was in the lost batch.
+      const reason = [stop?.reason, errorMessage(error)]
+        .filter(Boolean)
+        .join("; ")
+      return { status: "db-busy", sem, slice, fetched, reason }
+    }
+  }
 
   // A mismatch that has lasted this long needs a human: a data refresh has not
   // caught up, and the sweep can go on checking hourly indefinitely.

@@ -66,8 +66,9 @@ const handler: APIRoute = async ({ params, request, url }) => {
   if (isCrossSite(request, url.origin)) {
     return new Response("Forbidden", { status: 403 })
   }
-  // Desktop Chrome has sent Sec-Fetch-Site over HTTPS since v76; bots spoofing
-  // its User-Agent omit it. Old Safari never sent it, so scope to Chrome only.
+  // Every Chromium browser (Chrome, Edge, Android WebView) has sent
+  // Sec-Fetch-Site over HTTPS since v76; bots spoofing its User-Agent omit it.
+  // Old Safari never sent it, so scope to Chromium only.
   if (
     request.method === "POST" &&
     request.headers.get("user-agent")?.includes("Chrome/") &&
@@ -97,7 +98,16 @@ const handler: APIRoute = async ({ params, request, url }) => {
   if (hasBody) {
     headers.delete("content-length")
     headers.delete("transfer-encoding")
-    const bytes = await readBodyLimited(request, MAX_BODY_BYTES)
+    let bytes: Uint8Array | null
+    try {
+      bytes = await readBodyLimited(request, MAX_BODY_BYTES)
+    } catch {
+      // The visitor left mid-upload; nobody is waiting for this answer.
+      return new Response("Incomplete request", {
+        status: 400,
+        headers: { "Cache-Control": "no-store" }
+      })
+    }
     if (bytes === null) {
       return new Response("Request too large", { status: 413 })
     }

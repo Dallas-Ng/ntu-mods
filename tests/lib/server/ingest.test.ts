@@ -222,6 +222,26 @@ describe("ingest proxy", () => {
     expect(res.headers.get("cache-control")).toBe("no-store")
   })
 
+  it("answers 400 without calling upstream when the body upload breaks off", async () => {
+    const fetchMock = upstream()
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.error(new Error("Network connection lost"))
+      }
+    })
+    const res = await invoke(
+      POST,
+      "e",
+      new Request("https://ntumods.com/ingest/e", {
+        method: "POST",
+        body,
+        duplex: "half"
+      } as RequestInit)
+    )
+    expect(res.status).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it("rejects a Chrome POST without Sec-Fetch-Site with 403 without calling upstream", async () => {
     const fetchMock = upstream()
     const res = await invoke(

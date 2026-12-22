@@ -593,6 +593,57 @@ describe("runVacancySweep", () => {
     ).toBeDefined()
   })
 
+  it("lets the next minute's run start after an export blocked the release", async () => {
+    let exporting = true
+    let t = NOW
+    const blocked: D1Database = {
+      ...db,
+      prepare: (query) =>
+        exporting && query.startsWith("DELETE FROM vacancy_state")
+          ? busyStatement()
+          : db.prepare(query)
+    }
+    const run = (at: number) => {
+      t = at
+      return runVacancySweep(
+        {
+          ...deps(() => new Response(page({ "10001": [5, 0] }))),
+          db: blocked,
+          clock: () => t,
+          sleep: async (ms) => {
+            t += ms
+          }
+        },
+        at
+      )
+    }
+    expect((await run(NOW)).status).toBe("done")
+    exporting = false
+    expect((await run(NOW + 60_000)).status).toBe("done")
+  })
+
+  it("keeps why NTU stopped the run when the write stays blocked", async () => {
+    let t = NOW
+    const result = await runVacancySweep(
+      {
+        ...deps(() => new Response("", { status: 429 })),
+        db: {
+          ...db,
+          batch: async () => {
+            throw d1Busy()
+          }
+        },
+        clock: () => t,
+        sleep: async (ms) => {
+          t += ms
+        }
+      },
+      NOW
+    )
+    expect(result.status).toBe("db-busy")
+    expect(result.reason).toContain("http 429")
+  })
+
   it("rejects other D1 errors without retrying", async () => {
     let attempts = 0
     let retrySleeps = 0

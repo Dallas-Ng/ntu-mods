@@ -152,6 +152,7 @@ export default {
           // An alert is a standing problem, not routine: Workers Logs shows it
           // as an error so it can be filtered and flagged.
           if (result.alert) console.error(line)
+          else if (result.status === "db-busy") console.warn(line)
           else console.log(line)
         },
         (error) =>

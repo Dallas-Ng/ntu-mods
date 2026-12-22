@@ -119,7 +119,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
               Degree Audit Checker
             </ChangelogLink>{" "}
             for all batches. Upload a Degree Audit or official transcript PDF in
-            your browser to track completed and remaining AUs per bucket, with
+            your browser to track completed and remaining AUs per bucket.
+            Required AUs come from your own Degree Audit and can be edited, with
             an option to include modules from your active timetable plan.
           </>
         )

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { reportError, track as trackEvent } from "@/lib/analytics"
+import { resolveAuTargets, type AuTargets } from "@/lib/au-targets"
 import type { EventSuffix } from "@/lib/analytics-events"
 import {
   classFor,
@@ -133,6 +134,36 @@ function Field({
   )
 }
 
+interface PlannerSource {
+  sample: boolean
+  name: string
+  format?: ParsedTranscript["format"]
+  programme?: string
+  admissionYear?: number
+  /** The uploaded PDF, kept so a programme change can update the session. */
+  parsed?: ParsedTranscript
+  /** Programme matched from the PDF. */
+  programmeId?: string
+  /** AUs the student typed in on the Degree Audit Checker. */
+  editedAu?: AuTargets
+}
+
+/** Required AUs: typed in, then stated in the PDF, then the programme's own. */
+const requiredAu = (
+  source: PlannerSource | undefined,
+  programme: ProgrammeAuEntry | null,
+  noPhysics: boolean
+) =>
+  resolveAuTargets({
+    edited: source?.editedAu,
+    stated: source?.parsed?.requiredAu,
+    programme: programme
+      ? computeBucketTargets(programme, { noPhysics })
+      : undefined,
+    statedProgrammeId: source?.programmeId,
+    selectedProgrammeId: programme?.id
+  })
+
 const leftAuForProgramme = (totalAu: number, doneAu: string) => {
   const done = doneAu.trim()
   if (!done) return String(Math.max(0, totalAu))
@@ -153,13 +184,7 @@ const CgpaPlanner = () => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [share, setShare] = useState(false)
-  const [source, setSource] = useState<{
-    sample: boolean
-    name: string
-    format?: ParsedTranscript["format"]
-    programme?: string
-    admissionYear?: number
-  }>()
+  const [source, setSource] = useState<PlannerSource>()
   const [programme, setProgramme] = useState<ProgrammeAuEntry | null>(null)
   const [programmeCohort, setProgrammeCohort] = useState(
     getLatestProgrammeAuCohort().cohort
@@ -170,6 +195,16 @@ const CgpaPlanner = () => {
   const programmeTotalAu = programme
     ? computeBucketTargets(programme, { noPhysics }).total
     : 0
+  const required = requiredAu(source, programme, noPhysics)
+
+  /** Typed-in AUs belong to one programme, so a new choice drops them. */
+  function dropEditedAu() {
+    if (!source?.editedAu) return source
+    const next = { ...source, editedAu: undefined }
+    setSource(next)
+    if (next.parsed) saveSessionTranscript(next.name, next.parsed)
+    return next
+  }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -225,6 +260,7 @@ const CgpaPlanner = () => {
         cohort,
         noPhysics: savedNoPhysics,
         preserveProgramme: Boolean(entry),
+        editedAu: cached.editedAu,
         focusLeft: false
       })
     } catch {
@@ -240,6 +276,7 @@ const CgpaPlanner = () => {
       noPhysics?: boolean
       doneAu?: string
       persist?: boolean
+      source?: PlannerSource
     }
   ) {
     const nextCohort = options?.cohort ?? programmeCohort
@@ -255,7 +292,10 @@ const CgpaPlanner = () => {
     setProgrammeCohort(nextCohort)
     setNoPhysics(nextNoPhysics)
     leftAuAutoFilled.current = true
-    setLeftAu(leftAuForProgramme(totalAu, baseDone))
+    const total =
+      requiredAu(options?.source ?? dropEditedAu(), entry, nextNoPhysics)
+        ?.targets.total ?? totalAu
+    setLeftAu(leftAuForProgramme(total, baseDone))
     if (options?.persist !== false) {
       saveProgrammeSelection({
         cohort: nextCohort,
@@ -269,12 +309,16 @@ const CgpaPlanner = () => {
   }
 
   function clearProgramme() {
-    if (programme) {
+    const nextSource = dropEditedAu()
+    if (programme && required) {
       const baseDone = earnedAu !== null ? String(earnedAu) : doneAu
-      const derived = leftAuForProgramme(programmeTotalAu, baseDone)
+      const derived = leftAuForProgramme(required.targets.total, baseDone)
       if (leftAu === derived) {
+        const stated = requiredAu(nextSource, null, false)
         leftAuAutoFilled.current = true
-        setLeftAu("")
+        setLeftAu(
+          stated ? leftAuForProgramme(stated.targets.total, baseDone) : ""
+        )
       }
     }
     setProgramme(null)
@@ -285,9 +329,8 @@ const CgpaPlanner = () => {
   function handleDoneAuChange(value: string) {
     setDoneAu(value)
     setEarnedAu(null)
-    if (programme && leftAuAutoFilled.current) {
-      const totalAu = computeBucketTargets(programme, { noPhysics }).total
-      setLeftAu(leftAuForProgramme(totalAu, value))
+    if (required && leftAuAutoFilled.current) {
+      setLeftAu(leftAuForProgramme(required.targets.total, value))
     }
   }
 
@@ -305,7 +348,10 @@ const CgpaPlanner = () => {
     const baseDone = earnedAu !== null ? String(earnedAu) : doneAu
     setNoPhysics(nextNoPhysics)
     leftAuAutoFilled.current = true
-    setLeftAu(leftAuForProgramme(totalAu, baseDone))
+    const total =
+      requiredAu(dropEditedAu(), programme, nextNoPhysics)?.targets.total ??
+      totalAu
+    setLeftAu(leftAuForProgramme(total, baseDone))
     saveProgrammeSelection({
       cohort: programmeCohort,
       id: programme.id,
@@ -325,6 +371,7 @@ const CgpaPlanner = () => {
       noPhysics: boolean
       preserveProgramme?: boolean
       focusLeft?: boolean
+      editedAu?: AuTargets
     }
   ) {
     const { mods } = parsed
@@ -342,32 +389,36 @@ const CgpaPlanner = () => {
     setCgpa(fmt(points / au))
     setDoneAu(done)
     setEarnedAu(earned)
-    setSource({
+    const detected = parsed.programme
+      ? matchProgrammeFromDegreeAudit(
+          getProgrammeAuCohort(activeCohort).programmes,
+          parsed.programme
+        )
+      : undefined
+    const nextSource: PlannerSource = {
       sample: false,
       name: fileName,
       format: parsed.format,
       programme: parsed.programme,
-      admissionYear: parsed.admissionYear
-    })
-    const matched =
-      !preserveProgramme && parsed.programme
-        ? matchProgrammeFromDegreeAudit(
-            getProgrammeAuCohort(activeCohort).programmes,
-            parsed.programme
-          )
-        : undefined
+      admissionYear: parsed.admissionYear,
+      parsed,
+      programmeId: detected?.id,
+      editedAu: context?.editedAu
+    }
+    setSource(nextSource)
+    const matched = preserveProgramme ? undefined : detected
+    const total = requiredAu(nextSource, fallbackProgramme, fallbackNoPhysics)
+      ?.targets.total
     if (matched) {
       selectProgramme(matched, {
         cohort: activeCohort,
         noPhysics: false,
-        doneAu: earnedStr
+        doneAu: earnedStr,
+        source: nextSource
       })
-    } else if (fallbackProgramme) {
+    } else if (total !== undefined) {
       if (leftAuAutoFilled.current) {
-        const totalAu = computeBucketTargets(fallbackProgramme, {
-          noPhysics: fallbackNoPhysics
-        }).total
-        setLeftAu(leftAuForProgramme(totalAu, earnedStr))
+        setLeftAu(leftAuForProgramme(total, earnedStr))
       }
     } else if (context?.focusLeft !== false) {
       // No programme match, so the transcript cannot say how many AU are left.
@@ -509,29 +560,39 @@ const CgpaPlanner = () => {
               format={source?.format}
             />
           )}
-          {programme && (
+          {required && (
             <div className="space-y-2">
               <p className="text-muted-foreground text-xs">
-                {formatProgrammeDisplayName(programme)}: {programmeTotalAu} AU
-                total ({cohortFile.label} intake). AU left is estimated from AU
-                done. Adjust it if pass/fail AUs such as internship or ICC
-                reduce your remaining graded AUs.
+                {programme
+                  ? formatProgrammeDisplayName(programme)
+                  : "Your degree"}
+                : {required.targets.total} AU total (
+                {required.source === "edited"
+                  ? "edited by you"
+                  : required.source === "degree_audit"
+                    ? "from your Degree Audit"
+                    : `${cohortFile.label} intake`}
+                ). AU left is estimated from AU done. Adjust it if pass/fail AUs
+                such as internship or ICC reduce your remaining graded AUs.
               </p>
-              <OlderIntakeNotice
-                cohort={programmeCohort}
-                cohortLabel={cohortFile.label}
-                admissionYear={source?.admissionYear}
-                context="leftAu"
-              />
-              {programme.flags?.hasPhysicsOption && (
-                <label className="flex cursor-pointer items-center gap-2 text-xs">
-                  <Checkbox
-                    checked={noPhysics}
-                    onCheckedChange={(v) => handleNoPhysicsChange(v === true)}
-                  />
-                  No A-Level Physics
-                </label>
+              {required.source === "programme" && (
+                <OlderIntakeNotice
+                  cohort={programmeCohort}
+                  cohortLabel={cohortFile.label}
+                  admissionYear={source?.admissionYear}
+                  context="leftAu"
+                />
               )}
+              {programme?.flags?.hasPhysicsOption &&
+                required.source === "programme" && (
+                  <label className="flex cursor-pointer items-center gap-2 text-xs">
+                    <Checkbox
+                      checked={noPhysics}
+                      onCheckedChange={(v) => handleNoPhysicsChange(v === true)}
+                    />
+                    No A-Level Physics
+                  </label>
+                )}
             </div>
           )}
         </div>

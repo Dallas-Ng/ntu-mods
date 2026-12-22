@@ -123,7 +123,7 @@ export function OlderIntakeNotice({
       <AlertDescription>
         <p>
           {context === "targets"
-            ? `Target AUs use the ${cohortLabel} intake. Your PDF starts in ${intakeLabel}, so confirm your exact graduation targets in your official Degree Audit.`
+            ? `Target AUs use the ${cohortLabel} intake. Your PDF starts in ${intakeLabel}, so edit the AUs below if your official Degree Audit shows different ones.`
             : `Programme total uses the ${cohortLabel} intake. Your PDF starts in ${intakeLabel}, so check AU left against your official Degree Audit.`}
         </p>
       </AlertDescription>

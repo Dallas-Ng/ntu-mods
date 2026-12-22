@@ -1,4 +1,4 @@
-// Festive ASCII art around the edges of the page (docs/design.md, Festive art).
+// Festive art around the edges of the page (docs/design.md, Festive art).
 // Pages are prerendered and cached, so the date is checked in the browser. The
 // art is a separate chunk that only downloads while a festival is on.
 import { festivalOn, isFestival } from "@/lib/festive"

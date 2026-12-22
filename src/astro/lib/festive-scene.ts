@@ -1,204 +1,138 @@
 import { festiveYear, type Festival } from "@/lib/festive"
+import { getIndexTypeStyle } from "@/lib/get-index-type-style"
 
-type Colour = "primary" | "success" | "warning" | "destructive" | "muted"
-
-interface Art {
-  text: string
-  colour: Colour
-  /** Characters drawn in another colour. They twinkle as the art appears. */
-  accents?: Record<string, Colour>
-  /** Fireworks open outwards instead of twinkling. */
-  burst?: boolean
-  className?: string
-}
-
-const COLOURS: Record<Colour, string> = {
-  primary: "text-primary",
-  success: "text-success",
-  warning: "text-warning",
-  destructive: "text-destructive",
-  muted: "text-muted-foreground"
-}
+type ClassType = "LEC" | "LAB" | "SEM" | "TUT" | "DES" | "PRJ"
 
 // Narrower than this and the side art would crowd the content.
-const MIN_GUTTER = 168
+const MIN_GUTTER = 184
 
-const TREE_ACCENTS: Art["accents"] = {
-  "*": "warning",
-  o: "destructive",
-  "+": "muted",
-  ".": "muted"
+/** The class type's solid colour. Follows the palette picked in Appearance. */
+const solid = (type: ClassType) =>
+  `hsl(var(--index-${type.toLowerCase()}-border))`
+
+const fromHtml = (html: string) => {
+  const template = document.createElement("template")
+  template.innerHTML = html
+  return template.content.firstElementChild as HTMLElement
 }
 
-const SMALL_TREE: Art = {
-  text: String.raw`
-   *
-  /o\
- /_*_\
-/__o__\
-  |_|`,
-  colour: "success",
-  accents: TREE_ACCENTS
-}
+/** Marks a piece that pops in when its drawing is first seen. */
+const PIECE = `data-piece="" style="transform-box:fill-box;transform-origin:center"`
 
-const GIFT: Art = {
-  text: String.raw`
- _\/_
-|_||_|
-|_||_|`,
-  colour: "destructive"
-}
+const star = (size: number) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${solid("SEM")}" stroke="${solid("SEM")}" stroke-width="2" stroke-linejoin="round" ${PIECE}><path d="m12 3 2.700 5.600 6.200.8-4.500 4.300 1.100 6.100L12 16.900l-5.500 2.900 1.100-6.100L3.100 9.400l6.200-.8Z"/></svg>`
 
-const SMALL_SNOWMAN: Art = {
-  text: String.raw`
-  _[]_
-  (">)
- ( : )
-(  :  )`,
-  colour: "muted",
-  accents: { ">": "warning" }
-}
-
-const BIG_TREE: Art = {
-  text: String.raw`
- .       *       .
-        /|\
-   +   /o  \   .
-      /___*_\
-  .    / * \
-      /    o\    +
-     /_*_____\
- +    /  o  \
-     / *    *\  .
-    /____o____\
-        |_|`,
-  colour: "success",
-  accents: TREE_ACCENTS
-}
-
-const BIG_SNOWMAN: Art = {
-  text: String.raw`
- +            .
-      ___        +
-  .  |___|
-    _|___|_   .
-     (o o)
- +   ( > )
-  \_(  :  )_/    .
-   (   :   )
- . (   :   )  +
-    '-----'`,
-  colour: "muted",
-  accents: { ">": "warning", "+": "primary", ".": "primary" }
-}
-
-const GLASSES: Art = {
-  text: String.raw`
-\ : / \ : /
- \_/   \_/
-  |     |
- _|_   _|_`,
-  colour: "muted",
-  accents: { ":": "warning" }
-}
-
-const smallFirework = (colour: Colour): Art => ({
-  text: String.raw`
- . | .
-  \|/
--- * --
-  /|\
- ' | '`,
-  colour,
-  burst: true
-})
-
-const bigFirework = (colour: Colour, className: string): Art => ({
-  text: String.raw`
-     .  |  .
-  .   \ | /   .
-    '. \|/ .'
- - - -- * -- - -
-    .' /|\ '.
-  '   / | \   '
-     '  |  '`,
-  colour,
-  burst: true,
-  className
-})
-
-// Seven-segment digits, three rows each, so any year can be drawn.
-const DIGITS = [
-  [" _ ", "| |", "|_|"],
-  ["   ", "  |", "  |"],
-  [" _ ", " _|", "|_ "],
-  [" _ ", " _|", " _|"],
-  ["   ", "|_|", "  |"],
-  [" _ ", "|_ ", " _|"],
-  [" _ ", "|_ ", "|_|"],
-  [" _ ", "  |", "  |"],
-  [" _ ", "|_|", "|_|"],
-  [" _ ", "|_|", " _|"]
+// The tree is a timetable of its own: greens for the branches, a few other
+// class types as the decorations.
+const TREE: ClassType[][] = [
+  ["LAB"],
+  ["LEC", "LAB"],
+  ["LAB", "PRJ", "LEC"],
+  ["LEC", "LAB", "SEM", "LAB"]
 ]
 
-const yearArt = (year: number): Art => ({
-  text: [0, 1, 2]
-    .map((row) =>
-      Array.from(String(year), (digit) => DIGITS[Number(digit)][row]).join(" ")
-    )
-    .join("\n"),
-  colour: "primary"
-})
-
-const animates = () =>
-  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
-const drawArt = ({ text, colour, accents = {}, className }: Art) => {
-  const pre = document.createElement("pre")
-  pre.className = `font-mono text-xs leading-none ${COLOURS[colour]} ${className ?? ""}`
-  // The templates start on their own line to keep the drawing aligned.
-  for (const char of text.replace(/^\n/, "")) {
-    const accent = accents[char]
-    if (!accent) {
-      pre.append(char)
-      continue
-    }
-    const span = document.createElement("span")
-    span.className = COLOURS[accent]
-    span.textContent = char
-    pre.append(span)
-  }
-  return pre
+/** A tree of real timetable blocks. */
+const bigTree = () => {
+  const rows = TREE.map((row) => {
+    const cells = row
+      .map((type) => {
+        const { background, text } = getIndexTypeStyle(type)
+        return `<span ${PIECE} class="flex h-6 w-9 items-center justify-center rounded text-xs font-semibold ${background} ${text}">${type}</span>`
+      })
+      .join("")
+    return `<div class="flex gap-1">${cells}</div>`
+  })
+  return fromHtml(
+    `<div class="flex flex-col items-center gap-1">${star(22)}${rows.join("")}<span class="bg-accent h-4 w-9 rounded"></span></div>`
+  )
 }
 
-// Everything plays once and settles within five seconds, so nothing keeps
-// moving beside the text someone is reading.
-const play = (pre: HTMLElement, art: Art, index: number) => {
-  if (art.burst) {
-    pre.animate(
-      [
-        { opacity: 0, transform: "scale(0.2)" },
-        { opacity: 1, transform: "scale(1)", offset: 0.5 },
-        { opacity: 0.2, transform: "scale(1.05)", offset: 0.8 },
-        { opacity: 1, transform: "scale(1)" }
-      ],
-      {
-        duration: 1800,
-        delay: index * 450,
-        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-        fill: "backwards"
-      }
-    )
-    return
-  }
-  pre.querySelectorAll("span").forEach((span, i) => {
-    span.animate([{ opacity: 1 }, { opacity: 0.15 }, { opacity: 1 }], {
-      duration: 1400,
-      delay: (i % 5) * 250,
-      iterations: 2,
-      easing: "ease-in-out"
-    })
+/** The same tree in miniature, for the footer. */
+const smallTree = () => {
+  const rows = TREE.map((row) => {
+    const cells = row
+      .map(
+        (type) =>
+          `<i ${PIECE.replace('style="', `style="background:${solid(type)};`)} class="h-2 w-3 rounded-xs"></i>`
+      )
+      .join("")
+    return `<div class="flex gap-0.5">${cells}</div>`
   })
+  return fromHtml(
+    `<div class="flex flex-col items-center gap-0.5">${star(12)}${rows.join("")}</div>`
+  )
+}
+
+// Drawn like the logo: flat fills with a heavy black outline.
+const SANTA_HAT = `<g stroke="black" stroke-width="13" stroke-linejoin="round"><path d="M160 22C168-52 218-104 282-92c50 9 78 48 82 92l-44-34 2 56Z" fill="hsl(var(--destructive))"/><rect x="140" y="2" width="200" height="42" rx="21" fill="white"/><circle cx="364" cy="8" r="23" fill="white"/></g>`
+
+/** Short strokes around a point, like a lit sparkler. */
+const sparks = (x: number, y: number, type: ClassType) =>
+  Array.from({ length: 7 }, (_, i) => {
+    const angle = ((i * 30 + 180) * Math.PI) / 180
+    const at = (radius: number) =>
+      `${(x + radius * Math.cos(angle)).toFixed(1)} ${(y + radius * Math.sin(angle)).toFixed(1)}`
+    return `<path d="M${at(30)}L${at(i % 2 ? 50 : 62)}" stroke="${solid(type)}"/>`
+  }).join("")
+
+/** The logo's noodle box, dressed for the festival. */
+const noodleBox = (festival: Festival, width: number) => {
+  const extra =
+    festival === "christmas"
+      ? SANTA_HAT
+      : `<g ${PIECE} stroke-width="11" stroke-linecap="round">${sparks(172, 32, "SEM")}${sparks(302, 14, "PRJ")}</g>`
+  return fromHtml(
+    `<svg viewBox="50 -115 340 515" width="${width}" height="${Math.round((width * 515) / 340)}" fill="none"><image href="/logo-lg.webp" width="400" height="400"/>${extra}</svg>`
+  )
+}
+
+/** A firework: three rings of round-ended strokes, one class colour each. */
+const firework = (types: [ClassType, ClassType, ClassType], size: number) => {
+  const rings = [
+    { from: 9, to: 17, turn: 0 },
+    { from: 24, to: 35, turn: 15 },
+    { from: 42, to: 46, turn: 0 }
+  ].map(({ from, to, turn }, ring) => {
+    const strokes = Array.from(
+      { length: 12 },
+      (_, i) =>
+        `<path d="M50 ${50 - from}V${50 - to}" transform="rotate(${i * 30 + turn} 50 50)"/>`
+    ).join("")
+    return `<g ${PIECE} stroke="${solid(types[ring])}">${strokes}</g>`
+  })
+  return fromHtml(
+    `<svg viewBox="0 0 100 100" width="${size}" height="${size}" fill="none" stroke-width="3.5" stroke-linecap="round">${rings.join("")}</svg>`
+  )
+}
+
+// Digits on a 3 by 5 grid, one row per group of three.
+const DIGITS = [
+  "111101101101111",
+  "010110010010111",
+  "111001111100111",
+  "111001111001111",
+  "101101111001001",
+  "111100111001111",
+  "111100111101111",
+  "111001001001001",
+  "111101111101111",
+  "111101111001111"
+]
+const DIGIT_COLOURS: ClassType[] = ["TUT", "LEC", "SEM", "PRJ"]
+
+/** The year, each digit filled in like slots on the timetable grid. */
+const yearBlocks = (year: number, width: number) => {
+  const digits = Array.from(String(year), (digit, position) => {
+    const cells = Array.from(DIGITS[Number(digit)], (on, i) =>
+      on === "1"
+        ? `<rect x="${(position * 4 + (i % 3)) * 10}" y="${Math.floor(i / 3) * 10}" width="9" height="9" rx="2"/>`
+        : ""
+    ).join("")
+    return `<g ${PIECE} fill="${solid(DIGIT_COLOURS[position % 4])}">${cells}</g>`
+  })
+  return fromHtml(
+    `<svg viewBox="0 0 149 49" width="${width}" height="${Math.round((width * 49) / 149)}">${digits.join("")}</svg>`
+  )
 }
 
 const layer = (className: string) => {
@@ -210,69 +144,76 @@ const layer = (className: string) => {
   return element
 }
 
-const addArt = (parent: HTMLElement, arts: Art[]) => {
-  const drawn = arts.map((art) => ({ art, pre: drawArt(art) }))
-  parent.append(...drawn.map(({ pre }) => pre))
-  if (!animates()) return
+// Pieces pop in once, the first time they are seen, then stay still, so
+// nothing keeps moving beside the text someone is reading.
+const playOnce = (parent: HTMLElement) => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
   const observer = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return
     observer.disconnect()
-    drawn.forEach(({ art, pre }, index) => play(pre, art, index))
+    parent.querySelectorAll("[data-piece]").forEach((piece, i) => {
+      piece.animate(
+        [
+          { opacity: 0, transform: "scale(0.6)" },
+          { opacity: 1, transform: "scale(1)" }
+        ],
+        {
+          duration: 500,
+          delay: i * 90,
+          easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+          fill: "backwards"
+        }
+      )
+    })
   })
   observer.observe(parent)
 }
 
 /**
- * A row of small art standing on the footer's top edge, in its margin. Phones
- * only have room for the outermost drawing on each side. The row has no height
- * and overflows upwards; it is not positioned, so page scrims (the map tour)
- * still cover it and the footer.
+ * A row of small art standing on the footer's top edge, in its margin. The row
+ * has no height and overflows upwards; it is not positioned, so page scrims
+ * (the map tour) still cover it and the footer.
  */
-const decorateFooter = (left: Art[], right: Art[], greeting: string) => {
-  const footer = document.querySelector<HTMLElement>("[data-site-footer]")
+const decorateFooter = (left: Element, right: Element, greeting: string) => {
+  const footer = document.querySelector("[data-site-footer]")
   if (!footer) return
 
-  const scene = layer("container flex h-0 items-end justify-between gap-3")
-  const group = "mb-1 flex shrink-0 items-end gap-4"
-  const start = document.createElement("div")
-  start.className = `${group} max-sm:[&>:not(:first-child)]:hidden`
-  const end = document.createElement("div")
-  end.className = `${group} max-sm:[&>:not(:last-child)]:hidden`
+  const scene = layer(
+    "container flex h-0 items-end justify-between gap-3 [&>*]:mb-1 [&>*]:shrink-0"
+  )
   const text = document.createElement("p")
-  text.className = "text-muted-foreground mb-1 text-center text-xs"
+  text.className = "text-muted-foreground text-xs"
   text.textContent = greeting
 
-  scene.append(start, text, end)
+  scene.append(left, text, right)
   footer.prepend(scene)
-  addArt(start, left)
-  addArt(end, right)
+  playOnce(scene)
 }
 
 /** Larger art in the empty space beside the content, if there is enough. */
-const decorateSides = (left: Art[], right: Art[]) => {
+const decorateSides = (left: Element[], right: Element[]) => {
   const main = document.querySelector("main")
   const content = main?.firstElementChild
   if (!main || !content) return
 
-  const column = "absolute inset-y-0 overflow-hidden pt-24"
-  const stack = "flex flex-col items-center gap-10"
-  const sides = [
-    { element: layer(`${column} left-0 ${stack}`), arts: left },
-    { element: layer(`${column} right-0 ${stack}`), arts: right }
-  ]
+  const column =
+    "absolute inset-y-0 flex flex-col items-center gap-6 overflow-hidden pt-24"
+  const sides = [layer(`${column} left-0`), layer(`${column} right-0`)]
+  sides[0].append(...left)
+  sides[1].append(...right)
 
   const fit = () => {
     const gutter =
       content.getBoundingClientRect().left - main.getBoundingClientRect().left
-    for (const { element } of sides) {
-      element.hidden = gutter < MIN_GUTTER
-      element.style.width = `${gutter}px`
+    for (const side of sides) {
+      side.hidden = gutter < MIN_GUTTER
+      side.style.width = `${gutter}px`
     }
   }
   fit()
   // Before the content, so anything the page layers on top covers it.
-  main.prepend(...sides.map(({ element }) => element))
-  for (const { element, arts } of sides) addArt(element, arts)
+  main.prepend(...sides)
+  sides.forEach(playOnce)
   new ResizeObserver(fit).observe(main)
 }
 
@@ -296,26 +237,19 @@ export function decorate(festival: Festival) {
   decorateLogo(festival)
 
   if (festival === "christmas") {
-    decorateFooter(
-      [SMALL_TREE, GIFT],
-      [SMALL_SNOWMAN, SMALL_TREE],
-      "Merry Christmas"
-    )
-    decorateSides([BIG_TREE], [BIG_SNOWMAN])
+    decorateFooter(smallTree(), noodleBox(festival, 38), "Merry Christmas")
+    decorateSides([bigTree()], [noodleBox(festival, 100)])
     return
   }
 
   const { year, arrived } = festiveYear()
   decorateFooter(
-    [smallFirework("warning"), GLASSES],
-    [yearArt(year)],
+    noodleBox(festival, 38),
+    yearBlocks(year, 84),
     arrived ? "Happy New Year" : "See you next year"
   )
   decorateSides(
-    [
-      bigFirework("warning", "-translate-x-3"),
-      bigFirework("primary", "translate-x-3")
-    ],
-    [bigFirework("destructive", ""), yearArt(year)]
+    [firework(["SEM", "PRJ", "SEM"], 128), firework(["TUT", "LEC", "TUT"], 88)],
+    [noodleBox(festival, 100), yearBlocks(year, 128)]
   )
 }

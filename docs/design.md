@@ -124,7 +124,7 @@ Focus and cursor: clickable cards get the shared focus ring from `cardVariants({
 
 ## Festive art
 
-ASCII art for Christmas (21 to 27 December) and New Year (28 December to 3 January, Singapore time) sits only in empty space: the footer's top margin, the side gutters when they are at least 168px wide, and a small overlay on the navbar logo. It never takes a click, moves the layout or reaches screen readers, uses the colour tokens, and plays one animation of under five seconds, or none with reduced motion. Dates live in `lib/festive.ts` and drawings in `astro/lib/festive-scene.ts`; add `#festive-christmas` or `#festive-new-year` to any page URL to preview it.
+Art for Christmas (21 to 27 December) and New Year (28 December to 3 January, Singapore time) sits only in empty space: the footer's top margin, the side gutters when they are at least 168px wide, and a small overlay on the navbar logo. It never takes a click, moves the layout or reaches screen readers, is built from the timetable class blocks (class-type colours, so it follows the palette in Appearance) and the noodle box logo, and plays one animation of under five seconds, or none with reduced motion. Dates live in `lib/festive.ts` and drawings in `astro/lib/festive-scene.ts`; add `#festive-christmas` or `#festive-new-year` to any page URL to preview it.
 
 ## Layering
 

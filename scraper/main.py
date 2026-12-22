@@ -13,7 +13,9 @@ Scrape one semester (or all) from the NTU portals, convert, check, publish.
 
 Scrapes are cached: an existing 02_courses / exam CSV is reused unless --refetch.
 Conversion always re-runs (it's seconds). Semester codes are "YYYY;S" — quote
-them in the shell, ';' is a separator.
+them in the shell, ';' is a separator. NTU revises the exam timetable during the
+semester, so refetch exams rather than trust an old CSV. After --load, run
+`pnpm db:verify` from the repo root.
 
     python3 main.py                                   # latest semester, scrape if not cached
     python3 main.py -s "2026;2" --refetch             # fresh scrape

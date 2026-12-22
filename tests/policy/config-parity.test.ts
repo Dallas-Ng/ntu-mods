@@ -77,7 +77,8 @@ const bindingNames = (list?: Binding[]) =>
 
 describe("config parity", () => {
   it("keeps remoteBindings off in astro dev", () => {
-    const config = read("astro.config.mjs")
+    // Without comment lines, which mention the setting too.
+    const config = read("astro.config.mjs").replace(/^\s*\/\/.*$/gm, "")
     expect(
       /\bremoteBindings\s*:\s*false\b/.test(config),
       "astro.config.mjs must keep remoteBindings: false — remote dev binds through wrangler's preview URL, which Cloudflare Access bounces in a redirect loop ('Too many redirects. http://d1/query'). Seed local D1 with `pnpm db:seed-local` instead."

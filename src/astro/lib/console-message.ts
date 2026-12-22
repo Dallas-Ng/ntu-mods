@@ -21,8 +21,26 @@ const rows = CONSOLE_LINKS.map(
   (link) => `${link.label.padEnd(LABEL_WIDTH)}  ${absoluteHref(link)}`
 ).join("\n")
 
+// The takeaway box logo (public/logo.png). Keep it free of percent signs, which
+// console.log would read as format specifiers.
+const LOGO = String.raw`
+      __            __
+      \ \          / /
+       \ \        / /
+        \ \      / /
+    _____\ \____/ /_____
+   /~~~~~~\ \~~/ /~~~~~~\
+  /________\_\/_/________\
+  \          |           /
+   \         |  ___     /
+    \        | |NTU|   /
+     \       |  \_/   /
+      \______|_______/
+`
+
 console.log(
-  `%cNTUMods%c
+  `${LOGO}
+%cNTUMods%c
 Build with NTU course data: free API, JSON files and an MCP server.
 
 ${rows}`,

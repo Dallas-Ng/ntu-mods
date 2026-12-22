@@ -10,10 +10,12 @@
 // /_astro/ files this page doesn't, i.e. a newer build is live. It reloads
 // at most once per new build, so a chunk that is really broken can't loop.
 //
-// Imports that go through Vite's preload helper fire vite:preloadError; plain
-// import() calls (Astro islands, React.lazy) surface as an unhandled
-// rejection or an error event, so all three are watched. The error is never
-// swallowed: callers see it as usual, and the reload follows if needed.
+// Astro catches a failed island import itself and fires
+// astro:hydration-error on the island. Imports that go through Vite's preload
+// helper fire vite:preloadError; other import() calls (React.lazy) surface as
+// an unhandled rejection or an error event. All four are watched. The error
+// is never swallowed: callers see it as usual, and the reload follows if
+// needed.
 ---
 
 <script is:inline>
@@ -63,6 +65,9 @@
       if (STALE.test(String((err && err.message) || err))) checkForNewBuild()
     }
 
+    window.addEventListener("astro:hydration-error", function (e) {
+      onError(e.detail && e.detail.error)
+    })
     window.addEventListener("vite:preloadError", function (e) {
       onError(e.payload)
     })

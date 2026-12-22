@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { serveTakeaway } from "@/astro/lib/console-takeaway"
+import { ORDER_STEPS, serveTakeaway } from "@/astro/lib/console-takeaway"
 import { fetchAllModules } from "@/hooks/use-all-modules"
 import type { AllModule } from "@/types/mods"
 
@@ -15,7 +15,7 @@ describe("takeaway()", () => {
   let log: ReturnType<typeof vi.spyOn>
 
   const order = async (code?: unknown) => {
-    const done = serveTakeaway("Adding chopsticks...", code)
+    const done = serveTakeaway(code)
     await vi.runAllTimersAsync()
     await done
     return log.mock.calls.at(-1) as string[]
@@ -41,6 +41,16 @@ describe("takeaway()", () => {
     expect(args).toContain("https://example.test/mods/SC1003")
     // One argument per %c or %s, or the message prints misaligned.
     expect(format.match(/%./g)).toHaveLength(args.length)
+  })
+
+  it("shows every pair of order messages once before repeating", async () => {
+    for (const _ of ORDER_STEPS) await order()
+    const logged: string[] = log.mock.calls.map((args: unknown[]) =>
+      String(args[0])
+    )
+    for (const step of ORDER_STEPS.flat()) {
+      expect(logged.filter((line) => line === `%c${step}`)).toHaveLength(1)
+    }
   })
 
   it("serves a chosen module in any case, offered or not", async () => {

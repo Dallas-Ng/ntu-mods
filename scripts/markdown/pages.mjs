@@ -302,6 +302,7 @@ const pages = new Map([
   ["/exams", exams],
   ["/faq", prose],
   ["/feedback", feedback],
+  ["/index-swap/telegram", prose],
   ["/links", studentLinks],
   ["/maps", campusMap],
   ["/mods", modules],

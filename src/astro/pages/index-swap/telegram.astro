@@ -1,0 +1,33 @@
+---
+import Header from "@/components/header"
+import { TextLink } from "@/components/ui/text-link"
+import BaseLayout from "@/astro/layouts/BaseLayout.astro"
+
+export const prerender = true
+---
+
+<BaseLayout
+  title="Connect Telegram"
+  description="Where Telegram returns you after connecting it to NTUMods."
+  canonical="/index-swap/telegram"
+  noindex
+  size="sm"
+  containerClassName="space-y-8">
+  {
+    /* The return address of our Telegram login. Telegram adds a one-time code,
+      which leaves the address bar before analytics loads and is never sent on
+      as the referrer. */
+  }
+  <meta slot="head" name="referrer" content="origin" />
+  <script is:inline slot="head">
+    if (location.search) history.replaceState(null, "", location.pathname)
+  </script>
+  <Header title="Connect Telegram" />
+  <div class="space-y-3 text-sm">
+    <p>
+      Telegram returns you here after you connect it to NTUMods. Connecting is
+      not open yet, so nothing was connected or saved.
+    </p>
+    <p><TextLink href="/">Go to NTUMods</TextLink></p>
+  </div>
+</BaseLayout>

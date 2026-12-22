@@ -2,7 +2,8 @@ import type { APIRoute } from "astro"
 import { env, waitUntil } from "cloudflare:workers"
 
 import { rateLimit } from "@/lib/server/guard"
-import { json } from "@/lib/server/json"
+import { json, jsonError } from "@/lib/server/json"
+import { type MetricContext, withApiMetric } from "@/lib/server/metrics"
 import { reverseWalk, type WalkResult } from "@/lib/venue-map"
 import {
   buildWalk,
@@ -23,12 +24,18 @@ export const prerender = false
 
 // The Workers edge cache; the DOM typings do not know `default`.
 const edge = () => (caches as unknown as { default: Cache }).default
+const NOINDEX = { "X-Robots-Tag": "noindex" } as const
 
-export const GET: APIRoute = async ({ url, request }) => {
+export const GET: APIRoute = ({ url, request }) =>
+  withApiMetric("walk", "route", request, (metric) =>
+    serve(url, request, metric)
+  )
+
+async function serve(url: URL, request: Request, metric: MetricContext) {
   const a = parsePoint(url.searchParams.get("a"))
   const b = parsePoint(url.searchParams.get("b"))
   if (!a || !b)
-    return json({ error: "a and b must be lon,lat,z on campus" }, 400)
+    return jsonError("a and b must be lon,lat,z on campus", 400, NOINDEX)
 
   // A to B and B to A share one entry; flip the answer when asked the other way.
   const { s, t, flip, key } = sortPair(a, b)
@@ -36,6 +43,7 @@ export const GET: APIRoute = async ({ url, request }) => {
   // Browsers cannot be purged, so they keep it a day; the edge keeps it until
   // the version above changes.
   const headers = {
+    ...NOINDEX,
     "Cache-Control": "public, max-age=86400, s-maxage=31536000"
   }
   const reply = (r: WalkResult) => json(flip ? reverseWalk(r) : r, 200, headers)
@@ -45,6 +53,7 @@ export const GET: APIRoute = async ({ url, request }) => {
     `${url.origin}/api/walk?v=${ROUTE_CACHE_VERSION}&${q}`
   )
   const hit = await edge().match(cacheKey)
+  metric.detail = hit ? "hit" : "miss"
   if (hit) return reply(await hit.json())
 
   // Then the permanent copy: it outlives edge eviction and is shared by every
@@ -73,12 +82,13 @@ export const GET: APIRoute = async ({ url, request }) => {
     const res = await fetch(`${UPSTREAM}?${q}`, {
       signal: AbortSignal.timeout(8000)
     })
-    if (!res.ok) return json({ error: "upstream" }, 502)
+    if (!res.ok)
+      return jsonError("Walking route service unavailable", 502, NOINDEX)
     features = (await res.json()).path?.features ?? []
   } catch {
-    return json({ error: "upstream" }, 502)
+    return jsonError("Walking route service unavailable", 502, NOINDEX)
   }
-  if (!features.length) return json({ error: "no route" }, 404)
+  if (!features.length) return jsonError("No walking route found", 404, NOINDEX)
 
   const result = buildWalk(features)
 

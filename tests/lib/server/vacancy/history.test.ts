@@ -98,11 +98,26 @@ describe("readVacancyHistory", () => {
     })
   })
 
-  it("returns nothing when the query fails", async () => {
+  it("returns nothing when the table does not exist yet", async () => {
     const bare = d1(new DatabaseSync(":memory:"))
     expect(await readVacancyHistory(bare, "SC2002")).toEqual({
       semester: null,
       rows: []
     })
+  })
+
+  it("rethrows unexpected database errors", async () => {
+    const broken = {
+      prepare: () => ({
+        bind: () => ({
+          all: async () => {
+            throw new Error("connection reset")
+          }
+        })
+      })
+    } as unknown as D1Database
+    await expect(readVacancyHistory(broken, "SC2002")).rejects.toThrow(
+      "connection reset"
+    )
   })
 })

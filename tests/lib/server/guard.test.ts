@@ -162,12 +162,23 @@ describe("rateLimit", () => {
     expect(await rateLimit("MCP_LIMITER", new Request(URL_))).toBeNull()
   })
 
-  it("returns 429 with Retry-After and no-store when limited", async () => {
+  it("returns 429 with Retry-After, nosniff and no-store when limited", async () => {
     env.MCP_LIMITER = { limit: vi.fn(async () => ({ success: false })) }
     const res = await rateLimit("MCP_LIMITER", new Request(URL_))
     expect(res?.status).toBe(429)
     expect(res?.headers.get("retry-after")).toBe("60")
     expect(res?.headers.get("cache-control")).toBe("no-store")
+    expect(res?.headers.get("x-content-type-options")).toBe("nosniff")
+    expect(res?.headers.get("access-control-allow-origin")).toBeNull()
+  })
+
+  it("includes CORS header on 429 when cors is enabled", async () => {
+    env.MCP_LIMITER = { limit: vi.fn(async () => ({ success: false })) }
+    const res = await rateLimit("MCP_LIMITER", new Request(URL_), {
+      cors: true
+    })
+    expect(res?.status).toBe(429)
+    expect(res?.headers.get("access-control-allow-origin")).toBe("*")
   })
 
   it("fails open when the binding is missing", async () => {

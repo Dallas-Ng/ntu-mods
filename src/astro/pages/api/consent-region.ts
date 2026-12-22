@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro"
 
 import { defaultsToAnalytics } from "@/lib/consent-region"
+import { json } from "@/lib/server/json"
 
 export const prerender = false
 
@@ -10,14 +11,7 @@ export const prerender = false
 export const GET: APIRoute = ({ request }) => {
   const cf = (request as { cf?: { country?: string } }).cf
   const country = request.headers.get("cf-ipcountry") ?? cf?.country
-  return new Response(
-    JSON.stringify({ defaultOn: defaultsToAnalytics(country) }),
-    {
-      headers: {
-        "Content-Type": "application/json",
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, max-age=43200"
-      }
-    }
-  )
+  return json({ defaultOn: defaultsToAnalytics(country) }, 200, {
+    "Cache-Control": "private, max-age=43200"
+  })
 }

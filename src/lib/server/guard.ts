@@ -16,7 +16,8 @@ type LimiterName =
  */
 export async function rateLimit(
   name: LimiterName,
-  request: Request
+  request: Request,
+  options?: { cors?: boolean }
 ): Promise<Response | null> {
   const limiter = env[name]
   if (!limiter) return null
@@ -29,8 +30,10 @@ export async function rateLimit(
       status: 429,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
         "Retry-After": "60",
-        "Cache-Control": "no-store"
+        "Cache-Control": "no-store",
+        ...(options?.cors ? { "Access-Control-Allow-Origin": "*" } : {})
       }
     }
   )

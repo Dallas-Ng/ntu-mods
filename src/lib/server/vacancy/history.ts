@@ -21,17 +21,27 @@ export async function readVacancyHistory(
   code: string
 ): Promise<{ semester: string | null; rows: HistoryRow[] }> {
   if (!db) return { semester: null, rows: [] }
-  const { results = [] } = await db
-    .prepare(HISTORY_SQL)
-    .bind(code)
-    .all<{
+  let results: {
+    sem: string
+    index_key: string | null
+    at: number | null
+    vacancies: number | null
+    waitlist: number | null
+  }[]
+  try {
+    const response = await db.prepare(HISTORY_SQL).bind(code).all<{
       sem: string
       index_key: string | null
       at: number | null
       vacancies: number | null
       waitlist: number | null
     }>()
-    .catch(() => ({ results: [] }))
+    results = response.results ?? []
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (message.includes("no such table")) return { semester: null, rows: [] }
+    throw error
+  }
   if (!results.length) return { semester: null, rows: [] }
   return {
     semester: results[0].sem,

@@ -2,7 +2,7 @@ import type { APIRoute } from "astro"
 import { env, waitUntil } from "cloudflare:workers"
 
 import { VACANCY_CACHE_CONTROL } from "@/lib/edge-cache"
-import { json } from "@/lib/server/json"
+import { json, jsonError, PUBLIC_API_HEADERS } from "@/lib/server/json"
 import { type MetricContext, withApiMetric } from "@/lib/server/metrics"
 import { readVacancyFeed } from "@/lib/server/vacancy/feed"
 
@@ -27,12 +27,13 @@ async function serve(url: URL, metric: MetricContext) {
     feed = await readVacancyFeed(env.DB, Date.now())
   } catch (error) {
     console.error("[api/vacancies] read failed", error)
-    return json({ error: "Temporarily unavailable" }, 503, {
-      "Cache-Control": "no-store",
+    return jsonError("Temporarily unavailable", 503, {
+      ...PUBLIC_API_HEADERS,
       "Retry-After": "30"
     })
   }
   const response = json(feed, 200, {
+    ...PUBLIC_API_HEADERS,
     "Cache-Control": VACANCY_CACHE_CONTROL
   })
   if (feed.semester !== null) {

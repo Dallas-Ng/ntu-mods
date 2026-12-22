@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Pencil } from "lucide-react"
 
-import { reportError } from "@/lib/analytics"
+import { reportError, track } from "@/lib/analytics"
 import { resolveAuTargets, type AuTargets } from "@/lib/au-targets"
 import {
   isExpectedTranscriptError,
@@ -217,22 +217,22 @@ export default function AuProgress({
     }
   }
 
+  /** Returns whether the PDF's programme matched a published one. */
   function applyParsed(next: ParsedTranscript, name: string) {
     setParsed(next)
     setFileName(name)
     setEditedAu(undefined)
     setEditingAu(false)
-    if (next.programme) {
-      const matched = matchProgrammeFromDegreeAudit(programmes, next.programme)
-      setMatchedProgramme(matched ?? null)
-      if (matched && !programmeId) {
-        setProgrammeId(matched.id)
-        setNoPhysics(false)
-        persistProgramme(cohort, matched, false)
-      }
-    } else {
-      setMatchedProgramme(null)
+    const matched = next.programme
+      ? matchProgrammeFromDegreeAudit(programmes, next.programme)
+      : undefined
+    setMatchedProgramme(matched ?? null)
+    if (matched && !programmeId) {
+      setProgrammeId(matched.id)
+      setNoPhysics(false)
+      persistProgramme(cohort, matched, false)
     }
+    return Boolean(matched)
   }
 
   async function load(file: File | undefined) {
@@ -242,7 +242,14 @@ export default function AuProgress({
     try {
       const next = await readTranscriptPdf(file)
       saveSessionTranscript(file.name, next)
-      applyParsed(next, file.name)
+      const programmeMatched = applyParsed(next, file.name)
+      // Counts and flags only: never the programme, module codes or grades.
+      track("degree_audit_transcript_loaded", {
+        format: next.format ?? "transcript",
+        modules: next.mods.length,
+        required_au_read: Boolean(next.requiredAu),
+        programme_matched: programmeMatched
+      })
     } catch (e) {
       const props = transcriptErrorProps(e, file)
       if (!isExpectedTranscriptError(e)) {
@@ -251,6 +258,7 @@ export default function AuProgress({
           ...props
         })
       }
+      track("degree_audit_upload_failed", props)
       setError(
         isExpectedTranscriptError(e)
           ? (e as Error).message
@@ -473,7 +481,10 @@ export default function AuProgress({
               <AuTargetEditor
                 targets={targets}
                 totalOnly={isTranscript}
-                onSave={changeEditedAu}
+                onSave={(next) => {
+                  changeEditedAu(next)
+                  track("degree_audit_au_edited", { total_only: isTranscript })
+                }}
                 onCancel={() => setEditingAu(false)}
                 onReset={editedAu ? () => changeEditedAu(undefined) : undefined}
               />

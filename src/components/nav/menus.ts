@@ -298,7 +298,7 @@ export const NAV_MENUS: Record<string, Menu> = {
         icon: TOOL_DETAILS[tool.href]?.icon,
         desc: TOOL_DETAILS[tool.href]?.desc ?? tool.desc,
         isNew: tool.isNew,
-        meta: `${tool.time} · ${tool.facts[0]}`,
+        meta: `${tool.time} · ${tool.fact}`,
         // No guide link when the guide is the tool page itself.
         guide:
           tool.guide && tool.guide.href !== tool.href

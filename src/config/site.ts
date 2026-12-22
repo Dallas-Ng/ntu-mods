@@ -159,7 +159,7 @@ export const siteConfig = {
       category: "grades",
       isNew: false,
       desc: "Find the modules to Flexible-Grade for the highest CGPA",
-      facts: ["Reads your transcript PDF", "24 or 21 AU quota"],
+      fact: "Reads your transcript PDF",
       time: "5 min",
       guide: {
         label: "Step-by-step guide",
@@ -172,7 +172,7 @@ export const siteConfig = {
       category: "grades",
       isNew: false,
       desc: "See the average grade you need for each honours class",
-      facts: ["Type your CGPA or upload", "Grade needed per class"],
+      fact: "Type your CGPA or upload",
       time: "2 min",
       guide: {
         label: "Step-by-step guide",
@@ -185,7 +185,7 @@ export const siteConfig = {
       category: "grades",
       isNew: true,
       desc: "Track completed and remaining AUs across Core, ICC and BDE buckets from a Degree Audit or transcript PDF",
-      facts: ["Degree Audit or transcript PDF", "AY2026-27 targets"],
+      fact: "Degree Audit or transcript PDF",
       time: "2 min",
       guide: {
         label: "Degree Audit guide",
@@ -198,7 +198,7 @@ export const siteConfig = {
       category: "degree",
       isNew: true,
       desc: "Check Core, Major PE, ICC and BDE requirements for your programme",
-      facts: ["AY2026-27 intake", "600+ NTU programmes"],
+      fact: "AY2026-27 intake",
       time: "1 min",
       guide: null
     },
@@ -208,7 +208,7 @@ export const siteConfig = {
       category: "degree",
       isNew: true,
       desc: "Compare up to three programmes side by side, including total AUs and BDE budget",
-      facts: ["AY2026-27 intake", "Up to 3 programmes"],
+      fact: "AY2026-27 intake",
       time: "1 min",
       guide: null
     },
@@ -218,7 +218,7 @@ export const siteConfig = {
       category: "utilities",
       isNew: false,
       desc: "Export your timetable as a phone wallpaper or shareable image",
-      facts: ["Phone sized", "Uses your timetable"],
+      fact: "Phone sized",
       time: "1 min",
       guide: null
     },
@@ -228,7 +228,7 @@ export const siteConfig = {
       category: "utilities",
       isNew: true,
       desc: "Connect Claude or ChatGPT to NTUMods to ask about modules, indexes and exams",
-      facts: ["No sign-in", "Read-only course data"],
+      fact: "No sign-in",
       time: "1 min",
       guide: {
         label: "Read about it",

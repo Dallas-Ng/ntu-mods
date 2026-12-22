@@ -43,7 +43,16 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
-import { RelatedTools } from "@/components/tools/related-tools"
+import {
+  RelatedTools,
+  type RelatedToolHref
+} from "@/components/tools/related-tools"
+
+const FGO_RELATED_TOOLS: readonly RelatedToolHref[] = [
+  "/tools/cgpa-planner",
+  "/tools/degree-audit",
+  "/tools/au-requirements"
+]
 import { Checkbox } from "@/components/ui/checkbox"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Input } from "@/components/ui/input"
@@ -350,16 +359,7 @@ export default function FgoOptimiser() {
           ]}
         />
 
-        <RelatedTools
-          links={[
-            { href: "/tools/cgpa-planner", label: "CGPA Planner" },
-            { href: "/tools/degree-audit", label: "Degree Audit Checker" },
-            {
-              href: "/tools/au-requirements",
-              label: "Programme AU Requirements"
-            }
-          ]}
-        />
+        <RelatedTools tools={FGO_RELATED_TOOLS} />
       </div>
     )
   }
@@ -731,16 +731,7 @@ export default function FgoOptimiser() {
         </div>
       </div>
 
-      <RelatedTools
-        links={[
-          { href: "/tools/cgpa-planner", label: "CGPA Planner" },
-          { href: "/tools/degree-audit", label: "Degree Audit Checker" },
-          {
-            href: "/tools/au-requirements",
-            label: "Programme AU Requirements"
-          }
-        ]}
-      />
+      <RelatedTools tools={FGO_RELATED_TOOLS} />
     </div>
   )
 }

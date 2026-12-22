@@ -278,13 +278,10 @@ export default function AuCompare({
       )}
 
       <RelatedTools
-        links={[
-          {
-            href: "/tools/au-requirements",
-            label: "Programme AU Requirements"
-          },
-          { href: "/tools/degree-audit", label: "Degree Audit Checker" },
-          { href: "/tools/cgpa-planner", label: "CGPA Planner" }
+        tools={[
+          "/tools/au-requirements",
+          "/tools/degree-audit",
+          "/tools/cgpa-planner"
         ]}
       />
     </div>

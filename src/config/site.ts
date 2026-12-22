@@ -185,7 +185,7 @@ export const siteConfig = {
       category: "grades",
       isNew: true,
       desc: "Track completed and remaining AUs across Core, ICC and BDE buckets from a Degree Audit or transcript PDF",
-      facts: ["Degree Audit or transcript PDF", "All batches"],
+      facts: ["Degree Audit or transcript PDF", "AY2026-27 targets"],
       time: "2 min",
       guide: {
         label: "Degree Audit guide",

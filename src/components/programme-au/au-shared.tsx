@@ -77,6 +77,60 @@ export function CohortSourceMeta({
   )
 }
 
+export function DetectedProgrammeNote({
+  programme,
+  format,
+  matched
+}: {
+  programme?: string
+  format?: "transcript" | "degree_audit"
+  matched?: boolean
+}) {
+  if (!programme) return null
+  const doc = format === "transcript" ? "transcript" : "Degree Audit"
+  return (
+    <p className="text-muted-foreground text-xs leading-relaxed">
+      {matched
+        ? `Matched from your ${doc}: ${programme}.`
+        : `Your ${doc} lists ${programme}. Select the matching programme above.`}
+    </p>
+  )
+}
+
+export function OlderIntakeNotice({
+  cohort,
+  cohortLabel,
+  admissionYear,
+  context
+}: {
+  cohort: string
+  cohortLabel: string
+  admissionYear?: number
+  context: "targets" | "leftAu"
+}) {
+  const cohortStartYear = Number(cohort.slice(0, 4))
+  if (
+    admissionYear === undefined ||
+    !Number.isFinite(cohortStartYear) ||
+    admissionYear >= cohortStartYear
+  ) {
+    return null
+  }
+  const intakeLabel = `AY${admissionYear}-${String(admissionYear + 1).slice(2)}`
+  return (
+    <Alert variant="warning" role="note">
+      <Info />
+      <AlertDescription>
+        <p>
+          {context === "targets"
+            ? `Target AUs use the ${cohortLabel} intake. Your PDF starts in ${intakeLabel}, so confirm your exact graduation targets in your official Degree Audit.`
+            : `Programme total uses the ${cohortLabel} intake. Your PDF starts in ${intakeLabel}, so check AU left against your official Degree Audit.`}
+        </p>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
 export const YEAR_COLUMNS = [
   { key: "core", label: "Core" },
   { key: "majorPe", label: "Major PE" },

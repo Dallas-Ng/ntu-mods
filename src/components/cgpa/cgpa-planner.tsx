@@ -40,6 +40,10 @@ import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import {
+  DetectedProgrammeNote,
+  OlderIntakeNotice
+} from "@/components/programme-au/au-shared"
 import { ProgrammePicker } from "@/components/programme-au/programme-picker"
 import { RelatedTools } from "@/components/tools/related-tools"
 import { ToolSteps } from "@/components/tools/tool-steps"
@@ -154,6 +158,7 @@ const CgpaPlanner = () => {
     name: string
     format?: ParsedTranscript["format"]
     programme?: string
+    admissionYear?: number
   }>()
   const [programme, setProgramme] = useState<ProgrammeAuEntry | null>(null)
   const [programmeCohort, setProgrammeCohort] = useState(
@@ -341,7 +346,8 @@ const CgpaPlanner = () => {
       sample: false,
       name: fileName,
       format: parsed.format,
-      programme: parsed.programme
+      programme: parsed.programme,
+      admissionYear: parsed.admissionYear
     })
     const matched =
       !preserveProgramme && parsed.programme
@@ -497,21 +503,26 @@ const CgpaPlanner = () => {
             label="Programme (optional)"
             placeholder="Select your programme to estimate AU left"
           />
-          {!programme && source?.programme && (
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              Your{" "}
-              {source.format === "transcript" ? "transcript" : "Degree Audit"}{" "}
-              lists {source.programme}. Select the matching programme above.
-            </p>
+          {!programme && (
+            <DetectedProgrammeNote
+              programme={source?.programme}
+              format={source?.format}
+            />
           )}
           {programme && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <p className="text-muted-foreground text-xs">
                 {formatProgrammeDisplayName(programme)}: {programmeTotalAu} AU
                 total ({cohortFile.label} intake). AU left is estimated from AU
                 done. Adjust it if pass/fail AUs such as internship or ICC
                 reduce your remaining graded AUs.
               </p>
+              <OlderIntakeNotice
+                cohort={programmeCohort}
+                cohortLabel={cohortFile.label}
+                admissionYear={source?.admissionYear}
+                context="leftAu"
+              />
               {programme.flags?.hasPhysicsOption && (
                 <label className="flex cursor-pointer items-center gap-2 text-xs">
                   <Checkbox
@@ -814,13 +825,10 @@ const CgpaPlanner = () => {
       )}
 
       <RelatedTools
-        links={[
-          { href: "/tools/fgo-optimiser", label: "FGO Optimiser" },
-          { href: "/tools/degree-audit", label: "Degree Audit Checker" },
-          {
-            href: "/tools/au-requirements",
-            label: "Programme AU Requirements"
-          }
+        tools={[
+          "/tools/fgo-optimiser",
+          "/tools/degree-audit",
+          "/tools/au-requirements"
         ]}
       />
     </div>

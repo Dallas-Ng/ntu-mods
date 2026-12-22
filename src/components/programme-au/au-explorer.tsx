@@ -454,17 +454,18 @@ export default function ProgrammeAuExplorer() {
       )}
 
       <RelatedTools
-        links={[
-          { href: "/tools/degree-audit", label: "Degree Audit Checker" },
-          { href: "/tools/compare-programmes", label: "Compare Programmes" },
-          {
-            href: selected
-              ? `/tools/cgpa-planner?programme=${encodeURIComponent(selected.id)}&cohort=${encodeURIComponent(cohort)}${noPhysics ? "&noPhysics=1" : ""}`
-              : "/tools/cgpa-planner",
-            label: "CGPA Planner"
-          },
-          { href: "/bde", label: "Browse BDE modules" }
+        tools={[
+          "/tools/degree-audit",
+          "/tools/compare-programmes",
+          "/tools/cgpa-planner"
         ]}
+        hrefOverrides={
+          selected
+            ? {
+                "/tools/cgpa-planner": `/tools/cgpa-planner?programme=${encodeURIComponent(selected.id)}&cohort=${encodeURIComponent(cohort)}${noPhysics ? "&noPhysics=1" : ""}`
+              }
+            : undefined
+        }
       />
     </div>
   )

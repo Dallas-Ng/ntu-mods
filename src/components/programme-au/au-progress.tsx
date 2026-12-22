@@ -37,7 +37,7 @@ import { RelatedTools } from "@/components/tools/related-tools"
 import { TranscriptDropzone } from "@/components/tools/transcript-dropzone"
 import { TranscriptSource } from "@/components/tools/transcript-source"
 import { ProgrammePicker } from "./programme-picker"
-import { fmtAu } from "./au-shared"
+import { DetectedProgrammeNote, fmtAu, OlderIntakeNotice } from "./au-shared"
 
 function ProgressBar({
   label,
@@ -120,10 +120,8 @@ export default function AuProgress({
   const { stateTimetable, timetableIndex } = useTimetable()
   const { modules } = useAllModules()
 
-  const programmes = useMemo(
-    () => getProgrammeAuCohort(cohort).programmes,
-    [cohort]
-  )
+  const cohortFile = useMemo(() => getProgrammeAuCohort(cohort), [cohort])
+  const programmes = cohortFile.programmes
   const selected = programmeId
     ? getProgrammeById(programmeId, cohort)
     : undefined
@@ -362,13 +360,13 @@ export default function AuProgress({
           onClear={clearProgramme}
           label="Programme"
         />
-        {parsed?.programme && (
-          <p className="text-muted-foreground text-xs leading-relaxed">
-            {matchedProgramme && matchedProgramme.id === programmeId
-              ? `Matched from your ${isTranscript ? "transcript" : "Degree Audit"}: ${parsed.programme}.`
-              : `Your ${isTranscript ? "transcript" : "Degree Audit"} lists ${parsed.programme}. Pick the matching programme above if the auto-match is wrong.`}
-          </p>
-        )}
+        <DetectedProgrammeNote
+          programme={parsed?.programme}
+          format={parsed?.format}
+          matched={Boolean(
+            matchedProgramme && matchedProgramme.id === programmeId
+          )}
+        />
         {selected?.flags.hasPhysicsOption && (
           <div className="flex items-center justify-between gap-4">
             <label
@@ -403,12 +401,18 @@ export default function AuProgress({
         )
       ) : selected && targets && summary ? (
         <div className="space-y-4">
+          <OlderIntakeNotice
+            cohort={cohort}
+            cohortLabel={cohortFile.label}
+            admissionYear={parsed.admissionYear}
+            context="targets"
+          />
           <div className={cn(cardVariants(), "space-y-5 p-5")}>
             <div className="space-y-1">
               <SectionHeading as="h3">{selected.name}</SectionHeading>
               <p className="text-muted-foreground text-xs">
                 {selected.durationYears} years, {fmtAu(targets.total)} AU
-                requirement
+                requirement ({cohortFile.label} intake)
               </p>
             </div>
 
@@ -525,13 +529,10 @@ export default function AuProgress({
       )}
 
       <RelatedTools
-        links={[
-          { href: "/tools/cgpa-planner", label: "CGPA Planner" },
-          { href: "/tools/fgo-optimiser", label: "FGO Optimiser" },
-          {
-            href: "/tools/au-requirements",
-            label: "Programme AU Requirements"
-          }
+        tools={[
+          "/tools/cgpa-planner",
+          "/tools/fgo-optimiser",
+          "/tools/au-requirements"
         ]}
       />
     </div>

@@ -233,7 +233,7 @@ export function buildAiCatalog({
         "text/html",
         "/tools/degree-audit",
         "NTU Degree Audit Checker",
-        "Browser-based Degree Audit and transcript progress checker. Upload a Degree Audit or transcript PDF to see completed and remaining AUs across Core, ICC and BDE buckets for any batch. Files are processed locally.",
+        "Browser-based Degree Audit and transcript progress checker. Upload a Degree Audit or transcript PDF to see completed AUs across Core, ICC and BDE buckets, compared against AY2026-27 intake targets (earlier batches should confirm target totals in their official Degree Audit). Files are processed locally.",
         ["degree audit", "au", "grades", "ntu"],
         [
           "Which Core, ICC and BDE requirements do I still need to clear?",

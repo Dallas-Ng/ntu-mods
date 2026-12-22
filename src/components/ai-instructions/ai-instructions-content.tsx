@@ -123,7 +123,7 @@ Tool at ntumods.com/tools/au-requirements that shows NTU's published programme A
 Tool at ntumods.com/tools/compare-programmes that compares up to three NTU degree programmes side by side for the AY2026-27 Year 1 intake. It shows total AUs, Core, Major PE, ICC, BDE budget, whether a 15 AU minor fits within the BDE budget and typical year-by-year loads. Data comes from NTU's "Summary of Academic Unit Requirements for Degree Programme at NTU" PDF.
 
 ### Degree Audit Checker
-Tool at ntumods.com/tools/degree-audit that tracks completed and remaining AUs across Core, ICC and BDE buckets for any batch. The student uploads an NTU Degree Audit PDF or an official transcript PDF, parsed entirely in the browser and never sent to a server. The parsed transcript is shared in session storage for the tab and can be reused by the CGPA Planner and FGO Optimiser.
+Tool at ntumods.com/tools/degree-audit that tracks completed AUs across Core, ICC and BDE buckets and compares them against AY2026-27 intake requirements. Earlier batches can still see their completed AUs, and should confirm exact target totals against their official Degree Audit. The student uploads an NTU Degree Audit PDF or an official transcript PDF, parsed entirely in the browser and never sent to a server. The parsed transcript is shared in session storage for the tab and can be reused by the CGPA Planner and FGO Optimiser.
 
 ### Wallpaper Maker
 Exports the timetable as a phone lockscreen wallpaper or shareable image at ntumods.com/screenshot. Includes presets for common screen dimensions.

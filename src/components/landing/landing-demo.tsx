@@ -101,7 +101,13 @@ const LandingDemo = () => {
       <div
         key={current.id}
         className="bg-background animate-in fade-in h-[56vh] min-h-[360px] w-full overflow-hidden rounded-2xl duration-500">
-        <TimetableTable moduleIndexMap={current.timetable} fullCell={roomy} />
+        <TimetableTable
+          moduleIndexMap={current.timetable}
+          fullCell={roomy}
+          fillHeight
+          mobileScroll
+          onUserScroll={() => setStopped(true)}
+        />
       </div>
     </div>
   )

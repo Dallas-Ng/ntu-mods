@@ -4,10 +4,14 @@
 // drift from what the page registers (handlers.ts is keyed by these names).
 
 import {
+  GENERATION_LIST_LIMITS,
   MAX_PROGRAMME_ID_LENGTH,
   MAX_QUERY_LENGTH,
   MCP_EXAMS_DEFAULT_LIMIT,
   MCP_EXAMS_MAX_LIMIT,
+  MCP_PLAN_DEFAULT_RESULTS,
+  MCP_PLAN_MAX_MODULES,
+  MCP_PLAN_MAX_RESULTS,
   MCP_PROGRAMME_AU_DEFAULT_LIMIT,
   MCP_PROGRAMME_AU_MAX_LIMIT,
   MCP_SEARCH_DEFAULT_LIMIT,
@@ -70,6 +74,28 @@ const object = (
   additionalProperties: false
 })
 
+const PROGRAMME = {
+  type: "string",
+  maxLength: MAX_PROGRAMME_ID_LENGTH,
+  description:
+    "Programme id from get_programme_au, such as single-major/computer-science-pi, or a name that matches only one programme."
+} as const
+
+const COHORT = {
+  type: "string",
+  pattern: "^\\d{4}-\\d{4}$",
+  description:
+    "Intake cohort such as 2026-2027. Defaults to the latest. An unknown cohort is an error that lists the available ones."
+} as const
+
+const NO_PHYSICS = {
+  type: "boolean",
+  description:
+    "Use the AU totals for students without A Level Physics who need to read PH1012 Physics A."
+} as const
+
+const AU_DONE = { type: "number", minimum: 0, maximum: 300 } as const
+
 const BDE_TOPICS = MODULE_TOPICS.filter((t) => t.scope === "bde").map(
   (t) => t.slug
 )
@@ -101,24 +127,29 @@ const GENERATION_CONFIG = object({
   },
   lunchBreaks: {
     type: "array",
+    maxItems: GENERATION_LIST_LIMITS.lunchBreaks,
     items: SLOT_WINDOW,
     description: "Windows to keep clear, at most one per day."
   },
   loadPreference: { type: "string", enum: ["compact", "spread"] },
   skippableTypes: {
     type: "array",
+    maxItems: GENERATION_LIST_LIMITS.skippableTypes,
     items: { type: "string", enum: ["LEC", "TUT", "LAB", "SEM", "DES", "PRJ"] },
     description: "Class types the generator may leave out of a combination."
   },
   blacklistedTimeslots: {
     type: "array",
+    maxItems: GENERATION_LIST_LIMITS.blacklistedTimeslots,
     items: SLOT_WINDOW,
     description: "Hard blocks: no class may overlap these windows."
   },
   preferredFreeDays: {
     type: "array",
-    items: { type: "integer", minimum: 1, maximum: 7 },
-    description: "Soft preference for days with no class."
+    maxItems: GENERATION_LIST_LIMITS.preferredFreeDays,
+    items: { type: "integer", minimum: 1, maximum: 5 },
+    description:
+      "Soft preference for weekdays with no class (1 = Monday, 5 = Friday). To insist on a free day, block all of it with blacklistedTimeslots."
   },
   maxDailyHours: {
     type: "number",
@@ -132,6 +163,7 @@ const GENERATION_CONFIG = object({
   },
   avoidBackToBackTypes: {
     type: "array",
+    maxItems: GENERATION_LIST_LIMITS.avoidBackToBackTypes,
     items: {
       type: "array",
       minItems: 2,
@@ -341,7 +373,7 @@ export const WEBMCP_TOOLS = [
     name: "get_programme_au",
     title: "Get programme AU requirements",
     description:
-      "Academic unit (AU) requirements by cohort for NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query, category or exact programme id. Returns cohort metadata, footnotes and matched programmes with computed bucket totals; year-by-year totals are included when id is given or at most 10 programmes match. Entries marked TBC have no published numbers yet. Use noPhysics for the totals for students without A Level Physics who read PH1012.",
+      "Academic unit (AU) requirements by cohort for NTU degree programmes, from NTU's published Programme AU Requirements PDF. Filter by text query, category or exact programme id. Returns cohort metadata, footnotes and matched programmes with computed bucket totals; year-by-year totals are included when id is given or at most 10 programmes match. Entries marked TBC have no published numbers yet. Use noPhysics for the totals for students without A Level Physics who read PH1012. To compare degrees, call it once per degree.",
     inputSchema: object({
       query: {
         type: "string",
@@ -383,6 +415,85 @@ export const WEBMCP_TOOLS = [
         description: `Default ${MCP_PROGRAMME_AU_DEFAULT_LIMIT}.`
       }
     }),
+    readOnly: true
+  },
+
+  {
+    name: "check_degree_progress",
+    title: "Degree progress",
+    description:
+      "How many AU an NTU student still needs in Core, Major PE, ICC and BDE to graduate, from the AU they have completed in each. Use for 'how many BDEs do I have left' or 'am I on track to graduate'. Ask for the AU counts, which are in the student's Degree Audit. Never send names, matriculation numbers or grades.",
+    inputSchema: object(
+      {
+        programme: PROGRAMME,
+        coreCompleted: { ...AU_DONE, description: "Major Core AU completed." },
+        majorPeCompleted: {
+          ...AU_DONE,
+          description: "Major Prescribed Elective (MPE) AU completed."
+        },
+        iccCompleted: {
+          ...AU_DONE,
+          description:
+            "Interdisciplinary Collaborative Core AU completed, all types."
+        },
+        bdeCompleted: {
+          ...AU_DONE,
+          description: "Broadening and Deepening Elective AU completed."
+        },
+        cohort: COHORT,
+        noPhysics: NO_PHYSICS
+      },
+      [
+        "programme",
+        "coreCompleted",
+        "majorPeCompleted",
+        "iccCompleted",
+        "bdeCompleted"
+      ]
+    ),
+    readOnly: true
+  },
+  {
+    name: "plan_timetable",
+    title: "Plan a timetable",
+    description:
+      "Build clash-free NTU timetables for a list of module codes in the latest semester. Picks one class index per module, applies preferences such as free days, lunch breaks and start times, and returns ranked options with class times, a link that opens each one in NTUMods, and any exam clashes. Use when a student asks which indexes to take or how to fit modules together. Does not read or change a saved plan.",
+    inputSchema: object(
+      {
+        modules: {
+          type: "array",
+          minItems: 1,
+          maxItems: MCP_PLAN_MAX_MODULES,
+          items: object(
+            {
+              code: CODE,
+              index: {
+                type: "string",
+                maxLength: 12,
+                description: "Class index to keep fixed. Omit to choose any."
+              }
+            },
+            ["code"]
+          )
+        },
+        config: GENERATION_CONFIG,
+        maxResults: {
+          type: "integer",
+          minimum: 1,
+          maximum: MCP_PLAN_MAX_RESULTS,
+          description: `Default ${MCP_PLAN_DEFAULT_RESULTS}.`
+        }
+      },
+      ["modules"]
+    ),
+    readOnly: true
+  },
+  {
+    name: "get_academic_calendar",
+    title: "Academic calendar",
+    description:
+      "NTU's academic calendar: the current teaching week, semester start dates, every teaching week, recess, revision and exam weeks, public holidays and early dismissals. Use for 'what week is it at NTU' or 'when is recess week'. For one module's exam use get_exam.",
+    inputSchema: object({}),
     readOnly: true
   },
 
@@ -603,7 +714,7 @@ export const WEBMCP_TOOLS = [
     name: "calculate_cgpa_targets",
     title: "CGPA planner",
     description:
-      "For each honours class (Highest Distinction 4.50, Distinction 4.00, Merit 3.50, Honours 3.00), the average grade needed over the remaining AU, whether it is secured, possible or out of reach, and the lowest letter grade that gets there. Unofficial; some programmes set their own bands.",
+      "What an NTU student needs to score to reach each honours class. For each class (Highest Distinction 4.50, Distinction 4.00, Merit 3.50, Honours 3.00), the average grade needed over the remaining AU, whether it is secured, possible or out of reach, and the lowest letter grade that gets there. Unofficial; some programmes set their own bands.",
     inputSchema: object(
       {
         currentCgpa: { type: "number", minimum: 0, maximum: 5 },
@@ -622,7 +733,7 @@ export const WEBMCP_TOOLS = [
     name: "project_cgpa",
     title: "Project CGPA",
     description:
-      "Final CGPA and honours class if the remaining AU all earn a given letter grade.",
+      "An NTU student's final CGPA and honours class if the remaining AU all earn a given letter grade.",
     inputSchema: object(
       {
         currentCgpa: { type: "number", minimum: 0, maximum: 5 },
@@ -639,10 +750,18 @@ export const WEBMCP_TOOLS = [
   },
 
   {
+    name: "get_fgo_rules",
+    title: "FGO (S/U) rules",
+    description:
+      "How NTU's Flexible Grading Option (FGO, formerly the S/U option) works: quota, the Core, ICC and MPE cap, excluded courses, Pass and No Record, and when to declare. Says which rules NTU's public pages confirm. Call it before giving advice on FGO or S/U.",
+    inputSchema: object({}),
+    readOnly: true
+  },
+  {
     name: "optimise_fgo",
     title: "FGO optimiser",
     description:
-      "Find the CGPA-maximising Flexible Grading Option picks from all letter-graded modules. Include ineligible modules with eligible=false so they still count towards CGPA. Supply previously used FGO AU separately, including No Record modules. Runs locally with numeric grade points and module positions. Unofficial. Confirm eligibility and quota with NTU.",
+      "Choose which modules an NTU student should FGO (S/U) for the highest CGPA. Finds the best set within the quota from all letter-graded modules. Send only AU, grade points and flags, in order, and keep the module names yourself: the result gives positions. Never send names, module codes or a transcript. Include ineligible modules with eligible=false so they still count towards CGPA. Supply previously used FGO AU separately, including No Record modules. Grade points: A+/A 5, A- 4.5, B+ 4, B 3.5, B- 3, C+ 2.5, C 2, D+ 1.5, D 1, F 0. Unofficial. Confirm eligibility and quota with NTU.",
     inputSchema: object(
       {
         quota: { type: "integer", enum: [21, 24] },
@@ -673,7 +792,7 @@ export const WEBMCP_TOOLS = [
               eligible: {
                 type: "boolean",
                 description:
-                  "False for modules that cannot use FGO, including failing grades."
+                  "False for modules that cannot use FGO: Final Year Projects, internships, attachments and courses with an academic sanction. Failed modules can use it."
               }
             },
             ["au", "gradePoints", "bde", "eligible"]

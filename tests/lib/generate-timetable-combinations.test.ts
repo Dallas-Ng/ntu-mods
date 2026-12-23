@@ -224,6 +224,62 @@ describe("generateCombinations", () => {
     expect(duplicatesSkipped).toBe(1)
   })
 
+  it.each([
+    ["minGapBetweenClasses", { minGapBetweenClasses: 1 }],
+    ["maxDailyHours", { maxDailyHours: 2 }]
+  ])("counts a class split across weeks once for %s", (_, preference) => {
+    const { combinations } = generateCombinations(
+      ["A"],
+      {
+        A: {
+          A1: [
+            { ...idx(1, "0900-1050"), remarks: "Teaching Wk1-9,11-13" },
+            { ...idx(1, "0900-1050"), remarks: "Teaching Wk10" }
+          ]
+        }
+      },
+      { ...DEFAULT_GENERATION_CONFIG, ...preference }
+    )
+    expect(combinations).toHaveLength(1)
+  })
+
+  it("counts a class split across weeks once when ranking", () => {
+    const { combinations } = generateCombinations(
+      ["A", "B"],
+      {
+        A: {
+          A1: [
+            { ...idx(1, "0900-1050"), remarks: "Teaching Wk1-9,11-13" },
+            { ...idx(1, "0900-0950"), remarks: "Teaching Wk10" }
+          ],
+          A2: [idx(2, "0900-1150")]
+        },
+        B: { B1: [idx(3, "0900-1050")] }
+      },
+      { ...DEFAULT_GENERATION_CONFIG, loadPreference: "spread" }
+    )
+    expect(combinations.map((c) => c.timetable.A)).toEqual(["A1", "A2"])
+  })
+
+  it.each([
+    ["maxConsecutiveSlots", { maxConsecutiveSlots: 6 }],
+    ["avoidBackToBackTypes", { avoidBackToBackTypes: [["LEC", "TUT"]] }],
+    ["minGapBetweenClasses", { minGapBetweenClasses: 1 }]
+  ] as [string, Partial<GenerationConfig>][])(
+    "treats a class ending at 10:20 and one starting at 10:30 as back to back for %s",
+    (_, preference) => {
+      const { combinations } = generateCombinations(
+        ["A", "B"],
+        {
+          A: { A1: [idx(1, "0830-1020")] },
+          B: { B1: [idx(1, "1030-1220", "TUT")] }
+        },
+        { ...DEFAULT_GENERATION_CONFIG, ...preference }
+      )
+      expect(combinations).toEqual([])
+    }
+  )
+
   it("truncates once maxResults is reached", () => {
     const allIndexes: Record<string, Indexes> = {
       A: {

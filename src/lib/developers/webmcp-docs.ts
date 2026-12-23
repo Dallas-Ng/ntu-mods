@@ -17,7 +17,9 @@ const GROUPS: [string, string[]][] = [
       "find_compatible_indexes",
       "get_exam",
       "list_exams",
-      "get_programme_au"
+      "get_programme_au",
+      "check_degree_progress",
+      "get_academic_calendar"
     ]
   ],
   [
@@ -38,7 +40,12 @@ const GROUPS: [string, string[]][] = [
   ],
   [
     "Generation",
-    ["get_generation_config", "update_generation_config", "generate_timetables"]
+    [
+      "get_generation_config",
+      "update_generation_config",
+      "generate_timetables",
+      "plan_timetable"
+    ]
   ],
   [
     "Share, export and favourites",
@@ -50,7 +57,10 @@ const GROUPS: [string, string[]][] = [
       "set_favourite"
     ]
   ],
-  ["Grades", ["calculate_cgpa_targets", "project_cgpa", "optimise_fgo"]],
+  [
+    "Grades",
+    ["calculate_cgpa_targets", "project_cgpa", "get_fgo_rules", "optimise_fgo"]
+  ],
   ["Page-specific", ["get_current_module"]]
 ]
 
@@ -81,6 +91,14 @@ export const HUMAN_TOOL_SUMMARIES: Record<string, string> = {
   list_exams: "Lists exams for a semester by search text or date.",
   get_programme_au:
     "Shows NTU programme AU requirements by cohort, with totals and year-by-year breakdowns, including an option for students without A Level Physics.",
+  check_degree_progress:
+    "Works out the AU you still need in each category from the AU you have completed.",
+  get_academic_calendar:
+    "Tells you the current teaching week, semester dates, recess, exams and holidays.",
+  plan_timetable:
+    "Builds clash-free timetables from a list of modules without touching your saved plans.",
+  get_fgo_rules:
+    "Explains how the Flexible Grading Option (FGO, formerly S/U) works.",
   get_timetable:
     "Shows your saved plan, including modules, indexes, custom blocks, total AU and clashes.",
   list_plans: "Summarises all five saved plans and says which one is active.",

@@ -271,24 +271,30 @@ const PrivacyContent = () => {
 
         <p>
           Our public MCP server at ntumods.com/mcp gives AI assistants read-only
-          access to the same public module, class index and exam data. It needs
-          no account or key and does not read or change anything stored in your
-          browser. For each call we log the tool name, the result status, how
-          long it took, and the name of the client (the MCP client name, or the
-          start of its User-Agent). The same details, without an IP address, are
-          kept as anonymous usage counts in Cloudflare Workers Analytics Engine,
-          and sent to PostHog with what the client reports about itself (its
-          name, version and protocol details). We do not log what you or the
-          assistant searched for or asked about, and we do not store calls in
-          our own database. We do not share these logs beyond those providers,
-          and we do not use them for advertising. As with the API, we count
-          requests per IP address using Cloudflare&apos;s rate limiting, and
-          Cloudflare may keep standard server logs, including IP addresses. The
-          assistant you connect is a separate service, and what you tell it is
-          handled by its provider under that provider&apos;s own privacy policy.
-          We keep no account or profile for MCP users, so we have nothing of
-          ours to look up or delete. Server logs held by Cloudflare follow its
-          retention settings. For questions or requests, email{" "}
+          access to the same public data, and to planning tools such as the
+          CGPA, FGO, degree progress and timetable tools. It needs no account or
+          key and does not read or change anything stored in your browser. When
+          you ask your assistant a planning question, it sends us the values
+          that tool needs, such as module codes for a timetable, or CGPA, AU and
+          grade points for a grade question. The grade tools do not accept
+          names, module codes or transcripts. We use these values only to work
+          out the answer, and we do not log or store them. For each call we log
+          the tool name, the result status, how long it took, and the name of
+          the client (the MCP client name, or the start of its User-Agent). The
+          same details, without an IP address, are kept as anonymous usage
+          counts in Cloudflare Workers Analytics Engine, and sent to PostHog
+          with what the client reports about itself (its name, version and
+          protocol details). We do not log what you or the assistant searched
+          for or asked about, and we do not store calls in our own database. We
+          do not share these logs beyond those providers, and we do not use them
+          for advertising. As with the API, we count requests per IP address
+          using Cloudflare&apos;s rate limiting, and Cloudflare may keep
+          standard server logs, including IP addresses. The assistant you
+          connect is a separate service, and what you tell it is handled by its
+          provider under that provider&apos;s own privacy policy. We keep no
+          account or profile for MCP users, so we have nothing of ours to look
+          up or delete. Server logs held by Cloudflare follow its retention
+          settings. For questions or requests, email{" "}
           <TextLink href="mailto:feedback@ntumods.com">
             feedback@ntumods.com
           </TextLink>{" "}

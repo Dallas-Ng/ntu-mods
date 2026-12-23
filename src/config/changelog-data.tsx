@@ -91,6 +91,47 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Plan your degree with ChatGPT or Claude",
+    date: "23 Dec 2026",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Connect{" "}
+            <ChangelogLink href="/developers/mcp">NTUMods</ChangelogLink> to
+            your AI assistant and it can now build clash-free timetables, choose
+            modules for FGO (S/U), work out CGPA targets, count the AU you have
+            left, compare programmes and check the academic calendar. It
+            receives only the values you give your assistant, and we do not log
+            or store them.
+          </>
+        )
+      },
+      {
+        category: "Content",
+        content: (
+          <>
+            A new guide on{" "}
+            <ChangelogLink href="/articles/ntu-chatgpt-claude-module-planning">
+              planning with ChatGPT and Claude
+            </ChangelogLink>
+            , and a worked example in the{" "}
+            <ChangelogLink href="/articles/ntu-fgo-su-option-guide">
+              FGO guide
+            </ChangelogLink>
+            .
+          </>
+        )
+      },
+      {
+        category: "Bug Fix",
+        content:
+          "Generate Timetable now applies your back-to-back, minimum gap and daily hours settings correctly. Before, some had no effect and others hid timetables that fit. It also ranks timetables more accurately when a class is listed more than once for different weeks."
+      }
+    ]
+  },
+  {
     title: "Redesigned academic calendar",
     date: "23 Dec 2026",
     items: [

@@ -206,7 +206,7 @@ export function buildAiCatalog({
         "text/html",
         "/tools/cgpa-planner",
         "NTU CGPA planner",
-        "Browser-based CGPA projections and honours targets. In-browser agents can call calculate_cgpa_targets and project_cgpa via WebMCP using grade summaries. The planner processes transcript PDFs locally.",
+        "Browser-based CGPA projections and honours targets. Agents can call calculate_cgpa_targets and project_cgpa on the MCP server or via WebMCP using grade summaries. The planner processes transcript PDFs locally.",
         ["cgpa", "grades", "ntu"],
         [
           "What grades do I need for Distinction?",
@@ -218,7 +218,7 @@ export function buildAiCatalog({
         "text/html",
         "/tools/fgo-optimiser",
         "NTU FGO optimiser",
-        "Browser-based Flexible Grading Option optimisation. In-browser agents can call optimise_fgo via WebMCP with numeric module summaries and the applicable quota. The optimiser processes transcript PDFs locally.",
+        "Browser-based Flexible Grading Option optimisation. Agents can call get_fgo_rules and optimise_fgo on the MCP server or via WebMCP with numeric module summaries and the applicable quota. The optimiser processes transcript PDFs locally.",
         ["fgo", "cgpa", "ntu"],
         [
           "Which eligible modules should I use FGO on?",

@@ -22,7 +22,17 @@ const chooser = [
   [
     "Programme AU requirements, BDE budget or minor fit by intake",
     "get_programme_au"
-  ]
+  ],
+  ["AU left to graduate", "check_degree_progress"],
+  ["Which indexes to take so modules do not clash", "plan_timetable"],
+  [
+    "The teaching week, recess, exam weeks or holidays",
+    "get_academic_calendar"
+  ],
+  ["The grades needed for an honours class", "calculate_cgpa_targets"],
+  ["CGPA after averaging a certain grade", "project_cgpa"],
+  ["How FGO (S/U) works", "get_fgo_rules"],
+  ["Which modules to use FGO (S/U) on", "optimise_fgo"]
 ]
 ---
 
@@ -68,8 +78,9 @@ const chooser = [
     </div>
     <p>
       Ask your question in plain words and your assistant picks the matching
-      tool. Your timetable, plans, favourites and CGPA live in your own browser,
-      so this server cannot see them. The <TextLink href="/developers/webmcp"
+      tool. Your saved timetable, plans, favourites and transcript live in your
+      own browser, so this server cannot see them. The grade tools work only on
+      the numbers your assistant sends. The <TextLink href="/developers/webmcp"
         >WebMCP tools</TextLink
       > cover those.
     </p>

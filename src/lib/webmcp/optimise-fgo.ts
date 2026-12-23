@@ -1,4 +1,6 @@
-import { cgpa, optimise, quotaUsage, type Mod } from "@/lib/fgo"
+import { siteConfig } from "@/config/site"
+import type { Mod } from "@/lib/fgo"
+import { cgpa, optimise, quotaUsage } from "@/lib/fgo-optimise"
 
 import { ToolError, type ToolHandler } from "./core"
 
@@ -56,7 +58,7 @@ export const optimiseFgo: ToolHandler = ({
       au,
       gp: gradePoints,
       status: "graded",
-      locked: !eligible || gradePoints === 0,
+      locked: !eligible,
       code: "",
       name: "",
       term: "",
@@ -70,6 +72,7 @@ export const optimiseFgo: ToolHandler = ({
     projectedCgpa: cgpa(grades, selected),
     selectedModulePositions: [...selected].map(Number).sort((a, b) => a - b),
     quotaUsedAfter: quotaUsage(grades, selected, bde, extra),
-    note: "Positions start at 1. Confirm FGO eligibility and quota with NTU."
+    note: "Positions start at 1. Unofficial. An F becomes No Record: it leaves CGPA but earns no AU. FGO declarations are final, so confirm eligibility, quota and minimum letter-graded AU in the NTU FGO portal first.",
+    url: `${siteConfig.url}/tools/fgo-optimiser`
   }
 }

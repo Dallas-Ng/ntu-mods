@@ -11,7 +11,14 @@ const TOPIC_BY_TOOL = {
   get_vacancies: "index vacancies",
   get_exam: "exam timetables",
   list_exams: null,
-  get_programme_au: "programme AU requirements"
+  get_programme_au: "programme AU requirements",
+  check_degree_progress: "degree progress",
+  plan_timetable: "timetable planning",
+  get_academic_calendar: "the academic calendar",
+  calculate_cgpa_targets: "CGPA planning",
+  project_cgpa: null,
+  get_fgo_rules: "FGO (S/U) choices",
+  optimise_fgo: null
 } as const satisfies Record<McpToolName, string | null>
 
 /** "module records, class indexes, ... and programme AU requirements" */

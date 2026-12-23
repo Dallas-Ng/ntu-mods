@@ -4,7 +4,6 @@
 
 import { useBoundState } from "@/state/bound.state"
 
-import { classFor, GRADES, planBands, projectedCgpa } from "@/lib/cgpa"
 import {
   customCourseIdFromKey,
   customCourseModuleKey,
@@ -29,6 +28,7 @@ import {
   describeSlot,
   examResult,
   filterExams,
+  findExamClashes,
   listSemestersResult,
   moduleIndexesResult,
   moduleNotFound,
@@ -65,13 +65,13 @@ import { fetchSeasonIndexes } from "@/hooks/use-season-indexes"
 
 import { isToolError, ToolError, type ToolHandler } from "./core"
 import type { WebMcpToolName } from "./definitions"
+import { isValidHhmm, sanitiseGenerationConfig } from "./generation-input"
 
 // ─── small helpers ──────────────────────────────────────────────────────────
 
 const PLAN_COUNT = 5
 const FIXED_TIME = /^\d{4}-\d{4}$/ // e.g. "0830-0920"
 const MODULE_PATH = /^\/mods\/([A-Z0-9]+)/i // e.g. "/mods/SC1001" -> "SC1001"
-const CLOCK_TIME = /^(\d{1,2})[.:](\d{2})\s*(am|pm)$/i // e.g. "9.00 am" -> "9", "00", "am"
 const ALLOWED_PATH =
   /^\/(?:(?:timetable|mods|exams|tools|articles|faq|links|changelog|settings|screenshot|privacy|feedback|ai-instructions|sitemap)(?:\/[A-Za-z0-9_-]+){0,3})?(?:\?[A-Za-z0-9_\-=&.%]*)?$/ // e.g. "/mods/SC1001"
 
@@ -95,12 +95,6 @@ function confirmWithUser(message: string) {
     throw new ToolError("The user declined, so nothing was changed.")
   }
 }
-
-const isValidHhmm = (value: unknown): value is number =>
-  Number.isInteger(value) &&
-  (value as number) >= 0 &&
-  (value as number) <= 2359 &&
-  (value as number) % 100 < 60
 
 // ─── data ───────────────────────────────────────────────────────────────────
 
@@ -273,40 +267,6 @@ function findClashes(entries: PlanEntry[]) {
   return clashes
 }
 
-/** "9.00 am" -> minutes since midnight; NaN if the format is unfamiliar. */
-const examMinutes = (value: string) => {
-  const m = CLOCK_TIME.exec(value.trim())
-  if (!m) return NaN
-  return (
-    ((Number(m[1]) % 12) + (m[3].toLowerCase() === "pm" ? 12 : 0)) * 60 +
-    Number(m[2])
-  )
-}
-
-function findExamClashes(
-  exams: Awaited<ReturnType<typeof fetchSeasonExams>>,
-  codes: string[]
-) {
-  const mine = codes.flatMap((code) => (exams[code] ? [exams[code]] : []))
-  const clashes: { between: [string, string]; date: string }[] = []
-  for (let i = 0; i < mine.length; i++) {
-    for (let j = i + 1; j < mine.length; j++) {
-      const a = mine[i]
-      const b = mine[j]
-      if (a.date !== b.date) continue
-      const [aS, aE, bS, bE] = [
-        a.start_time,
-        a.end_time,
-        b.start_time,
-        b.end_time
-      ].map(examMinutes)
-      if (aS < bE && bS < aE)
-        clashes.push({ between: [a.key, b.key], date: a.date })
-    }
-  }
-  return { exams: mine, clashes }
-}
-
 async function describePlan(planIndex: number) {
   const [plan, seasonExams] = await Promise.all([
     loadPlan(planIndex),
@@ -411,82 +371,6 @@ async function addModule(
     plan: planIndex + 1,
     clashesWith: [...new Set(clashesWith)]
   }
-}
-
-function sanitiseGenerationConfig(input: unknown): Partial<GenerationConfig> {
-  if (!input || typeof input !== "object") return {}
-  const c = input as Record<string, unknown>
-  const out: Partial<GenerationConfig> = {}
-  const timeWindow = (w: unknown) => {
-    const o = w as { day?: number; startTime?: number; endTime?: number }
-    if (
-      !Number.isInteger(o?.day) ||
-      !isValidHhmm(o?.startTime) ||
-      !isValidHhmm(o?.endTime) ||
-      hhmmToMinutes(o.endTime) <= hhmmToMinutes(o.startTime)
-    ) {
-      throw new ToolError(
-        "Each time window needs day, startTime and a later endTime."
-      )
-    }
-    return { day: o.day!, startTime: o.startTime, endTime: o.endTime }
-  }
-  for (const key of ["dayStartTime", "dayEndTime"] as const) {
-    if (c[key] === undefined) continue
-    if (!isValidHhmm(c[key]))
-      throw new ToolError(`${key} must be an HHMM time.`)
-    out[key] = c[key] as number
-  }
-  for (const key of [
-    "maxConsecutiveSlots",
-    "minGapBetweenClasses",
-    "maxDailyHours"
-  ] as const) {
-    if (c[key] === undefined) continue
-    if (typeof c[key] !== "number" || (c[key] as number) < 0) {
-      throw new ToolError(`${key} must be a non-negative number.`)
-    }
-    out[key] = c[key] as number
-  }
-  if (c.loadPreference !== undefined) {
-    if (c.loadPreference !== "compact" && c.loadPreference !== "spread") {
-      throw new ToolError('loadPreference must be "compact" or "spread".')
-    }
-    out.loadPreference = c.loadPreference
-  }
-  if (c.preferredDayOrder !== undefined) {
-    if (
-      !["front-load", "back-load", "none"].includes(
-        c.preferredDayOrder as string
-      )
-    ) {
-      throw new ToolError(
-        "preferredDayOrder must be front-load, back-load or none."
-      )
-    }
-    out.preferredDayOrder =
-      c.preferredDayOrder as GenerationConfig["preferredDayOrder"]
-  }
-  if (Array.isArray(c.lunchBreaks))
-    out.lunchBreaks = c.lunchBreaks.map(timeWindow)
-  if (Array.isArray(c.blacklistedTimeslots))
-    out.blacklistedTimeslots = c.blacklistedTimeslots.map(timeWindow)
-  if (Array.isArray(c.preferredFreeDays)) {
-    out.preferredFreeDays = c.preferredFreeDays.filter(
-      (d): d is number => Number.isInteger(d) && d >= 1 && d <= 7
-    )
-  }
-  if (Array.isArray(c.skippableTypes)) {
-    out.skippableTypes = c.skippableTypes.filter((t): t is IndexType =>
-      ["LEC", "TUT", "LAB", "SEM", "DES", "PRJ"].includes(t as string)
-    )
-  }
-  if (Array.isArray(c.avoidBackToBackTypes)) {
-    out.avoidBackToBackTypes = c.avoidBackToBackTypes.filter(
-      (p): p is [IndexType, IndexType] => Array.isArray(p) && p.length === 2
-    )
-  }
-  return out
 }
 
 // ─── handlers ───────────────────────────────────────────────────────────────
@@ -1071,56 +955,32 @@ const handlers: Record<WebMcpToolName, ToolHandler> = {
     return { code, favourite: wanted }
   },
 
-  calculate_cgpa_targets: (args) => {
-    const { cgpa, done, remaining } = cgpaInputs(args)
-    return {
-      note: "Unofficial. Some programmes publish their own honours bands.",
-      currentClass: classFor(cgpa),
-      bands: planBands(cgpa, done, remaining).map((b) => ({
-        class: b.label,
-        minimumCgpa: b.min,
-        averageGradePointsNeeded:
-          b.status === "out of reach" ? null : Math.max(b.required, 0),
-        status: b.status,
-        lowestGradeThatWorks: b.grade
-      }))
-    }
-  },
+  // Loaded on the first call: most visits never use these.
+  calculate_cgpa_targets: async (args) =>
+    (await studentTools()).cgpaTargetsResult(args),
+  project_cgpa: async (args) => (await studentTools()).projectCgpaResult(args),
+  get_fgo_rules: async () => (await studentTools()).fgoRulesResult(),
+  check_degree_progress: async (args) =>
+    (await studentTools()).degreeProgressResult(args),
+  get_academic_calendar: async () =>
+    (await studentTools()).academicCalendarResult(),
+  plan_timetable: async (args) =>
+    (await studentTools()).planTimetableResult(args, {
+      loadIndexes: async (code) => (await loadLatestIndexes())[code],
+      loadExams: () =>
+        loadSeasonData<Record<string, Exam>>(
+          "exams",
+          latestYear,
+          latestSemester
+        )
+    }),
 
   optimise_fgo: async (args) => {
     const { optimiseFgo } = await import("./optimise-fgo")
     return optimiseFgo(args)
-  },
-
-  project_cgpa: (args) => {
-    const { cgpa, done, remaining } = cgpaInputs(args)
-    const points = GRADES.find(([g]) => g === args.grade)?.[1]
-    if (points === undefined)
-      throw new ToolError("grade must be a letter from A to D.")
-    const projected = projectedCgpa(cgpa, done, remaining, points)
-    return {
-      projectedCgpa: Math.round(projected * 100) / 100,
-      honoursClass: classFor(projected)
-    }
   }
 }
 
-function cgpaInputs(args: Args) {
-  const cgpa = Number(args.currentCgpa)
-  const done = Number(args.auCompleted)
-  const remaining = Number(args.auRemaining)
-  if (
-    ![cgpa, done, remaining].every(Number.isFinite) ||
-    cgpa < 0 ||
-    cgpa > 5 ||
-    done < 0 ||
-    remaining <= 0
-  ) {
-    throw new ToolError(
-      "currentCgpa must be 0-5, auCompleted >= 0 and auRemaining > 0."
-    )
-  }
-  return { cgpa, done, remaining }
-}
+const studentTools = () => import("@/lib/mcp/student-tools")
 
 export { handlers as webMcpHandlers }

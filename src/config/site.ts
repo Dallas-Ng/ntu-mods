@@ -83,7 +83,7 @@ export const siteConfig = {
     },
     developersMcp: {
       title: "NTUMods MCP Server for Claude and ChatGPT",
-      desc: "Add the NTUMods MCP server to Claude, ChatGPT, Claude Code or Cursor to look up NTU modules, class indexes and exams. Free, read-only, no sign-in."
+      desc: "Add the NTUMods MCP server to Claude, ChatGPT, Claude Code or Cursor to look up NTU modules and exams, plan timetables and CGPA, and choose FGO modules. Free, no sign-in."
     },
     developersWebmcp: {
       title: "NTUMods WebMCP and AI Discovery Files",

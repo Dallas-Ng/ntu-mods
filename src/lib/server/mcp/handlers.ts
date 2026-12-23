@@ -21,6 +21,14 @@ import {
   vacancyToolResult
 } from "@/lib/mcp/shared"
 import {
+  academicCalendarResult,
+  cgpaTargetsResult,
+  degreeProgressResult,
+  fgoRulesResult,
+  planTimetableResult,
+  projectCgpaResult
+} from "@/lib/mcp/student-tools"
+import {
   limitOf,
   moduleCode,
   queryOf,
@@ -34,6 +42,7 @@ import { latestSemester, latestYear } from "@/lib/semesters"
 import type { ModuleFullSnapshot } from "@/lib/server/edge/get-module-snapshot"
 import type { VacancyFeed } from "@/lib/vacancy/feed"
 import { ToolError } from "@/lib/webmcp/core"
+import { optimiseFgo } from "@/lib/webmcp/optimise-fgo"
 
 export interface McpDeps {
   /** Parsed JSON of a static file under /data/api, or null if it does not exist. */
@@ -215,6 +224,12 @@ export function createMcpHandlers(deps: McpDeps) {
     return value
   }
 
+  const loadIndexes = (code: string, year: string, semester: string) =>
+    cached(`indexes/${code}/${year}_${semester}`, async () => {
+      const r = await deps.getModuleIndexes(code, year, semester)
+      return r && Object.keys(r).length > 0 ? r : null
+    })
+
   return {
     list_semesters: listSemestersResult,
 
@@ -291,13 +306,7 @@ export function createMcpHandlers(deps: McpDeps) {
           moduleNotFound(code).note
         )
       }
-      const moduleIndexes = await cached(
-        `indexes/${code}/${year}_${semester}`,
-        async () => {
-          const r = await deps.getModuleIndexes(code, year, semester)
-          return r && Object.keys(r).length > 0 ? r : null
-        }
-      )
+      const moduleIndexes = await loadIndexes(code, year, semester)
       return moduleIndexesResult(code, semesterLabel, moduleIndexes)
     },
 
@@ -330,7 +339,25 @@ export function createMcpHandlers(deps: McpDeps) {
       }
     },
 
-    get_programme_au: programmeAuToolResult
+    get_programme_au: programmeAuToolResult,
+    check_degree_progress: degreeProgressResult,
+
+    plan_timetable: (args: Args) =>
+      planTimetableResult(args, {
+        // Unknown codes never reach the database or its cache.
+        loadIndexes: async (code) => {
+          const known = await deps.getKnownCodes()
+          if (known && !known.has(code)) return null
+          return loadIndexes(code, latestYear, latestSemester)
+        },
+        loadExams: () => loadExams(latestYear, latestSemester)
+      }),
+
+    get_academic_calendar: () => academicCalendarResult(),
+    calculate_cgpa_targets: cgpaTargetsResult,
+    project_cgpa: projectCgpaResult,
+    get_fgo_rules: fgoRulesResult,
+    optimise_fgo: optimiseFgo
   }
 }
 

@@ -19,6 +19,22 @@ export const MCP_PROGRAMME_AU_MAX_LIMIT = 25
 /** GET /api/programme-au, which can return longer lists than the AI tool. */
 export const PROGRAMME_AU_API_DEFAULT_LIMIT = 25
 export const PROGRAMME_AU_API_MAX_LIMIT = 100
+export const MCP_PLAN_MAX_MODULES = 10
+export const MCP_PLAN_DEFAULT_RESULTS = 3
+export const MCP_PLAN_MAX_RESULTS = 10
+/** Indexes plan_timetable tries before it stops, to bound its CPU time. */
+export const MCP_PLAN_MAX_STEPS = 20_000
+/**
+ * Longest lists in a generation config. Every search step reads them, so the
+ * step cap alone does not bound CPU time.
+ */
+export const GENERATION_LIST_LIMITS = {
+  lunchBreaks: 7,
+  skippableTypes: 6,
+  blacklistedTimeslots: 20,
+  preferredFreeDays: 5,
+  avoidBackToBackTypes: 21
+} as const
 export const MAX_PROGRAMME_ID_LENGTH = 200
 
 /** Mirrors MCP_LIMITER in wrangler.jsonc. */

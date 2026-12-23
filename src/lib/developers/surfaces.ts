@@ -235,11 +235,13 @@ export const PUBLIC_SURFACES = [
       examplePath: "/mcp/server-card",
       displayName: "NTUMods MCP server",
       description:
-        "Connection details for the public, read-only MCP server. It provides tools to list semesters, search modules, and read module records, class indexes, vacancies, exams and programme AU requirements (get_programme_au).",
+        "Connection details for the public, read-only MCP server. It provides tools to list semesters, search modules, and read module records, class indexes, vacancies, exams and programme AU requirements (get_programme_au), and to plan timetables, compare programmes, check degree progress, plan CGPA and choose FGO (S/U) modules.",
       tags: ["mcp", "tools", "modules", "ntu"],
       representativeQueries: [
         "How do I connect an MCP client to NTUMods?",
-        "Which MCP tools can look up NTU module prerequisites?"
+        "Which MCP tools can look up NTU module prerequisites?",
+        "Which modules should I S/U at NTU?",
+        "Which NTU indexes fit together without clashing?"
       ]
     },
     llmsSummary: null

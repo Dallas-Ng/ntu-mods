@@ -282,7 +282,7 @@ export const ThemeSegments = () => {
             setAnimate(true)
             choose(theme)
           }}
-          className="h-11"
+          className="h-8"
         />
       ))}
     </div>

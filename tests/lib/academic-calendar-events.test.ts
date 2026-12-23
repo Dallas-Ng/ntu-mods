@@ -1,37 +1,33 @@
 import { describe, expect, it } from "vitest"
 
-import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
 import { academicCalendarEvents } from "@/lib/academic-calendar-events"
 import { formatDayShort, formatRange } from "@/lib/calendar-format"
 import { GET } from "@/astro/pages/calendar.ics"
 
-const calendars = getAllAcademicYearCalendars()
-const ay2026 = calendars.find((c) => c.academicYear === 2026)!
+import { calendar } from "../fixtures/calendar"
 
 describe("academicCalendarEvents", () => {
   it("scopes a semester export to that semester's days", () => {
-    const summaries = academicCalendarEvents(ay2026, {
-      semester: "2026;2"
+    const summaries = academicCalendarEvents(calendar, {
+      semester: "2030;2"
     }).map((e) => e.summary)
-    expect(summaries).toContain("Hari Raya Puasa: no classes")
-    expect(summaries).not.toContain(
-      "Deepavali (replacement holiday): no classes"
-    )
+    expect(summaries).toContain("Midweek Holiday: no classes")
+    expect(summaries).not.toContain("Semester 1 Holiday: no classes")
     expect(
       summaries.some((s) => s.startsWith("Semester 2 Teaching Week"))
     ).toBe(false)
   })
 
   it("gives the feed teaching weeks and key events for the whole year", () => {
-    const events = academicCalendarEvents(ay2026, {
+    const events = academicCalendarEvents(calendar, {
       teachingWeeks: true,
       keyEvents: true
     })
     const summaries = events.map((e) => e.summary)
     expect(summaries).toContain("Semester 1 Teaching Week 1")
     expect(summaries).toContain("Semester 2 Teaching Week 13")
-    expect(summaries).toContain("Convocation")
-    expect(summaries).toContain("Students' Union Day: no classes")
+    expect(summaries).toContain("Orientation")
+    expect(summaries).toContain("Union Day: no classes")
     expect(new Set(events.map((e) => e.uid)).size).toBe(events.length)
   })
 })

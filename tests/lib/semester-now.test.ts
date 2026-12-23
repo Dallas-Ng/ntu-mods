@@ -1,75 +1,100 @@
 import { describe, expect, it } from "vitest"
 
-import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
 import { monthsView } from "@/lib/academic-calendar-days"
 import { calendarStatus, semesterNow } from "@/lib/semester-now"
 
-const calendars = getAllAcademicYearCalendars().filter(
-  (c) => c.academicYear === 2026
-)
+import { calendar } from "../fixtures/calendar"
+
+const calendars = [calendar]
 
 describe("calendarStatus", () => {
   it.each([
-    ["2026-08-10", { kind: "teaching", semester: "2026;1", week: 1 }],
-    // A weekend belongs to the week before it
-    ["2026-08-16", { kind: "teaching", semester: "2026;1", week: 1 }],
-    ["2026-09-30", { kind: "recess", semester: "2026;1" }],
-    ["2026-10-04", { kind: "recess", semester: "2026;1" }],
-    ["2026-10-05", { kind: "teaching", semester: "2026;1", week: 8 }],
-    ["2026-11-20", { kind: "exams", semester: "2026;1" }],
-    ["2027-03-03", { kind: "recess", semester: "2026;2" }],
-    ["2027-04-12", { kind: "teaching", semester: "2026;2", week: 13 }]
-  ])("%s", (today, expected) => {
-    expect(calendarStatus(calendars, today)).toEqual(expected)
+    ["first day", "2030-08-12", { kind: "teaching", week: 1 }],
+    ["weekend after week 1", "2030-08-18", { kind: "teaching", week: 1 }],
+    ["recess", "2030-10-02", { kind: "recess" }],
+    ["weekend after recess", "2030-10-06", { kind: "recess" }],
+    ["first day after recess", "2030-10-07", { kind: "teaching", week: 8 }],
+    ["last teaching day", "2030-11-17", { kind: "teaching", week: 13 }],
+    ["last exam day", "2030-12-06", { kind: "exams" }]
+  ])("%s", (_, today, expected) => {
+    expect(calendarStatus(calendars, today)).toEqual({
+      semester: "2030;1",
+      ...expected
+    })
   })
 
   it("points to the next semester during a break", () => {
-    expect(calendarStatus(calendars, "2026-12-20")).toEqual({
+    expect(calendarStatus(calendars, "2030-12-07")).toEqual({
       kind: "between",
-      next: { semester: "2026;2", start: "2027-01-11" }
+      next: { semester: "2030;2", start: "2031-01-13" }
     })
   })
 
   it("has no next semester after the last published one", () => {
-    expect(calendarStatus(calendars, "2027-06-01")).toEqual({ kind: "between" })
+    expect(calendarStatus(calendars, "2031-06-01")).toEqual({ kind: "between" })
   })
 })
 
 describe("semesterNow", () => {
   it.each([
-    ["2027-01-03", "results", "Semester 2 starts in 8 days"],
-    ["2027-01-04", "prepare", "Semester 2 starts in 7 days"],
-    ["2027-01-10", "prepare", "Semester 2 starts tomorrow"],
-    ["2027-01-11", "addDrop", "Teaching Week 1"],
-    ["2027-01-24", "addDrop", "Teaching Week 2"],
-    ["2027-01-25", "teaching", "Teaching Week 3"],
-    ["2027-03-03", "recess", "Recess week"],
-    ["2027-04-19", "exams", "Revision and exam weeks"],
-    ["2027-06-11", "results", "Semester break"],
-    ["2027-06-12", "prepare", "Semester break"]
-  ])("%s is %s", (today, phase, headline) => {
+    [
+      "8 days before term",
+      "2031-01-05",
+      "results",
+      "Semester 2 starts in 8 days"
+    ],
+    [
+      "7 days before term",
+      "2031-01-06",
+      "prepare",
+      "Semester 2 starts in 7 days"
+    ],
+    [
+      "the day before term",
+      "2031-01-12",
+      "prepare",
+      "Semester 2 starts tomorrow"
+    ],
+    ["week 1", "2031-01-13", "addDrop", "Teaching Week 1"],
+    ["the end of week 2", "2031-01-26", "addDrop", "Teaching Week 2"],
+    ["week 3", "2031-01-27", "teaching", "Teaching Week 3"],
+    ["recess", "2031-03-05", "recess", "Recess week"],
+    ["exams", "2031-04-21", "exams", "Revision and exam weeks"],
+    ["35 days after exams", "2031-06-13", "results", "Semester break"],
+    ["36 days after exams", "2031-06-14", "prepare", "Semester break"]
+  ])("%s", (_, today, phase, headline) => {
     expect(semesterNow(calendars, today)).toMatchObject({ phase, headline })
   })
 
   it.each([
-    ["2027-02-26", "Recess week starts in 3 days, on Mon 1 Mar."],
-    ["2027-02-28", "Recess week starts tomorrow, on Mon 1 Mar."],
-    ["2027-03-07", "Classes resume tomorrow, on Mon 8 Mar."],
-    ["2027-03-08", "Revision and exams start in 42 days, on Mon 19 Apr."],
-    ["2027-05-07", "The exam period ends today, on Fri 7 May."]
-  ])("%s names the next change", (today, detail) => {
+    [
+      "before recess",
+      "2031-02-28",
+      "Recess week starts in 3 days, on Mon 3 Mar."
+    ],
+    ["in recess", "2031-03-09", "Classes resume tomorrow, on Mon 10 Mar."],
+    [
+      "after recess",
+      "2031-03-10",
+      "Revision and exams start in 42 days, on Mon 21 Apr."
+    ],
+    [
+      "on the last exam day",
+      "2031-05-09",
+      "The exam period ends today, on Fri 9 May."
+    ]
+  ])("names the next change %s", (_, today, detail) => {
     expect(semesterNow(calendars, today).detail).toBe(`Semester 2. ${detail}`)
   })
 
   it("finds the next weekday off, skipping weekend holidays", () => {
-    expect(semesterNow(calendars, "2026-12-25").nextDayOff).toEqual({
-      when: "today",
-      text: "Christmas Day, Fri 25 Dec"
+    const next = (today: string) => semesterNow(calendars, today).nextDayOff
+    expect(next("2031-02-08")).toEqual({
+      when: "in 2 days",
+      text: "Long Holiday (in lieu), Mon 10 Feb"
     })
-    expect(semesterNow(calendars, "2027-02-05").nextDayOff?.text).toBe(
-      "Chinese New Year (in lieu), Mon 8 Feb"
-    )
-    expect(semesterNow(calendars, "2027-06-01").nextDayOff).toBeUndefined()
+    expect(next("2031-02-10")?.when).toBe("today")
+    expect(next("2031-05-01")).toBeUndefined()
   })
 })
 

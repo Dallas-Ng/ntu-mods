@@ -63,7 +63,7 @@ jobs:
           fi
 
           {
-            echo "NTU's [academic calendar](https://www.ntu.edu.sg/admissions/matriculation/academic-calendars) changed, and the new PDF passed the scraper's checks. Compare the dates below with it before merging. Tests and articles that quote a moved date need updating by hand."
+            echo "NTU's [academic calendar](https://www.ntu.edu.sg/admissions/matriculation/academic-calendars) changed, and the new PDF passed the scraper's checks. Compare the dates below with it before merging. Articles that quote a moved date need updating by hand."
             echo '```diff'
             git diff -- "$FILE"
             echo '```'

@@ -1,13 +1,8 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 
-import { getIcs } from "@/lib/get-ics"
+import { withTestCalendar } from "../fixtures/calendar"
 
-// Pin the semester so the expected dates do not move when new data ships.
-vi.mock("@/lib/semesters", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/semesters")>()),
-  latestYear: "2026",
-  latestSemester: "2"
-}))
+const { getIcs } = await withTestCalendar(() => import("@/lib/get-ics"))
 
 const index = (overrides: Partial<Index> = {}): Index => ({
   key: "IDX1",
@@ -47,7 +42,7 @@ describe("getIcs", () => {
   it("expands weekly remarks into one event per teaching week", () => {
     const ics = getIcs(
       { CZ2001: "IDX1" },
-      // Thursday: no holiday falls on a Thursday in AY2026 S2's teaching weeks
+      // Thursday: the made-up semester has no Thursday holiday
       { IDX1: [index({ day: 4, remarks: "Teaching Wk1,3-13" })] },
       { CZ2001: "Algorithms" }
     )
@@ -56,23 +51,22 @@ describe("getIcs", () => {
   })
 
   it("drops a class on a public holiday and exports the holiday instead", () => {
-    // Week 5 Monday is 8 Feb 2027, the Chinese New Year replacement holiday.
+    // Week 5 Monday is a replacement holiday.
     const ics = getIcs(
       { CZ2001: "IDX1" },
       { IDX1: [index({ remarks: "Teaching Wk4-6" })] },
       { CZ2001: "Algorithms" }
     )
     expect(classEvents(ics)).toHaveLength(2)
-    expect(ics).not.toContain("DTSTART:20270208T083000")
+    expect(ics).not.toContain("DTSTART:20310210T083000")
     expect(ics).toContain(
-      "SUMMARY:Chinese New Year (replacement holiday): no classes"
+      "SUMMARY:Long Holiday (replacement holiday): no classes"
     )
-    expect(ics).toContain("DTSTART;VALUE=DATE:20270208")
+    expect(ics).toContain("DTSTART;VALUE=DATE:20310210")
   })
 
   it("drops classes after an early dismissal and notes ones cut short", () => {
-    // Tuesday 9 Mar 2027 (week 9) is the eve of Hari Raya Puasa: classes
-    // end at 14:30.
+    // Classes end at 14:30 on Tuesday of week 9.
     const ics = getIcs(
       { LATE: "IDX1", SPAN: "IDX2" },
       {
@@ -81,9 +75,28 @@ describe("getIcs", () => {
       },
       { LATE: "Late class", SPAN: "Spanning class" }
     )
-    expect(ics).not.toContain("DTSTART:20270309T153000")
-    expect(ics).toContain("DTSTART:20270309T133000")
-    expect(ics).toContain("Eve of Hari Raya Puasa: classes end at 14:30.")
+    expect(ics).not.toContain("DTSTART:20310318T153000")
+    expect(ics).toContain("DTSTART:20310318T133000")
+    expect(ics).toContain("Eve of Midweek Holiday: classes end at 14:30.")
+  })
+
+  it("drops only classes that overlap a no-class window", () => {
+    // Friday of week 3 has no classes 10:30 to 14:30.
+    const friday = (key: string, time: string) => [
+      index({ key, time, day: 5, remarks: "Teaching Wk3" })
+    ]
+    const ics = getIcs(
+      { MORNING: "A", MIDDAY: "B", LATE: "C" },
+      {
+        A: friday("A", "0830-0930"),
+        B: friday("B", "1330-1530"),
+        C: friday("C", "1430-1530")
+      }
+    )
+    expect(ics).toContain("DTSTART:20310131T083000")
+    expect(ics).not.toContain("DTSTART:20310131T133000")
+    expect(ics).toContain("DTSTART:20310131T143000")
+    expect(ics).toContain("SUMMARY:Union Day: no classes")
   })
 
   it("keeps a custom block on a public holiday", () => {
@@ -98,7 +111,7 @@ describe("getIcs", () => {
       undefined,
       { gym: "Gym" }
     )
-    expect(ics).toContain("DTSTART:20270208T083000")
+    expect(ics).toContain("DTSTART:20310210T083000")
   })
 
   it("frames the semester with recess and exam weeks", () => {
@@ -108,7 +121,7 @@ describe("getIcs", () => {
       { CZ2001: "Algorithms" }
     )
     expect(ics).toContain("SUMMARY:Recess week")
-    expect(ics).toContain("DTSTART;VALUE=DATE:20270301")
+    expect(ics).toContain("DTSTART;VALUE=DATE:20310303")
     expect(ics).toContain("SUMMARY:Revision and exam weeks")
   })
 
@@ -129,8 +142,7 @@ describe("getIcs", () => {
       { IDX1: [index({ remarks: "Teaching Wk8" })] },
       { CZ2001: "Algorithms" }
     )
-    // Sem 2 recess is 1-5 Mar 2027, so week 8 starts on 8 Mar 2027.
-    expect(ics).toContain("DTSTART:20270308T083000")
+    expect(ics).toContain("DTSTART:20310310T083000")
   })
 
   it("labels a custom block's type from remarks, not the type field", () => {

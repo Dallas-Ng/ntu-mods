@@ -39,6 +39,107 @@ jobs:
             scraper/requirements.txt > "$RUNNER_TEMP/requirements-scrape.txt"
           pip install --disable-pip-version-check -q -r "$RUNNER_TEMP/requirements-scrape.txt"
 
+      # Optional Blood parity shadow. Setup, build and the background watcher
+      # are all best-effort: any failure here only skips the sidecar and never
+      # blocks the authoritative scrape below.
+      - name: Build optional Blood 0.0.19 parity binary
+        id: blood_build
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/blood-shadow"
+          rm -rf "$work"
+          mkdir -p "$work"
+          ver=0.0.19
+          platform=$(uname -sm)
+          case "$platform" in
+            "Linux x86_64") host=linux-x86_64 ;;
+            "Linux aarch64") host=linux-arm64 ;;
+            "Darwin arm64") host=macos-arm64 ;;
+            *) echo "No prebuilt Blood $ver for $platform" >&2; exit 1 ;;
+          esac
+          if ! command -v clang >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq clang
+          fi
+          tmp=$(mktemp -d "$work/install.XXXXXX")
+          archive="blood-$ver-$host.tar.gz"
+          base="https://github.com/anomalyco/blood/releases/download/v$ver"
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 "$base/$archive" -o "$tmp/$archive"
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 60 "$base/SHA256SUMS.txt" -o "$tmp/SHA256SUMS.txt"
+          (
+            cd "$tmp"
+            grep "  $archive\$" SHA256SUMS.txt > archive.sha256
+            sha256sum -c archive.sha256
+          )
+          mkdir "$tmp/install"
+          tar -xzf "$tmp/$archive" -C "$tmp/install"
+          test -x "$tmp/install/blood"
+          test -s "$tmp/install/std-store/sysroot.k2"
+          mv "$tmp/install" "$work/blood-home"
+          rm -rf "$tmp"
+          version=$("$work/blood-home/blood" --version)
+          echo "$version"
+          case "$version" in
+            *"$ver"*) ;;
+            *) echo "Unexpected Blood version: $version" >&2; exit 1 ;;
+          esac
+          export BLOOD_CC=clang
+          (
+            cd scraper/blood
+            "$work/blood-home/blood" --db "$work/blood-db" build --release -o "$work/portal_bench"
+          )
+          test -x "$work/portal_bench"
+          echo "binary=$work/portal_bench" >> "$GITHUB_OUTPUT"
+
+      - name: Start optional Blood parity watcher
+        id: blood_watcher
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: bash
+        env:
+          BLOOD_BUILD_BIN: ${{ steps.blood_build.outputs.binary }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BLOOD_BUILD_BIN:-}" ] || [ ! -x "$BLOOD_BUILD_BIN" ]; then
+            echo "::warning title=Blood parity skipped::Blood binary was not built; continuing without the optional sidecar."
+            exit 0
+          fi
+          work="$RUNNER_TEMP/blood-shadow"
+          spool="$work/spool"
+          done="$work/done"
+          report="$work/report.json"
+          log="$work/watcher.log"
+          rm -rf "$spool" "$done" "$report" "$log"
+          mkdir -p "$spool"
+          nohup python3 scraper/blood_shadow.py watch \
+            --spool "$spool" \
+            --done "$done" \
+            --report "$report" \
+            --blood-bin "$BLOOD_BUILD_BIN" \
+            --grace 1 \
+            --timeout 1080 \
+            >"$log" 2>&1 &
+          pid=$!
+          sleep 1
+          if ! kill -0 "$pid" 2>/dev/null || [ -e "$report" ]; then
+            echo "::warning title=Blood parity skipped::Watcher exited during startup; continuing without the optional sidecar."
+            sed -n '1,80p' "$log" || true
+            exit 0
+          fi
+          {
+            echo "BLOOD_SHADOW_DIR=$spool"
+            echo "BLOOD_SHADOW_DONE=$done"
+            echo "BLOOD_SHADOW_REPORT=$report"
+            echo "BLOOD_SHADOW_BIN=$BLOOD_BUILD_BIN"
+            echo "BLOOD_SHADOW_STARTED=1"
+          } >> "$GITHUB_ENV"
+          echo "Blood parity watcher started (pid $pid)."
+
       # One run: scrape, check, and copy into src/data/api when the check
       # passes. A failed check exits 1 here, so nothing is synced or opened.
       - name: Scrape, check and sync into src/data/api
@@ -205,3 +306,168 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             gh workflow run ci.yml --ref data/auto-refresh
           fi
+
+      # Optional sidecar outcome: always drain/report, never fail the refresh
+      # job. A later step cannot wait for the watcher PID, so signal done and
+      # poll for the report with a bounded timeout.
+      - name: Finish optional Blood parity check
+        id: blood_report
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: bash
+        env:
+          BLOOD_SHADOW_DRAIN_TIMEOUT: "120"
+        run: |
+          set -uo pipefail
+          summary_file="${GITHUB_STEP_SUMMARY:-}"
+          if [ "${BLOOD_SHADOW_STARTED:-}" != "1" ]; then
+            msg="Blood parity sidecar was not started; data refresh is unaffected."
+            echo "::error title=Blood parity skipped::$msg"
+            log="$RUNNER_TEMP/blood-shadow/watcher.log"
+            {
+              printf '\n### Blood shadow parity\n\n%s\n' "$msg"
+              if [ -s "$log" ]; then
+                printf '\n```text\n'
+                tail -n 80 "$log"
+                printf '\n```\n'
+              fi
+            } >> "${summary_file:-/dev/null}"
+            if [ -s "$log" ]; then
+              echo "--- watcher log tail ---"
+              tail -n 80 "$log" || true
+            fi
+            exit 2
+          fi
+          touch "$BLOOD_SHADOW_DONE"
+          poll_seconds="${BLOOD_SHADOW_DRAIN_TIMEOUT:-120}"
+          deadline=$((SECONDS + poll_seconds))
+          while [ ! -s "$BLOOD_SHADOW_REPORT" ] && [ "$SECONDS" -lt "$deadline" ]; do
+            sleep 0.5
+          done
+          log="${BLOOD_SHADOW_REPORT%/*}/watcher.log"
+          if [ ! -s "$BLOOD_SHADOW_REPORT" ]; then
+            msg="Blood parity watcher did not write a report within ${poll_seconds}s of the done marker; data refresh is unaffected."
+            echo "::error title=Blood parity timeout::$msg"
+            {
+              printf '\n### Blood shadow parity\n\n%s\n' "$msg"
+              if [ -s "$log" ]; then
+                printf '\n```text\n'
+                tail -n 80 "$log"
+                printf '\n```\n'
+              fi
+            } >> "${summary_file:-/dev/null}"
+            if [ -s "$log" ]; then
+              echo "--- watcher log tail ---"
+              tail -n 80 "$log" || true
+            fi
+            exit 2
+          fi
+          python3 - "$BLOOD_SHADOW_REPORT" "$log" <<'PY'
+          import json
+          import os
+          import pathlib
+          import sys
+
+          report_path = pathlib.Path(sys.argv[1])
+          log_path = pathlib.Path(sys.argv[2])
+
+
+          def gh_escape(text: str) -> str:
+              return (
+                  str(text)
+                  .replace("%", "%25")
+                  .replace("\r", "%0D")
+                  .replace("\n", "%0A")
+              )
+
+
+          def annotation(level: str, title: str, message: str) -> None:
+              print(f"::{level} title={title}::{gh_escape(message)}")
+
+
+          try:
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              if not isinstance(report, dict):
+                  raise ValueError("report is not a JSON object")
+              exit_code = int(report.get("exit_code", 2))
+          except Exception as exc:
+              msg = f"Could not read Blood parity report {report_path}: {type(exc).__name__}: {exc}"
+              annotation("error", "Blood parity report invalid", msg)
+              print(msg)
+              summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as fh:
+                      fh.write("\n### Blood shadow parity\n\n" + msg + "\n")
+              sys.exit(2)
+
+          status = report.get("status", "unknown")
+          summary = report.get("summary") or f"Blood parity status: {status}"
+          counts = report.get("counts") or {}
+          lines = ["", "### Blood shadow parity", "", f"**{status}** (exit {exit_code}): {summary}", ""]
+          if counts:
+              lines.append(
+                  f"Compared {counts.get('compared', 0)} page(s): "
+                  f"{counts.get('matched', 0)} matched, {counts.get('mismatched', 0)} mismatched "
+                  f"(schedule {counts.get('schedule', 0)}, content {counts.get('content', 0)})."
+              )
+          reasons = report.get("incomplete_reasons") or []
+          if reasons:
+              lines.extend(["", "Incomplete reasons:"])
+              lines.extend(f"- {reason}" for reason in reasons)
+          mismatches = report.get("mismatches") or []
+          if mismatches:
+              lines.extend(["", "Mismatches:"])
+              for detail in mismatches[:10]:
+                  lines.append(
+                      f"- `{detail.get('kind')}` `{detail.get('acadsem')}` "
+                      f"`{detail.get('programme')}`: {detail.get('message')} "
+                      f"(expected sha256 {str(detail.get('expected_sha256', ''))[:16]}, "
+                      f"actual sha256 {str(detail.get('actual_sha256', ''))[:16]})"
+                  )
+              remaining = int(report.get("mismatch_count", len(mismatches))) - len(mismatches[:10])
+              if remaining > 0:
+                  lines.append(f"- ... {remaining} more mismatch(es); see report.json.")
+          for key, label in (("recorder_errors", "Recorder errors"), ("errors", "Operational errors")):
+              entries = report.get(key) or []
+              if not entries:
+                  continue
+              lines.extend(["", f"{label}:"])
+              for entry in entries[:10]:
+                  if key == "recorder_errors":
+                      context = entry.get("context") or {}
+                      context_text = " ".join(f"{k}={v}" for k, v in context.items())
+                      text = f"{entry.get('error', 'recorder error')} {context_text}".strip()
+                      lines.append(f"- {text}")
+                  else:
+                      lines.append(f"- {entry.get('type', 'error')}: {entry.get('message', '')}")
+          log_tail = []
+          if log_path.exists():
+              log_tail = log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-80:]
+              if log_tail:
+                  lines.extend(["", "<details><summary>Blood watcher log</summary>", "", "```text", *log_tail, "```", "", "</details>"])
+          report_text = "\n".join(lines) + "\n"
+          print(report_text)
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(report_text)
+          if exit_code == 0:
+              annotation("notice", "Blood parity passed", summary)
+          else:
+              annotation("error", f"Blood parity {status}", f"{summary} (exit {exit_code})")
+          sys.exit(exit_code)
+          PY
+
+      - name: Upload optional Blood parity report
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: blood-shadow-report
+          path: |
+            ${{ runner.temp }}/blood-shadow/report.json
+            ${{ runner.temp }}/blood-shadow/watcher.log
+          if-no-files-found: ignore
+          retention-days: 7

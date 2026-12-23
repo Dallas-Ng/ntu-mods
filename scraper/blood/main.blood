@@ -861,7 +861,9 @@ pub fn canonical_content(c: ContentCourse, mut out: std.bytes.Bytes) {
 
 // ---------------------------------------------------------------------------
 // Local HTTP/1.1 fixture fetch helper (blocking sockets, one keep-alive
-// connection per worker). Synthetic local comparison only, no NTU traffic.
+// connection per worker). Minimal raw-socket loopback happy path only: no TLS,
+// DNS, chunked encoding, redirects, cookies, retries, or per-read timeout; not
+// equivalent to production HTTP. Synthetic local comparison only, no NTU traffic.
 // ---------------------------------------------------------------------------
 
 
@@ -1255,7 +1257,7 @@ priv fn print_http_line(port: u16, workers: u64, connection: str, requests: u64,
     s.push_f64_shortest(req_s)
     s.push(",\"mb_per_s\":")
     s.push_f64_shortest(mb_s)
-    s.push(",\"bytes\":$bytes,\"chars\":$bytes,\"failures\":$failures}")
+    s.push(",\"bytes\":$bytes,\"failures\":$failures}")
     std.sys.Stdio.write_out(s) ?? ()
     std.sys.Stdio.write_out("\n") ?? ()
 }

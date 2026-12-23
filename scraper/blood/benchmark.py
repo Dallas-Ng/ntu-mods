@@ -2,13 +2,17 @@
 """Offline benchmark harness for the existing Python NTU portal scraper versus the
 Blood prototype in this directory.
 
-Parity scope is synthetic fixtures only: the supplied fixtures are data-derived
-synthetic markup, not captured NTU portal HTML. HTTP comparison uses a local
-loopback fixture server and sends no NTU traffic. Blood crypto/TLS are unaudited
-pre-alpha and not production-safe.
+Parity scope is synthetic fixtures only: the fixtures are data-derived synthetic
+markup, not captured NTU portal HTML. By default deterministic 2026_2 fixtures
+are generated from tracked metadata/indexes into a temporary directory and
+removed on exit. HTTP comparison uses a local loopback fixture server and sends
+no NTU traffic. Blood HTTP is a minimal raw-socket loopback happy path, not
+equivalent to production HTTP. Blood crypto/TLS are unaudited pre-alpha and not
+production-safe.
 
 Run from scraper/blood:
-    python3 benchmark.py --fixtures /path/to/blood-baseline/fixtures
+    python3 benchmark.py
+    python3 benchmark.py --fixtures /path/to/fixtures
 """
 from __future__ import annotations
 
@@ -29,36 +33,10 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from fixtures import generate_fixtures
+
 HERE = Path(__file__).resolve().parent
 SCRAPER_DIR = HERE.parent
-
-EXPECTED_PARSE = {
-    "schedule": {
-        "pages": 658,
-        "raw_bytes": 107176580,
-        "courses": 19649,
-        "schedules": 724287,
-        "fields": 52336,
-        "descs": 0,
-        "sha256": "4fa4ab839dd2692404cf73155f73fe0abc3869781212eda19ed59cbe1d8afa9a",
-    },
-    "content": {
-        "pages": 658,
-        "raw_bytes": 21620198,
-        "courses": 19649,
-        "schedules": 0,
-        "fields": 29572,
-        "descs": 19649,
-        "sha256": "dbaaa73d792142abe69dfdf0c523b41c7acc7dd1d56370fca97438a236ae7d70",
-    },
-}
-EXPECTED_HTTP_REQUESTS = 1316
-EXPECTED_HTTP_BYTES = 128797096
-
-DEFAULT_FIXTURES = (
-    "/private/var/folders/6f/r4zgc7jj2_q73d8nb5m9zdcc0000gn/T/opencode/"
-    "blood-baseline/fixtures"
-)
 
 
 def canonical(obj) -> bytes:
@@ -169,6 +147,8 @@ class FixtureHttpServer:
         }
         self.semesters_html = (fixtures / "semesters.html").read_bytes()
         self.programmes_html = (fixtures / "programmes.html").read_bytes()
+        self.expected_requests = len(self.programmes) * 2
+        self.expected_bytes = sum(len(body) for body in self.files.values())
         self.lock = threading.Lock()
         self.stats = {"requests": 0, "connections": 0, "bytes": 0}
         self.server: ThreadingHTTPServer | None = None
@@ -308,12 +288,16 @@ def run_python_http(
         else:
             portal._session = orig_session
 
+    expected_requests = server.expected_requests
+    expected_bytes = server.expected_bytes
+
     def run_once(workers: int):
         t0 = time.perf_counter()
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            total_chars = sum(pool.map(lambda j: len(portal._fetch(*j)), jobs))
+            texts = list(pool.map(lambda j: portal._fetch(*j), jobs))
         elapsed = time.perf_counter() - t0
-        return elapsed, total_chars
+        client_bytes = sum(len(t.encode("utf-8")) for t in texts)
+        return elapsed, client_bytes
 
     # Control path works without live NTU traffic; then reset stats.
     set_close(False)
@@ -324,17 +308,25 @@ def run_python_http(
     for workers, close in configs:
         set_close(close)
         conn_label = "close" if close else "keep-alive"
+        expected_conns = expected_requests if close else workers
         for rep in range(reps):
             server.reset_stats()
-            elapsed, chars = run_once(workers)
+            elapsed, client_bytes = run_once(workers)
             stats = server.snapshot_stats()
-            if stats["requests"] != EXPECTED_HTTP_REQUESTS:
+            if stats["requests"] != expected_requests:
                 raise SystemExit(
-                    f"Python HTTP server request count mismatch: {stats}"
+                    f"Python HTTP server request count mismatch: {stats} "
+                    f"want {expected_requests}"
                 )
-            if stats["bytes"] != EXPECTED_HTTP_BYTES or chars != EXPECTED_HTTP_BYTES:
+            if stats["bytes"] != expected_bytes or client_bytes != expected_bytes:
                 raise SystemExit(
-                    f"Python HTTP byte mismatch: server={stats['bytes']} chars={chars}"
+                    f"Python HTTP byte mismatch: server={stats['bytes']} "
+                    f"client={client_bytes} want={expected_bytes}"
+                )
+            if stats["connections"] != expected_conns:
+                raise SystemExit(
+                    f"Python HTTP TCP connection mismatch: got {stats['connections']} "
+                    f"want {expected_conns}"
                 )
             row = {
                 "engine": "python",
@@ -345,13 +337,13 @@ def run_python_http(
                 "connection": conn_label,
                 "rep": rep,
                 "elapsed_s": elapsed,
-                "req_per_s": EXPECTED_HTTP_REQUESTS / elapsed,
+                "req_per_s": expected_requests / elapsed,
                 "mb_per_s": stats["bytes"] / 1e6 / elapsed,
                 "requests": len(jobs),
                 "server_requests": stats["requests"],
                 "tcp_connections": stats["connections"],
                 "bytes": stats["bytes"],
-                "chars": chars,
+                "client_bytes": client_bytes,
             }
             results.append(row)
             print(
@@ -373,6 +365,8 @@ def run_blood_http(
     reps: int,
 ) -> list[dict]:
     results: list[dict] = []
+    expected_requests = server.expected_requests
+    expected_bytes = server.expected_bytes
     for workers, close in configs:
         conn_label = "close" if close else "keep-alive"
         for rep in range(reps):
@@ -400,19 +394,20 @@ def run_blood_http(
             stats = server.snapshot_stats()
             if obj["failures"] != 0:
                 raise SystemExit(f"Blood HTTP reported failures: {obj}")
-            if obj["requests"] != EXPECTED_HTTP_REQUESTS:
-                raise SystemExit(f"Blood HTTP request count mismatch: {obj}")
-            if obj["bytes"] != EXPECTED_HTTP_BYTES or stats["bytes"] != EXPECTED_HTTP_BYTES:
+            if obj["requests"] != expected_requests:
                 raise SystemExit(
-                    f"Blood HTTP byte mismatch: client={obj['bytes']} server={stats['bytes']}"
+                    f"Blood HTTP request count mismatch: {obj} want {expected_requests}"
+                )
+            if obj["bytes"] != expected_bytes or stats["bytes"] != expected_bytes:
+                raise SystemExit(
+                    f"Blood HTTP byte mismatch: client={obj['bytes']} "
+                    f"server={stats['bytes']} want={expected_bytes}"
                 )
             if stats["requests"] != obj["requests"]:
                 raise SystemExit(
                     f"Blood HTTP server request mismatch: {stats} vs {obj}"
                 )
-            expected_conns = (
-                EXPECTED_HTTP_REQUESTS if close else workers
-            )
+            expected_conns = expected_requests if close else workers
             if stats["connections"] != expected_conns:
                 raise SystemExit(
                     f"Blood HTTP TCP connection mismatch: got {stats['connections']} "
@@ -439,10 +434,15 @@ def run_blood_http(
 def validate_parse_parity(parse_rows: list[dict]) -> dict:
     parity: dict = {}
     for kind in ("schedule", "content"):
-        expected = EXPECTED_PARSE[kind]
         rows = [r for r in parse_rows if r["kind"] == kind]
         if not rows:
             raise SystemExit(f"no parse results for {kind}")
+        py = [r for r in rows if r["engine"] == "python"]
+        blood = [r for r in rows if r["engine"] == "blood"]
+        if not py or not blood:
+            raise SystemExit(f"missing engine rows for {kind}")
+        # Derive expectations from the current Python baseline run, not constants.
+        expected = py[0]
         for row in rows:
             for key in (
                 "pages",
@@ -458,10 +458,6 @@ def validate_parse_parity(parse_rows: list[dict]) -> dict:
                         f"{row['engine']} {kind} rep {row['rep']} {key} "
                         f"mismatch: got {row[key]!r}, want {expected[key]!r}"
                     )
-        py = [r for r in rows if r["engine"] == "python"]
-        blood = [r for r in rows if r["engine"] == "blood"]
-        if not py or not blood:
-            raise SystemExit(f"missing engine rows for {kind}")
         if len({r["sha256"] for r in rows}) != 1:
             raise SystemExit(f"{kind} digests differ across engines/reps")
         parity[kind] = {
@@ -552,8 +548,12 @@ def main() -> int:
     )
     parser.add_argument(
         "--fixtures",
-        default=os.environ.get("BLOOD_FIXTURES", DEFAULT_FIXTURES),
-        help=f"fixture directory (default: {DEFAULT_FIXTURES})",
+        default=None,
+        help=(
+            "explicit fixture directory with manifest.json (default: generate "
+            "deterministic 2026_2 synthetic fixtures from tracked metadata/indexes "
+            "into a temporary directory, removed on exit; BLOOD_FIXTURES is honored)"
+        ),
     )
     parser.add_argument(
         "--blood",
@@ -602,12 +602,6 @@ def main() -> int:
         parser.error("--reps must be >= 1")
     if args.parse_only and args.http_only:
         parser.error("--parse-only and --http-only are mutually exclusive")
-    fixtures = Path(args.fixtures).expanduser().resolve()
-    if not (fixtures / "manifest.json").is_file():
-        parser.error(
-            f"fixtures directory has no manifest.json: {fixtures} "
-            "(supply --fixtures to the supplied blood-baseline fixtures)"
-        )
     try:
         keepalive_workers = [int(x) for x in args.workers.split(",") if x.strip()]
     except ValueError:
@@ -619,10 +613,31 @@ def main() -> int:
         configs.append((1, True))
 
     tmp_build: Path | None = None
+    tmp_fixtures: Path | None = None
+    fixture_stats: dict | None = None
     blood_version = "unknown"
     blood_exe = None
     binary = args.blood_bin
+    fixtures_arg = args.fixtures or os.environ.get("BLOOD_FIXTURES")
+    if fixtures_arg:
+        fixtures = Path(fixtures_arg).expanduser().resolve()
+        if not (fixtures / "manifest.json").is_file():
+            parser.error(f"fixtures directory has no manifest.json: {fixtures}")
+        fixtures_source = "explicit"
+    else:
+        tmp_fixtures = Path(tempfile.mkdtemp(prefix="portal-blood-fixtures-"))
+        fixtures = tmp_fixtures
+        fixtures_source = "generated_temp"
     try:
+        if tmp_fixtures is not None:
+            fixture_stats = generate_fixtures(tmp_fixtures)
+            print(
+                "Generated deterministic 2026_2 synthetic fixtures in a temporary "
+                f"directory ({fixture_stats['programmes']} programmes, "
+                f"schedule {fixture_stats['schedule_bytes']} bytes, "
+                f"content {fixture_stats['content_bytes']} bytes; removed on exit).",
+                flush=True,
+            )
         if binary:
             if not Path(binary).is_file():
                 parser.error(f"--blood-bin not found: {binary}")
@@ -668,8 +683,8 @@ def main() -> int:
                 "scope": "synthetic_local_fixture_server_only",
                 "host": "127.0.0.1",
                 "port": port,
-                "requests_per_run": EXPECTED_HTTP_REQUESTS,
-                "response_bytes_per_run": EXPECTED_HTTP_BYTES,
+                "requests_per_run": server.expected_requests,
+                "response_bytes_per_run": server.expected_bytes,
             }
 
         parse_summary = summarize_parse(parse_rows)
@@ -742,10 +757,12 @@ def main() -> int:
                 p = parity[kind]
                 print(
                     f"  {kind}: {p['status']} counts={p['counts']} "
-                    f"sha256={p['sha256']} (Python == Blood == context expectation)"
+                    f"sha256={p['sha256']} (Python == Blood, derived dynamically)"
                 )
         print(
             "HTTP statement: local synthetic loopback fixture server only; no NTU requests or D1 writes. "
+            "Blood HTTP is a minimal raw-socket loopback happy path (no TLS, DNS, chunked encoding, "
+            "redirects, cookies, retries, or per-read timeout), NOT equivalent to production HTTP. "
             "Loopback contention can mask concurrency gains; a production migration still faces the "
             "unaudited pre-alpha Blood TLS/crypto and real-portal HTML parity gaps."
         )
@@ -764,7 +781,13 @@ def main() -> int:
                 "python_version": platform.python_version(),
                 "blood_version": blood_version,
                 "blood_binary": binary,
-                "fixtures": str(fixtures),
+                "fixtures_source": fixtures_source,
+                "fixtures": (
+                    str(fixtures)
+                    if fixtures_source == "explicit"
+                    else "generated temporary directory (removed on exit)"
+                ),
+                "fixture_stats": fixture_stats,
                 "reps": args.reps,
                 "http_configs": configs,
                 "scope": "synthetic fixtures + local loopback fixture server only; not real NTU portal parity",
@@ -773,15 +796,11 @@ def main() -> int:
                     "Python read_text() normalizes CR/CRLF to LF; Blood load_pages replicates that.",
                     "Parse timing is parser call only; canonical JSON sorting/hashing is outside per-page timing.",
                     "HTTP request encoding/path matches the local fixture server contract, not NTU session semantics.",
-                    "Blood local HTTP client implements only plain HTTP/1.1 POST with Content-Length buffered responses over loopback: no TLS, DNS, chunked encoding, redirects, cookies, retries, HTTP/2, or per-read timeout.",
+                    "Blood local HTTP client implements only plain HTTP/1.1 POST with Content-Length buffered responses over loopback: no TLS, DNS, chunked encoding, redirects, cookies, retries, HTTP/2, or per-read timeout. Minimal happy path only, not equivalent to production HTTP.",
                     "Local HTTP happy-path only: Python requests/urllib3 retries and real NTU latency/TLS/session behavior are not exercised.",
+                    "Python and Blood TCP connection counts are asserted: one per worker for keep-alive, one per request for close.",
                     "Blood TLS/crypto are unaudited pre-alpha and not production-safe; synthetic parity is not real portal parity.",
                 ],
-            },
-            "expected_parse": EXPECTED_PARSE,
-            "expected_http": {
-                "requests": EXPECTED_HTTP_REQUESTS,
-                "bytes": EXPECTED_HTTP_BYTES,
             },
             "parity": parity,
             "parse_runs": parse_rows,
@@ -799,6 +818,8 @@ def main() -> int:
     finally:
         if tmp_build is not None:
             shutil.rmtree(tmp_build, ignore_errors=True)
+        if tmp_fixtures is not None:
+            shutil.rmtree(tmp_fixtures, ignore_errors=True)
 
 
 def run_python_parse_kind(fixtures: Path, kind: str, reps: int) -> list[dict]:

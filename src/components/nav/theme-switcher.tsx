@@ -5,15 +5,20 @@ import { Monitor, Moon, Sun } from "lucide-react"
 import { flushSync } from "react-dom"
 
 import { track } from "@/lib/analytics"
-import type { Theme } from "@/lib/theme"
+import { THEMES, type Theme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 import { useTheme } from "@/hooks/use-theme"
 
-const OPTIONS: { value: Theme; label: string; icon: typeof Moon }[] = [
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "system", label: "System", icon: Monitor }
-]
+const DETAILS: Record<Theme, { label: string; icon: typeof Moon }> = {
+  dark: { label: "Dark", icon: Moon },
+  light: { label: "Light", icon: Sun },
+  system: { label: "System", icon: Monitor }
+}
+const OPTIONS = THEMES.map((value) => ({ value, ...DETAILS[value] }))
+
+// The current theme's place in OPTIONS. Set on <html> before first paint
+// (BaseLayout) and by applyTheme, so positions never wait for React.
+const INDEX = "var(--theme-index, 0)"
 
 const useThemeChoice = () => {
   const { theme, setTheme } = useTheme()
@@ -99,8 +104,6 @@ const ThemeOption = ({
 export const ThemeSwitcher = () => {
   const { index, choose } = useThemeChoice()
   const [open, setOpen] = useState(false)
-  // Off until first use, so the saved theme's icon does not slide in on load.
-  const [animate, setAnimate] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -108,7 +111,6 @@ export const ThemeSwitcher = () => {
 
   const show = () => {
     clearTimeout(hoverTimer.current)
-    setAnimate(true)
     setOpen(true)
   }
   const hide = () => {
@@ -139,9 +141,7 @@ export const ThemeSwitcher = () => {
   }, [open])
 
   // Leaving is quicker than arriving. Reduced motion keeps only the fades.
-  const fade = animate
-    ? cn(EASE, open ? "duration-250" : "duration-150")
-    : "transition-none"
+  const fade = cn(EASE, open ? "duration-250" : "duration-150")
   const move = cn(fade, "motion-reduce:transition-none")
 
   return (
@@ -195,17 +195,19 @@ export const ThemeSwitcher = () => {
               inert={!open}
               className={cn("relative transition-transform", move)}
               style={{
-                transform: `translateY(${open ? 0 : index * -2}rem)`
+                transform: open
+                  ? "translateY(0rem)"
+                  : `translateY(calc(${INDEX} * -2rem))`
               }}>
               <div
                 data-theme-motion
                 className={cn(
                   "bg-accent absolute inset-x-0 top-0 h-8 rounded-lg transition-[transform,opacity]",
-                  animate && "motion-reduce:transition-opacity",
+                  "motion-reduce:transition-opacity",
                   fade,
                   !open && "opacity-0"
                 )}
-                style={{ transform: `translateY(${index * 100}%)` }}
+                style={{ transform: `translateY(calc(${INDEX} * 100%))` }}
               />
               {OPTIONS.map((option, i) => (
                 <ThemeOption
@@ -250,9 +252,6 @@ export const ThemeSwitcher = () => {
 /** The phone menu's version: all three in view, one tap. */
 export const ThemeSegments = () => {
   const { index, choose } = useThemeChoice()
-  // Off until a choice: the menu mounts this on every opening, and the saved
-  // theme arrives just after, which would slide the highlight each time.
-  const [animate, setAnimate] = useState(false)
   const name = useId()
 
   return (
@@ -266,14 +265,10 @@ export const ThemeSegments = () => {
         <div
           data-theme-motion
           className={cn(
-            "bg-background dark:bg-accent h-full w-1/3 rounded-lg shadow-sm",
-            animate &&
-              cn(
-                "transition-transform duration-250 motion-reduce:transition-none",
-                EASE
-              )
+            "bg-background dark:bg-accent h-full w-1/3 rounded-lg shadow-sm transition-transform duration-250 motion-reduce:transition-none",
+            EASE
           )}
-          style={{ transform: `translateX(${index * 100}%)` }}
+          style={{ transform: `translateX(calc(${INDEX} * 100%))` }}
         />
       </div>
       {OPTIONS.map((option, i) => (
@@ -282,10 +277,7 @@ export const ThemeSegments = () => {
           option={option}
           name={name}
           checked={i === index}
-          onChoose={(theme) => {
-            setAnimate(true)
-            choose(theme)
-          }}
+          onChoose={choose}
           className="h-8"
         />
       ))}

@@ -1,6 +1,12 @@
 // The theme without React, so page scripts can use it too.
 export type Theme = "light" | "dark" | "system"
 
+/**
+ * In the order the switcher shows them; the inline script in BaseLayout has a
+ * copy.
+ */
+export const THEMES: readonly Theme[] = ["dark", "light", "system"]
+
 export const THEME_STORAGE_KEY = "theme"
 /** Fired on window after the theme, or the colours it resolves to, change. */
 export const THEME_CHANGE_EVENT = "ntumods:theme-change"
@@ -27,6 +33,10 @@ export const applyTheme = (theme: Theme) => {
   // (globals.css) while the class flips, then comes off after the repaint.
   root.classList.add("theme-switching")
   root.classList.toggle("dark", resolved === "dark")
+  root.style.setProperty(
+    "--theme-index",
+    String(Math.max(0, THEMES.indexOf(theme)))
+  )
   void root.offsetHeight
   requestAnimationFrame(() =>
     requestAnimationFrame(() => root.classList.remove("theme-switching"))

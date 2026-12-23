@@ -1,5 +1,33 @@
 [
   {
+    "date": "2026-12-23",
+    "displayDate": "23 Dec 2026",
+    "title": "AY 2026/2027 Semester 2 data update",
+    "semesters": [
+      "2026;2"
+    ],
+    "semesterLabels": [
+      "AY 2026/2027 Semester 2"
+    ],
+    "items": [
+      {
+        "kind": "courses",
+        "text": "1 new course in AY 2026/2027 Semester 2: PH4423 (Advanced Topics in Astrophysics). 18 courses have updated programme restrictions, programmes and mutually exclusive courses.",
+        "courses": [
+          "PH4423"
+        ]
+      },
+      {
+        "kind": "timetables",
+        "text": "Class timetables changed for 2 courses in AY 2026/2027 Semester 2 (5 indexes with new venues): MH1403 and RE1201.",
+        "courses": [
+          "MH1403",
+          "RE1201"
+        ]
+      }
+    ]
+  },
+  {
     "date": "2026-12-22",
     "displayDate": "22 Dec 2026",
     "title": "AY 2026/2027 Semester 2 data update",

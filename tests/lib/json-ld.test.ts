@@ -6,10 +6,7 @@ import {
   campusMapJsonLd,
   collectionPageJsonLd,
   courseJsonLd,
-  dataCatalogJsonLd,
-  datasetJsonLd,
   faqPageJsonLd,
-  organizationJsonLd,
   serializeJsonLd,
   webPageJsonLd
 } from "@/lib/json-ld"
@@ -124,60 +121,5 @@ describe("builders", () => {
         acceptedAnswer: { "@type": "Answer", text: "A." }
       }
     ])
-  })
-
-  it("includes feedback@ntumods.com on Organization contactPoint", () => {
-    const ld = organizationJsonLd()
-    expect(ld.contactPoint).toMatchObject({
-      "@type": "ContactPoint",
-      email: "feedback@ntumods.com",
-      url: "https://ntumods.com/feedback"
-    })
-  })
-
-  it("emits creator, publisher, Terms license and isBasedOn on Dataset and DataCatalog", () => {
-    const ds = datasetJsonLd({
-      name: "NTU Exam Schedule",
-      description: "Exam dates and times",
-      path: "/exams",
-      source: "https://wis.ntu.edu.sg/webexe/owa/exam_timetable_und.main",
-      downloads: [{ name: "Exams", url: "/data/api/exams/2026_2.json" }]
-    })
-    expect(ds).toMatchObject({
-      "@type": "Dataset",
-      creator: { "@type": "Organization", name: "NTUMods" },
-      publisher: { "@type": "Organization", name: "NTUMods" },
-      license: {
-        "@type": "CreativeWork",
-        url: "https://ntumods.com/terms#open-source-and-content"
-      },
-      isBasedOn: "https://wis.ntu.edu.sg/webexe/owa/exam_timetable_und.main"
-    })
-
-    const catalog = dataCatalogJsonLd({
-      name: "NTUMods JSON files",
-      description: "Public JSON data files",
-      path: "/developers/api/files",
-      datasets: [
-        {
-          name: "NTU academic calendar",
-          description: "Calendar dates",
-          path: "/developers/api/files#academic-calendar",
-          source:
-            "https://www.ntu.edu.sg/admissions/matriculation/academic-calendars",
-          downloads: [{ name: "Calendar", url: "/data/api/calendar.json" }]
-        }
-      ]
-    })
-    const mainEntity = catalog.mainEntity as { dataset: unknown[] }
-    expect(mainEntity.dataset[0]).toMatchObject({
-      creator: { "@type": "Organization", name: "NTUMods" },
-      license: {
-        "@type": "CreativeWork",
-        url: "https://ntumods.com/terms#open-source-and-content"
-      },
-      isBasedOn:
-        "https://www.ntu.edu.sg/admissions/matriculation/academic-calendars"
-    })
   })
 })

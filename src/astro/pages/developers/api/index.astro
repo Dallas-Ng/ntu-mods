@@ -16,7 +16,8 @@ const { title, desc } = siteConfig.metatags.developersApi
 const movedAnchors: Record<string, string> = {
   modules: API_GROUP_PAGES.Modules,
   vacancies: API_GROUP_PAGES.Vacancies,
-  "open-data": API_GROUP_PAGES["Open data"],
+  "open-data": API_GROUP_PAGES["Public data"],
+  "public-data": API_GROUP_PAGES["Public data"],
   ...Object.fromEntries(
     (await getApiGroups()).flatMap((group) =>
       API_GROUP_PAGES[group.name]

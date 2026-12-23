@@ -77,7 +77,7 @@ export const PUBLIC_SURFACES = [
     name: "JSON files",
     path: "/data/api/*",
     routeFile: null,
-    openApiGroup: "Open data",
+    openApiGroup: "Public data",
     primaryForGroup: true,
     docsHref: "/developers/api/files",
     bestFor:
@@ -176,7 +176,7 @@ export const PUBLIC_SURFACES = [
     name: "Programme AU API",
     path: "/api/programme-au",
     routeFile: "programme-au.ts",
-    openApiGroup: "Open data",
+    openApiGroup: "Public data",
     primaryForGroup: false,
     docsHref: "/developers/api/files#getProgrammeAu",
     bestFor:
@@ -184,7 +184,8 @@ export const PUBLIC_SURFACES = [
     cors: true,
     rateLimit: { shared: "module-api" },
     caching: {
-      readsFrom: "Bundled cohort files, kept in step with the open data files.",
+      readsFrom:
+        "Bundled cohort files, kept in step with the public data files.",
       summary: ON_DEMAND_CACHING,
       cacheControl: ON_DEMAND_CACHE_CONTROL
     },

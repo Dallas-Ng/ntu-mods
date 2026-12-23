@@ -11,7 +11,7 @@ const TermsContent = () => {
       <div>
         <Header
           title="Terms of Use"
-          subtitle="Last updated: 27 November 2026"
+          subtitle="Last updated: 23 December 2026"
         />
       </div>
 
@@ -26,12 +26,16 @@ const TermsContent = () => {
 
         <p>
           NTUMods is a free, open-source tool for planning NTU timetables and
-          browsing module, index and exam data. You may use it for personal,
-          non-commercial planning. Do not misuse it: do not attempt to disrupt
-          it, overload it, scrape it beyond the documented public API, open data
-          files and MCP server, or bypass its rate limits. The MCP server is
-          read-only and free to use from AI assistants, but it is provided as is
-          and its answers may be late, incomplete or wrong.
+          browsing module, index, vacancy, exam, academic calendar and programme
+          AU data. You may use the website for personal, non-commercial
+          planning, and you may use the documented public API, public JSON data
+          files and MCP server for personal, non-commercial student projects and
+          AI tools under the{" "}
+          <TextLink href="/developers#terms">developer terms</TextLink>. Do not
+          misuse the Service: do not attempt to disrupt it, overload it, scrape
+          it beyond those documented surfaces, or bypass its rate limits. The
+          MCP server is read-only and free to use from AI assistants, but it is
+          provided as is and its answers may be late, incomplete or wrong.
         </p>
       </section>
 
@@ -81,7 +85,9 @@ const TermsContent = () => {
         </p>
       </section>
 
-      <section className={cn(cardVariants(), "space-y-3 p-5 text-sm")}>
+      <section
+        id="open-source-and-content"
+        className={cn(cardVariants(), "space-y-3 p-5 text-sm")}>
         <SectionHeading>Open source and content</SectionHeading>
 
         <p>
@@ -92,20 +98,37 @@ const TermsContent = () => {
             rel="noopener noreferrer">
             GitHub
           </TextLink>{" "}
-          under the licence in its repository. Module and exam data is
-          NTU&apos;s; we present it for convenience. Articles and site design
-          remain with their authors unless stated otherwise.
+          under the MIT licence in its repository. That licence covers the
+          source code only.
+        </p>
+
+        <p>
+          Underlying module, class index, vacancy, exam, academic calendar and
+          programme AU data originates from public NTU sources and remains
+          subject to NTU&apos;s rights and terms. NTUMods cleans, normalises and
+          packages this data into JSON for convenience, but grants no licence
+          over NTU&apos;s underlying data, course descriptions or footnotes.
+          Articles and site design remain with their authors unless stated
+          otherwise.
         </p>
       </section>
 
       <section className={cn(cardVariants(), "space-y-3 p-5 text-sm")}>
-        <SectionHeading>Changes and governing law</SectionHeading>
+        <SectionHeading>Changes, contact and governing law</SectionHeading>
 
         <p>
           We may change these terms or the Service at any time, and will update
           the date above. Continued use after a change means you accept it.
           These terms are governed by the laws of Singapore, without affecting
           any mandatory consumer rights you have in your country of residence.
+        </p>
+
+        <p>
+          For questions, data enquiries or takedown requests, email{" "}
+          <TextLink href={`mailto:${siteConfig.email}`}>
+            {siteConfig.email}
+          </TextLink>{" "}
+          or use the <TextLink href="/feedback">feedback form</TextLink>.
         </p>
       </section>
     </Container>

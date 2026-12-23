@@ -107,7 +107,7 @@ const TOOL_LINKS = [
     label: "Developers",
     href: "/developers",
     description:
-      "Free public API and open data for NTU modules, indexes and exams"
+      "Free public API and public JSON data for NTU modules, indexes and exams"
   },
   {
     label: "Quickstart",

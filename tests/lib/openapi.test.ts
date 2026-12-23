@@ -56,4 +56,13 @@ describe("openapi", () => {
       }
     })
   })
+
+  it("includes termsOfService and contact email without claiming a data license", () => {
+    expect(spec.info.termsOfService).toBe("https://ntumods.com/terms")
+    expect(spec.info.contact).toMatchObject({
+      email: "feedback@ntumods.com",
+      url: "https://ntumods.com/feedback"
+    })
+    expect(spec.info).not.toHaveProperty("license")
+  })
 })

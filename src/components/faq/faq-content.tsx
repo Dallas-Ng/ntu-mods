@@ -165,16 +165,18 @@ const FAQ_CONFIG: FaqConfig[] = [
     question: "Is NTUMods open source?",
     answer: (
       <>
-        Yes. The code is released under the MIT licence and lives on{" "}
+        Yes. The source code is released under the MIT licence and lives on{" "}
         <TextLink href={REPO_URL} target="_blank" rel="noopener noreferrer">
           GitHub
         </TextLink>
-        . Module and exam data belongs to NTU and is presented here for
-        convenience.
+        . That licence covers the source code only. Underlying module, class
+        index, vacancy, exam, academic calendar and programme AU data originates
+        from public NTU sources and is presented here for convenience; see the{" "}
+        <TextLink href="/terms#open-source-and-content">Terms of Use</TextLink>.
       </>
     ),
     answerText:
-      "Yes. The code is released under the MIT licence and lives on GitHub at github.com/Dallas-Ng/ntu-mods. Module and exam data belongs to NTU and is presented here for convenience."
+      "Yes. The source code is released under the MIT licence and lives on GitHub at github.com/Dallas-Ng/ntu-mods. That licence covers the source code only. Underlying module, class index, vacancy, exam, academic calendar and programme AU data originates from public NTU sources and is presented here for convenience."
   },
   {
     id: "contribute",

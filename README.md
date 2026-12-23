@@ -62,7 +62,7 @@
 
 **For developers and AI assistants**
 
-- Free public module API and open JSON data for modules, indexes and exams, documented in the [developer docs](https://ntumods.com/developers) with an OpenAPI file
+- Free public module API and public JSON data for modules, indexes and exams, documented in the [developer docs](https://ntumods.com/developers) with an OpenAPI file
 - A public, read-only [MCP server](https://ntumods.com/developers/mcp) for Claude, ChatGPT, Claude Code and Cursor
 - [WebMCP](https://github.com/webmachinelearning/webmcp) support (developer preview), so a supporting browser can let an assistant search modules and generate timetables from your saved plans
 - `llms.txt` for AI crawlers and per-page Markdown
@@ -139,4 +139,10 @@ NTUMods is free and maintained by one person. If it saved you time, you can [buy
 
 ## License
 
-Released under the [MIT License](LICENSE.txt).
+The source code in this repository is released under the [MIT License](LICENSE.txt). That licence covers the source code only.
+
+- **Course data (`src/data/`, `scraper/data/`):** Underlying NTU module, class index, exam, academic calendar and programme AU data originates from public NTU sources and is not covered by the MIT licence. NTUMods grants no licence over NTU's underlying data; reuse is subject to NTU's rights and terms.
+- **Articles (`content/articles/`):** Remain with their authors unless stated otherwise.
+- **Fonts (`scripts/fonts/source/`):** Bundled fonts are licensed under the SIL Open Font License (see `OFL-Inter.txt` and `OFL-PatrickHand.txt`).
+
+For questions or data enquiries, email [feedback@ntumods.com](mailto:feedback@ntumods.com).

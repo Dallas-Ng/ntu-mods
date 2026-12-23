@@ -35,13 +35,14 @@ const [classes, exams] = await Promise.all([
   getLatestExamSemester()
 ])
 const programmeAu = getLatestProgrammeAuCohort()
-const groups = (await getApiGroups()).filter((g) => g.name === "Open data")
+const groups = (await getApiGroups()).filter((g) => g.name === "Public data")
 
 type DownloadEntry = {
   id: string
   name: string
   description: string
   url: string
+  source: string
 }
 
 const downloadsByFileId: Record<
@@ -51,32 +52,37 @@ const downloadsByFileId: Record<
   modules: {
     name: "NTU module summaries",
     description: fileById.modules.what,
-    url: fileById.modules.path
+    url: fileById.modules.path,
+    source: "https://wis.ntu.edu.sg/webexe/owa/AUS_SUBJ_CONT.main_display1"
   },
   indexes: {
     name: `NTU class indexes for ${formatSemesterLong(classes.year, classes.semester)}`,
     description:
       "Class indexes for one semester, keyed by module code and index number, with the times and venues for each class slot.",
-    url: `/data/api/indexes/${classes.year}_${classes.semester}.json`
+    url: `/data/api/indexes/${classes.year}_${classes.semester}.json`,
+    source: "https://wish.wis.ntu.edu.sg/webexe/owa/aus_schedule.main"
   },
   exams: exams
     ? {
         name: `NTU exam timetable for ${formatSemesterLong(exams.year, exams.semester)}`,
         description:
           "Exam dates, times and durations for one semester, keyed by module code.",
-        url: `/data/api/exams/${exams.year}_${exams.semester}.json`
+        url: `/data/api/exams/${exams.year}_${exams.semester}.json`,
+        source: "https://wis.ntu.edu.sg/webexe/owa/exam_timetable_und.main"
       }
     : null,
   calendar: {
     name: "NTU academic calendar",
     description: fileById.calendar.what,
-    url: fileById.calendar.path
+    url: fileById.calendar.path,
+    source: "https://www.ntu.edu.sg/admissions/matriculation/academic-calendars"
   },
   "programme-au": {
     name: `NTU programme AU requirements for ${programmeAu.label}`,
     description:
       "Academic unit requirements for every NTU degree programme in the latest cohort, with totals and year-by-year breakdowns by requirement area.",
-    url: `/data/api/programme-au/${programmeAu.cohort}.json`
+    url: `/data/api/programme-au/${programmeAu.cohort}.json`,
+    source: programmeAu.sourceUrl
   }
 }
 
@@ -90,10 +96,11 @@ const structuredData = dataCatalogJsonLd({
   name: title,
   description,
   path,
-  datasets: catalogue.map(({ id, name, description, url }) => ({
+  datasets: catalogue.map(({ id, name, description, url, source }) => ({
     name,
     description,
     path: `${path}#${id}`,
+    source,
     downloads: [{ name, url }]
   }))
 })

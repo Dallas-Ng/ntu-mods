@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { FileUp, Lock, Upload } from "lucide-react"
 
+import { describeDrop, type TranscriptDrop } from "@/lib/fgo"
 import { cn } from "@/lib/utils"
 import { useHydrated } from "@/hooks/use-hydrated"
 import { Button } from "@/components/ui/button"
@@ -21,7 +22,7 @@ interface Props {
   share?: boolean
   onShareChange?: (v: boolean) => void
   /** A dropped file. */
-  onFile: (file: File | undefined) => void
+  onFile: (file: File | undefined, drop: TranscriptDrop) => void
   /** Open the parent's hidden file input. */
   onChoose: () => void
   onSample?: () => void
@@ -59,7 +60,7 @@ export function TranscriptDropzone({
       onDrop={(e) => {
         e.preventDefault()
         setDragging(false)
-        onFile(e.dataTransfer.files[0])
+        onFile(e.dataTransfer.files[0], describeDrop(e.dataTransfer))
       }}
       className={cn(
         "flex flex-col items-center gap-5 rounded-2xl border-2 border-dashed px-5 py-10 text-center transition-colors sm:py-14",

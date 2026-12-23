@@ -299,8 +299,10 @@ describe("transcriptErrorProps", () => {
   const file = {
     size: 1234,
     type: "application/pdf",
-    name: "Jane Tan.pdf"
+    name: "Jane Tan.pdf",
+    lastModified: 0
   } as File
+  const upload = { source: "picker", file_ext: "pdf", file_age: "over_1d" }
 
   it("reports the failing stage and counts, never the file name", () => {
     const e = new TranscriptReadError("extract_text", new Error("x"), {
@@ -312,7 +314,8 @@ describe("transcriptErrorProps", () => {
       stage: "extract_text",
       bytes: 1234,
       pages: 3,
-      file_type: "application/pdf"
+      file_type: "application/pdf",
+      ...upload
     })
     expect(JSON.stringify(props)).not.toContain("Jane")
   })
@@ -321,7 +324,8 @@ describe("transcriptErrorProps", () => {
     expect(transcriptErrorProps(new Error("no modules found"), file)).toEqual({
       stage: "no_modules",
       bytes: 1234,
-      file_type: "application/pdf"
+      file_type: "application/pdf",
+      ...upload
     })
   })
 
@@ -339,7 +343,8 @@ describe("transcriptErrorProps", () => {
       pages: 2,
       lines: 123,
       markers: [],
-      file_type: "application/pdf"
+      file_type: "application/pdf",
+      ...upload
     })
     expect(JSON.stringify(props)).not.toContain("Jane")
   })
@@ -351,12 +356,18 @@ describe("transcriptErrorProps", () => {
       bytes: 1234,
       pages: 1,
       lines: 20,
-      file_type: "application/pdf"
+      file_type: "application/pdf",
+      ...upload
     })
   })
 })
 
 describe("transcriptDiagnostics", () => {
+  it("masks letters and digits of every script in line shapes", () => {
+    const diag = transcriptDiagnostics(["陈小明 José Ñandú é ４2"])
+    expect(diag.sample_shapes).toEqual(["a Aa Aa a 9"])
+  })
+
   it("captures parser near-misses, char classes and masked line shapes", () => {
     const lines = [
       "AY2025/26 SEM 1",

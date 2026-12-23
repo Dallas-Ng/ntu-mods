@@ -7,6 +7,8 @@ import { reportError, track as trackEvent } from "@/lib/analytics"
 import type { EventSuffix } from "@/lib/analytics-events"
 import { resolveAuTargets, type AuTargets } from "@/lib/au-targets"
 import {
+  EMPTY_DROP_MESSAGE,
+  emptyDropProps,
   cgpa,
   FGO_CORE_SUBCAP,
   isExpectedTranscriptError,
@@ -18,7 +20,8 @@ import {
   transcriptErrorProps,
   type ExtraUsage,
   type Mod,
-  type ParsedTranscript
+  type ParsedTranscript,
+  type TranscriptDrop
 } from "@/lib/fgo"
 import {
   computeBucketTargets,
@@ -120,6 +123,8 @@ export default function FgoOptimiser() {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  // Uploads tried since the page opened, to see whether students retry.
+  const attempts = useRef(0)
 
   useEffect(() => {
     let hasSaved = false
@@ -238,8 +243,14 @@ export default function FgoOptimiser() {
     setExtraBde(String(parsed.extraFgoUsed?.bde ?? 0))
   }
 
-  async function load(file: File | undefined) {
-    if (!file) return
+  async function load(file: File | undefined, drop?: TranscriptDrop) {
+    if (!file && !drop) return
+    const attempt = ++attempts.current
+    if (!file) {
+      if (drop) track("upload_failed", { ...emptyDropProps(drop), attempt })
+      setError(EMPTY_DROP_MESSAGE)
+      return
+    }
     setBusy(true)
     setError("")
     try {
@@ -248,13 +259,14 @@ export default function FgoOptimiser() {
       saveSessionTranscript(file.name, parsed)
       if (share) shareTranscript("fgo", parsed.mods)
       track("transcript_loaded", {
+        attempt,
         format: parsed.format ?? "transcript",
         modules: parsed.mods.length,
         graded: parsed.mods.filter((m) => m.status === "graded").length,
         previously_fgo: parsed.mods.filter((m) => m.status === "fgo").length
       })
     } catch (e) {
-      const props = transcriptErrorProps(e, file)
+      const props = { ...transcriptErrorProps(e, file, drop), attempt }
       if (!isExpectedTranscriptError(e)) {
         reportError("transcript_upload", e, {
           tool: "fgo",
@@ -333,7 +345,7 @@ export default function FgoOptimiser() {
           error={error}
           share={share}
           onShareChange={setShare}
-          onFile={(f) => void load(f)}
+          onFile={(f, drop) => void load(f, drop)}
           onChoose={() => input.current?.click()}
           onSample={loadSample}
           onLinkClick={() => track("transcript_link_clicked")}

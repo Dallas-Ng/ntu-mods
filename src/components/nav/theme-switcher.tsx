@@ -227,6 +227,8 @@ export const ThemeSegments = () => {
     <div
       role="radiogroup"
       aria-label="Theme"
+      // A thumb that slides while tapping would swipe the drawer shut.
+      data-vaul-no-drag
       className="bg-muted relative grid grid-cols-3 rounded-xl p-1">
       <div aria-hidden className="absolute inset-1">
         <div

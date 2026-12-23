@@ -55,7 +55,7 @@ const ThemeOption = ({
   className
 }: OptionProps) => (
   <label
-    title={iconOnly ? label : undefined}
+    title={label}
     className={cn(
       "group/option has-focus-visible:ring-ring/50 relative flex cursor-pointer items-center justify-center rounded-lg text-sm font-medium transition-colors select-none has-focus-visible:ring-[3px]",
       checked
@@ -82,7 +82,11 @@ const ThemeOption = ({
           : "motion-safe:group-active/option:scale-95"
       )}>
       <Icon aria-hidden className="size-4 shrink-0" />
-      <span className={cn(iconOnly && "sr-only")}>{label}</span>
+      {/* The phone bar drops its labels when three will not fit. */}
+      <span
+        className={cn("sr-only", !iconOnly && "@min-[17.5rem]:not-sr-only")}>
+        {label}
+      </span>
     </span>
   </label>
 )
@@ -243,7 +247,7 @@ export const ThemeSwitcher = () => {
   )
 }
 
-/** The phone menu's version: all three in view, one tap, with labels. */
+/** The phone menu's version: all three in view, one tap. */
 export const ThemeSegments = () => {
   const { index, choose } = useThemeChoice()
   // Off until a choice: the menu mounts this on every opening, and the saved
@@ -257,7 +261,7 @@ export const ThemeSegments = () => {
       aria-label="Theme"
       // A thumb that slides while tapping would swipe the drawer shut.
       data-vaul-no-drag
-      className="bg-muted relative grid grid-cols-3 rounded-xl p-1">
+      className="bg-muted @container relative grid grid-cols-3 rounded-xl p-1">
       <div aria-hidden className="absolute inset-1">
         <div
           data-theme-motion

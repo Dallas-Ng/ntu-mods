@@ -31,8 +31,10 @@ const useThemeChoice = () => {
 // data-theme-motion keeps these moving while applyTheme has every other
 // transition switched off (globals.css). Only put it on elements that
 // transition no colours.
-const MOTION =
-  "duration-250 ease-(--ease-out-strong) motion-reduce:transition-none"
+const EASE = "ease-(--ease-out-strong)"
+
+// Same as the main nav menus, so crossing the bar does not open the panel.
+const HOVER_DELAY_MS = 100
 
 type OptionProps = {
   option: (typeof OPTIONS)[number]
@@ -55,7 +57,7 @@ const ThemeOption = ({
   <label
     title={iconOnly ? label : undefined}
     className={cn(
-      "has-focus-visible:ring-ring/50 relative flex cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium select-none has-focus-visible:ring-[3px]",
+      "group/option has-focus-visible:ring-ring/50 relative flex cursor-pointer items-center justify-center rounded-lg text-sm font-medium transition-colors select-none has-focus-visible:ring-[3px]",
       checked
         ? "text-foreground"
         : "text-muted-foreground hover:text-foreground",
@@ -69,8 +71,19 @@ const ThemeOption = ({
       onChange={() => onChoose(value)}
       className="sr-only"
     />
-    <Icon aria-hidden className="size-4 shrink-0" />
-    <span className={cn(iconOnly && "sr-only")}>{label}</span>
+    <span
+      data-theme-motion
+      className={cn(
+        "flex items-center gap-2 transition-transform duration-160 motion-reduce:transition-none",
+        EASE,
+        // A bare 16px icon needs a deeper press to be seen at all.
+        iconOnly
+          ? "motion-safe:group-active/option:scale-90"
+          : "motion-safe:group-active/option:scale-95"
+      )}>
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span className={cn(iconOnly && "sr-only")}>{label}</span>
+    </span>
   </label>
 )
 
@@ -86,19 +99,24 @@ export const ThemeSwitcher = () => {
   const [animate, setAnimate] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const name = useId()
 
   const show = () => {
+    clearTimeout(hoverTimer.current)
     setAnimate(true)
     setOpen(true)
   }
   const hide = () => {
+    clearTimeout(hoverTimer.current)
     // The options turn inert, which would drop the keyboard's place.
     if (rootRef.current?.contains(document.activeElement)) {
       triggerRef.current?.focus({ preventScroll: true })
     }
     setOpen(false)
   }
+
+  useEffect(() => () => clearTimeout(hoverTimer.current), [])
 
   useEffect(() => {
     if (!open) return
@@ -116,7 +134,11 @@ export const ThemeSwitcher = () => {
     }
   }, [open])
 
-  const motion = animate ? MOTION : "transition-none"
+  // Leaving is quicker than arriving. Reduced motion keeps only the fades.
+  const fade = animate
+    ? cn(EASE, open ? "duration-250" : "duration-150")
+    : "transition-none"
+  const move = cn(fade, "motion-reduce:transition-none")
 
   return (
     <div
@@ -124,7 +146,9 @@ export const ThemeSwitcher = () => {
       className="relative h-9 w-10 shrink-0"
       // Touch fires these around every tap; there the button's click opens it.
       onPointerEnter={(event) => {
-        if (event.pointerType !== "touch") show()
+        if (event.pointerType === "touch") return
+        clearTimeout(hoverTimer.current)
+        hoverTimer.current = setTimeout(show, HOVER_DELAY_MS)
       }}
       onPointerLeave={(event) => {
         if (event.pointerType !== "touch") hide()
@@ -145,14 +169,14 @@ export const ThemeSwitcher = () => {
           data-theme-motion
           className={cn(
             "relative transition-[height]",
-            motion,
+            move,
             open ? "h-26" : "h-10"
           )}>
           <div
             data-theme-motion
             className={cn(
               "bg-popover absolute inset-0 rounded-xl border shadow-lg transition-opacity",
-              motion,
+              fade,
               !open && "opacity-0"
             )}
           />
@@ -165,7 +189,7 @@ export const ThemeSwitcher = () => {
               role="radiogroup"
               aria-label="Theme"
               inert={!open}
-              className={cn("relative transition-transform", motion)}
+              className={cn("relative transition-transform", move)}
               style={{
                 transform: `translateY(${open ? 0 : index * -2}rem)`
               }}>
@@ -173,7 +197,8 @@ export const ThemeSwitcher = () => {
                 data-theme-motion
                 className={cn(
                   "bg-accent absolute inset-x-0 top-0 h-8 rounded-lg transition-[transform,opacity]",
-                  motion,
+                  animate && "motion-reduce:transition-opacity",
+                  fade,
                   !open && "opacity-0"
                 )}
                 style={{ transform: `translateY(${index * 100}%)` }}
@@ -221,6 +246,9 @@ export const ThemeSwitcher = () => {
 /** The phone menu's version: all three in view, one tap, with labels. */
 export const ThemeSegments = () => {
   const { index, choose } = useThemeChoice()
+  // Off until a choice: the menu mounts this on every opening, and the saved
+  // theme arrives just after, which would slide the highlight each time.
+  const [animate, setAnimate] = useState(false)
   const name = useId()
 
   return (
@@ -234,8 +262,12 @@ export const ThemeSegments = () => {
         <div
           data-theme-motion
           className={cn(
-            "bg-background dark:bg-accent h-full w-1/3 rounded-lg shadow-sm transition-transform",
-            MOTION
+            "bg-background dark:bg-accent h-full w-1/3 rounded-lg shadow-sm",
+            animate &&
+              cn(
+                "transition-transform duration-250 motion-reduce:transition-none",
+                EASE
+              )
           )}
           style={{ transform: `translateX(${index * 100}%)` }}
         />
@@ -246,7 +278,10 @@ export const ThemeSegments = () => {
           option={option}
           name={name}
           checked={i === index}
-          onChoose={choose}
+          onChoose={(theme) => {
+            setAnimate(true)
+            choose(theme)
+          }}
           className="h-11"
         />
       ))}

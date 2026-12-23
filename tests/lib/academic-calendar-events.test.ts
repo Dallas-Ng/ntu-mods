@@ -1,67 +1,33 @@
 import { describe, expect, it } from "vitest"
 
-import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
-import {
-  academicCalendarEvents,
-  calendarStatus
-} from "@/lib/academic-calendar-events"
+import { academicCalendarEvents } from "@/lib/academic-calendar-events"
 import { formatDayShort, formatRange } from "@/lib/calendar-format"
 import { GET } from "@/astro/pages/calendar.ics"
 
-const calendars = getAllAcademicYearCalendars()
-const ay2026 = calendars.find((c) => c.academicYear === 2026)!
-
-describe("calendarStatus", () => {
-  it.each([
-    ["2026-08-10", { kind: "teaching", semester: "2026;1", week: 1 }],
-    // A weekend belongs to the week before it
-    ["2026-08-16", { kind: "teaching", semester: "2026;1", week: 1 }],
-    ["2026-09-30", { kind: "recess", semester: "2026;1" }],
-    ["2026-10-04", { kind: "recess", semester: "2026;1" }],
-    ["2026-10-05", { kind: "teaching", semester: "2026;1", week: 8 }],
-    ["2026-11-20", { kind: "exams", semester: "2026;1" }],
-    ["2027-03-03", { kind: "recess", semester: "2026;2" }],
-    ["2027-04-12", { kind: "teaching", semester: "2026;2", week: 13 }]
-  ])("%s", (today, expected) => {
-    expect(calendarStatus(calendars, today)).toEqual(expected)
-  })
-
-  it("points to the next semester during a break", () => {
-    expect(calendarStatus(calendars, "2026-12-20")).toEqual({
-      kind: "between",
-      next: { semester: "2026;2", start: "2027-01-11" }
-    })
-  })
-
-  it("has no next semester after the last published one", () => {
-    expect(calendarStatus([ay2026], "2027-06-01")).toEqual({ kind: "between" })
-  })
-})
+import { calendar } from "../fixtures/calendar"
 
 describe("academicCalendarEvents", () => {
   it("scopes a semester export to that semester's days", () => {
-    const summaries = academicCalendarEvents(ay2026, {
-      semester: "2026;2"
+    const summaries = academicCalendarEvents(calendar, {
+      semester: "2030;2"
     }).map((e) => e.summary)
-    expect(summaries).toContain("Hari Raya Puasa: no classes")
-    expect(summaries).not.toContain(
-      "Deepavali (replacement holiday): no classes"
-    )
+    expect(summaries).toContain("Midweek Holiday: no classes")
+    expect(summaries).not.toContain("Semester 1 Holiday: no classes")
     expect(
       summaries.some((s) => s.startsWith("Semester 2 Teaching Week"))
     ).toBe(false)
   })
 
   it("gives the feed teaching weeks and key events for the whole year", () => {
-    const events = academicCalendarEvents(ay2026, {
+    const events = academicCalendarEvents(calendar, {
       teachingWeeks: true,
       keyEvents: true
     })
     const summaries = events.map((e) => e.summary)
     expect(summaries).toContain("Semester 1 Teaching Week 1")
     expect(summaries).toContain("Semester 2 Teaching Week 13")
-    expect(summaries).toContain("Convocation")
-    expect(summaries).toContain("Students' Union Day: no classes")
+    expect(summaries).toContain("Orientation")
+    expect(summaries).toContain("Union Day: no classes")
     expect(new Set(events.map((e) => e.uid)).size).toBe(events.length)
   })
 })

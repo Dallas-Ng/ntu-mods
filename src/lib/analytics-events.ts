@@ -11,7 +11,9 @@
 export const ANALYTICS_EVENTS = [
   "academic_calendar_downloaded",
   "academic_calendar_feed_copied",
+  "academic_calendar_link_clicked",
   "academic_calendar_subscribed",
+  "academic_calendar_view_changed",
   "api_example_sent",
   "api_operation_opened",
   "articles_category_filtered",

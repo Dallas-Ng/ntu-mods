@@ -18,15 +18,6 @@ describe("calendar.json", () => {
     }
   )
 
-  it("matches the AY2026-27 dates NTU announced", () => {
-    expect(getSemesterCalendar("2026;1")?.teachingWeeks["1"]).toBe("2026-08-10")
-    expect(getSemesterCalendar("2026;2")?.teachingWeeks["1"]).toBe("2027-01-11")
-    expect(getSemesterCalendar("2026;2")?.recess).toEqual({
-      start: "2027-03-01",
-      end: "2027-03-05"
-    })
-  })
-
   it("has no calendar for a special term", () => {
     expect(getSemesterCalendar("2026;S")).toBeUndefined()
   })

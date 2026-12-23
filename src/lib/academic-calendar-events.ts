@@ -3,7 +3,6 @@ import type {
   SemesterCalendar
 } from "./academic-calendar"
 import type { IcsEvent } from "./ics"
-import { compareCodePoints } from "./format"
 import { parseSemesterCode, termNameLong } from "./semesters"
 
 /**
@@ -35,6 +34,10 @@ export const addDays = (date: Date, days: number) =>
     )
   )
 
+/** "2026-08-10" and 7 -> "2026-08-17". */
+export const addIsoDays = (isoDate: string, days: number) =>
+  toIsoDate(addDays(parseUtcDate(isoDate), days))
+
 /** "14:30" on the same day as `date`. */
 export const atTime = (date: Date, hhmm: string) => {
   const [hours, minutes] = hhmm.split(":").map(Number)
@@ -62,8 +65,7 @@ export const semesterSpan = (semester: SemesterCalendar) => {
   const weeks = semester.teachingWeeks
   if (!weeks["1"]) return undefined
   const end =
-    semester.revisionAndExams?.end ??
-    toIsoDate(addDays(parseUtcDate(weeks["13"] ?? weeks["1"]), 6))
+    semester.revisionAndExams?.end ?? addIsoDays(weeks["13"] ?? weeks["1"], 6)
   return { start: weeks["1"], end }
 }
 
@@ -113,7 +115,7 @@ export const academicCalendarEvents = (
     const name = semesterName(code)
     if (teachingWeeks) {
       for (const [week, monday] of Object.entries(sem.teachingWeeks)) {
-        const friday = toIsoDate(addDays(parseUtcDate(monday), 4))
+        const friday = addIsoDays(monday, 4)
         events.push(
           allDay(
             `week-${code.replace(";", "-")}-${week}`,
@@ -192,47 +194,3 @@ export const academicCalendarEvents = (
 
   return events
 }
-
-export type CalendarStatus =
-  | { kind: "teaching"; semester: string; week: number }
-  | { kind: "recess"; semester: string }
-  | { kind: "exams"; semester: string }
-  | { kind: "between"; next?: { semester: string; start: string } }
-
-/** Where `today` ("2027-01-20") falls in the published calendars. */
-export const calendarStatus = (
-  calendars: AcademicYearCalendar[],
-  today: string
-): CalendarStatus => {
-  const semesters = calendars
-    .flatMap((c) => Object.entries(c.semesters))
-    .sort(([a], [b]) => compareCodePoints(a, b))
-
-  for (const [code, sem] of semesters) {
-    const span = semesterSpan(sem)
-    if (!span || today < span.start || today > span.end) continue
-    if (
-      sem.recess &&
-      sem.recess.start <= today &&
-      today <= addWeekend(sem.recess.end)
-    )
-      return { kind: "recess", semester: code }
-    if (sem.revisionAndExams && today >= sem.revisionAndExams.start)
-      return { kind: "exams", semester: code }
-    // The latest teaching week that has started; weekends belong to it.
-    const week = Object.entries(sem.teachingWeeks)
-      .filter(([, monday]) => monday <= today)
-      .map(([n]) => Number(n))
-      .sort((a, b) => b - a)[0]
-    if (week) return { kind: "teaching", semester: code, week }
-  }
-
-  const next = semesters
-    .map(([code, sem]) => ({ semester: code, start: sem.teachingWeeks["1"] }))
-    .find(({ start }) => start && start > today)
-  return { kind: "between", ...(next && { next }) }
-}
-
-/** A Friday's weekend still belongs to that week. */
-const addWeekend = (friday: string) =>
-  toIsoDate(addDays(parseUtcDate(friday), 2))

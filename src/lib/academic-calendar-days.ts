@@ -2,7 +2,14 @@ import type {
   AcademicYearCalendar,
   SemesterCalendar
 } from "./academic-calendar"
-import { addDays, parseUtcDate, toIsoDate } from "./academic-calendar-events"
+import {
+  addDays,
+  addIsoDays,
+  parseUtcDate,
+  semesterSpan,
+  toIsoDate
+} from "./academic-calendar-events"
+import { compareCodePoints } from "./format"
 
 /**
  * The academic calendar as month grids, the way NTU draws it but with weeks
@@ -57,7 +64,7 @@ export const weekLabel = (
       short: week[0],
       long: `Teaching Week ${week[0]}`
     }
-  const friday = toIsoDate(addDays(parseUtcDate(monday), 4))
+  const friday = addIsoDays(monday, 4)
   if (sem.recess && sem.recess.start <= friday && monday <= sem.recess.end)
     return { kind: "recess", short: "R", long: "Recess week" }
   const exams = sem.revisionAndExams
@@ -153,29 +160,93 @@ export const semesterMonths = (sem: SemesterCalendar) => {
   return months
 }
 
-/**
- * What a day is, for colouring and for the legend's highlight. A weekday in a
- * semester week has its week's kind; a day can also be a holiday (no classes
- * all day), a partial day (classes end early, or a no-class window) or a key
- * event.
- */
+/** The marks in the grid and beside each listed date. */
 export type DayCategory = WeekKind | "holiday" | "partial" | "event"
 
-export const dayCategories = (
+/** "Deepavali (replacement holiday)" -> "Deepavali (in lieu)" */
+export const holidayName = (name: string) =>
+  name.replace("(replacement holiday)", "(in lieu)")
+
+export interface KeyDate {
+  start: string
+  end: string
+  name: string
+  category: DayCategory
+  /** What it means for classes: "No classes", "Classes end at 14:30". */
+  detail?: string
+}
+
+/** A semester's recess, exams, holidays, early finishes and events, by date. */
+export const keyDates = (
   calendar: AcademicYearCalendar,
-  iso: string
-): Set<DayCategory> => {
-  const categories = new Set<DayCategory>()
-  const weekday = parseUtcDate(iso).getUTCDay() % 6 !== 0
-  const sem = Object.values(calendar.semesters).find((s) =>
-    weekLabel(s, mondayOf(iso))
-  )
-  const week = sem && weekLabel(sem, mondayOf(iso))
-  if (week && weekday) categories.add(week.kind)
-  for (const note of dayNotes(calendar, iso)) {
-    if (note.type === "holiday") categories.add("holiday")
-    else if (note.type === "event") categories.add("event")
-    else categories.add("partial")
+  sem: SemesterCalendar
+): KeyDate[] => {
+  const span = semesterSpan(sem)
+  const months = semesterMonths(sem).map(monthKey)
+  const dates: KeyDate[] = []
+  if (sem.recess)
+    dates.push({ ...sem.recess, name: "Recess week", category: "recess" })
+  if (sem.revisionAndExams)
+    dates.push({
+      ...sem.revisionAndExams,
+      name: "Revision and exams",
+      category: "exams"
+    })
+  const daysOff = new Set(calendar.noClassDays.map((d) => d.date))
+  for (const { date, name } of calendar.noClassDays) {
+    const day = parseUtcDate(date)
+    const saturday = day.getUTCDay() === 6
+    // A holiday that reaches a Sunday is listed by its Monday replacement.
+    if (day.getUTCDay() === 0) continue
+    if (saturday && daysOff.has(toIsoDate(addDays(day, 1)))) continue
+    const inTerm = span && span.start <= date && date <= span.end
+    dates.push({
+      start: date,
+      end: date,
+      name: holidayName(name),
+      category: "holiday",
+      detail: inTerm && !saturday ? "No classes" : "Public holiday"
+    })
   }
-  return categories
+  for (const { date, name, until } of calendar.earlyDismissals)
+    dates.push({
+      start: date,
+      end: date,
+      name,
+      category: "partial",
+      detail: `Classes end at ${until}`
+    })
+  for (const { start, end, name, note, noClasses } of calendar.events)
+    dates.push({
+      start,
+      end,
+      name,
+      category: noClasses ? "partial" : "event",
+      detail: noClasses
+        ? `No classes ${noClasses.from} to ${noClasses.to}`
+        : note
+    })
+
+  return dates
+    .filter((d) =>
+      months.some((m) => d.start.slice(0, 7) <= m && m <= d.end.slice(0, 7))
+    )
+    .sort((a, b) => compareCodePoints(a.start, b.start))
+}
+
+/** "2027-01" for a month grid, the form an ISO date starts with. */
+export const monthKey = (grid: Pick<MonthGrid, "year" | "month">) =>
+  `${grid.year}-${String(grid.month).padStart(2, "0")}`
+
+/**
+ * Whether a semester's last month is over, and the month a phone opens on: this
+ * one, or its first outside the semester. The inline script on /calendar
+ * repeats this before first paint: keep the two in step.
+ */
+export const monthsView = (months: string[], today: string) => {
+  const month = today.slice(0, 7)
+  return {
+    past: months.every((m) => m < month),
+    openMonth: months.find((m) => m >= month) ?? months[0]
+  }
 }

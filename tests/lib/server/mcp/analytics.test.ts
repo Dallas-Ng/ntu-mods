@@ -6,6 +6,8 @@ vi.mock("@/lib/posthog-server", () => ({
   createPostHogClient: () => ({ capture, shutdown })
 }))
 
+// Another test file may have loaded the real client already
+vi.resetModules()
 const { capabilityList, clientProperties, createMcpCapture, newSessionId } =
   await import("@/lib/server/mcp/analytics")
 

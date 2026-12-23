@@ -2,11 +2,8 @@ import {
   getSemesterCalendar,
   type SemesterCalendar
 } from "@/lib/academic-calendar"
-import {
-  addDays,
-  parseUtcDate,
-  toIsoDate
-} from "@/lib/academic-calendar-events"
+import { addIsoDays } from "@/lib/academic-calendar-events"
+import { ADD_DROP_WEEKS } from "@/lib/semesters"
 
 /**
  * How often the sweep reads NTU's vacancy page, by where we are in the
@@ -23,13 +20,9 @@ export const VACANCY_INTERVAL_MINUTES: Record<VacancyMode, number> = {
 }
 
 const REGISTRATION_OPENS_DAYS = 42
-const ADD_DROP_ENDS_DAYS = 14
 
 /** "2027-01-11" -> midnight that day in Singapore. */
 const sgt = (date: string) => Date.parse(`${date}T00:00:00+08:00`)
-
-const addCalendarDays = (date: string, days: number) =>
-  toIsoDate(addDays(parseUtcDate(date), days))
 
 export function vacancyModeFor(
   now: number,
@@ -39,14 +32,10 @@ export function vacancyModeFor(
   // No published calendar (special terms, an unpublished year): read hourly
   // rather than guess a registration window.
   if (!week1) return "term"
-  const registrationOpens = sgt(
-    addCalendarDays(week1, -REGISTRATION_OPENS_DAYS)
-  )
-  const addDropEnds = sgt(addCalendarDays(week1, ADD_DROP_ENDS_DAYS))
+  const registrationOpens = sgt(addIsoDays(week1, -REGISTRATION_OPENS_DAYS))
+  const addDropEnds = sgt(addIsoDays(week1, ADD_DROP_WEEKS * 7))
   const examsStart = calendar.revisionAndExams?.start
-  const termEnd = examsStart
-    ? sgt(examsStart)
-    : sgt(addCalendarDays(week1, 15 * 7))
+  const termEnd = examsStart ? sgt(examsStart) : sgt(addIsoDays(week1, 15 * 7))
   if (now < registrationOpens) return "off"
   if (now < addDropEnds) return "registration"
   if (now < termEnd) return "term"

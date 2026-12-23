@@ -4,7 +4,9 @@ import {
   getAllAcademicYearCalendars,
   type AcademicYearCalendar
 } from "@/lib/academic-calendar"
+import { monthKey, semesterMonths } from "@/lib/academic-calendar-days"
 import { datasetJsonLd } from "@/lib/json-ld"
+import { formatAcademicYearSlash } from "@/lib/semesters"
 import { buttonVariants } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import {
@@ -13,7 +15,9 @@ import {
   TextLink
 } from "@/components/ui/text-link"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import CalendarMonths from "@/components/calendar/calendar-months"
+import CalendarLinks from "@/components/calendar/calendar-links"
+import CalendarView from "@/components/calendar/calendar-view"
+import CalendarNow from "@/components/calendar/calendar-now"
 import Header, { SectionHeading } from "@/components/header"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
@@ -35,12 +39,18 @@ const calendars = [
   ...all.filter((c) => c.indicative)
 ]
 const yearLabel = (c: AcademicYearCalendar) =>
-  `AY${c.academicYear}/${String(c.academicYear + 1).slice(2)}`
+  formatAcademicYearSlash(String(c.academicYear))
 const confirmed = calendars.filter((c) => !c.indicative).map(yearLabel)
 const provisional = calendars.filter((c) => c.indicative).map(yearLabel)
 
 const { title, desc } = siteConfig.metatags.calendar
 
+const semesters = calendars.flatMap((c) =>
+  Object.entries(c.semesters).map(([id, sem]) => ({
+    id,
+    months: semesterMonths(sem).map(monthKey)
+  }))
+)
 const latest = calendars[0]
 const structuredData = latest
   ? datasetJsonLd({
@@ -82,9 +92,14 @@ const structuredData = latest
   }
 
   <div>
-    <script is:inline>
-      // Set the current month before the calendar markup can paint.
-      const calendarMonth = new Intl.DateTimeFormat("en-CA", {
+    <CalendarNow client:load />
+  </div>
+
+  <div>
+    <script is:inline define:vars={{ semesters }}>
+      // Before the calendar markup can paint: put semesters that are over last
+      // and show one month of each on phones. Same rules as monthsView.
+      const month = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Singapore",
         year: "numeric",
         month: "2-digit",
@@ -92,15 +107,27 @@ const structuredData = latest
       })
         .format(new Date())
         .slice(0, 7)
+      const open = semesters
+        .map((s) => s.months.find((m) => m >= month) ?? s.months[0])
+        .map((m) => `[data-calendar-card="${m}"]:not([data-open])`)
+      const past = semesters
+        .filter((s) => s.months.every((m) => m < month))
+        .map((s) => `[data-semester="${s.id}"] { order: 1; }`)
+        .join("\n")
       const calendarStyle = document.createElement("style")
-      calendarStyle.textContent = `@media (width < 48rem) {
-        [data-calendar-card="${calendarMonth}"]:not([data-open]) > [data-calendar-panel] {
-          display: block;
+      calendarStyle.textContent = `${past}
+      @media (width < 48rem) {
+        [data-calendar-card]:not([data-open="true"], ${open}) {
+          display: none;
         }
       }`
       document.head.append(calendarStyle)
     </script>
-    <CalendarMonths client:idle calendars={calendars} />
+    <CalendarView client:idle calendars={calendars} />
+  </div>
+
+  <div>
+    <CalendarLinks client:idle />
   </div>
 
   <div
@@ -145,19 +172,3 @@ const structuredData = latest
     </ul>
   </footer>
 </BaseLayout>
-
-<style is:global>
-  @media (width < 48rem) {
-    [data-calendar-card] > [data-calendar-panel] {
-      display: none;
-    }
-    [data-calendar-card][data-open="true"] > [data-calendar-panel] {
-      display: block;
-    }
-  }
-  @media (width < 40rem) {
-    [data-calendar-card="dates"]:not([data-open]) > [data-calendar-panel] {
-      display: block;
-    }
-  }
-</style>

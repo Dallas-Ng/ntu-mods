@@ -43,6 +43,10 @@ export function setAnalyticsClient(ph: PostHog | null) {
 // Key conversion and marketing events that are also mirrored to GA4. Product
 // and UX events stay in PostHog only.
 export const GA4_FORWARDED_EVENTS: ReadonlySet<AnalyticsEvent> = new Set([
+  "academic_calendar_downloaded",
+  "academic_calendar_feed_copied",
+  "academic_calendar_link_clicked",
+  "academic_calendar_subscribed",
   "calendar_downloaded",
   "feedback_submitted",
   "landing_link_clicked",

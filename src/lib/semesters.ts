@@ -46,6 +46,9 @@ export const formatSemesterShort = (year: string, semester: string): string =>
 export const formatSemesterCompact = (year: string, semester: string): string =>
   `${formatAcademicYear(year, "compact")} ${termNameShort(semester)}`
 
+/** Add/drop runs to the end of Teaching Week 2; NTU publishes no dates. */
+export const ADD_DROP_WEEKS = 2
+
 const SEMESTER_CODE_PATTERN = /^([0-9]{4})[;_](1|2|S|T)$/
 
 /**

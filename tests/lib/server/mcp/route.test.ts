@@ -390,6 +390,57 @@ describe("logging", () => {
     })
     expect(error).toHaveBeenCalled()
   })
+
+  it("warns on an unsupported protocol version and malformed body, not errors", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const h = handle()
+    const version = await h(
+      post(
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/list",
+          params: {
+            _meta: {
+              ...META,
+              "io.modelcontextprotocol/protocolVersion": "2025-06-18"
+            }
+          }
+        },
+        {
+          "mcp-protocol-version": "2025-06-18",
+          "mcp-method": "tools/list"
+        }
+      )
+    )
+    expect(version.status).toBe(400)
+    expect(warn).toHaveBeenCalledWith(
+      "[mcp] protocol error",
+      "Unsupported protocol version: 2025-06-18"
+    )
+    const body = await h(post({ jsonrpc: "2.0", id: 1 }))
+    expect(body.status).toBe(400)
+    expect(warn).toHaveBeenCalledWith(
+      "[mcp] protocol error",
+      expect.stringContaining("Rejected inbound request")
+    )
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it("still logs an unrecognised failure as an error", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const handlers = new Proxy(setup().handlers, {
+      get() {
+        throw new Error("factory failed")
+      }
+    })
+    const res = await createMcpEndpoint(handlers)(modern("tools/list"))
+    expect(res.status).toBe(500)
+    expect(error).toHaveBeenCalledWith("[mcp] protocol error", "factory failed")
+    expect(warn).not.toHaveBeenCalled()
+  })
 })
 
 describe("metrics", () => {

@@ -94,6 +94,27 @@ const count = (table: string) =>
   (sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number })
     .n
 
+const d1Busy = (kind: "export" | "import" = "export") =>
+  new Error(`D1_ERROR: Currently processing a long-running ${kind}.`)
+
+function busyStatement(
+  kind: "export" | "import" = "export"
+): D1PreparedStatement {
+  const stmt = {
+    bind: () => stmt,
+    first: async () => {
+      throw d1Busy(kind)
+    },
+    all: async () => {
+      throw d1Busy(kind)
+    },
+    run: async () => {
+      throw d1Busy(kind)
+    }
+  }
+  return stmt as D1PreparedStatement
+}
+
 describe("runVacancySweep", () => {
   it("reads only this minute's slice, one course at a time", async () => {
     expect(CODES.length).toBeGreaterThan(0)
@@ -474,6 +495,179 @@ describe("runVacancySweep", () => {
     )
     expect(result.status).toBe("off")
     expect(calls).toHaveLength(0)
+  })
+
+  it("retries the final write while D1 exports, then saves the readings", async () => {
+    let attempts = 0
+    const retryWaits: number[] = []
+    let t = NOW
+    const exporting: D1Database = {
+      ...db,
+      batch: async (statements) => {
+        attempts++
+        if (attempts <= 2) throw d1Busy()
+        return db.batch(statements)
+      }
+    }
+    const result = await runVacancySweep(
+      {
+        ...deps(() => new Response(page({ "10001": [5, 0] }))),
+        db: exporting,
+        clock: () => t,
+        sleep: async (ms) => {
+          if (attempts > 0) retryWaits.push(ms)
+          t += ms
+        }
+      },
+      NOW
+    )
+    expect(result).toMatchObject({ status: "done", sem: "2026_2" })
+    expect(attempts).toBe(3)
+    expect(retryWaits).toHaveLength(2)
+    expect(count("vacancy_latest")).toBe(CODES.length)
+    expect(count("vacancy_history")).toBe(CODES.length)
+  })
+
+  it("returns db-busy without throwing when D1 stays busy past the limit", async () => {
+    let t = NOW
+    const exporting: D1Database = {
+      ...db,
+      batch: async () => {
+        throw d1Busy("import")
+      }
+    }
+    const result = await runVacancySweep(
+      {
+        ...deps(() => new Response(page({ "10001": [5, 0] }))),
+        db: exporting,
+        clock: () => t,
+        sleep: async (ms) => {
+          t += ms
+        }
+      },
+      NOW
+    )
+    expect(result.status).toBe("db-busy")
+    expect(result.reason).toContain("long-running import")
+    expect(t - NOW).toBeLessThanOrEqual(55_000)
+  })
+
+  it("returns db-busy when the first read fails during an export", async () => {
+    const exporting: D1Database = {
+      ...db,
+      prepare: (query) =>
+        query.startsWith("SELECT (") ? busyStatement() : db.prepare(query)
+    }
+    const result = await runVacancySweep(
+      {
+        ...deps(() => new Response(page({ "10001": [5, 0] }))),
+        db: exporting
+      },
+      NOW
+    )
+    expect(result.status).toBe("db-busy")
+    expect(result.reason).toContain("long-running export")
+  })
+
+  it("keeps the result when releasing the lease is blocked by an export", async () => {
+    const exporting: D1Database = {
+      ...db,
+      prepare: (query) =>
+        query.startsWith("DELETE FROM vacancy_state WHERE key = 'lease'")
+          ? busyStatement()
+          : db.prepare(query)
+    }
+    const result = await runVacancySweep(
+      {
+        ...deps(() => new Response(page({ "10001": [5, 0] }))),
+        db: exporting
+      },
+      NOW
+    )
+    expect(result).toMatchObject({ status: "done", sem: "2026_2" })
+    expect(count("vacancy_latest")).toBe(CODES.length)
+    expect(
+      sqlite
+        .prepare("SELECT value FROM vacancy_state WHERE key = 'lease'")
+        .get()
+    ).toBeDefined()
+  })
+
+  it("lets the next minute's run start after an export blocked the release", async () => {
+    let exporting = true
+    let t = NOW
+    const blocked: D1Database = {
+      ...db,
+      prepare: (query) =>
+        exporting && query.startsWith("DELETE FROM vacancy_state")
+          ? busyStatement()
+          : db.prepare(query)
+    }
+    const run = (at: number) => {
+      t = at
+      return runVacancySweep(
+        {
+          ...deps(() => new Response(page({ "10001": [5, 0] }))),
+          db: blocked,
+          clock: () => t,
+          sleep: async (ms) => {
+            t += ms
+          }
+        },
+        at
+      )
+    }
+    expect((await run(NOW)).status).toBe("done")
+    exporting = false
+    expect((await run(NOW + 60_000)).status).toBe("done")
+  })
+
+  it("keeps why NTU stopped the run when the write stays blocked", async () => {
+    let t = NOW
+    const result = await runVacancySweep(
+      {
+        ...deps(() => new Response("", { status: 429 })),
+        db: {
+          ...db,
+          batch: async () => {
+            throw d1Busy()
+          }
+        },
+        clock: () => t,
+        sleep: async (ms) => {
+          t += ms
+        }
+      },
+      NOW
+    )
+    expect(result.status).toBe("db-busy")
+    expect(result.reason).toContain("http 429")
+  })
+
+  it("rejects other D1 errors without retrying", async () => {
+    let attempts = 0
+    let retrySleeps = 0
+    const broken: D1Database = {
+      ...db,
+      batch: async () => {
+        attempts++
+        throw new Error("D1_ERROR: no such table: vacancy_latest")
+      }
+    }
+    await expect(
+      runVacancySweep(
+        {
+          ...deps(() => new Response(page({ "10001": [5, 0] }))),
+          db: broken,
+          sleep: async () => {
+            if (attempts > 0) retrySleeps++
+          }
+        },
+        NOW
+      )
+    ).rejects.toThrow("no such table")
+    expect(attempts).toBe(1)
+    expect(retrySleeps).toBe(0)
   })
 })
 

@@ -182,6 +182,124 @@ describe("ingest proxy", () => {
     expect(headers.get("transfer-encoding")).toBeNull()
   })
 
+  it("answers 504 with no-store when the upstream fetch times out", async () => {
+    const timeout = new Error("The operation was aborted due to timeout")
+    timeout.name = "TimeoutError"
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(timeout)
+    const res = await invoke(
+      POST,
+      "e",
+      new Request("https://ntumods.com/ingest/e", {
+        method: "POST",
+        headers: {
+          "user-agent": "Mozilla/5.0 (Macintosh) Safari/605.1.15",
+          "content-type": "text/plain"
+        },
+        body: "{}"
+      })
+    )
+    expect(res.status).toBe(504)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+  })
+
+  it("answers 502 with no-store on other upstream network errors", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new TypeError("fetch failed")
+    )
+    const res = await invoke(
+      POST,
+      "e",
+      new Request("https://ntumods.com/ingest/e", {
+        method: "POST",
+        headers: {
+          "user-agent": "Mozilla/5.0 (Macintosh) Safari/605.1.15",
+          "content-type": "text/plain"
+        },
+        body: "{}"
+      })
+    )
+    expect(res.status).toBe(502)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+  })
+
+  it("answers 400 without calling upstream when the body upload breaks off", async () => {
+    const fetchMock = upstream()
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.error(new Error("Network connection lost"))
+      }
+    })
+    const res = await invoke(
+      POST,
+      "e",
+      new Request("https://ntumods.com/ingest/e", {
+        method: "POST",
+        body,
+        duplex: "half"
+      } as RequestInit)
+    )
+    expect(res.status).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("rejects a Chrome POST without Sec-Fetch-Site with 403 without calling upstream", async () => {
+    const fetchMock = upstream()
+    const res = await invoke(
+      POST,
+      "e",
+      new Request("https://ntumods.com/ingest/e", {
+        method: "POST",
+        headers: {
+          "user-agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "content-type": "text/plain"
+        },
+        body: "{}"
+      })
+    )
+    expect(res.status).toBe(403)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("proxies a Chrome POST that sends a same-origin Sec-Fetch-Site header", async () => {
+    const fetchMock = upstream()
+    const res = await invoke(
+      POST,
+      "e",
+      new Request("https://ntumods.com/ingest/e", {
+        method: "POST",
+        headers: {
+          "user-agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "sec-fetch-site": "same-origin",
+          "content-type": "text/plain"
+        },
+        body: "{}"
+      })
+    )
+    expect(res.status).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("proxies a Safari POST without Sec-Fetch-Site", async () => {
+    const fetchMock = upstream()
+    const res = await invoke(
+      POST,
+      "e",
+      new Request("https://ntumods.com/ingest/e", {
+        method: "POST",
+        headers: {
+          "user-agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+          "content-type": "text/plain"
+        },
+        body: "{}"
+      })
+    )
+    expect(res.status).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it("caches a valid static asset GET with public Cache-Control", async () => {
     const fetchMock = upstream()
     const res = await invoke(

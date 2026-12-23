@@ -1,0 +1,1475 @@
+namespace portal_bench
+
+// ---------------------------------------------------------------------------
+// Blood offline prototype for the NTU portal scraper.
+//
+// Scope: synthetic fixture parity only. It reproduces portal.parse_schedule_html
+// and portal.parse_content_html canonical JSON counts and aggregate SHA-256 over
+// the supplied synthetic fixtures. It is NOT evidence of real NTU portal parity.
+// Blood crypto/TLS are unaudited pre-alpha and not production-safe.
+// ---------------------------------------------------------------------------
+
+struct RawCell {
+    sep: str,
+    tight: str,
+    colspan: str,
+    has_b: bool,
+}
+
+struct RawRow {
+    cells: Vec<RawCell>,
+}
+
+struct RawTable {
+    has_border: bool,
+    rows: Vec<RawRow>,
+    p_texts: Vec<str>,
+}
+
+struct CourseField {
+    key: str,
+    value: str,
+}
+
+struct ScheduleRow {
+    index: str,
+    typ: str,
+    group: str,
+    day: str,
+    time: str,
+    venue: str,
+    remark: str,
+}
+
+struct ScheduleCourse {
+    course_code: str,
+    course_title: str,
+    credits: Option<f64>,
+    fields: Vec<CourseField>,
+    schedules: Vec<ScheduleRow>,
+}
+
+struct ContentCourse {
+    course_code: str,
+    course_title: str,
+    fields: Vec<CourseField>,
+    description: Option<str>,
+}
+
+priv fn is_digit(b: u8) -> bool {
+    b >= 48u8 && b <= 57u8
+}
+
+priv fn is_space_byte(b: u8) -> bool {
+    b == 32u8 || (b >= 9u8 && b <= 13u8)
+}
+
+priv fn lower_ascii(b: u8) -> u8 {
+    if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
+}
+
+priv fn ascii_name_eq(s: str, start: u64, end: u64, want: str) -> bool {
+    if end < start || end - start != want.len() { return false }
+    let i: u64 = 0
+    while i < want.len() {
+        if lower_ascii(s.byte(start + i)) != lower_ascii(want.byte(i)) {
+            return false
+        }
+        i += 1
+    }
+    true
+}
+
+priv fn trim_bounds(s: str, start: u64, end: u64) -> (u64, u64) {
+    let a: u64 = start
+    let b: u64 = end
+    while a < b && is_space_byte(s.byte(a)) { a += 1 }
+    while b > a && is_space_byte(s.byte(b - 1)) { b -= 1 }
+    (a, b)
+}
+
+priv fn trim_owned(s: str) -> str {
+    let (a, b) = trim_bounds(s, 0, s.len())
+    let out: str = ""
+    if a < b { out.push(s[a..b]) }
+    out
+}
+
+priv fn trim_range_owned(s: str, start: u64, end: u64) -> str {
+    let (a, b) = trim_bounds(s, start, end)
+    let out: str = ""
+    if a < b { out.push(s[a..b]) }
+    out
+}
+
+priv fn contains_byte(s: str, from: u64, to: u64, needle: u8) -> Option<u64> {
+    let i: u64 = from
+    while i < to {
+        if s.byte(i) == needle { return Option.Some(i) }
+        i += 1
+    }
+    Option.None
+}
+
+priv fn find_ascii_ci(s: str, from: u64, to: u64, needle: str) -> Option<u64> {
+    if needle.len() == 0 || needle.len() > to - from { return Option.None }
+    let i: u64 = from
+    while i + needle.len() <= to {
+        let k: u64 = 0
+        let ok: bool = true
+        while k < needle.len() {
+            if lower_ascii(s.byte(i + k)) != lower_ascii(needle.byte(k)) {
+                ok = false
+                break
+            }
+            k += 1
+        }
+        if ok { return Option.Some(i) }
+        i += 1
+    }
+    Option.None
+}
+
+priv fn decode_entity_body(s: str, start: u64, end: u64, mut out: str) -> bool {
+    if start >= end { return false }
+    if s.byte(start) == 35u8 {
+        let i: u64 = start + 1
+        let base: u32 = 10u32
+        if i < end && (s.byte(i) == 120u8 || s.byte(i) == 88u8) {
+            i += 1
+            base = 16u32
+        }
+        if i >= end { return false }
+        let val: u32 = 0
+        let count: u64 = 0
+        while i < end {
+            let c: u8 = s.byte(i)
+            let d: u32 = if c >= 48u8 && c <= 57u8 {
+                (c - 48u8).to_u32()
+            } else if c >= 97u8 && c <= 102u8 {
+                (c - 97u8).to_u32() + 10u32
+            } else if c >= 65u8 && c <= 70u8 {
+                (c - 65u8).to_u32() + 10u32
+            } else {
+                return false
+            }
+            if d >= base { return false }
+            val = val * base + d
+            count += 1
+            i += 1
+        }
+        if count == 0 { return false }
+        std.text.push_scalar(mut out, val)
+        return true
+    }
+    if ascii_name_eq(s, start, end, "amp") { out.push("&"); return true }
+    if ascii_name_eq(s, start, end, "lt") { out.push("<"); return true }
+    if ascii_name_eq(s, start, end, "gt") { out.push(">"); return true }
+    if ascii_name_eq(s, start, end, "quot") { out.push("\""); return true }
+    if ascii_name_eq(s, start, end, "apos") { out.push("'"); return true }
+    if ascii_name_eq(s, start, end, "nbsp") { std.text.push_scalar(mut out, 160u32); return true }
+    false
+}
+
+priv fn decode_html_into(s: str, start: u64, end: u64, mut out: str) {
+    let i: u64 = start
+    let seg: u64 = start
+    while i < end {
+        if s.byte(i) == 38u8 {
+            if i > seg { out.push(s[seg..i]) }
+            let semi: u64 = i + 1
+            let limit: u64 = if i + 40u64 < end { i + 40u64 } else { end }
+            while semi < limit && s.byte(semi) != 59u8 { semi += 1 }
+            let ok: bool = semi < end && s.byte(semi) == 59u8 && decode_entity_body(s, i + 1, semi, mut out)
+            if ok {
+                i = semi + 1
+                seg = i
+            } else {
+                out.push("&")
+                i += 1
+                seg = i
+            }
+        } else {
+            i += 1
+        }
+    }
+    if seg < end { out.push(s[seg..end]) }
+}
+
+priv fn add_text_to_cell(chunk: str, mut cell: RawCell) {
+    let (a, b) = trim_bounds(chunk, 0, chunk.len())
+    if a < b {
+        cell.tight.push(chunk[a..b])
+        if !cell.sep.is_empty() { cell.sep.push(" ") }
+        cell.sep.push(chunk[a..b])
+    }
+}
+
+priv fn add_sep_text(chunk: str, mut acc: str) {
+    let (a, b) = trim_bounds(chunk, 0, chunk.len())
+    if a < b {
+        if !acc.is_empty() { acc.push(" ") }
+        acc.push(chunk[a..b])
+    }
+}
+
+priv fn find_tag_end(s: str, from: u64) -> u64 {
+    let i: u64 = from
+    let n: u64 = s.len()
+    let quote: u8 = 0u8
+    while i < n {
+        let b: u8 = s.byte(i)
+        if quote != 0u8 {
+            if b == quote { quote = 0u8 }
+        } else if b == 34u8 || b == 39u8 {
+            quote = b
+        } else if b == 62u8 {
+            return i
+        }
+        i += 1
+    }
+    n
+}
+
+priv fn attr_value(s: str, start: u64, end: u64, want: str) -> Option<str> {
+    let i: u64 = start
+    let n: u64 = end
+    while i < n {
+        while i < n && (is_space_byte(s.byte(i)) || s.byte(i) == 47u8) { i += 1 }
+        if i >= n { break }
+        let name_start: u64 = i
+        while i < n && !is_space_byte(s.byte(i)) && s.byte(i) != 61u8 && s.byte(i) != 62u8 && s.byte(i) != 47u8 {
+            i += 1
+        }
+        let name_end: u64 = i
+        if name_end == name_start {
+            i += 1
+        } else {
+            while i < n && is_space_byte(s.byte(i)) { i += 1 }
+            let has_val: bool = false
+            let val_start: u64 = 0
+            let val_end: u64 = 0
+            if i < n && s.byte(i) == 61u8 {
+                i += 1
+                while i < n && is_space_byte(s.byte(i)) { i += 1 }
+                if i < n && (s.byte(i) == 34u8 || s.byte(i) == 39u8) {
+                    let q: u8 = s.byte(i)
+                    i += 1
+                    val_start = i
+                    while i < n && s.byte(i) != q { i += 1 }
+                    val_end = i
+                    if i < n { i += 1 }
+                } else {
+                    val_start = i
+                    while i < n && !is_space_byte(s.byte(i)) && s.byte(i) != 62u8 { i += 1 }
+                    val_end = i
+                }
+                has_val = true
+            }
+            if ascii_name_eq(s, name_start, name_end, want) {
+                if has_val {
+                    let v: str = ""
+                    decode_html_into(s, val_start, val_end, mut v)
+                    return Option.Some(v)
+                }
+                return Option.Some("")
+            }
+        }
+    }
+    Option.None
+}
+
+priv fn parse_tables(html: str) -> Vec<RawTable> {
+    let tables: Vec<RawTable> = []
+    let n: u64 = html.len()
+    let in_table: bool = false
+    let table_border: bool = false
+    let table_rows: Vec<RawRow> = []
+    let p_texts: Vec<str> = []
+    let in_row: bool = false
+    let row: Vec<RawCell> = []
+    let in_cell: bool = false
+    let cell: RawCell = RawCell { sep: "", tight: "", colspan: "", has_b: false }
+    let in_p: bool = false
+    let p_sep: str = ""
+    let i: u64 = 0
+    let text_start: u64 = 0
+    while i < n {
+        match contains_byte(html, i, n, 60u8) {
+            Option.None => {
+                if text_start < n {
+                    let decoded: str = ""
+                    decode_html_into(html, text_start, n, mut decoded)
+                    if in_cell { add_text_to_cell(decoded, mut cell) }
+                    if in_p { add_sep_text(decoded, mut p_sep) }
+                }
+                i = n
+            },
+            Option.Some(lt) => {
+                if lt > text_start {
+                    let decoded: str = ""
+                    decode_html_into(html, text_start, lt, mut decoded)
+                    if in_cell { add_text_to_cell(decoded, mut cell) }
+                    if in_p { add_sep_text(decoded, mut p_sep) }
+                }
+                if lt + 3 < n && html.byte(lt + 1) == 33u8 && html.byte(lt + 2) == 45u8 && html.byte(lt + 3) == 45u8 {
+                    match find_ascii_ci(html, lt + 4, n, "-->") {
+                        Option.Some(close_at) => {
+                            i = close_at + 3
+                            text_start = i
+                        },
+                        Option.None => {
+                            i = n
+                            text_start = n
+                        },
+                    }
+                } else {
+                    let gt: u64 = find_tag_end(html, lt + 1)
+                    if gt >= n {
+                        i = n
+                        text_start = n
+                    } else {
+                        let p: u64 = lt + 1
+                        let closing: bool = html.byte(p) == 47u8
+                        if closing { p += 1 }
+                        let name_start: u64 = p
+                        while p < gt && !is_space_byte(html.byte(p)) && html.byte(p) != 47u8 {
+                            p += 1
+                        }
+                        let name_end: u64 = p
+                        if ascii_name_eq(html, name_start, name_end, "table") {
+                            if !closing {
+                                if !in_table {
+                                    in_table = true
+                                    table_border = attr_value(html, name_end, gt, "border").is_some()
+                                    table_rows = []
+                                    p_texts = []
+                                }
+                            } else if in_table {
+                                tables.push(RawTable { has_border: table_border, rows: table_rows, p_texts })
+                                table_rows = []
+                                p_texts = []
+                                table_border = false
+                                in_table = false
+                                in_row = false
+                                row = []
+                                in_cell = false
+                                in_p = false
+                                p_sep = ""
+                            }
+                        } else if ascii_name_eq(html, name_start, name_end, "tr") {
+                            if !closing {
+                                if in_table && in_row {
+                                    table_rows.push(RawRow { cells: row })
+                                }
+                                row = []
+                                in_row = true
+                            } else if in_table && in_row {
+                                table_rows.push(RawRow { cells: row })
+                                row = []
+                                in_row = false
+                            }
+                        } else if ascii_name_eq(html, name_start, name_end, "td") || ascii_name_eq(html, name_start, name_end, "th") {
+                            if !closing {
+                                if in_table && in_row {
+                                    let cv: str = attr_value(html, name_end, gt, "colspan") ?? ""
+                                    cell = RawCell { sep: "", tight: "", colspan: cv, has_b: false }
+                                    in_cell = true
+                                }
+                            } else if in_cell {
+                                row.push(cell)
+                                cell = RawCell { sep: "", tight: "", colspan: "", has_b: false }
+                                in_cell = false
+                            }
+                        } else if ascii_name_eq(html, name_start, name_end, "p") {
+                            if !closing {
+                                if in_table {
+                                    in_p = true
+                                    p_sep = ""
+                                }
+                            } else if in_p {
+                                if !p_sep.is_empty() { p_texts.push(p_sep) }
+                                p_sep = ""
+                                in_p = false
+                            }
+                        } else if ascii_name_eq(html, name_start, name_end, "b") {
+                            if !closing && in_cell { cell.has_b = true }
+                        }
+                        i = gt + 1
+                        text_start = i
+                    }
+                }
+            },
+        }
+    }
+    tables
+}
+
+priv fn field_add(mut fields: Vec<CourseField>, key: str, value: str) {
+    if value.is_empty() { return }
+    let found: bool = for f in mut fields {
+        if f.key == key {
+            let nv: str = std.text.with_capacity(f.value.len() + value.len() + 1)
+            nv.push(f.value)
+            nv.push(" ")
+            nv.push(value)
+            f.value = trim_owned(nv)
+            break true
+        }
+    } else { false }
+    if !found {
+        fields.push(CourseField { key: key.clone(), value: value.clone() })
+    }
+}
+
+priv fn field_set_true(mut fields: Vec<CourseField>, key: str) {
+    let found: bool = for f in mut fields {
+        if f.key == key {
+            f.value = "true"
+            break true
+        }
+    } else { false }
+    if !found {
+        fields.push(CourseField { key: key.clone(), value: "true" })
+    }
+}
+
+priv fn extract_fields(row: RawRow, mut fields: Vec<CourseField>, tag: Option<str>) -> Option<str> {
+    if row.cells.len() == 0 { return tag.clone() }
+    let first: str = row.cells[0].sep
+    if first.is_empty() {
+        match tag {
+            Option.None => return Option.None,
+            Option.Some(t) => {
+                let joined: str = ""
+                let i: u64 = 1
+                while i < row.cells.len() {
+                    if i > 1 { joined.push(" ") }
+                    joined.push(row.cells[i].sep)
+                    i += 1
+                }
+                let cont: str = trim_owned(joined)
+                if !cont.is_empty() { field_add(mut fields, t, cont) }
+                return Option.Some(t.clone())
+            },
+        }
+    }
+    match contains_byte(first, 0, first.len(), 58u8) {
+        Option.None => Option.None,
+        Option.Some(colon) => {
+            let label: str = trim_range_owned(first, 0, colon)
+            let rest_part: str = trim_range_owned(first, colon + 1, first.len())
+            let value: str = ""
+            if !rest_part.is_empty() { value.push(rest_part) }
+            let i: u64 = 1
+            while i < row.cells.len() {
+                let part: str = row.cells[i].sep
+                if !part.is_empty() {
+                    if !value.is_empty() { value.push(" ") }
+                    value.push(part)
+                }
+                i += 1
+            }
+            if !value.is_empty() { field_add(mut fields, label, trim_owned(value)) }
+            Option.Some(label)
+        },
+    }
+}
+
+priv fn find_credit_token(s: str) -> Option<str> {
+    let n: u64 = s.len()
+    let i: u64 = 0
+    while i < n {
+        let b: u8 = s.byte(i)
+        if is_digit(b) {
+            let j: u64 = i
+            while j < n && is_digit(s.byte(j)) { j += 1 }
+            if j < n && s.byte(j) == 46u8 && j + 1 < n && is_digit(s.byte(j + 1)) {
+                j += 1
+                while j < n && is_digit(s.byte(j)) { j += 1 }
+            }
+            let out: str = ""
+            out.push(s[i..j])
+            return Option.Some(out)
+        }
+        if b == 46u8 && i + 1 < n && is_digit(s.byte(i + 1)) {
+            let j: u64 = i + 1
+            while j < n && is_digit(s.byte(j)) { j += 1 }
+            let out: str = ""
+            out.push(s[i..j])
+            return Option.Some(out)
+        }
+        i += 1
+    }
+    Option.None
+}
+
+priv fn parse_credit(s: str) -> Option<f64> {
+    match find_credit_token(s) {
+        Option.None => Option.None,
+        Option.Some(tok) => {
+            try {
+                Option.Some(std.num.parse_f64(tok)?)
+            } catch {
+                std.Malformed { .. } => Option.None,
+            }
+        },
+    }
+}
+
+priv fn clean_title(s: str) -> str {
+    let t: str = trim_owned(s)
+    let n: u64 = t.len()
+    let e: u64 = n
+    while e > 0 {
+        let b: u8 = t.byte(e - 1)
+        if b == 42u8 || b == 126u8 || b == 35u8 {
+            e -= 1
+        } else {
+            break
+        }
+    }
+    trim_range_owned(t, 0, e)
+}
+
+priv fn cell_tight(row: RawRow, idx: u64) -> str {
+    if idx < row.cells.len() { row.cells[idx].tight.clone() } else { "" }
+}
+
+// ---------------------------------------------------------------------------
+// Parser: schedule portal (synthetic fixture subset + documented Python quirks)
+// ---------------------------------------------------------------------------
+
+pub fn parse_schedule_html(html: str) -> Vec<ScheduleCourse> {
+    let tables: Vec<RawTable> = parse_tables(html)
+    let courses: Vec<ScheduleCourse> = []
+    let i: u64 = 0
+    while i < tables.len() {
+        let row0_len: u64 = if tables[i].rows.len() > 0 { tables[i].rows[0].cells.len() } else { 0u64 }
+        let is_header: bool = !tables[i].has_border && row0_len >= 3 && tables[i].rows[0].cells[row0_len - 1].tight.contains("AU")
+        if !is_header {
+            i += 1
+        } else {
+            let credit_text: str = tables[i].rows[0].cells[row0_len - 1].tight
+            let credits: Option<f64> = parse_credit(credit_text)
+            let fields: Vec<CourseField> = []
+            let tag: Option<str> = Option.None
+            let r: u64 = 1
+            while r < tables[i].rows.len() {
+                tag = extract_fields(tables[i].rows[r], mut fields, tag)
+                r += 1
+            }
+            let j: u64 = i + 1
+            while j < tables.len() && !tables[j].has_border {
+                let tag2: Option<str> = Option.None
+                let rr: u64 = 0
+                while rr < tables[j].rows.len() {
+                    tag2 = extract_fields(tables[j].rows[rr], mut fields, tag2)
+                    rr += 1
+                }
+                let pp: u64 = 0
+                while pp < tables[j].p_texts.len() {
+                    let text: str = tables[j].p_texts[pp]
+                    if !text.is_empty() {
+                        field_add(mut fields, "description", text)
+                    }
+                    pp += 1
+                }
+                j += 1
+            }
+            let schedules: Vec<ScheduleRow> = []
+            if j < tables.len() && tables[j].has_border {
+                let last_index: str = ""
+                let sr: u64 = 1
+                while sr < tables[j].rows.len() {
+                    if tables[j].rows[sr].cells.len() > 0 {
+                        let c0: str = cell_tight(tables[j].rows[sr], 0)
+                        let row_index: str = if c0.is_empty() {
+                            last_index.clone()
+                        } else {
+                            last_index = c0
+                            last_index.clone()
+                        }
+                        schedules.push(ScheduleRow {
+                            index: row_index,
+                            typ: cell_tight(tables[j].rows[sr], 1),
+                            group: cell_tight(tables[j].rows[sr], 2),
+                            day: cell_tight(tables[j].rows[sr], 3),
+                            time: cell_tight(tables[j].rows[sr], 4),
+                            venue: cell_tight(tables[j].rows[sr], 5),
+                            remark: cell_tight(tables[j].rows[sr], 6),
+                        })
+                    }
+                    sr += 1
+                }
+            }
+            courses.push(ScheduleCourse {
+                course_code: tables[i].rows[0].cells[0].tight.clone(),
+                course_title: clean_title(tables[i].rows[0].cells[1].tight),
+                credits,
+                fields,
+                schedules,
+            })
+            i = j + 1
+        }
+    }
+    courses
+}
+
+priv fn join_cells_sep_trim(row: RawRow, start: u64) -> str {
+    let out: str = ""
+    let i: u64 = start
+    while i < row.cells.len() {
+        if i > start { out.push(" ") }
+        out.push(row.cells[i].sep)
+        i += 1
+    }
+    trim_owned(out)
+}
+
+priv fn rstrip_colons_trim(s: str) -> str {
+    let t: str = trim_owned(s)
+    let e: u64 = t.len()
+    while e > 0 && t.byte(e - 1) == 58u8 { e -= 1 }
+    trim_range_owned(t, 0, e)
+}
+
+// ---------------------------------------------------------------------------
+// Parser: content portal
+// ---------------------------------------------------------------------------
+
+pub fn parse_content_html(html: str) -> Vec<ContentCourse> {
+    let tables: Vec<RawTable> = parse_tables(html)
+    let courses: Vec<ContentCourse> = []
+    let ti: u64 = 0
+    while ti < tables.len() {
+        if tables[ti].rows.len() > 0 {
+            let head_len: u64 = tables[ti].rows[0].cells.len()
+            if head_len >= 3 && tables[ti].rows[0].cells[head_len - 1].tight.contains("AU") {
+                let code: str = tables[ti].rows[0].cells[0].tight
+                if !code.is_empty() {
+                    let fields: Vec<CourseField> = []
+                    let description: Option<str> = Option.None
+                    let tag: str = ""
+                    let ri: u64 = 1
+                    while ri < tables[ti].rows.len() {
+                        let row: RawRow = tables[ti].rows[ri]
+                        let clen: u64 = row.cells.len()
+                        if clen > 0 {
+                            let first_colspan: str = row.cells[0].colspan
+                            if first_colspan == "2" || first_colspan == "3" || clen == 1 {
+                                let text: str = row.cells[0].sep
+                                if !text.is_empty() {
+                                    if row.cells[0].has_b {
+                                        field_set_true(mut fields, text)
+                                    } else {
+                                        description = Option.Some(text.clone())
+                                    }
+                                }
+                                tag = ""
+                            } else {
+                                let label_raw: str = row.cells[0].tight
+                                let rest: str = join_cells_sep_trim(row, 1)
+                                if label_raw.is_empty() && !tag.is_empty() {
+                                    if !rest.is_empty() {
+                                        field_add(mut fields, tag, rest)
+                                    }
+                                } else if clen < 2 || !label_raw.ends_with(":") {
+                                    tag = ""
+                                } else {
+                                    tag = rstrip_colons_trim(label_raw)
+                                    if !rest.is_empty() {
+                                        field_add(mut fields, tag, rest)
+                                    }
+                                }
+                            }
+                        }
+                        ri += 1
+                    }
+                    courses.push(ContentCourse {
+                        course_code: code.clone(),
+                        course_title: clean_title(tables[ti].rows[0].cells[1].tight),
+                        fields,
+                        description,
+                    })
+                }
+            }
+        }
+        ti += 1
+    }
+    courses
+}
+
+// ---------------------------------------------------------------------------
+// Canonical compact sorted-key JSON matching Python json.dumps(... ensure_ascii=False,
+// separators=(",", ":"), sort_keys=True)
+// ---------------------------------------------------------------------------
+
+priv fn push_hex_digit(mut out: std.bytes.Bytes, nibble: u8) {
+    if nibble < 10u8 {
+        out.push_byte(48u8 + nibble)
+    } else {
+        out.push_byte(87u8 + nibble)
+    }
+}
+
+priv fn push_json_string(mut out: std.bytes.Bytes, s: str) {
+    out.push_byte(34u8)
+    let i: u64 = 0
+    let seg: u64 = 0
+    let n: u64 = s.len()
+    while i < n {
+        let b: u8 = s.byte(i)
+        if b == 34u8 || b == 92u8 || b < 32u8 {
+            if i > seg { out.push_str(s[seg..i]) }
+            if b == 34u8 {
+                out.push_str("\\\"")
+            } else if b == 92u8 {
+                out.push_str("\\\\")
+            } else if b == 8u8 {
+                out.push_str("\\b")
+            } else if b == 12u8 {
+                out.push_str("\\f")
+            } else if b == 10u8 {
+                out.push_str("\\n")
+            } else if b == 13u8 {
+                out.push_str("\\r")
+            } else if b == 9u8 {
+                out.push_str("\\t")
+            } else {
+                out.push_str("\\u00")
+                push_hex_digit(mut out, b >> 4u8)
+                push_hex_digit(mut out, b & 15u8)
+            }
+            i += 1
+            seg = i
+        } else {
+            i += 1
+        }
+    }
+    if seg < n { out.push_str(s[seg..n]) }
+    out.push_byte(34u8)
+}
+
+priv fn push_python_f64(mut out: std.bytes.Bytes, x: f64) {
+    let t: str = ""
+    t.push_f64_shortest(x)
+    match contains_byte(t, 0, t.len(), 101u8) {
+        Option.None => {
+            match contains_byte(t, 0, t.len(), 46u8) {
+                Option.Some(_) => out.push_str(t),
+                Option.None => {
+                    out.push_str(t)
+                    out.push_str(".0")
+                },
+            }
+        },
+        Option.Some(e_at) => {
+            let exp_start: u64 = e_at + 1
+            let sign: u8 = if exp_start < t.len() && (t.byte(exp_start) == 43u8 || t.byte(exp_start) == 45u8) {
+                t.byte(exp_start)
+            } else {
+                43u8
+            }
+            let digits_start: u64 = if exp_start < t.len() && (t.byte(exp_start) == 43u8 || t.byte(exp_start) == 45u8) {
+                exp_start + 1
+            } else {
+                exp_start
+            }
+            out.push_str(t[0..e_at])
+            out.push_byte(101u8)
+            out.push_byte(sign)
+            let digits_len: u64 = t.len() - digits_start
+            if digits_len < 2u64 {
+                out.push_byte(48u8)
+            }
+            out.push_str(t[digits_start..t.len()])
+        },
+    }
+}
+
+priv fn sort_fields(mut fields: Vec<CourseField>) {
+    fields.sort_by { a: CourseField, b: CourseField => a.key.cmp(b.key) }
+}
+
+priv fn push_fields(mut out: std.bytes.Bytes, fields: Vec<CourseField>) {
+    out.push_byte(123u8)
+    let i: u64 = 0
+    while i < fields.len() {
+        if i > 0 { out.push_byte(44u8) }
+        push_json_string(mut out, fields[i].key)
+        out.push_byte(58u8)
+        push_json_string(mut out, fields[i].value)
+        i += 1
+    }
+    out.push_byte(125u8)
+}
+
+pub fn canonical_schedule(c: ScheduleCourse, mut out: std.bytes.Bytes) {
+    out.clear()
+    out.push_str("{\"course_code\":")
+    push_json_string(mut out, c.course_code)
+    out.push_str(",\"course_title\":")
+    push_json_string(mut out, c.course_title)
+    out.push_str(",\"credits\":")
+    match c.credits {
+        Option.Some(v) => push_python_f64(mut out, v),
+        Option.None => out.push_str("null"),
+    }
+    out.push_str(",\"fields\":")
+    push_fields(mut out, c.fields)
+    out.push_str(",\"schedules\":[")
+    let i: u64 = 0
+    while i < c.schedules.len() {
+        if i > 0 { out.push_byte(44u8) }
+        let s: ScheduleRow = c.schedules[i]
+        out.push_str("{\"day\":")
+        push_json_string(mut out, s.day)
+        out.push_str(",\"group\":")
+        push_json_string(mut out, s.group)
+        out.push_str(",\"index\":")
+        push_json_string(mut out, s.index)
+        out.push_str(",\"remark\":")
+        push_json_string(mut out, s.remark)
+        out.push_str(",\"time\":")
+        push_json_string(mut out, s.time)
+        out.push_str(",\"type\":")
+        push_json_string(mut out, s.typ)
+        out.push_str(",\"venue\":")
+        push_json_string(mut out, s.venue)
+        out.push_byte(125u8)
+        i += 1
+    }
+    out.push_str("]}")
+}
+
+pub fn canonical_content(c: ContentCourse, mut out: std.bytes.Bytes) {
+    out.clear()
+    out.push_str("{\"course_code\":")
+    push_json_string(mut out, c.course_code)
+    out.push_str(",\"course_title\":")
+    push_json_string(mut out, c.course_title)
+    out.push_str(",\"description\":")
+    match c.description {
+        Option.Some(d) => push_json_string(mut out, d),
+        Option.None => out.push_str("null"),
+    }
+    out.push_str(",\"fields\":")
+    push_fields(mut out, c.fields)
+    out.push_byte(125u8)
+}
+
+// ---------------------------------------------------------------------------
+// Local HTTP/1.1 fixture fetch helper (blocking sockets, one keep-alive
+// connection per worker). Synthetic local comparison only, no NTU traffic.
+// ---------------------------------------------------------------------------
+
+
+// ---------------------------------------------------------------------------
+// Parse benchmark harness (warm in RAM, parse call only inside per-page timer)
+// ---------------------------------------------------------------------------
+
+priv fn normalize_newlines(move s: str) -> str {
+    match contains_byte(s, 0, s.len(), 13u8) {
+        Option.None => s,
+        Option.Some(_) => {
+            let out: str = ""
+            let n: u64 = s.len()
+            let i: u64 = 0
+            let seg: u64 = 0
+            while i < n {
+                if s.byte(i) == 13u8 {
+                    if i > seg { out.push(s[seg..i]) }
+                    out.push("\n")
+                    if i + 1u64 < n && s.byte(i + 1u64) == 10u8 { i += 2u64 } else { i += 1u64 }
+                    seg = i
+                } else {
+                    i += 1u64
+                }
+            }
+            if seg < n { out.push(s[seg..n]) }
+            out
+        },
+    }
+}
+
+priv fn load_pages(fixtures: str, kind: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let dir: str = "$fixtures/$kind"
+    let entries = std.sys.Fs.list(dir)?
+    let names: Vec<str> = []
+    for e in entries {
+        if e.name.ends_with(".html") { names.push(e.name.clone()) }
+    }
+    names.sort_by { a: str, b: str => a.cmp(b) }
+    let pages: Vec<str> = []
+    for name in names {
+        let path: str = "$dir/$name"
+        let raw: str = std.sys.Fs.read_text(path)?
+        pages.push(normalize_newlines(move raw))
+    }
+    pages
+}
+
+priv fn median_ms(sorted_ns: Vec<u64>) -> f64 {
+    let n: u64 = sorted_ns.len()
+    if n == 0 { return 0.0 }
+    if n % 2u64 == 0 {
+        let a: u64 = sorted_ns[n / 2u64 - 1u64]
+        let b: u64 = sorted_ns[n / 2u64]
+        ((a.to_f64() + b.to_f64()) / 2.0) / 1000000.0
+    } else {
+        sorted_ns[n / 2u64].to_f64() / 1000000.0
+    }
+}
+
+priv fn print_parse_line(
+    kind: str,
+    rep: u64,
+    pages: u64,
+    raw_bytes: u64,
+    total_ns: u64,
+    timings: Vec<u64>,
+    courses: u64,
+    schedules: u64,
+    fields: u64,
+    descs: u64,
+    sha: str,
+) needs { std.sys.Stdio } {
+    let sorted: Vec<u64> = timings.clone()
+    sorted.sort()
+    let total_s: f64 = total_ns.to_f64() / 1000000000.0
+    let pages_s: f64 = if total_ns > 0 { pages.to_f64() * 1000000000.0 / total_ns.to_f64() } else { 0.0 }
+    let mb_s: f64 = if total_ns > 0 { raw_bytes.to_f64() / 1000000.0 * 1000000000.0 / total_ns.to_f64() } else { 0.0 }
+    let mean_ms: f64 = if pages > 0 { total_ns.to_f64() / pages.to_f64() / 1000000.0 } else { 0.0 }
+    let med_ms: f64 = median_ms(sorted)
+    let p95_pos_u: u64 = (95u64 * pages) / 100u64
+    let p95_pos: u64 = if p95_pos_u > 0 { p95_pos_u - 1u64 } else { 0u64 }
+    let p95_ms: f64 = if pages > 0 { sorted[p95_pos].to_f64() / 1000000.0 } else { 0.0 }
+    let max_ms: f64 = if pages > 0 { sorted[pages - 1u64].to_f64() / 1000000.0 } else { 0.0 }
+    let s: str = "{\"engine\":\"blood\",\"mode\":\"parse\",\"parity_scope\":\"synthetic_fixtures_only\",\"kind\":\"$kind\",\"rep\":$rep,\"pages\":$pages,\"raw_bytes\":$raw_bytes,\"total_ns\":$total_ns,\"total_s\":"
+    s.push_f64_shortest(total_s)
+    s.push(",\"pages_per_s\":")
+    s.push_f64_shortest(pages_s)
+    s.push(",\"mb_per_s\":")
+    s.push_f64_shortest(mb_s)
+    s.push(",\"mean_ms\":")
+    s.push_f64_shortest(mean_ms)
+    s.push(",\"median_ms\":")
+    s.push_f64_shortest(med_ms)
+    s.push(",\"p95_ms\":")
+    s.push_f64_shortest(p95_ms)
+    s.push(",\"max_ms\":")
+    s.push_f64_shortest(max_ms)
+    s.push(",\"courses\":$courses,\"schedules\":$schedules,\"fields\":$fields,\"descs\":$descs,\"sha256\":\"$sha\"}")
+    std.sys.Stdio.write_out(s) ?? ()
+    std.sys.Stdio.write_out("\n") ?? ()
+}
+
+priv fn run_parse(fixtures: str, kind: str, reps: u64) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
+    let pages: Vec<str> = load_pages(fixtures, kind)?
+    let n_pages: u64 = pages.len()
+    let raw_bytes: u64 = 0
+    for p in pages { raw_bytes += p.len() }
+    if n_pages == 0 { return 1 }
+    // Warm up one page, like the Python baseline; not reported.
+    if kind == "schedule" {
+        let warm: Vec<ScheduleCourse> = parse_schedule_html(pages[0])
+        let _ = warm.len()
+    } else {
+        let warm: Vec<ContentCourse> = parse_content_html(pages[0])
+        let _ = warm.len()
+    }
+    let rep: u64 = 0
+    while rep < reps {
+        let timings: Vec<u64> = []
+        let scratch: std.bytes.Bytes = std.bytes.Bytes.new()
+        let hasher: std.crypto.Sha256 = std.crypto.Sha256.new()
+        let courses_n: u64 = 0
+        let schedules_n: u64 = 0
+        let fields_n: u64 = 0
+        let descs_n: u64 = 0
+        let total_ns: u64 = 0
+        let pi: u64 = 0
+        while pi < n_pages {
+            let text: str = pages[pi]
+            let t0: u64 = std.sys.Clock.now()
+            if kind == "schedule" {
+                let sched_courses: Vec<ScheduleCourse> = parse_schedule_html(text)
+                let elapsed: u64 = std.sys.Clock.now() - t0
+                timings.push(elapsed)
+                total_ns += elapsed
+                for c in mut sched_courses {
+                    sort_fields(mut c.fields)
+                    courses_n += 1
+                    fields_n += c.fields.len()
+                    schedules_n += c.schedules.len()
+                    canonical_schedule(c, mut scratch)
+                    hasher.update(scratch.view_of())
+                }
+            } else {
+                let cont_courses: Vec<ContentCourse> = parse_content_html(text)
+                let elapsed: u64 = std.sys.Clock.now() - t0
+                timings.push(elapsed)
+                total_ns += elapsed
+                for c in mut cont_courses {
+                    sort_fields(mut c.fields)
+                    courses_n += 1
+                    fields_n += c.fields.len()
+                    match c.description {
+                        Option.Some(d) => { if !d.is_empty() { descs_n += 1 } },
+                        Option.None => {},
+                    }
+                    canonical_content(c, mut scratch)
+                    hasher.update(scratch.view_of())
+                }
+            }
+            pi += 1
+        }
+        let digest: [u8; 32] = hasher.finish()
+        let sha: str = std.enc.hex_32(digest)
+        print_parse_line(kind, rep, n_pages, raw_bytes, total_ns, timings, courses_n, schedules_n, fields_n, descs_n, sha)
+        rep += 1
+    }
+    0
+}
+
+// ---------------------------------------------------------------------------
+// Local HTTP fixture client benchmark (localhost only; synthetic fixture server)
+// ---------------------------------------------------------------------------
+
+@derive(std.Json)
+struct FixtureManifest {
+    programmes: Vec<str>,
+}
+
+@derive(Copy)
+struct HttpWorkerResult {
+    requests: u64,
+    bytes: u64,
+    failures: u64,
+}
+
+priv fn find_crlf_crlf(data: [u8]) -> Option<u64> {
+    if data.len < 4u64 { return Option.None }
+    let i: u64 = 0
+    while i + 4u64 <= data.len {
+        if data[i] == 13u8 && data[i + 1u64] == 10u8 && data[i + 2u64] == 13u8 && data[i + 3u64] == 10u8 {
+            return Option.Some(i + 4u64)
+        }
+        i += 1u64
+    }
+    Option.None
+}
+
+priv fn parse_content_length(data: [u8], header_len: u64) -> Option<u64> {
+    let needle: str = "content-length:"
+    if header_len < 4u64 { return Option.None }
+    let end: u64 = header_len - 4u64
+    let i: u64 = 0
+    while i + needle.len() <= end {
+        let ok: bool = true
+        let k: u64 = 0
+        while k < needle.len() {
+            let d: u8 = data[i + k]
+            let want: u8 = needle.byte(k)
+            if lower_ascii(d) != lower_ascii(want) {
+                ok = false
+                break
+            }
+            k += 1u64
+        }
+        if ok {
+            let j: u64 = i + needle.len()
+            let p: u64 = j
+            while p < end && (data[p] == 32u8 || data[p] == 9u8) { p += 1u64 }
+            let val: u64 = 0
+            let digits: u64 = 0
+            let q: u64 = p
+            while q < end && is_digit(data[q]) {
+                val = val * 10u64 + (data[q] - 48u8).to_u64()
+                digits += 1u64
+                q += 1u64
+            }
+            if digits > 0u64 { return Option.Some(val) }
+        }
+        i += 1u64
+    }
+    Option.None
+}
+
+priv fn http_exchange(fd: std.os.Fd, req: str, mut rx: std.bytes.Bytes) -> Option<u64> needs { std.sys.Net } {
+    try {
+        std.sys.Net.send(fd, req)?
+        let header_len: u64 = 0
+        let have_header: bool = false
+        while !have_header {
+            match find_crlf_crlf(rx.view_of()) {
+                Option.Some(h) => {
+                    header_len = h
+                    have_header = true
+                },
+                Option.None => {
+                    let got: u64 = std.sys.Net.recv_upto(fd, mut rx, 65536u64)?
+                    if got == 0u64 { return Option.None }
+                },
+            }
+        }
+        let data = rx.view_of()
+        if header_len < 12u64 { return Option.None }
+        if data[9] != 50u8 || data[10] != 48u8 || data[11] != 48u8 {
+            return Option.None
+        }
+        let content_len: u64 = match parse_content_length(data, header_len) {
+            Option.Some(n) => n,
+            Option.None => return Option.None,
+        }
+        let need: u64 = header_len + content_len
+        while rx.len() < need {
+            let got: u64 = std.sys.Net.recv_upto(fd, mut rx, 65536u64)?
+            if got == 0u64 { return Option.None }
+        }
+        rx.consume(need)
+        Option.Some(content_len)
+    } catch {
+        std.sys.IoError { .. } => Option.None,
+    }
+}
+
+priv fn build_form_body(prog: str, schedule: bool) -> str {
+    let body: str = ""
+    if schedule {
+        body.push("acadsem=2026%3B2&r_course_yr=")
+    } else {
+        body.push("acadsem=2026_2&r_course_yr=")
+    }
+    std.url.encode_form(mut body, prog)
+    body.push("&r_subj_code=")
+    std.url.encode_form(mut body, "Enter Keywords or Course Code")
+    if schedule {
+        body.push("&r_search_type=F&boption=CLoad&acadsem=2026%3B2&staff_access=false")
+    } else {
+        body.push("&boption=CLoad&acad=2026&semester=2&acadsem=2026_2")
+    }
+    body
+}
+
+priv fn build_http_request(port: u16, progs: Vec<str>, job: u64, connection: str) -> str {
+    let nprog: u64 = progs.len()
+    let is_sched: bool = job < nprog
+    let prog: str = if is_sched { progs[job].clone() } else { progs[job - nprog].clone() }
+    let path: str = if is_sched { "/schedule/display1" } else { "/content/display1" }
+    let body: str = build_form_body(prog, is_sched)
+    let req: str = std.text.with_capacity(256u64 + body.len)
+    req.push("POST $path HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n")
+    req.push("User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36\r\n")
+    req.push("Accept: */*\r\nContent-Type: application/x-www-form-urlencoded\r\n")
+    req.push("Content-Length: ${body.len}\r\nConnection: $connection\r\n\r\n")
+    req.push(body)
+    req
+}
+
+priv fn http_connect(port: u16) -> Option<std.os.Fd> needs { std.sys.Net } {
+    try {
+        Option.Some(std.sys.Net.connect(
+            std.sys.SocketAddr.localhost(port),
+            Option.Some(std.os.Timespec { sec: 5, nsec: 0 }),
+        )?)
+    } catch {
+        std.sys.IoError { .. } => Option.None,
+    }
+}
+
+priv fn http_worker_keepalive(
+    port: u16,
+    progs: Vec<str>,
+    workers: u64,
+    wid: u64,
+    total_jobs: u64,
+) -> HttpWorkerResult needs { std.sys.Net } {
+    let res: HttpWorkerResult = HttpWorkerResult { requests: 0u64, bytes: 0u64, failures: 0u64 }
+    match http_connect(port) {
+        Option.None => {
+            res.failures = 1u64
+            res
+        },
+        Option.Some(fd) => {
+            defer std.sys.Net.close_quiet(move fd)
+            let rx: std.bytes.Bytes = std.bytes.Bytes.new()
+            let j: u64 = wid
+            while j < total_jobs {
+                res.requests += 1u64
+                let req: str = build_http_request(port, progs, j, "keep-alive")
+                match http_exchange(fd, req, mut rx) {
+                    Option.Some(n) => { res.bytes += n },
+                    Option.None => {
+                        res.failures += 1u64
+                        j = total_jobs
+                    },
+                }
+                j += workers
+            }
+            res
+        },
+    }
+}
+
+priv fn http_one_close(port: u16, req: str) -> Option<u64> needs { std.sys.Net } {
+    match http_connect(port) {
+        Option.None => Option.None,
+        Option.Some(fd) => {
+            defer std.sys.Net.close_quiet(move fd)
+            let rx: std.bytes.Bytes = std.bytes.Bytes.new()
+            http_exchange(fd, req, mut rx)
+        },
+    }
+}
+
+priv fn http_worker_close(
+    port: u16,
+    progs: Vec<str>,
+    workers: u64,
+    wid: u64,
+    total_jobs: u64,
+) -> HttpWorkerResult needs { std.sys.Net } {
+    let res: HttpWorkerResult = HttpWorkerResult { requests: 0u64, bytes: 0u64, failures: 0u64 }
+    let j: u64 = wid
+    while j < total_jobs {
+        res.requests += 1u64
+        let req: str = build_http_request(port, progs, j, "close")
+        match http_one_close(port, req) {
+            Option.Some(n) => { res.bytes += n },
+            Option.None => { res.failures += 1u64 },
+        }
+        j += workers
+    }
+    res
+}
+
+priv fn print_http_line(port: u16, workers: u64, connection: str, requests: u64, bytes: u64, failures: u64, elapsed_ns: u64) needs { std.sys.Stdio } {
+    let total_s: f64 = elapsed_ns.to_f64() / 1000000000.0
+    let req_s: f64 = if elapsed_ns > 0u64 { requests.to_f64() * 1000000000.0 / elapsed_ns.to_f64() } else { 0.0 }
+    let mb_s: f64 = if elapsed_ns > 0u64 { bytes.to_f64() / 1000000.0 * 1000000000.0 / elapsed_ns.to_f64() } else { 0.0 }
+    let s: str = "{\"engine\":\"blood\",\"mode\":\"http\",\"parity_scope\":\"synthetic_local_fixture_server_only\",\"port\":$port,\"workers\":$workers,\"connection\":\"$connection\",\"requests\":$requests,\"elapsed_ns\":$elapsed_ns,\"elapsed_s\":"
+    s.push_f64_shortest(total_s)
+    s.push(",\"req_per_s\":")
+    s.push_f64_shortest(req_s)
+    s.push(",\"mb_per_s\":")
+    s.push_f64_shortest(mb_s)
+    s.push(",\"bytes\":$bytes,\"chars\":$bytes,\"failures\":$failures}")
+    std.sys.Stdio.write_out(s) ?? ()
+    std.sys.Stdio.write_out("\n") ?? ()
+}
+
+priv fn run_http(
+    port: u16,
+    fixtures: str,
+    workers: u64,
+    connection: str,
+) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.sys.Net, std.tasks.Tasks } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let manifest_text: str = std.sys.Fs.read_text("$fixtures/manifest.json")?
+    let manifest: FixtureManifest = std.json.decode<FixtureManifest>(manifest_text)?
+    let progs: Vec<str> = manifest.programmes
+    let jobs: u64 = progs.len() * 2u64
+    let close_mode: bool = connection == "close"
+    let t0: u64 = std.sys.Clock.now()
+    let (requests, bytes, failures) = scope {
+        let tasks: Vec<std.tasks.Task<HttpWorkerResult, std.tasks.NoError>> = []
+        let w: u64 = 0
+        while w < workers {
+            let wid: u64 = w
+            tasks.push(fork {
+                if close_mode {
+                    http_worker_close(port, progs, workers, wid, jobs)
+                } else {
+                    http_worker_keepalive(port, progs, workers, wid, jobs)
+                }
+            })
+            w += 1u64
+        }
+        let total_requests: u64 = 0
+        let total_bytes: u64 = 0
+        let total_failures: u64 = 0
+        for t in move tasks {
+            let part: HttpWorkerResult = std.tasks.Task.join_ok(move t)
+            total_requests += part.requests
+            total_bytes += part.bytes
+            total_failures += part.failures
+        }
+        (total_requests, total_bytes, total_failures)
+    }
+    let elapsed_ns: u64 = std.sys.Clock.now() - t0
+    print_http_line(port, workers, connection, requests, bytes, failures, elapsed_ns)
+    0u8
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Net } {
+    let args = std.os.args()
+    if args.len() < 1 {
+        std.sys.Stdio.eprintln("usage: portal_bench parse <kind:schedule|content> <fixtures-dir> <reps>")
+        return 2
+    }
+    match args[0] {
+        "http" => {
+            if args.len() < 5 {
+                std.sys.Stdio.eprintln("usage: portal_bench http <port> <fixtures-dir> <workers> <keep-alive|close>")
+                return 2
+            }
+            let port: u64 = std.num.parse_u64(args[1]) ?? 0u64
+            let workers: u64 = std.num.parse_u64(args[3]) ?? 0u64
+            if port == 0u64 || port > 65535u64 || workers == 0u64 {
+                std.sys.Stdio.eprintln("invalid port or workers")
+                return 2
+            }
+            let connection: str = args[4]
+            if connection != "keep-alive" && connection != "close" {
+                std.sys.Stdio.eprintln("connection must be keep-alive or close")
+                return 2
+            }
+            provide { std.tasks.PoolTasks } {
+                let rc: u8 = try {
+                    run_http(port.to_u16(), args[2], workers, connection)?
+                } catch {
+                    std.sys.IoError { .. } => {
+                        std.sys.Stdio.eprintln("http benchmark failed: I/O error")
+                        1u8
+                    },
+                    std.Malformed { .. } => {
+                        std.sys.Stdio.eprintln("http benchmark failed: malformed input")
+                        1u8
+                    },
+                    std.json.Bad { .. } => {
+                        std.sys.Stdio.eprintln("http benchmark failed: bad fixture manifest JSON")
+                        1u8
+                    },
+                }
+                rc
+            }
+        },
+        "parse" => {
+            if args.len() < 4 {
+                std.sys.Stdio.eprintln("usage: portal_bench parse <kind:schedule|content> <fixtures-dir> <reps>")
+                return 2
+            }
+            let kind: str = args[1]
+            let fixtures: str = args[2]
+            let reps: u64 = std.num.parse_u64(args[3]) ?? 0u64
+            if reps == 0 {
+                std.sys.Stdio.eprintln("reps must be a positive integer")
+                return 2
+            }
+            let rc: u8 = try {
+                run_parse(fixtures, kind, reps)?
+            } catch {
+                std.sys.IoError { .. } => {
+                    std.sys.Stdio.eprintln("parse benchmark failed: I/O error")
+                    1u8
+                },
+                std.Malformed { .. } => {
+                    std.sys.Stdio.eprintln("parse benchmark failed: malformed UTF-8 fixture")
+                    1u8
+                },
+            }
+            rc
+        },
+        _ => {
+            std.sys.Stdio.eprintln("unknown mode: ${args[0]}")
+            2u8
+        },
+    }
+}
+
+
+// ---------------------------------------------------------------------------
+// Deterministic correctness tests (pure, no fixture files or network)
+// ---------------------------------------------------------------------------
+
+test "entities, newline normalization, title cleanup, and credit regex" {
+    let src: str = "a &amp; &#x27;b&#x27; &lt; &quot; &#65; &nbsp;"
+    let decoded: str = ""
+    decode_html_into(src, 0u64, src.len(), mut decoded)
+    let expected: str = "a & 'b' < \" A "
+    expected.push(std.text.from_scalar(160u32))
+    assert decoded == expected
+    assert normalize_newlines("a\r\nb\rc") == "a\nb\nc"
+    assert normalize_newlines("same") == "same"
+    assert clean_title("  Intro & Applied*#~  ") == "Intro & Applied"
+    assert find_credit_token(" 3.5 AU") is Option.Some("3.5")
+    assert find_credit_token("12. AU") is Option.Some("12")
+    assert find_credit_token(".5 AU") is Option.Some(".5")
+    assert find_credit_token("AU") is Option.None
+    assert (parse_credit("4.0 AU") ?? 0.0f64) == 4.0f64
+    assert parse_credit("AU") is Option.None
+}
+
+test "JSON string and float serialization matches Python canonical form" {
+    let out: std.bytes.Bytes = std.bytes.Bytes.new()
+    let raw: str = "q\"b\\c\n\t"
+    raw.push_byte(1u8)
+    push_json_string(mut out, raw)
+    assert std.bytes.to_str(out.view_of())? == "\"q\\\"b\\\\c\\n\\t\\u0001\""
+    out.clear()
+    push_python_f64(mut out, 3.5f64)
+    assert std.bytes.to_str(out.view_of())? == "3.5"
+    out.clear()
+    push_python_f64(mut out, 4.0f64)
+    assert std.bytes.to_str(out.view_of())? == "4.0"
+}
+
+test "HTTP framing helpers and form encoding are deterministic" {
+    let hdr: str = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 12\r\n\r\n"
+    assert (find_crlf_crlf(hdr) ?? 0u64) == hdr.len()
+    assert (parse_content_length(hdr, hdr.len()) ?? 0u64) == 12u64
+    let no_hdr: str = "HTTP/1.1 200 OK\r\n\r\n"
+    assert parse_content_length(no_hdr, no_hdr.len()) is Option.None
+    let body: str = build_form_body("A B/C*", false)
+    assert body == "acadsem=2026_2&r_course_yr=A+B%2FC*&r_subj_code=Enter+Keywords+or+Course+Code&boption=CLoad&acad=2026&semester=2&acadsem=2026_2"
+}
+
+test "schedule parser synthetic parity: entities, colon quirk, continuations, schedules, counts, digest" {
+    let html: str = "<html><body>\n<table><tr><td>no header</td></tr></table>\n<table width=\"100%\">\n<tr><td>AB1001</td><td>Intro &amp; Applied*#~</td><td>3.5 AU</td></tr>\n<tr><td>Prerequisite:</td><td>None &#x27;really&#x27;</td></tr>\n<tr><td>Mutually Exclusive With:</td><td>AB2002</td></tr>\n<tr><td></td><td>AB3003</td></tr>\n<tr><td>Note:</td><td>quoted &quot;x&quot; &lt;ok&gt;</td></tr>\n</table>\n<table><tr><td><p>Line one: details &amp; more\nLine two</p></td></tr></table>\n<table border=\"1\">\n<tr><th>INDEX</th><th>TYPE</th><th>GROUP</th><th>DAY</th><th>TIME</th><th>VENUE</th><th>REMARK</th></tr>\n<tr><td>00123</td><td>LEC</td><td>1</td><td>MON</td><td>0830-0920</td><td>LT1</td><td>Wk1</td></tr>\n<tr><td></td><td>TUT</td><td>2</td><td>TUE</td><td>0930-1020</td><td>TR+1</td><td></td></tr>\n<tr><td>00456</td><td>LAB</td><td>3</td><td>WED</td><td>1030-1120</td><td>SPMS-LT1</td></tr>\n</table>\n<table width=\"100%\">\n<tr><td>CD2002</td><td>No Credit Course~</td><td>AU</td></tr>\n<tr><td>Grade Type:</td><td>Pass/Fail</td></tr>\n</table>\n<table><tr><td><p>No colon here</p></td></tr></table>\n<table border=\"1\">\n<tr><th>INDEX</th><th>TYPE</th></tr>\n<tr><td>00999</td><td>LEC</td></tr>\n</table>\n</body></html>"
+    let courses: Vec<ScheduleCourse> = parse_schedule_html(html)
+    assert courses.len() == 2u64
+    let expected: Vec<str> = ["{\"course_code\":\"AB1001\",\"course_title\":\"Intro & Applied\",\"credits\":3.5,\"fields\":{\"Line one\":\"details & more\\nLine two\",\"Mutually Exclusive With\":\"AB2002 AB3003\",\"Note\":\"quoted \\\"x\\\" <ok>\",\"Prerequisite\":\"None 'really'\",\"description\":\"Line one: details & more\\nLine two\"},\"schedules\":[{\"day\":\"MON\",\"group\":\"1\",\"index\":\"00123\",\"remark\":\"Wk1\",\"time\":\"0830-0920\",\"type\":\"LEC\",\"venue\":\"LT1\"},{\"day\":\"TUE\",\"group\":\"2\",\"index\":\"00123\",\"remark\":\"\",\"time\":\"0930-1020\",\"type\":\"TUT\",\"venue\":\"TR+1\"},{\"day\":\"WED\",\"group\":\"3\",\"index\":\"00456\",\"remark\":\"\",\"time\":\"1030-1120\",\"type\":\"LAB\",\"venue\":\"SPMS-LT1\"}]}", "{\"course_code\":\"CD2002\",\"course_title\":\"No Credit Course\",\"credits\":null,\"fields\":{\"Grade Type\":\"Pass/Fail\",\"description\":\"No colon here\"},\"schedules\":[{\"day\":\"\",\"group\":\"\",\"index\":\"00999\",\"remark\":\"\",\"time\":\"\",\"type\":\"LEC\",\"venue\":\"\"}]}"]
+    let scratch: std.bytes.Bytes = std.bytes.Bytes.new()
+    let hasher: std.crypto.Sha256 = std.crypto.Sha256.new()
+    let idx: u64 = 0u64
+    let total_fields: u64 = 0u64
+    let total_schedules: u64 = 0u64
+    for c in mut courses {
+        sort_fields(mut c.fields)
+        total_fields += c.fields.len()
+        total_schedules += c.schedules.len()
+        canonical_schedule(c, mut scratch)
+        assert std.bytes.to_str(scratch.view_of())? == expected[idx]
+        hasher.update(scratch.view_of())
+        idx += 1u64
+    }
+    assert idx == 2u64 && total_fields == 7u64 && total_schedules == 4u64
+    assert std.enc.hex_32(hasher.finish()) == "f8fba9eabc1dd35c318c17d10d56b88573f56f7907d301744f5b35b26b55061c"
+}
+
+test "content parser synthetic parity: fields, continuation, bold flag, descriptions, counts, digest" {
+    let html: str = "<html><body>\n<table><tr><td>ignore</td></tr></table>\n<table width=\"100%\">\n<tr><td>XY1001</td><td>Content &amp; Stuff~</td><td>4.0 AU</td></tr>\n<tr><td>Prerequisite:</td><td>XY0001</td></tr>\n<tr><td></td><td>cont value</td></tr>\n<tr><td>Not offered as:</td><td></td></tr>\n<tr><td colspan=\"3\">Line one: value&#x27;s desc\nsecond line</td></tr>\n</table>\n<table width=\"100%\">\n<tr><td>XY2002</td><td>Second*</td><td>2.0 AU</td></tr>\n<tr><td>Grade Type:</td><td>Pass/Fail</td></tr>\n<tr><td colspan=\"2\"><b>Not offered as</b></td></tr>\n<tr><td colspan=\"2\">Description &lt;plain&gt; &quot;quoted&quot;</td></tr>\n<tr><td colspan=\"2\">Replaced description</td></tr>\n</table>\n<table width=\"100%\">\n<tr><td></td><td>missing code</td><td>1.0 AU</td></tr>\n</table>\n<table>\n<tr><td>XY3003</td><td>Third#</td><td>1.0 AU</td></tr>\n<tr><td>Single cell:</td><td>v</td></tr>\n<tr><td>Single fallback desc</td></tr>\n</table>\n</body></html>"
+    let courses: Vec<ContentCourse> = parse_content_html(html)
+    assert courses.len() == 3u64
+    let expected: Vec<str> = ["{\"course_code\":\"XY1001\",\"course_title\":\"Content & Stuff\",\"description\":\"Line one: value's desc\\nsecond line\",\"fields\":{\"Prerequisite\":\"XY0001 cont value\"}}", "{\"course_code\":\"XY2002\",\"course_title\":\"Second\",\"description\":\"Replaced description\",\"fields\":{\"Grade Type\":\"Pass/Fail\",\"Not offered as\":\"true\"}}", "{\"course_code\":\"XY3003\",\"course_title\":\"Third\",\"description\":\"Single fallback desc\",\"fields\":{\"Single cell\":\"v\"}}"]
+    let scratch: std.bytes.Bytes = std.bytes.Bytes.new()
+    let hasher: std.crypto.Sha256 = std.crypto.Sha256.new()
+    let idx: u64 = 0u64
+    let total_fields: u64 = 0u64
+    let total_descs: u64 = 0u64
+    for c in mut courses {
+        sort_fields(mut c.fields)
+        total_fields += c.fields.len()
+        match c.description {
+            Option.Some(d) => { if !d.is_empty() { total_descs += 1u64 } },
+            Option.None => {},
+        }
+        canonical_content(c, mut scratch)
+        assert std.bytes.to_str(scratch.view_of())? == expected[idx]
+        hasher.update(scratch.view_of())
+        idx += 1u64
+    }
+    assert idx == 3u64 && total_fields == 4u64 && total_descs == 3u64
+    assert std.enc.hex_32(hasher.finish()) == "0ec324f220eb948a9a56b01e067c38e7395e57ad7837372576108a6e746fb8b3"
+}

@@ -1,0 +1,4 @@
+Package {
+    name: "portal_bench"
+    entry: "portal_bench.main"
+}

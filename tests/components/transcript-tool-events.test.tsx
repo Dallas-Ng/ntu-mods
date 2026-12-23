@@ -111,6 +111,70 @@ describe.each(TOOLS)("%s upload events", (prefix, Tool) => {
     expect(events()).toEqual([`${prefix}_upload_failed`])
   })
 
+  it("explains and records a drop with no file, and counts attempts", async () => {
+    readTranscriptPdf.mockRejectedValue(new Error("broken"))
+    await render(Tool)
+    const drop = new Event("drop", { bubbles: true, cancelable: true })
+    Object.defineProperty(drop, "dataTransfer", {
+      value: { files: [], types: ["text/uri-list"], items: [] }
+    })
+    await act(async () => {
+      container.querySelector(".border-dashed")!.dispatchEvent(drop)
+    })
+    expect(container.textContent).toContain("There was no file")
+    await upload()
+    expect(track.mock.calls).toEqual([
+      [
+        `${prefix}_upload_failed`,
+        {
+          stage: "no_file",
+          source: "drop",
+          drop_files: 0,
+          drop_from_page: true,
+          drop_folder: false,
+          attempt: 1
+        }
+      ],
+      [`${prefix}_upload_failed`, expect.objectContaining({ attempt: 2 })]
+    ])
+  })
+
+  it("ignores a cancelled file picker", async () => {
+    await render(Tool)
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]')!
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }))
+    })
+    expect(events()).toEqual([])
+  })
+
+  it("records how a failed file was dropped", async () => {
+    readTranscriptPdf.mockRejectedValue(new Error("broken"))
+    await render(Tool)
+    const drop = new Event("drop", { bubbles: true, cancelable: true })
+    Object.defineProperty(drop, "dataTransfer", {
+      value: {
+        files: [new File([], "Jane Tan.html", { type: "text/html" })],
+        types: ["text/uri-list", "Files"],
+        items: []
+      }
+    })
+    await act(async () => {
+      container.querySelector(".border-dashed")!.dispatchEvent(drop)
+    })
+    const props = track.mock.calls[0][1]
+    expect(props).toMatchObject({
+      bytes: 0,
+      file_ext: "web_page",
+      source: "drop",
+      drop_files: 1,
+      drop_from_page: true,
+      drop_folder: false
+    })
+    expect(JSON.stringify(props)).not.toContain("Jane")
+  })
+
   it("sends nothing when it reuses a PDF loaded in another tool", async () => {
     saveSessionTranscript("audit.pdf", AUDIT)
     await render(Tool)
@@ -125,6 +189,7 @@ describe("degree_audit events", () => {
     await render(AuProgress)
     await upload()
     expect(track.mock.calls[0][1]).toEqual({
+      attempt: 1,
       format: "degree_audit",
       modules: 1,
       required_au_read: true,

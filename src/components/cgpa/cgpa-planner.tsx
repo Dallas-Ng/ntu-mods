@@ -14,11 +14,14 @@ import {
   type BandResult
 } from "@/lib/cgpa"
 import {
+  EMPTY_DROP_MESSAGE,
+  emptyDropProps,
   isExpectedTranscriptError,
   readTranscriptPdf,
   summariseModBuckets,
   transcriptErrorProps,
-  type ParsedTranscript
+  type ParsedTranscript,
+  type TranscriptDrop
 } from "@/lib/fgo"
 import {
   computeBucketTargets,
@@ -174,6 +177,8 @@ const leftAuForProgramme = (totalAu: number, doneAu: string) => {
 
 const CgpaPlanner = () => {
   const input = useRef<HTMLInputElement>(null)
+  // Uploads tried since the page opened, to see whether students retry.
+  const attempts = useRef(0)
   const [cgpa, setCgpa] = useState("")
   const [doneAu, setDoneAu] = useState("")
   const [earnedAu, setEarnedAu] = useState<number | null>(null)
@@ -427,18 +432,27 @@ const CgpaPlanner = () => {
     return { mods }
   }
 
-  async function load(file: File | undefined) {
-    if (!file) return
+  async function load(file: File | undefined, drop?: TranscriptDrop) {
+    if (!file && !drop) return
+    const attempt = ++attempts.current
+    if (!file) {
+      if (drop) track("upload_failed", { ...emptyDropProps(drop), attempt })
+      setError(EMPTY_DROP_MESSAGE)
+      return
+    }
     setBusy(true)
     setError("")
     try {
       const parsed = await readTranscriptPdf(file)
       const { mods } = applyParsed(parsed, file.name)
       saveSessionTranscript(file.name, parsed)
-      track("transcript_loaded", { format: parsed.format ?? "transcript" })
+      track("transcript_loaded", {
+        attempt,
+        format: parsed.format ?? "transcript"
+      })
       if (share) shareTranscript("cgpa", mods)
     } catch (e) {
-      const props = transcriptErrorProps(e, file)
+      const props = { ...transcriptErrorProps(e, file, drop), attempt }
       if (!isExpectedTranscriptError(e)) {
         reportError("transcript_upload", e, {
           tool: "cgpa",
@@ -516,7 +530,7 @@ const CgpaPlanner = () => {
           error={error}
           share={share}
           onShareChange={setShare}
-          onFile={(f) => void load(f)}
+          onFile={(f, drop) => void load(f, drop)}
           onChoose={() => input.current?.click()}
           onSample={() => {
             setSource({ sample: true, name: "Sample data" })

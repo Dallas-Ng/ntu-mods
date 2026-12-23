@@ -6,10 +6,13 @@ import { Pencil } from "lucide-react"
 import { reportError, track } from "@/lib/analytics"
 import { resolveAuTargets, type AuTargets } from "@/lib/au-targets"
 import {
+  EMPTY_DROP_MESSAGE,
+  emptyDropProps,
   isExpectedTranscriptError,
   readTranscriptPdf,
   summariseModBuckets,
-  transcriptErrorProps
+  transcriptErrorProps,
+  type TranscriptDrop
 } from "@/lib/fgo"
 import type { ParsedTranscript } from "@/lib/fgo"
 import {
@@ -108,6 +111,8 @@ export default function AuProgress({
   noPhysics: initialNoPhysics
 }: AuProgressProps = {}) {
   const input = useRef<HTMLInputElement>(null)
+  // Uploads tried since the page opened, to see whether students retry.
+  const attempts = useRef(0)
   const [cohort, setCohort] = useState(
     () => initialCohort ?? getLatestProgrammeAuCohort().cohort
   )
@@ -235,8 +240,18 @@ export default function AuProgress({
     return Boolean(matched)
   }
 
-  async function load(file: File | undefined) {
-    if (!file) return
+  async function load(file: File | undefined, drop?: TranscriptDrop) {
+    if (!file && !drop) return
+    const attempt = ++attempts.current
+    if (!file) {
+      if (drop)
+        track("degree_audit_upload_failed", {
+          ...emptyDropProps(drop),
+          attempt
+        })
+      setError(EMPTY_DROP_MESSAGE)
+      return
+    }
     setBusy(true)
     setError("")
     try {
@@ -245,13 +260,14 @@ export default function AuProgress({
       const programmeMatched = applyParsed(next, file.name)
       // Counts and flags only: never the programme, module codes or grades.
       track("degree_audit_transcript_loaded", {
+        attempt,
         format: next.format ?? "transcript",
         modules: next.mods.length,
         required_au_read: Boolean(next.requiredAu),
         programme_matched: programmeMatched
       })
     } catch (e) {
-      const props = transcriptErrorProps(e, file)
+      const props = { ...transcriptErrorProps(e, file, drop), attempt }
       if (!isExpectedTranscriptError(e)) {
         reportError("transcript_upload", e, {
           tool: "degree_audit",
@@ -385,7 +401,7 @@ export default function AuProgress({
         <TranscriptDropzone
           busy={busy}
           error={error}
-          onFile={(file) => void load(file)}
+          onFile={(file, drop) => void load(file, drop)}
           onChoose={() => input.current?.click()}
           description="Drop a Degree Audit PDF (recommended) or official transcript."
         />

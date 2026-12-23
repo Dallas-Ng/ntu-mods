@@ -73,9 +73,9 @@ const TERM_ORDER_RE =
   /^(\d{4})-\d{4}\s+(SEMESTER\s+(\d)|SPECIAL TERM(?:\s+(\d))?)$/i
 
 const WHITESPACE_RE = /\s+/g // e.g. "A  B" -> "  "
-const UPPERCASE_RE = /[A-Z]/g // e.g. "Ab3" -> "A"
-const LOWERCASE_RE = /[a-z]/g // e.g. "Ab3" -> "b"
-const DIGIT_RE = /\d/g // e.g. "Ab3" -> "3"
+const UPPERCASE_RE = /\p{Lu}/gu // e.g. "Éb3" -> "Ab3"
+const LOWERCASE_RE = /(?!\p{Lu})[\p{L}\p{M}]/gu // any other letter, including Chinese
+const DIGIT_RE = /\p{N}/gu // e.g. "Ab3" -> "Ab9"
 const REPEATED_CHAR_RE = /(.)\1+/g // e.g. "AAA" -> "AAA"
 
 export type ModStatus =
@@ -790,6 +790,12 @@ type TranscriptInfo = {
   empty_pages?: number
   orientation?: "portrait" | "landscape" | "mixed"
   producer_bucket?: ProducerBucket
+  /** Whether the bytes start like a PDF, whatever type the browser gave. */
+  pdf_header?: boolean
+  /** What failed within the load_pdf stage. */
+  load_step?: "read_file" | "load_reader" | "open_pdf"
+  /** Name of the browser error behind the failure, e.g. NotFoundError. */
+  cause_name?: string
   bytes: number
 } & Partial<TranscriptDiagnostics>
 
@@ -964,6 +970,15 @@ export class InvalidTranscriptPdfError extends Error {
   }
 }
 
+export class UnavailableFileError extends Error {
+  constructor(readonly info?: TranscriptInfo) {
+    super(
+      "This file could not be opened. It may have been moved, deleted or not downloaded yet. Save it to your device, then choose it again."
+    )
+    this.name = "UnavailableFileError"
+  }
+}
+
 export class NotATranscriptError extends Error {
   constructor(readonly info?: TranscriptInfo) {
     super(
@@ -988,6 +1003,7 @@ export function isExpectedTranscriptError(e: unknown) {
   return (
     e instanceof NoTranscriptTextError ||
     e instanceof InvalidTranscriptPdfError ||
+    e instanceof UnavailableFileError ||
     e instanceof NotATranscriptError ||
     e instanceof NoGradedModulesError
   )
@@ -1018,20 +1034,56 @@ function looksLikeTranscript(
   )
 }
 
+// The browser only opens the chosen file here, so one that has since moved, been
+// deleted or never synced from cloud storage fails at this point.
+async function readFileBytes(file: File) {
+  try {
+    return await file.arrayBuffer()
+  } catch (e) {
+    if (
+      e instanceof Error &&
+      (e.name === "NotFoundError" || e.name === "NotReadableError")
+    ) {
+      throw new UnavailableFileError({ bytes: file.size, cause_name: e.name })
+    }
+    throw e
+  }
+}
+
+// The PDF spec allows the header anywhere in the first 1024 bytes.
+const hasPdfHeader = (data: ArrayBuffer) =>
+  new TextDecoder("latin1")
+    .decode(new Uint8Array(data, 0, Math.min(data.byteLength, 1024)))
+    .includes("%PDF-")
+
 export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
-  if (file.type.startsWith("image/")) {
+  // Only the file picker filters by type; a drop can be an image or, as in
+  // issue #489, an empty web page.
+  if (/^(image|text)\//.test(file.type)) {
     throw new InvalidTranscriptPdfError({ bytes: file.size })
   }
   const info: TranscriptInfo = { bytes: file.size }
+  const loading = <T>(
+    step: TranscriptInfo["load_step"],
+    promise: Promise<T>
+  ): Promise<T> =>
+    promise.catch((e: unknown) => {
+      info.load_step ??= step
+      throw e
+    })
   let stage: TranscriptStage = "load_pdf"
   try {
     const [pdfjs, { default: PdfWorker }, data] = await Promise.all([
-      import("pdfjs-dist/legacy/build/pdf.mjs"),
-      import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker"),
-      file.arrayBuffer()
+      loading("load_reader", import("pdfjs-dist/legacy/build/pdf.mjs")),
+      loading(
+        "load_reader",
+        import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker")
+      ),
+      loading("read_file", readFileBytes(file))
     ])
+    info.pdf_header = hasPdfHeader(data)
     pdfjs.GlobalWorkerOptions.workerPort = new PdfWorker()
-    const pdf = await pdfjs.getDocument({ data }).promise
+    const pdf = await loading("open_pdf", pdfjs.getDocument({ data }).promise)
     info.pages = pdf.numPages
     if (typeof pdf.getMetadata === "function") {
       const metadata = await pdf.getMetadata().catch(() => null)
@@ -1132,6 +1184,7 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
   } catch (e) {
     if (
       e instanceof NoTranscriptTextError ||
+      e instanceof UnavailableFileError ||
       e instanceof NotATranscriptError ||
       e instanceof NoGradedModulesError
     )
@@ -1143,13 +1196,76 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
     ) {
       throw new InvalidTranscriptPdfError(info)
     }
+    if (e instanceof Error) info.cause_name = e.name
     throw new TranscriptReadError(stage, e, info)
   }
 }
 
+/** How a dropped file arrived. Absent when it came from the file picker. */
+export interface TranscriptDrop {
+  drop_files: number
+  /** Dragged out of a web page (a link or image), not from a folder. */
+  drop_from_page: boolean
+  drop_folder: boolean
+}
+
+// Call during the drop event: the browser empties dataTransfer afterwards.
+export function describeDrop(data: DataTransfer): TranscriptDrop {
+  return {
+    drop_files: data.files.length,
+    drop_from_page: ["text/uri-list", "text/html"].some((t) =>
+      data.types.includes(t)
+    ),
+    drop_folder: Boolean(data.items?.[0]?.webkitGetAsEntry?.()?.isDirectory)
+  }
+}
+
+// Dragging a link or some text can give a drop with no file in it.
+export const EMPTY_DROP_MESSAGE =
+  "There was no file in what you dropped. Save the PDF to your device, then drop it here or choose it."
+
+export const emptyDropProps = (drop: TranscriptDrop) => ({
+  stage: "no_file",
+  source: "drop",
+  ...drop
+})
+
+function fileExtBucket(name: string) {
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase()
+  if (!ext) return "none"
+  if (ext === "pdf") return "pdf"
+  if (/^(x?html?|mhtml|webarchive|webloc|url)$/.test(ext)) return "web_page"
+  if (/^(png|jpe?g|heic|webp|gif)$/.test(ext)) return "image"
+  if (/^(crdownload|download|part|icloud)$/.test(ext)) return "incomplete"
+  return "other"
+}
+
+function fileAgeBucket(lastModified: number) {
+  const minutes = (Date.now() - lastModified) / 60_000
+  if (minutes < 1) return "under_1m"
+  if (minutes < 60) return "under_1h"
+  if (minutes < 1440) return "under_1d"
+  return "over_1d"
+}
+
 // Properties for reportError / upload_failed when a transcript upload fails.
-// File name is left out (it often holds the student's name).
-export function transcriptErrorProps(e: unknown, file: File) {
+// The file name often holds the student's name, so only a fixed category of
+// its extension is sent, never the name or the raw extension.
+export function transcriptErrorProps(
+  e: unknown,
+  file: File,
+  drop?: TranscriptDrop
+) {
+  return {
+    ...transcriptStageProps(e, file),
+    source: drop ? "drop" : "picker",
+    ...drop,
+    file_ext: fileExtBucket(file.name),
+    file_age: fileAgeBucket(file.lastModified)
+  }
+}
+
+function transcriptStageProps(e: unknown, file: File) {
   if (e instanceof TranscriptReadError) {
     return { stage: e.stage, ...e.info, file_type: file.type }
   }
@@ -1164,6 +1280,14 @@ export function transcriptErrorProps(e: unknown, file: File) {
   if (e instanceof InvalidTranscriptPdfError) {
     return {
       stage: "invalid_pdf",
+      bytes: file.size,
+      ...e.info,
+      file_type: file.type
+    }
+  }
+  if (e instanceof UnavailableFileError) {
+    return {
+      stage: "file_unavailable",
       bytes: file.size,
       ...e.info,
       file_type: file.type

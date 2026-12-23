@@ -10,7 +10,7 @@ const PrivacyContent = () => {
       <div>
         <Header
           title="Privacy Policy"
-          subtitle="Last updated: 18 December 2026"
+          subtitle="Last updated: 23 December 2026"
         />
       </div>
 
@@ -141,6 +141,21 @@ const PrivacyContent = () => {
           in principle identify you to someone who already knows your results.
           If you accept analytics and leave the box unticked, we only record
           counts and flags, such as how many modules were found.
+        </p>
+
+        <p>
+          If a PDF cannot be read and you accept analytics, we also record
+          technical details to help us find out why, whether or not the box is
+          ticked: the error, the step that failed, how many uploads you have
+          tried since opening the page, the file&apos;s size, type and rough
+          age, whether it was dropped or chosen (and, if dropped, how many files
+          there were and whether it came from a web page or was a folder,
+          including when a drop has no file in it), the kind of software that
+          made the PDF, and page and line counts. If we cannot recognise the
+          contents, this can include the pattern of a few lines with every
+          letter and digit masked (for example, &quot;SC1003&quot; becomes
+          &quot;A9&quot;). We never record the file&apos;s name or its readable
+          text.
         </p>
 
         <SectionHeading as="h3" className="mt-4">

@@ -1,4 +1,12 @@
 export function calendar({ document, content }) {
+  // The view switch, dates the semester's list repeats, and the two sections
+  // that are placeholders until the browser knows the date.
+  for (const node of Array.from(
+    content.querySelectorAll(
+      '[role="tablist"], [data-month-dates], [aria-labelledby="calendar-now"], [aria-labelledby="calendar-links"]'
+    )
+  ))
+    node.remove()
   const weekdays = ["Week", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
   for (const grid of Array.from(
     content.querySelectorAll('[data-calendar-card] [role="grid"]')
@@ -28,10 +36,10 @@ export function calendar({ document, content }) {
     grid.replaceWith(table)
   }
   for (const button of Array.from(
-    content.querySelectorAll('[data-calendar-card="dates"] li button')
+    content.querySelectorAll("[data-calendar-dates] li button")
   )) {
-    const date = button.querySelector("span > span")
-    if (date) date.textContent += " | "
+    const name = button.querySelector("[data-name]")
+    if (name) name.textContent += " | "
     button.replaceWith(...Array.from(button.childNodes))
   }
 }

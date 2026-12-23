@@ -4,6 +4,7 @@ import { getSemesterCalendar } from "@/lib/academic-calendar"
 import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
 import {
   dayNotes,
+  keyDates,
   monthGrid,
   mondayOf,
   semesterMonths,
@@ -100,5 +101,33 @@ describe("mondayOf", () => {
   it("maps Sunday back to its Monday", () => {
     expect(mondayOf("2026-08-16")).toBe("2026-08-10")
     expect(mondayOf("2026-08-10")).toBe("2026-08-10")
+  })
+})
+
+describe("keyDates", () => {
+  const list = (code: string) =>
+    keyDates(ay2026, getSemesterCalendar(code)!).map((d) =>
+      [d.start, d.name, d.detail].filter(Boolean).join(", ")
+    )
+
+  it("lists Semester 2 in date order, with what each date means", () => {
+    expect(list("2026;2")).toEqual([
+      "2027-01-01, New Year's Day, Public holiday",
+      "2027-01-04, Orientation Activities, For PG Only",
+      "2027-02-05, Eve of Chinese New Year, Classes end at 14:30",
+      "2027-02-08, Chinese New Year (in lieu), No classes",
+      "2027-03-01, Recess week",
+      "2027-03-09, Eve of Hari Raya Puasa, Classes end at 14:30",
+      "2027-03-10, Hari Raya Puasa, No classes",
+      "2027-03-26, Good Friday, No classes",
+      "2027-04-19, Revision and exams",
+      "2027-05-01, Labour Day, Public holiday",
+      "2027-05-17, Hari Raya Haji, Public holiday",
+      "2027-05-20, Vesak Day, Public holiday"
+    ])
+  })
+
+  it("includes events that began before the first month shown", () => {
+    expect(list("2026;1")[0]).toBe("2026-07-20, Orientation Activities")
   })
 })

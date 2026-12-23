@@ -240,6 +240,10 @@ describe("analytics", () => {
       [...GA4_FORWARDED_EVENTS].sort(),
       "GA4 takes key conversions only. Update this list if the new event is one."
     ).toEqual([
+      "academic_calendar_downloaded",
+      "academic_calendar_feed_copied",
+      "academic_calendar_link_clicked",
+      "academic_calendar_subscribed",
       "calendar_downloaded",
       "feedback_submitted",
       "landing_link_clicked",

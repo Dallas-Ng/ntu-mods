@@ -57,5 +57,12 @@ export const formatRange = (start: string, end: string) => {
   return `${a.day} to ${last}`
 }
 
+/** Without the year, for lists under a dated heading: "Mon 1 Mar", "1 to 5 Mar". */
+export const formatRangeInYear = (start: string, end: string) =>
+  (start === end ? formatDayShort(start) : formatRange(start, end)).replace(
+    / \d{4}/g,
+    ""
+  )
+
 /** Weekday name of an ISO date: "Mon". */
 export const weekdayShort = (iso: string) => DAYS[parts(iso).weekday]

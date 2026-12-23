@@ -91,6 +91,25 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Redesigned academic calendar",
+    date: "23 Dec 2026",
+    items: [
+      {
+        category: "Improvement",
+        content: (
+          <>
+            We redesigned the{" "}
+            <ChangelogLink href="/calendar">academic calendar</ChangelogLink> to
+            be easier to read. It now opens with the current teaching week or a
+            countdown to the next semester, and the next day off. Recess and
+            exam weeks stand out, you can switch between Month and Week views,
+            and on a phone every month is one tap away.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Programme AU tools and Degree Audit Checker",
     date: "22 Dec 2026",
     items: [

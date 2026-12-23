@@ -1,11 +1,11 @@
 ---
 title: "NTU MOOC Credit Transfer: Coursera and edX as BDEs"
 description: "How NTU MOOC credit transfer works: which Coursera, edX and FutureLearn courses count as BDE credit, the 12 AU cap, pre-approval and whether it is worth it."
+summary: "Count up to 12 AU from Coursera, edX or FutureLearn, if you get approval first."
 date: "2026-06-08"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "BDE"
-thumbnailText: "MOOC as BDE"
 tags: ["MOOC BDE NTU", "MOOC as BDE", "NTU MOOC credit", "NTU BDE alternatives", "Coursera NTU credit", "online course BDE", "NTU electives", "NTU BDE", "NTUMods", "broadening and deepening elective", "BDE replacement NTU", "ntu mooc", "mooc ntu", "ntu mooc list", "ntu mooc credit transfer", "ntu coursera"]
 related: ["what-is-a-bde-at-ntu", "does-bde-count-towards-degree-ntu", "ntu-unrestricted-electives"]
 ---

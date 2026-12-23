@@ -1,11 +1,11 @@
 ---
 title: "NTU Module Selection Guide: How to Choose Modules You Will Not Regret"
 description: "A practical NTU module selection guide: choose between core, BDE, CC and electives, balance your workload, and avoid common planning mistakes."
+summary: "Stop asking which modules sound good. Ask which ones fit your semester."
 date: "2026-05-21"
 updated: "2026-05-21"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "Pick modules"
 tags: ["ntu module selection", "ntu course planner", "ntu module planning", "NTU modules", "NTUMods", "module planning ntu", "ntu module guide", "ntu elective planning"]
 related: ["how-to-plan-for-modules", "ntu-timetable-planner-guide", "what-is-a-bde-at-ntu"]
 ---

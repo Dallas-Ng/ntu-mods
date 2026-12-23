@@ -1,11 +1,11 @@
 ---
 title: "NTU Business Modules for AY2026/27 Semester 2 (NBS Course List)"
 description: "Every Nanyang Business School module offered in AY2026/27 Semester 2: accountancy and business (AB) and banking and finance (BF), with AU and BDE options."
+summary: "Every NBS module this semester, from accounting to fintech, with AUs."
 date: "2026-06-20"
 updated: "2026-11-18"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "Business mods"
 tags: ["ntu business modules", "ntu nanyang business school modules", "ntu nbs modules", "ntu business courses", "ntu finance modules", "ntu accounting modules", "ntu business school courses", "ntumods business", "ntu ab modules", "ntu bf modules", "ntu business ay2026"]
 related: ["bde-for-business-students-ntu", "ntu-course-catalogue", "ntu-ay2026-semester-2-whats-new"]
 ---

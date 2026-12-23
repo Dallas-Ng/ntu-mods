@@ -1,11 +1,11 @@
 ---
 title: "Best BDEs for NTU Computing Students: How to Choose"
 description: "Computing students at NTU: which BDEs count toward your degree, which categories complement your major, and how to avoid the most common registration mistakes."
+summary: "Labs and assignments already fill your week. Find a BDE that fits around them."
 date: "2026-06-14"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "BDE"
-thumbnailText: "Computing BDEs"
 tags: ["bde for computing students ntu", "ntu computing bde", "scse bde ntu", "ntu computing electives", "bde guide ntu computing", "NTU BDE", "NTU electives", "NTUMods", "cs ntu bde", "ntu scse electives"]
 related: ["complete-ntu-bde-list", "hp1000-ntu-bde-guide", "easy-bde-at-ntu"]
 ---

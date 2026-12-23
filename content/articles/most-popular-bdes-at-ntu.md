@@ -1,11 +1,11 @@
 ---
 title: "Most Popular BDEs at NTU (AY2026/27): What Students Pick and Why"
 description: "Explore popular NTU BDEs, compare why students choose them, what to watch out for, and how to pick an elective that fits your workload and timetable."
+summary: "Everyone says take a popular BDE. See why students pick them and what to watch for."
 date: "2026-04-29"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "BDE"
-thumbnailText: "Popular BDEs"
 tags: ["NTU BDE", "popular BDE NTU", "NTU electives", "NTUMods", "NTU electives guide", "ntu bde list", "bde list ntu", "bde courses ntu", "bde ntu"]
 related: ["complete-ntu-bde-list", "easy-bde-at-ntu", "bde-for-computing-students-ntu"]
 ---

@@ -27,12 +27,12 @@ export interface ArticleListItem {
   slug: string
   title: string
   description: string
+  summary: string
   date: string
   category: string
   tags: string[]
   thumbnail: string
   thumbnailAlt: string
-  thumbnailText: string
   readingTime: string
 }
 
@@ -63,6 +63,15 @@ const SORT_LABELS = Object.fromEntries(
   SORT_GROUPS.flatMap((group) => group.options)
 )
 
+const MENU_OPTION =
+  "hover:bg-accent focus-visible:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-hidden transition-colors"
+
+/** Focus the menu, not its first option, which would look picked. Tab enters. */
+const focusMenu = (event: Event) => {
+  event.preventDefault()
+  ;(event.currentTarget as HTMLElement).focus()
+}
+
 const getCategoryParam = (category: string) =>
   category
     .trim()
@@ -71,9 +80,13 @@ const getCategoryParam = (category: string) =>
     .replace(/^-|-$/g, "")
 
 const getSearchText = (article: ArticleListItem) =>
-  [article.title, article.description, article.category, ...article.tags].join(
-    " "
-  )
+  [
+    article.title,
+    article.description,
+    article.summary,
+    article.category,
+    ...article.tags
+  ].join(" ")
 
 function ArticleCard({
   article,
@@ -91,46 +104,43 @@ function ArticleCard({
       href={`/articles/${article.slug}`}
       className={cn(
         cardVariants({ interactive: true }),
-        "group flex flex-col overflow-hidden"
+        "group flex flex-col p-4"
       )}>
-      <div className="relative">
-        <ArticleThumb text={article.thumbnailText || article.title} />
-        {/* Absolutely positioned, so the views arriving later cannot reflow the card. */}
-        {views !== undefined ? (
-          <span className="bg-foreground text-background absolute right-2 bottom-2 rounded px-1.5 py-0.5 text-xs">
-            {views.toLocaleString("en-SG")} {views === 1 ? "view" : "views"}
+      <ArticleThumb article={article} />
+      <div className="mt-4 flex-1">
+        {showCategory && (
+          <span className="bg-background text-foreground mb-2 inline-block rounded px-1.5 py-0.5 text-xs">
+            {article.category}
           </span>
-        ) : (
-          loading && (
-            // Same box as the pill, sized by its text, so nothing shifts when
-            // views arrive. Three digits, as most articles have.
-            <Skeleton
-              aria-hidden="true"
-              className="bg-foreground/15 absolute right-2 bottom-2 rounded px-1.5 py-0.5 text-xs text-transparent select-none">
-              000 views
-            </Skeleton>
-          )
         )}
-      </div>
-      <div className="flex-1 p-4">
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
           <span>{formatShortDate(article.date)}</span>
           <span aria-hidden="true">·</span>
           <span>{article.readingTime}</span>
-          {showCategory && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="bg-primary-subtle text-primary rounded px-1.5 py-0.5">
-                {article.category}
-              </span>
-            </>
+          {/* Last on the line, so the views arriving later move nothing. */}
+          {(views !== undefined || loading) && (
+            <span aria-hidden="true">·</span>
+          )}
+          {views !== undefined ? (
+            <span>
+              {views.toLocaleString("en-SG")} {views === 1 ? "view" : "views"}
+            </span>
+          ) : (
+            loading && (
+              // Sized by its text: three digits, as most articles have.
+              <Skeleton
+                aria-hidden="true"
+                className="rounded text-transparent select-none">
+                000 views
+              </Skeleton>
+            )
           )}
         </div>
         <h2 className="mt-2 line-clamp-2 font-semibold wrap-break-word transition-colors">
           {article.title}
         </h2>
         <p className="text-foreground mt-2 line-clamp-3 text-sm leading-6 wrap-break-word">
-          {article.description}
+          {article.summary}
         </p>
       </div>
     </a>
@@ -151,6 +161,7 @@ export default function ArticlesList({
   const rawSort = searchParams.get("sort") ?? ""
   const sortParam = Object.hasOwn(SORT_LABELS, rawSort) ? rawSort : ""
   const [views, setViews] = useState<Record<string, number>>()
+  const [viewsFailed, setViewsFailed] = useState(false)
   const [searchQuery, setSearchQuery] = useState(queryParam)
   const debouncedSearchQuery = useDebounce(searchQuery, 250)
 
@@ -189,7 +200,7 @@ export default function ArticlesList({
       .then((data) => setViews(data?.views ?? {}))
       .catch((e) => {
         reportError("article_views_fetch", e)
-        setViews({}) // stop the skeletons
+        setViewsFailed(true) // stop the skeletons
       })
   }, [])
 
@@ -319,7 +330,10 @@ export default function ArticlesList({
               <ChevronDown className="size-4 opacity-60" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-48 p-1">
+          <PopoverContent
+            align="end"
+            className="w-[var(--radix-popover-trigger-width)] p-1"
+            onOpenAutoFocus={focusMenu}>
             {SORT_GROUPS.map(({ heading, options }) => (
               <div key={heading}>
                 <p className="text-muted-foreground px-2 pt-1.5 pb-1 text-xs font-medium">
@@ -328,7 +342,7 @@ export default function ArticlesList({
                 {options.map(([value, label]) => (
                   <PopoverClose
                     key={label}
-                    className="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors"
+                    className={MENU_OPTION}
                     onClick={() => updateParams({ sort: value || null })}>
                     <Check
                       className={cn(
@@ -358,7 +372,10 @@ export default function ArticlesList({
               <ChevronDown className="size-4 opacity-60" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-48 p-1">
+          <PopoverContent
+            align="end"
+            className="w-[var(--radix-popover-trigger-width)] p-1"
+            onOpenAutoFocus={focusMenu}>
             {(
               [
                 ["", "None"],
@@ -369,7 +386,7 @@ export default function ArticlesList({
               return (
                 <PopoverClose
                   key={label}
-                  className="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors"
+                  className={MENU_OPTION}
                   onClick={() => updateParams({ group: value || null })}>
                   <Check
                     className={cn(
@@ -398,7 +415,10 @@ export default function ArticlesList({
               <ChevronDown className="size-4 opacity-60" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-64 p-1">
+          <PopoverContent
+            align="end"
+            className="w-[var(--radix-popover-trigger-width)] p-1"
+            onOpenAutoFocus={focusMenu}>
             {[ALL_CATEGORIES, ...categories].map((category) => {
               const isAll = category === ALL_CATEGORIES
               const label = isAll ? "All categories" : category
@@ -410,7 +430,7 @@ export default function ArticlesList({
               return (
                 <PopoverClose
                   key={category}
-                  className="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors"
+                  className={MENU_OPTION}
                   onClick={() => {
                     updateParams({ category: value })
                     if (value)
@@ -495,8 +515,8 @@ export default function ArticlesList({
                       key={article.slug}
                       article={article}
                       showCategory={false}
-                      views={views?.[article.slug]}
-                      loading={views === undefined}
+                      views={views && (views[article.slug] ?? 0)}
+                      loading={!views && !viewsFailed}
                     />
                   ))}
                 </div>
@@ -510,8 +530,8 @@ export default function ArticlesList({
                 key={article.slug}
                 article={article}
                 showCategory={!hasCategory}
-                views={views?.[article.slug]}
-                loading={views === undefined}
+                views={views && (views[article.slug] ?? 0)}
+                loading={!views && !viewsFailed}
               />
             ))}
           </div>

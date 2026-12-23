@@ -1,11 +1,11 @@
 ---
 title: "How to Plan NTU Modules Before STARS Opens: Step-by-Step"
 description: "Plan your NTU modules before STARS: map degree requirements, check prerequisites and exam dates, build a clash-free timetable and prepare backup indexes."
+summary: "Go from degree requirements to a clash-free timetable, with backup indexes ready."
 date: "2026-04-29"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "Plan modules"
 tags: ["NTU modules", "NTU timetable", "STARS", "NTUMods", "module planning", "ntu module selection", "ntu course planner", "module planning ntu", "ntu planner", "ntu timetable planner", "ntu module planner"]
 related: ["ntu-timetable-planner-guide", "ntu-module-selection-guide", "ntu-degree-audit-guide"]
 ---

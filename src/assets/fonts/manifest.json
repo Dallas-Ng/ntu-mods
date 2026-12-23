@@ -84,57 +84,6 @@
           ]
         }
       }
-    },
-    "patrick-hand": {
-      "name": "Patrick Hand",
-      "source": {
-        "file": "PatrickHand-Regular-latin.woff2",
-        "bytes": 14224,
-        "sha256": "42156e008dd5fc3000679ff4e9ba9cbd3f417b6317c6dcbe11a12e9c87a09b28"
-      },
-      "axes": {},
-      "features": [
-        "liga"
-      ],
-      "files": {
-        "core": {
-          "file": "patrick-hand-core.woff2",
-          "bytes": 8112,
-          "sha256": "1f4aa7e1479e69fb6672264f1190e87465122ad1ea18d7fbe4a85dd3898c3154",
-          "glyphs": 100,
-          "characters": 95,
-          "unicodeRange": [
-            "U+20-7E"
-          ]
-        },
-        "ext": {
-          "file": "patrick-hand-ext.woff2",
-          "bytes": 7364,
-          "sha256": "fbdc88d64c3617977700cc06967c9f0d8be4c854ace5e4f9fa1899c40948081c",
-          "glyphs": 119,
-          "characters": 118,
-          "unicodeRange": [
-            "U+A0-B4",
-            "U+B6-FF",
-            "U+131",
-            "U+152-153",
-            "U+2BC",
-            "U+2C6",
-            "U+2DA",
-            "U+2DC",
-            "U+2013-2014",
-            "U+2018-201A",
-            "U+201C-201E",
-            "U+2022",
-            "U+2026",
-            "U+2039-203A",
-            "U+2044",
-            "U+20AC",
-            "U+2122",
-            "U+2212"
-          ]
-        }
-      }
     }
   }
 }

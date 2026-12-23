@@ -1,11 +1,11 @@
 ---
 title: "NTU Grading System: Grade Scale, CGPA and Honours Classes"
 description: "The NTU grading system explained: the 5.0 grade scale, how CGPA is calculated, and the CGPA needed for Highest Distinction, Distinction and Merit."
+summary: "Most degrees need 4.50 for Highest Distinction. See how your CGPA adds up."
 date: "2026-10-08"
 updated: "2026-12-18"
 author: "NTUMods"
 category: "General"
-thumbnailText: "Honours and CGPA"
 tags: ["ntu cgpa", "ntu gpa calculator", "ntu honours classification", "ntu grade scale", "ntu highest distinction", "ntu distinction cgpa", "ntu merit cgpa", "ntu cgpa planner", "ntu grading system", "ntu grade system", "ntu grading", "ntu grades", "ntu degree classification"]
 related: ["ntu-fgo-su-option-guide", "ntu-results-release-date-check-gpa", "ntu-fgo-optimiser-guide"]
 ---

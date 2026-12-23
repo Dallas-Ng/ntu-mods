@@ -64,7 +64,8 @@ export const createLightbox = (doc: Document = document): ArticleLightbox => {
   })
 
   const open = (source: HTMLImageElement) => {
-    image.src = source.currentSrc || source.src
+    // Always the original: the page itself may be showing a smaller copy.
+    image.src = source.src
     image.alt = source.alt
     image.classList.remove(ZOOMED_CLASS)
     // Stop the article scrolling underneath the fixed overlay.

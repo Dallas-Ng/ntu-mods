@@ -1,11 +1,11 @@
 ---
 title: "How to Use the NTUMods FGO Optimiser: Pick Which Modules to Flexible-Grade"
 description: "A step-by-step guide to the NTUMods FGO Optimiser. Upload your NTU transcript, set your quota, and find the modules to Flexible-Grade for the highest CGPA."
+summary: "Upload your transcript and see which modules to Flexible-Grade for the highest CGPA."
 date: "2026-10-08"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "General"
-thumbnailText: "FGO optimiser"
 tags: ["ntu fgo optimiser", "which modules to fgo ntu", "ntu fgo calculator", "ntu flexible grading option calculator", "ntu s/u calculator", "ntu su which mods", "ntumods fgo optimiser", "ntu fgo strategy"]
 related: ["ntu-fgo-su-option-guide", "ntu-honours-classification-cgpa-guide", "ntu-results-release-date-check-gpa"]
 ---

@@ -1,11 +1,11 @@
 ---
 title: "NTU BDE Allocation Results: Release Date, How to Check and How to Appeal"
 description: "Find the expected NTU BDE allocation window, check your registered electives in STARS and see what to do during add/drop or appeals."
+summary: "Expected in early January. Check yours in STARS, and what to do if you miss out."
 date: "2026-08-19"
 updated: "2026-11-26"
 author: "NTUMods"
 category: "BDE"
-thumbnailText: "BDE results"
 tags: ["ntu bde release date", "ntu bde results release", "ntu bde allocation", "ntu bde appeal", "bde allocation results ntu", "ntu bde waitlist", "ntu bde results", "ntu gerpe ue bde allocation", "ntu bde reddit"]
 related: ["how-to-bid-for-bde-at-ntu", "ntu-add-drop-period-guide", "ntu-index-vacancies"]
 ---

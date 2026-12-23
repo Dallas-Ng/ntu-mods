@@ -1,11 +1,11 @@
 ---
 title: "How to Add Custom Courses to Your NTU Timetable"
 description: "Use NTUMods custom courses to block out personal time (gym, lunch, CCA, or off-campus commitments) and instantly see clashes with your registered modules."
+summary: "Block out gym, CCA and work shifts, then see what clashes before you register."
 date: "2026-06-22"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Timetable Planning"
-thumbnailText: "Custom blocks"
 tags: ["NTU timetable", "NTUMods", "timetable planning", "custom course", "ntu planner", "block time", "ntu schedule", "personal schedule ntu"]
 related: ["ntu-timetable-planner-guide", "ntu-campus-map-guide", "how-to-plan-for-modules"]
 ---

@@ -1,11 +1,11 @@
 ---
 title: "NTU Course Catalogue: Browse All Modules by School (AY2026/2027 Semester 2)"
 description: "The NTU course catalogue for AY2026/27 Semester 2: every school, its module prefix and how many modules it offers, with links to browse each on NTUMods."
+summary: "Around 1,100 modules across every school. Pick a school and start browsing."
 date: "2026-08-06"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "Course catalogue"
 tags: ["ntu course catalogue", "ntu courses", "ntu course list", "ntu course index", "ntu course search", "ntu all courses", "ntu modules list", "ntu course codes"]
 related: ["ntu-ay2026-semester-2-whats-new", "complete-ntu-bde-list", "ntu-timetable-planner-guide"]
 ---

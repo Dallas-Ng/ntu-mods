@@ -1,12 +1,12 @@
 ---
 title: "Article title"
 description: "One concise sentence that explains the article for search results and social previews."
+summary: "Shown on article cards. Lead with why to click, in 90 characters or fewer."
 date: "2026-04-29"
 updated: "2026-04-29"
 author: "NTUMods"
 category: "General"
 tags: ["NTU", "NTUMods"]
-thumbnailText: ""   # short keyword drawn on the thumbnail, about 12 characters
 thumbnail: ""       # only used as the social share image
 related: []        # up to 3 slugs for "More articles", most relevant first; tags fill the rest
 ---

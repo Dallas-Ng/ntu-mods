@@ -1,11 +1,11 @@
 ---
 title: "Best CC Modules at NTU: Honest Student Reviews"
 description: "The best CC modules at NTU by type: which are worth taking, what to watch out for, and how to plan your Common Core requirements around your semester."
+summary: "The module code matters least. Check the professor and the assessment first."
 date: "2026-05-21"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Common Core"
-thumbnailText: "Best CC mods"
 tags: ["best cc modules ntu", "ntu cc mods", "cc mods ntu", "easy cc ntu", "ntu common core modules", "ntu cc", "NTU", "NTUMods", "Common Core", "ntu icc modules"]
 related: ["ntu-cc-modules-what-they-actually-feel-like", "ntu-module-selection-guide", "ntu-timetable-planner-guide"]
 ---

@@ -186,7 +186,8 @@ const jsonLd = webPageJsonLd({
     if (unseenIds.has(badge.dataset.changelogNewId ?? "")) badge.hidden = false
   }
 
-  // Mark the latest release seen, as the navbar badge's hook did on this route.
+  // Mark the latest release seen only now that the badges are shown; the event
+  // clears the navbar count.
   try {
     if (releaseIds[0]) localStorage.setItem(CHANGELOG_SEEN_KEY, releaseIds[0])
   } catch {}

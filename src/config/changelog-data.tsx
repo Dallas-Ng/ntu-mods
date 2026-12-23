@@ -1981,5 +1981,9 @@ export const CHANGELOG: ChangelogRelease[] = CHANGELOG_BASE.map((release) => ({
   id: hashRelease(release)
 }))
 
-export const CHANGELOG_IDS = CHANGELOG.map((release) => release.id)
+// Data-only releases have no card on /changelog to carry a "New" badge, so the
+// unseen count leaves them out.
+export const CHANGELOG_IDS = CHANGELOG.filter((release) =>
+  release.items.some((item) => item.category !== "Data")
+).map((release) => release.id)
 export const LATEST_CHANGELOG_ID = CHANGELOG_IDS[0]

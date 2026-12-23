@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { CHANGELOG } from "@/config/changelog-data"
+import { CHANGELOG, CHANGELOG_IDS } from "@/config/changelog-data"
 import { countUnseenChangelog } from "@/lib/changelog-unseen"
 
 describe("countUnseenChangelog", () => {
@@ -41,5 +41,13 @@ describe("CHANGELOG ids", () => {
         new RegExp(`^[a-z0-9]+:${release.items.length}$`)
       )
     }
+  })
+
+  it("counts only releases with a card on /changelog", () => {
+    const dataOnly = CHANGELOG.filter((release) =>
+      release.items.every((item) => item.category === "Data")
+    )
+    expect(dataOnly.length).toBeGreaterThan(0)
+    for (const { id } of dataOnly) expect(CHANGELOG_IDS).not.toContain(id)
   })
 })

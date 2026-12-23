@@ -4,14 +4,12 @@ import { useEffect, useState } from "react"
 
 import {
   CHANGELOG_SEEN_EVENT,
-  CHANGELOG_SEEN_KEY,
   countUnseenChangelog,
   readChangelogIdsFromDocument,
   readSeenChangelogId
 } from "@/lib/changelog-unseen"
 
 import { useHydrated } from "./use-hydrated"
-import { usePathname } from "./use-pathname"
 
 // The ids are composite content hashes (`<baseHash>:<itemCount>`), so they
 // change when a release's title, date or items do. BaseLayout writes them into
@@ -20,15 +18,16 @@ import { usePathname } from "./use-pathname"
 // time this module evaluates; during SSR there is no document, and an empty
 // list just means no "new" badge rather than a crash.
 const CHANGELOG_IDS = readChangelogIdsFromDocument()
-const LATEST_CHANGELOG_ID = CHANGELOG_IDS[0]
 
 const computeUnseen = (): number =>
   countUnseenChangelog(CHANGELOG_IDS, readSeenChangelogId())
 
+// Read-only: only the /changelog page script marks releases seen, after it has
+// shown their "New" badges. This hook can hydrate before that script runs, so
+// writing the marker here would hide them.
 export function useChangelogUnseenCount() {
   const hydrated = useHydrated()
   const [count, setCount] = useState(0)
-  const pathname = usePathname()
 
   useEffect(() => {
     if (!hydrated) return
@@ -42,15 +41,6 @@ export function useChangelogUnseenCount() {
       window.removeEventListener("storage", sync)
     }
   }, [hydrated])
-
-  useEffect(() => {
-    if (!pathname.startsWith("/changelog") || !LATEST_CHANGELOG_ID) return
-    try {
-      localStorage.setItem(CHANGELOG_SEEN_KEY, LATEST_CHANGELOG_ID)
-    } catch {}
-    setCount(0)
-    window.dispatchEvent(new Event(CHANGELOG_SEEN_EVENT))
-  }, [pathname])
 
   return count
 }

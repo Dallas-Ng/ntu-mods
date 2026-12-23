@@ -42,10 +42,10 @@ export const organizationJsonLd = (): JsonLd => ({
   description:
     "Free, independent timetable planner and module browser for Nanyang Technological University students. Not affiliated with NTU.",
   sameAs: [siteConfig.links.repo],
-  // The site publishes no mailbox, so contact is the feedback form.
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "customer support",
+    email: siteConfig.email,
     url: absoluteUrl("/feedback")
   },
   address: {
@@ -96,6 +96,12 @@ interface DatasetInput {
   downloads: { name: string; url: string }[]
 }
 
+const datasetLicense = {
+  "@type": "CreativeWork",
+  name: "NTUMods Terms of Use (underlying data from NTU)",
+  url: absoluteUrl("/terms#open-source-and-content")
+}
+
 const dataset = ({
   name,
   description,
@@ -109,7 +115,9 @@ const dataset = ({
   description,
   url: absoluteUrl(path),
   isAccessibleForFree: true,
+  creator: organization,
   publisher: organization,
+  license: datasetLicense,
   ...(source && { isBasedOn: source }),
   distribution: downloads.map(({ name, url }) => ({
     "@type": "DataDownload",

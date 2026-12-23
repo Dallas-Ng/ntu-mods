@@ -175,7 +175,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           <>
             Added NTU&apos;s AY2026-27 Programme AU Requirements dataset to the{" "}
             <ChangelogLink href="/developers/api/files">
-              open JSON files
+              public JSON files
             </ChangelogLink>
             , <ChangelogLink href="/developers/data">data model</ChangelogLink>,{" "}
             <code>/api/programme-au</code> endpoint and the{" "}
@@ -497,7 +497,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             Search engines and other tools get clearer information about the
             campus map, modules, exams, articles and planning tools. The{" "}
             <ChangelogLink href="/developers/data">
-              open data catalogue
+              public data catalogue
             </ChangelogLink>{" "}
             lists downloadable NTUMods datasets.
           </>

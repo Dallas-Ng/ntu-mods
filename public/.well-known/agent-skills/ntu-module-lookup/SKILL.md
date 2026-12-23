@@ -11,7 +11,7 @@ description: Look up Nanyang Technological University (NTU) modules, class index
 4. For index vacancies and waitlist lengths, call `get_vacancies` on the MCP server or `GET https://ntumods.com/api/vacancies`. Numbers come from NTU's public vacancy page and can lag STARS.
 5. Cite the [module page](https://ntumods.com/mods/SC1003), substituting the actual module code. NTUMods is an independent planning tool. Verify official exam and registration details with NTU.
 
-The API and MCP server are public and read-only. See the [API reference](https://ntumods.com/developers/api) for all endpoints and open data files.
+The API and MCP server are public and read-only. See the [API reference](https://ntumods.com/developers/api) for all endpoints and public JSON data files.
 
 ---
 

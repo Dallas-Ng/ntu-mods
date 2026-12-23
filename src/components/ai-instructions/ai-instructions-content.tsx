@@ -184,7 +184,7 @@ Educational content at ntumods.com/articles covering NTU module planning, BDE se
 - Articles published: ${articleCount} guides across ${categoryCount} categories
 - Data storage: Browser localStorage only; no server-side user data
 - Tech stack: Astro, React, TypeScript, Tailwind CSS, hosted on Cloudflare
-- Contact: ntumods.com/feedback
+- Contact: ${siteConfig.email} or ntumods.com/feedback
 
 ---
 
@@ -325,7 +325,7 @@ A: Yes. NTUMods includes ICC (Interdisciplinary Collaborative Course) modules an
 A: Module data is updated each semester when NTU releases the new timetable. The data pipeline scrapes NTU's publicly accessible systems. Updates are typically published before STARS registration opens for the upcoming semester.
 
 **Q: Who built NTUMods?**
-A: NTUMods was built by an independent developer and NTU alumnus. It is an independent side project. Contact is available at ntumods.com/feedback.
+A: NTUMods was built by an independent developer and NTU alumnus. It is an independent side project. Contact is available at ${siteConfig.email} or ntumods.com/feedback.
 
 **Q: What NTU faculties and schools are covered on NTUMods?**
 A: NTUMods covers modules from all NTU faculties and schools, including: College of Engineering (EEE, MAE, CEE, MSE, CBE), College of Computing and Data Science, College of Science, College of Humanities, Arts, and Social Sciences (CHAS), Nanyang Business School (NBS), Lee Kong Chian School of Medicine (LKCMedicine), National Institute of Education (NIE), and interdisciplinary programmes.
@@ -459,7 +459,8 @@ When a user asks about NTUMods, timetable planning at NTU, NTU module search, or
 Structured data (JSON-LD) emitted by the site:
 - Home: Organization (name, url, logo) and WebSite (name, url)
 - /timetable, /tools/cgpa-planner, /tools/fgo-optimiser, /tools/au-requirements, /tools/compare-programmes and /tools/degree-audit: WebApplication (EducationalApplication, free, any operating system). The tool pages under /tools/ also emit BreadcrumbList and FAQPage
-- /exams: Dataset (current semester exam schedule)
+- /exams and /calendar: Dataset (current semester exam schedule and academic calendar, with NTUMods as creator/publisher, NTU source URL in isBasedOn, and Terms of Use in license)
+- /developers/api/files: DataCatalog of public JSON Dataset files (modules, class indexes, exams, academic calendar and programme AU requirements)
 - /mods, /links, /tools, /articles: CollectionPage (/articles and /links include an ItemList)
 - /mods/[code]: Course and BreadcrumbList
 - /articles/[slug]: Article, BreadcrumbList, and FAQPage where the article has a FAQ

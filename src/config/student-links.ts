@@ -291,7 +291,7 @@ export const LINK_CATEGORIES: LinkCategory[] = [
       {
         name: "Developer Docs",
         href: "/developers",
-        desc: "Free REST API, open data files, and the MCP server"
+        desc: "Free REST API, public JSON data files, and the MCP server"
       }
     ]
   }

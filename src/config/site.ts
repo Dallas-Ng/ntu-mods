@@ -1,6 +1,7 @@
 export const siteConfig = {
   url: "https://ntumods.com",
   name: "NTUMods",
+  email: "feedback@ntumods.com",
   ogImage: "https://ntumods.com/og-image.png",
   ogImageAlt:
     "NTUMods: build your NTU timetable in minutes, shown with a weekly class schedule",
@@ -74,11 +75,11 @@ export const siteConfig = {
     },
     developers: {
       title: "NTUMods API for Developers",
-      desc: "Free public API and open data for NTU modules, class indexes and exam timetables. No key needed. Built for student projects and AI tools."
+      desc: "Free public API and public JSON data for NTU modules, class indexes and exam timetables. No key needed. Built for student projects and AI tools."
     },
     developersApi: {
-      title: "NTUMods REST API and Open Data",
-      desc: "Free public module API and open JSON files for NTU modules, class indexes and exam timetables. No key needed, with an OpenAPI file."
+      title: "NTUMods REST API and Public Data",
+      desc: "Free public module API and public JSON files for NTU modules, class indexes and exam timetables. No key needed, with an OpenAPI file."
     },
     developersMcp: {
       title: "NTUMods MCP Server for Claude and ChatGPT",

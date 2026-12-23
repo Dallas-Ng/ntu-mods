@@ -122,16 +122,22 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
     info: {
       title: "NTUMods public API",
       version: "1.0.0",
-      summary: "Open, read-only NTU module, class index and exam data.",
+      summary: "Public, read-only NTU module, class index and exam data.",
       description:
-        "Free to use, no API key. The data is NTU public course data and may be out of date or wrong, so check STARS before you rely on it. Use is at your own risk. The operator may change, limit or remove any API or dataset at any time, without notice. Please cache responses and keep to a modest request rate; excessive use returns `429` with a `Retry-After` header."
+        "Free for personal, non-commercial use, with no API key. Underlying course, index, exam, calendar and programme AU data originates from public NTU sources and may be out of date or wrong, so check STARS before you rely on it. NTUMods grants no licence over NTU's underlying data; reuse is subject to NTU's rights and Terms of Use (https://www.ntu.edu.sg/legal/terms-of-use). Use is at your own risk. The operator may change, limit or remove any API or dataset at any time, without notice. Please cache responses and keep to a modest request rate; excessive use returns `429` with a `Retry-After` header.",
+      termsOfService: `${siteConfig.url}/terms`,
+      contact: {
+        name: siteConfig.name,
+        url: `${siteConfig.url}/feedback`,
+        email: siteConfig.email
+      }
     },
     servers: [{ url: siteConfig.url }],
     tags: [
       { name: "Modules", description: "One module as JSON." },
       { name: "Vacancies", description: "Index vacancies and waitlists." },
       {
-        name: "Open data",
+        name: "Public data",
         description: "Whole-dataset JSON files and dataset endpoints."
       },
       { name: "Discovery", description: "Files for tools and AI assistants." }
@@ -223,7 +229,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
       },
       "/api/programme-au": {
         get: {
-          tags: ["Open data"],
+          tags: ["Public data"],
           operationId: "getProgrammeAu",
           "x-last-updated": UPDATED,
           summary: "Programme AU requirements",
@@ -376,7 +382,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
       },
       "/data/api/modules.json": {
         get: {
-          tags: ["Open data"],
+          tags: ["Public data"],
           operationId: "getModuleList",
           "x-last-updated": UPDATED,
           summary: "All modules",
@@ -406,7 +412,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
       },
       "/data/api/indexes/{semester}.json": {
         get: {
-          tags: ["Open data"],
+          tags: ["Public data"],
           operationId: "getIndexes",
           "x-last-updated": UPDATED,
           summary: "Class indexes for a semester",
@@ -450,7 +456,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
       },
       "/data/api/exams/{semester}.json": {
         get: {
-          tags: ["Open data"],
+          tags: ["Public data"],
           operationId: "getExams",
           "x-last-updated": UPDATED,
           summary: "Exam timetable for a semester",
@@ -489,7 +495,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
       },
       "/data/api/calendar.json": {
         get: {
-          tags: ["Open data"],
+          tags: ["Public data"],
           operationId: "getCalendar",
           "x-last-updated": UPDATED,
           summary: "Academic calendar",
@@ -517,7 +523,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
       },
       "/data/api/programme-au/cohorts.json": {
         get: {
-          tags: ["Open data"],
+          tags: ["Public data"],
           operationId: "getProgrammeAuCohorts",
           "x-last-updated": UPDATED,
           summary: "Programme AU cohorts",
@@ -535,7 +541,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
       },
       "/data/api/programme-au/{cohort}.json": {
         get: {
-          tags: ["Open data"],
+          tags: ["Public data"],
           operationId: "getProgrammeAuFile",
           "x-last-updated": UPDATED,
           summary: "Programme AU requirements dataset",

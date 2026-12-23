@@ -6,6 +6,7 @@ import { GitHubIcon } from "@/components/brand-icons"
 import DocHeading from "@/astro/components/DocHeading.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
+import { TextLink } from "@/components/ui/text-link"
 
 export const prerender = true
 
@@ -65,7 +66,7 @@ const MORE_PAGES = [
   description={desc}
   path="/developers"
   heading="Developers"
-  intro="A free, read-only API, open data and MCP server for NTU modules, class indexes and exams.">
+  intro="A free, read-only API, public JSON data and MCP server for NTU modules, class indexes and exams.">
   <p>
     The <Term id="api" /> serves <Term id="json" /> data and needs no key or sign-up.
     If you would rather ask questions, add the <Term id="mcp" /> server to your AI
@@ -76,10 +77,28 @@ const MORE_PAGES = [
     <DocHeading id="terms" label="Terms of use (no opt out)" />
     <div class="bg-primary-subtle space-y-3 rounded-2xl p-5 text-sm">
       <p>
-        By using any API, data file or the MCP server, you agree to these terms.
-        There is no opt out. If you do not agree, please do not use them.
+        By using any API, data file or the MCP server, you agree to these terms
+        and the site <TextLink href="/terms">Terms of Use</TextLink>. There is
+        no opt out. If you do not agree, please do not use them.
       </p>
       <ul>
+        <li>
+          These services are provided for personal, non-commercial student
+          projects and AI tools.
+        </li>
+        <li>
+          Underlying module, class index, vacancy, exam, academic calendar and
+          programme AU data originates from public NTU sources. NTUMods grants
+          no licence over NTU&apos;s underlying data; reuse is subject to
+          NTU&apos;s rights and{" "}
+          <TextLink
+            href="https://www.ntu.edu.sg/legal/terms-of-use"
+            target="_blank"
+            rel="noopener noreferrer">
+            Terms of Use
+          </TextLink>
+          .
+        </li>
         <li>
           You use these services at your own risk. The owner of NTUMods is not
           responsible for anything you build or do with them.
@@ -89,6 +108,13 @@ const MORE_PAGES = [
           format at any time, without notice.
         </li>
       </ul>
+      <p>
+        For questions or data enquiries, email{" "}
+        <TextLink href={`mailto:${siteConfig.email}`}>
+          {siteConfig.email}
+        </TextLink>{" "}
+        or use the <TextLink href="/feedback">feedback form</TextLink>.
+      </p>
     </div>
   </section>
 

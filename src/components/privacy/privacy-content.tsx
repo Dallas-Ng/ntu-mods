@@ -246,13 +246,13 @@ const PrivacyContent = () => {
         </p>
 
         <SectionHeading as="h3" className="mt-4">
-          Public API and open data
+          Public API and public data
         </SectionHeading>
 
         <p>
           The <TextLink href="/developers">developers page</TextLink> documents
-          a free, read-only API and open data files with NTU module, class index
-          and exam data. They contain no personal data, and we do not ask
+          a free, read-only API and public data files with NTU module, class
+          index and exam data. They contain no personal data, and we do not ask
           callers for an account or an API key. To limit abuse, we count
           requests to the API per IP address using Cloudflare&apos;s rate
           limiting. We do not store those addresses or counts in our own
@@ -288,8 +288,11 @@ const PrivacyContent = () => {
           handled by its provider under that provider&apos;s own privacy policy.
           We keep no account or profile for MCP users, so we have nothing of
           ours to look up or delete. Server logs held by Cloudflare follow its
-          retention settings. For questions or requests, use our{" "}
-          <TextLink href="/feedback">feedback page</TextLink>.
+          retention settings. For questions or requests, email{" "}
+          <TextLink href="mailto:feedback@ntumods.com">
+            feedback@ntumods.com
+          </TextLink>{" "}
+          or use our <TextLink href="/feedback">feedback page</TextLink>.
         </p>
 
         <SectionHeading as="h3" className="mt-4">
@@ -316,10 +319,10 @@ const PrivacyContent = () => {
           Like most web services, our hosting provider (Cloudflare) may
           automatically collect standard server logs, including IP addresses and
           request metadata, for operational and security purposes. This includes
-          requests to the public API and open data files. We also send technical
-          error reports from our servers to PostHog for troubleshooting. Server
-          logs and server error reports operate independently of your browser
-          analytics choice.
+          requests to the public API and public data files. We also send
+          technical error reports from our servers to PostHog for
+          troubleshooting. Server logs and server error reports operate
+          independently of your browser analytics choice.
         </p>
       </section>
 
@@ -468,7 +471,12 @@ const PrivacyContent = () => {
           complaint with your data protection authority. Because we do not
           require accounts and analytics data is tied to a random identifier, we
           may ask you for that identifier to find your data. To make a request,
-          contact us through the feedback page.
+          email{" "}
+          <TextLink href="mailto:feedback@ntumods.com">
+            feedback@ntumods.com
+          </TextLink>{" "}
+          or contact us through the{" "}
+          <TextLink href="/feedback">feedback page</TextLink>.
         </p>
       </section>
 

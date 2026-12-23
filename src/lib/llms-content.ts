@@ -66,7 +66,7 @@ ${landingLines(url)}
 ## Developer and agent resources
 
 - [Developer docs](${url}/developers.md): Overview, quickstart, open-source repo and terms of use.
-- [API reference](${url}/developers/api.md): Module API, Vacancies API and open JSON data files.
+- [API reference](${url}/developers/api.md): Module API, Vacancies API and public JSON data files.
 - [Data model](${url}/developers/data.md): Semester codes, how the datasets join and what every field means.
 - [Data freshness](${url}/developers/freshness.md): Recent updates, refresh schedule and cache lifetimes.
 - [MCP server](${url}/developers/mcp.md): Read-only tools for module search, class indexes, live vacancies and exams.
@@ -119,13 +119,13 @@ ${articleLines(facts)}
 - [Campus Map](${url}/maps): Interactive NTU campus map. Search any lecture theatre, tutorial room, hall or canteen, see which level it is on with indoor floor plans, and get walking directions with times. Standard, hybrid and satellite views, and links that share an exact view.
 - [WebMCP tools](${url}/.well-known/webmcp.json): Search modules, read indexes and exams, build timetables, export to calendar, plan CGPA and optimise FGO in supporting browsers. The grade tools calculate from numeric summaries supplied in the visitor's tab. Use the site tools for local transcript processing.
 - [MCP server](${url}/developers/mcp): A public, read-only MCP server at ${url}/mcp (POST, no sign-in). Tools: ${MCP_TOOL_NAMES}. search_modules filters by curated topic (${TOPIC_SLUGS}) and by objective label (${LABEL_IDS}). A BDE here means a module NTU tags GLOAD and does not mark as not offered as a BDE. Add it to Claude, ChatGPT, Claude Code or Cursor; steps are on the [MCP overview](${url}/developers/mcp) and [MCP tools](${url}/developers/mcp/tools).
-- [Public REST API](${url}/developers/api): ${API_SUMMARIES(url)}. Open data files: [modules](${url}/data/api/modules.json), the [academic calendar](${url}/data/api/calendar.json), programme AU cohorts under /data/api/programme-au/, plus class indexes and exams per semester under /data/api/indexes/ and /data/api/exams/. Docs: [API reference](${url}/developers/api), [JSON files](${url}/developers/api/files), [Data model](${url}/developers/data), [Data freshness](${url}/developers/freshness) and [WebMCP](${url}/developers/webmcp).
+- [Public REST API](${url}/developers/api): ${API_SUMMARIES(url)}. Public data files: [modules](${url}/data/api/modules.json), the [academic calendar](${url}/data/api/calendar.json), programme AU cohorts under /data/api/programme-au/, plus class indexes and exams per semester under /data/api/indexes/ and /data/api/exams/. Docs: [API reference](${url}/developers/api), [JSON files](${url}/developers/api/files), [Data model](${url}/developers/data), [Data freshness](${url}/developers/freshness) and [WebMCP](${url}/developers/webmcp).
 
 ## Guides & Reference
 
 - [FAQ](${url}/faq): Answers to common questions about NTUMods features, NTU terminology, data storage, timetable planning, and the open-source project (licence, contributing, reporting bugs and security issues).
 - [Privacy Policy](${url}/privacy): Which analytics tools are used (Google Analytics 4, PostHog), what is collected, and confirmation that timetable data never leaves the user's device. Also covers what the public API and MCP server log (for MCP: tool name, status, latency and client name, never the arguments). Analytics run by default in Singapore, with opt-out in Cookie settings. Everywhere else they need opt-in consent.
-- [Terms of Use](${url}/terms): Terms for using NTUMods, including fair use of the public API, open data files and MCP server.
+- [Terms of Use](${url}/terms): Terms for using NTUMods, including data provenance, licensing and fair use of the public API, public data files and MCP server.
 - [Source code](https://github.com/Dallas-Ng/ntu-mods): Open source (MIT) on GitHub. Issues and pull requests are welcome, see CONTRIBUTING.md in the repository.
 - [Security contact](${url}/.well-known/security.txt): How to report a vulnerability privately (RFC 9116). Do not report security problems in public issues.
 

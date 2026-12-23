@@ -9,6 +9,7 @@ import {
 import { withAppearanceDefaults } from "@/config/appearance-settings"
 import { applyAppearance } from "@/lib/apply-appearance"
 import { normalizeCustomCourses } from "@/lib/custom-course-migrate"
+import { THEME_CHANGE_EVENT } from "@/lib/theme"
 
 import { createFavouritesSlice, FavouritesSlice } from "./favourites.state"
 import { createSettingsSlice, SettingsSlice } from "./settings.state"
@@ -292,9 +293,6 @@ const trackMobileViewport = () => {
   media.addEventListener("change", sync)
 }
 
-// Must match THEME_CHANGE_EVENT in @/hooks/use-theme.
-const THEME_CHANGE_EVENT = "ntumods:theme-change"
-
 const trackAppearance = () => {
   // The store has already rehydrated here, and the page script applied the
   // same saved settings, so only a later change needs writing.
@@ -312,9 +310,6 @@ const trackAppearance = () => {
   if (typeof window.addEventListener === "function") {
     document.documentElement.dataset.appearanceOwner = "store"
     window.addEventListener(THEME_CHANGE_EVENT, apply)
-    window.addEventListener("storage", (event) => {
-      if (event.key === null || event.key === "theme") apply()
-    })
   }
 
   useBoundStore.subscribe((state) => {

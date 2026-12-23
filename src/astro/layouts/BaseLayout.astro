@@ -225,6 +225,12 @@ const bannerArrowClass =
               ? window.matchMedia("(prefers-color-scheme: dark)").matches
               : t === "dark"
           if (isDark) document.documentElement.classList.add("dark")
+          // Position in THEMES (@/lib/theme), so the switcher's icon is right
+          // before it hydrates.
+          document.documentElement.style.setProperty(
+            "--theme-index",
+            String(Math.max(0, ["dark", "light", "system"].indexOf(t)))
+          )
         } catch (e) {}
       })()
     </script>

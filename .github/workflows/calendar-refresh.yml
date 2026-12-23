@@ -1,0 +1,83 @@
+name: Calendar refresh
+
+# Re-reads NTU's academic calendar PDF and opens a PR when it no longer matches
+# src/data/api/calendar.json.
+
+on:
+  schedule:
+    - cron: "30 0 * * 1" # Mondays 08:30 SGT
+  workflow_dispatch:
+
+permissions:
+  actions: write # dispatch CI on the bot PR
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: calendar-refresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --disable-pip-version-check -q -r scraper/requirements.txt
+
+      # A dead link or a failed check exits 1 and fails the run.
+      - name: Compare with NTU
+        id: compare
+        run: |
+          python3 scraper/academic_calendar.py --upsync || code=$?
+          if [ "${code:-0}" = 75 ]; then
+            echo "::warning::NTU's site is down. Nothing was compared; the next run tries again."
+            echo "down=true" >> "$GITHUB_OUTPUT"
+          else
+            exit "${code:-0}"
+          fi
+
+      - name: Open, update or close the pull request
+        if: steps.compare.outputs.down != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: data/auto-calendar
+          FILE: src/data/api/calendar.json
+          TITLE: "chore(data): update the academic calendar (automated)"
+        run: |
+          number=$(gh pr list --head "$BRANCH" --base main --json number --jq '.[0].number')
+          if git diff --quiet -- "$FILE"; then
+            if [ -n "$number" ]; then
+              gh pr close "$number" --delete-branch --comment "Closed automatically: main already matches NTU's calendar."
+            fi
+            exit 0
+          fi
+          # Leave a PR that already has these dates alone, with any commits
+          # pushed to it by hand.
+          if [ -n "$number" ] && git fetch -q --depth=1 origin "$BRANCH" && git diff --quiet FETCH_HEAD -- "$FILE"; then
+            exit 0
+          fi
+
+          {
+            echo "NTU's [academic calendar](https://www.ntu.edu.sg/admissions/matriculation/academic-calendars) changed, and the new PDF passed the scraper's checks. Compare the dates below with it before merging. Tests and articles that quote a moved date need updating by hand."
+            echo '```diff'
+            git diff -- "$FILE"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git commit -m "$TITLE" -- "$FILE"
+          git push --force origin "$BRANCH"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          # A scheduled push starts no usable CI run (see data-refresh.yml).
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then gh workflow run ci.yml --ref "$BRANCH"; fi

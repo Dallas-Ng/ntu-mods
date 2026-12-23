@@ -23,6 +23,7 @@ colour. LiteParse returns both the positioned text and the filled shapes, so:
 Every rule above is checked (13 teaching weeks, one recess week between
 weeks 7 and 8, contiguous exam weeks, every red day explained by a holiday).
 Any failure prints ``PROBLEM:`` and exits 1, like check.py; nothing is written.
+Exit 75 means NTU's site is down: calendar-refresh.yml warns and tries again.
 
     python3 academic_calendar.py                    # newest confirmed calendar, check only
     python3 academic_calendar.py --upsync           # ...and merge into src/data/api/calendar.json
@@ -68,6 +69,9 @@ MAX_COLOUR_DISTANCE = 60
 
 TEACHING_WEEKS = 13
 RECESS_AFTER_WEEK = 7
+
+
+EXIT_SITE_DOWN = 75
 
 
 class CalendarError(Exception):
@@ -553,6 +557,41 @@ def build(parsed: Parsed) -> tuple[dict, list[str]]:
 # CLI
 # ---------------------------------------------------------------------------
 
+def fetch_listed(year: int | None, allow_indicative: bool) -> tuple[int, str, bool, bytes]:
+    """(year, address, indicative, content) of a PDF NTU's page links now."""
+    import portal
+    listed = portal.fetch_calendar_pdf_urls()
+    print(f"[Calendar] page lists: {', '.join(f'AY{y}' + (' (indicative)' if v['indicative'] else '') for y, v in sorted(listed.items()))}")
+    if year is None:
+        confirmed = [y for y, v in listed.items() if not v["indicative"]]
+        if not confirmed:
+            raise SystemExit("No confirmed calendar listed; pass --year and --indicative to use a provisional one.")
+        year = max(confirmed)
+    if year not in listed:
+        raise SystemExit(f"AY{year} is not listed on {portal.CALENDAR_PAGE_URL}")
+    source, indicative = str(listed[year]["url"]), bool(listed[year]["indicative"])
+    if indicative and not allow_indicative:
+        raise SystemExit(f"AY{year} is only indicative; pass --indicative to use it anyway.")
+    print(f"[Calendar] downloading {source}")
+    return year, source, indicative, portal.fetch_bytes(source)
+
+
+def download(year: int | None, allow_indicative: bool) -> tuple[int, str, bool, bytes]:
+    """``fetch_listed``, telling a dead link from an outage."""
+    import requests
+    try:
+        try:
+            return fetch_listed(year, allow_indicative)
+        except requests.HTTPError as e:  # 4xx: the PDF was replaced since the page was read
+            print(f"[Calendar] {e}; reading the page again")
+            return fetch_listed(year, allow_indicative)
+    except requests.HTTPError as e:
+        raise SystemExit(f"PROBLEM: NTU's calendar page or its PDF link is dead: {e}")
+    except requests.RequestException as e:  # no answer, or 5xx after portal.py's retries
+        print(f"[Calendar] NTU's site is down: {e}")
+        sys.exit(EXIT_SITE_DOWN)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--year", type=int, help="academic year, e.g. 2026 for AY2026-27 (default: newest confirmed)")
@@ -566,22 +605,7 @@ def main() -> None:
     if a.pdf:
         source, indicative, pdf = None, False, str(Path(a.pdf).resolve())
     else:
-        import portal
-        listed = portal.fetch_calendar_pdf_urls()
-        print(f"[Calendar] page lists: {', '.join(f'AY{y}' + (' (indicative)' if v['indicative'] else '') for y, v in sorted(listed.items()))}")
-        if a.year is None:
-            confirmed = [y for y, v in listed.items() if not v["indicative"]]
-            if not confirmed:
-                raise SystemExit("No confirmed calendar listed; pass --year and --indicative to use a provisional one.")
-            a.year = max(confirmed)
-        if a.year not in listed:
-            raise SystemExit(f"AY{a.year} is not listed on {portal.CALENDAR_PAGE_URL}")
-        entry = listed[a.year]
-        if entry["indicative"] and not a.indicative:
-            raise SystemExit(f"AY{a.year} is only indicative; pass --indicative to use it anyway.")
-        source, indicative = str(entry["url"]), bool(entry["indicative"])
-        print(f"[Calendar] downloading {source}")
-        pdf = portal.fetch_bytes(source)
+        a.year, source, indicative, pdf = download(a.year, a.indicative)
 
     try:
         parsed = parse_items(*load_pdf(pdf))

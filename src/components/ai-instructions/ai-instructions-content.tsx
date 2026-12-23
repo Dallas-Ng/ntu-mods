@@ -289,7 +289,7 @@ A: For most NTU honours degrees: Highest Distinction 4.50 and above, Distinction
 A: The Wallpaper Maker (at ntumods.com/screenshot) lets you export your NTU timetable as a clean image sized for phone lockscreens or sharing. You can adjust positioning and choose presets for common screen sizes.
 
 **Q: Does NTUMods support dark mode?**
-A: Yes. NTUMods supports both light and dark mode. You can toggle the theme from the settings page or the navigation bar.
+A: Yes. NTUMods has dark (the default), light and system themes. Choose one from the navigation bar, or from the menu on a phone.
 
 **Q: Why did my timetable disappear?**
 A: Your timetable is saved in your browser's localStorage. It persists between visits on the same device and browser, but clears if you wipe browser data, use a private/incognito window, or switch to a different device or browser. There is no account system and nothing is synced to the cloud.

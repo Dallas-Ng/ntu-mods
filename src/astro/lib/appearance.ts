@@ -6,12 +6,9 @@
 // the settings UI still applies live edits through the store (bound.state.ts).
 import type { AppearanceSettings } from "@/config/appearance-settings"
 import { applyAppearance } from "@/lib/apply-appearance"
+import { applyTheme, readStoredTheme, THEME_CHANGE_EVENT } from "@/lib/theme"
 
 const STORAGE_KEY = "ntu-mods"
-
-// Must match THEME_CHANGE_EVENT in @/hooks/use-theme. That module is React, so
-// the name is repeated here rather than imported.
-const THEME_CHANGE_EVENT = "ntumods:theme-change"
 
 const readStoredAppearance = () => {
   try {
@@ -40,11 +37,21 @@ const apply = () => {
 
 apply()
 
-// useTheme dispatches this after toggling the class, and another tab's theme
-// change arrives as a storage event. Both can flip --muted-foreground, which
-// depends on the resolved theme. The store's own writes do not affect it.
+// Fired after the dark class is toggled, which can flip --muted-foreground.
 window.addEventListener(THEME_CHANGE_EVENT, apply)
+
+const syncTheme = () => {
+  applyTheme(readStoredTheme())
+  window.dispatchEvent(new Event(THEME_CHANGE_EVENT))
+}
+// The theme was changed in another tab.
 window.addEventListener("storage", (event) => {
   if (event.key !== null && event.key !== "theme") return
-  apply()
+  syncTheme()
 })
+// Here rather than in useTheme: phones load no React until the menu is opened.
+window
+  .matchMedia("(prefers-color-scheme: dark)")
+  .addEventListener("change", () => {
+    if (readStoredTheme() === "system") syncTheme()
+  })

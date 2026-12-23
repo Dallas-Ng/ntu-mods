@@ -860,6 +860,90 @@ pub fn canonical_content(c: ContentCourse, mut out: std.bytes.Bytes) {
 }
 
 // ---------------------------------------------------------------------------
+// Persistent newline-delimited JSON shadow protocol.
+// One request line in, one response line out, flushed before the next read.
+// Parsing delegates to the existing HTML parsers and canonical serializers.
+// ---------------------------------------------------------------------------
+
+@derive(std.Json)
+struct ShadowRequest {
+    id: str,
+    kind: str,
+    html: str,
+}
+
+priv fn decode_shadow_request(line: str) -> ShadowRequest fails { std.json.Bad } {
+    std.json.decode<ShadowRequest>(line)?
+}
+
+priv fn push_shadow_courses(
+    mut out: std.bytes.Bytes,
+    kind: str,
+    html: str,
+    mut scratch: std.bytes.Bytes,
+) {
+    out.push_byte(91u8)
+    let first: bool = true
+    if kind == "schedule" {
+        let courses: Vec<ScheduleCourse> = parse_schedule_html(html)
+        for c in mut courses {
+            if !first { out.push_byte(44u8) }
+            first = false
+            sort_fields(mut c.fields)
+            canonical_schedule(c, mut scratch)
+            out.push_bytes(scratch.view_of())
+        }
+    } else {
+        let courses: Vec<ContentCourse> = parse_content_html(html)
+        for c in mut courses {
+            if !first { out.push_byte(44u8) }
+            first = false
+            sort_fields(mut c.fields)
+            canonical_content(c, mut scratch)
+            out.push_bytes(scratch.view_of())
+        }
+    }
+    out.push_byte(93u8)
+}
+
+priv fn encode_shadow_response(
+    mut out: std.bytes.Bytes,
+    id: str,
+    kind: str,
+    html: str,
+    mut scratch: std.bytes.Bytes,
+) {
+    out.clear()
+    out.push_str("{\"id\":")
+    push_json_string(mut out, id)
+    out.push_str(",\"kind\":")
+    push_json_string(mut out, kind)
+    out.push_str(",\"courses\":")
+    push_shadow_courses(mut out, kind, html, mut scratch)
+    out.push_byte(125u8)
+    out.push_byte(10u8)
+}
+
+priv fn run_shadow() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong, std.json.Bad } {
+    let reader = std.io.StdinLineReader.new(std.io.Options.default())
+    let writer = std.io.StdoutWriter.new()
+    let out = std.bytes.Bytes.with_capacity(4096u64)
+    let scratch = std.bytes.Bytes.new()
+    while reader.next_line()? is .Some(line) {
+        let req: ShadowRequest = decode_shadow_request(line)?
+        if req.kind != "schedule" && req.kind != "content" {
+            std.sys.Stdio.eprintln("shadow failed: kind must be schedule or content")
+            return 1u8
+        }
+        encode_shadow_response(mut out, req.id, req.kind, req.html, mut scratch)
+        writer.write_bytes(out.view_of())?
+        writer.flush()?
+    }
+    writer.flush()?
+    0u8
+}
+
+// ---------------------------------------------------------------------------
 // Local HTTP/1.1 fixture fetch helper (blocking sockets, one keep-alive
 // connection per worker). Minimal raw-socket loopback happy path only: no TLS,
 // DNS, chunked encoding, redirects, cookies, retries, or per-read timeout; not
@@ -1347,6 +1431,29 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Cloc
                 rc
             }
         },
+        "shadow" => {
+            let rc: u8 = try {
+                run_shadow()?
+            } catch {
+                std.sys.IoError { .. } => {
+                    std.sys.Stdio.eprintln("shadow failed: I/O error")
+                    1u8
+                },
+                std.Malformed { .. } => {
+                    std.sys.Stdio.eprintln("shadow failed: invalid UTF-8 input")
+                    1u8
+                },
+                std.io.TooLong { .. } => {
+                    std.sys.Stdio.eprintln("shadow failed: input line too long")
+                    1u8
+                },
+                std.json.Bad { .. } => {
+                    std.sys.Stdio.eprintln("shadow failed: invalid request JSON")
+                    1u8
+                },
+            }
+            rc
+        },
         "parse" => {
             if args.len() < 4 {
                 std.sys.Stdio.eprintln("usage: portal_bench parse <kind:schedule|content> <fixtures-dir> <reps>")
@@ -1474,4 +1581,57 @@ test "content parser synthetic parity: fields, continuation, bold flag, descript
     }
     assert idx == 3u64 && total_fields == 4u64 && total_descs == 3u64
     assert std.enc.hex_32(hasher.finish()) == "0ec324f220eb948a9a56b01e067c38e7395e57ad7837372576108a6e746fb8b3"
+}
+
+test "shadow request decoding unescapes JSON strings in any field order" {
+    let req: ShadowRequest = decode_shadow_request("{\"html\":\"caf\\u00e9\\nLine \\\"two\\\"\",\"kind\":\"content\",\"id\":\"content/\\u00e9\"}")?
+    assert req.id == "content/é"
+    assert req.kind == "content"
+    assert req.html == "café\nLine \"two\""
+}
+
+test "shadow response matches Python canonical courses JSON for schedule and content" {
+    let sched_html: str = "<html><body>\n<table width=\"100%\">\n<tr><td>AB1001</td><td>Intro &amp; Applied*#~</td><td>3.5 AU</td></tr>\n<tr><td>Prerequisite:</td><td>None &#x27;really&#x27;</td></tr>\n</table>\n<table border=\"1\">\n<tr><th>INDEX</th><th>TYPE</th><th>GROUP</th><th>DAY</th><th>TIME</th><th>VENUE</th><th>REMARK</th></tr>\n<tr><td>00123</td><td>LEC</td><td>1</td><td>MON</td><td>0830-0920</td><td>LT1</td><td>Wk1</td></tr>\n</table>\n</body></html>"
+    let content_html: str = "<html><body>\n<table width=\"100%\">\n<tr><td>XY1001</td><td>Content &amp; Stuff~</td><td>4.0 AU</td></tr>\n<tr><td>Prerequisite:</td><td>XY0001</td></tr>\n<tr><td colspan=\"3\">Line one: value&#x27;s desc\nsecond line</td></tr>\n</table>\n</body></html>"
+    let out: std.bytes.Bytes = std.bytes.Bytes.new()
+    let scratch: std.bytes.Bytes = std.bytes.Bytes.new()
+    encode_shadow_response(mut out, "schedule/abc", "schedule", sched_html, mut scratch)
+    let expected_sched: str = "{\"id\":\"schedule/abc\",\"kind\":\"schedule\",\"courses\":[{\"course_code\":\"AB1001\",\"course_title\":\"Intro & Applied\",\"credits\":3.5,\"fields\":{\"Prerequisite\":\"None 'really'\"},\"schedules\":[{\"day\":\"MON\",\"group\":\"1\",\"index\":\"00123\",\"remark\":\"Wk1\",\"time\":\"0830-0920\",\"type\":\"LEC\",\"venue\":\"LT1\"}]}]}\n"
+    assert std.bytes.to_str(out.view_of())? == expected_sched
+    encode_shadow_response(mut out, "content/xyz", "content", content_html, mut scratch)
+    let expected_content: str = "{\"id\":\"content/xyz\",\"kind\":\"content\",\"courses\":[{\"course_code\":\"XY1001\",\"course_title\":\"Content & Stuff\",\"description\":\"Line one: value's desc\\nsecond line\",\"fields\":{\"Prerequisite\":\"XY0001\"}}]}\n"
+    assert std.bytes.to_str(out.view_of())? == expected_content
+}
+
+test "shadow stream frames multiple requests, long lines, and an unterminated final line" {
+    provide { std.sys.Stdio.Capture } {
+        let sched_html: str = "<table width=\"100%\"><tr><td>AB1001</td><td>Intro</td><td>3.5 AU</td></tr></table>"
+        let content_html: str = "<table width=\"100%\"><tr><td>XY1001</td><td>Content</td><td>4.0 AU</td></tr><tr><td>Prerequisite:</td><td>XY0001</td></tr></table>"
+        let long_html: str = "<html><body>"
+        let i: u64 = 0
+        while i < 12000 {
+            long_html.push("x")
+            i += 1
+        }
+        long_html.push("<table width=\"100%\"><tr><td>LG1001</td><td>Long</td><td>1.0 AU</td></tr></table></body></html>")
+        let sched_req: ShadowRequest = ShadowRequest { id: "schedule/abc", kind: "schedule", html: sched_html }
+        let content_req: ShadowRequest = ShadowRequest { id: "content/xyz", kind: "content", html: content_html }
+        let long_req: ShadowRequest = ShadowRequest { id: "schedule/long", kind: "schedule", html: long_html }
+        let stream: str = ""
+        stream.push(std.json.encode(sched_req))
+        stream.push("\n")
+        stream.push(std.json.encode(content_req))
+        stream.push("\n")
+        stream.push(std.json.encode(long_req))
+        std.sys.Stdio.Capture.feed_text(stream)
+        let rc: u8 = run_shadow()?
+        assert rc == 0u8
+        let got: str = std.sys.Stdio.Capture.stdout_text()?
+        let expected: str = ""
+        expected.push("{\"id\":\"schedule/abc\",\"kind\":\"schedule\",\"courses\":[{\"course_code\":\"AB1001\",\"course_title\":\"Intro\",\"credits\":3.5,\"fields\":{},\"schedules\":[]}]}\n")
+        expected.push("{\"id\":\"content/xyz\",\"kind\":\"content\",\"courses\":[{\"course_code\":\"XY1001\",\"course_title\":\"Content\",\"description\":null,\"fields\":{\"Prerequisite\":\"XY0001\"}}]}\n")
+        expected.push("{\"id\":\"schedule/long\",\"kind\":\"schedule\",\"courses\":[{\"course_code\":\"LG1001\",\"course_title\":\"Long\",\"credits\":1.0,\"fields\":{},\"schedules\":[]}]}\n")
+        assert got == expected
+        assert std.sys.Stdio.Capture.stdin_left() == 0u64
+    }
 }

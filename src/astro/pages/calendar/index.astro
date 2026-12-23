@@ -6,6 +6,7 @@ import {
 } from "@/lib/academic-calendar"
 import { monthKey, semesterMonths } from "@/lib/academic-calendar-days"
 import { datasetJsonLd } from "@/lib/json-ld"
+import { formatAcademicYearSlash } from "@/lib/semesters"
 import { buttonVariants } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import {
@@ -38,7 +39,7 @@ const calendars = [
   ...all.filter((c) => c.indicative)
 ]
 const yearLabel = (c: AcademicYearCalendar) =>
-  `AY${c.academicYear}/${String(c.academicYear + 1).slice(2)}`
+  formatAcademicYearSlash(String(c.academicYear))
 const confirmed = calendars.filter((c) => !c.indicative).map(yearLabel)
 const provisional = calendars.filter((c) => c.indicative).map(yearLabel)
 

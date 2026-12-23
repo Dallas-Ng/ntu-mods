@@ -3,12 +3,7 @@ import {
   semesterWeeks,
   type KeyDate
 } from "@/lib/academic-calendar-days"
-import {
-  addDays,
-  parseUtcDate,
-  semesterSpan,
-  toIsoDate
-} from "@/lib/academic-calendar-events"
+import { addIsoDays, semesterSpan } from "@/lib/academic-calendar-events"
 import { formatRangeInYear } from "@/lib/calendar-format"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
@@ -65,9 +60,8 @@ const CalendarWeeks = ({ calendars }: CalendarProps) => {
               own.filter((d) => span && d.end < span.start)
             )}
             {semesterWeeks(sem).map((week) => {
-              const monday = parseUtcDate(week.monday)
-              const friday = toIsoDate(addDays(monday, 4))
-              const sunday = toIsoDate(addDays(monday, 6))
+              const friday = addIsoDays(week.monday, 4)
+              const sunday = addIsoDays(week.monday, 6)
               const current = !!today && mondayOf(today) === week.monday
               const items = own.filter(
                 (d) => d.start <= sunday && d.end >= week.monday

@@ -4,6 +4,7 @@ import type {
 } from "./academic-calendar"
 import {
   addDays,
+  addIsoDays,
   parseUtcDate,
   semesterSpan,
   toIsoDate
@@ -63,7 +64,7 @@ export const weekLabel = (
       short: week[0],
       long: `Teaching Week ${week[0]}`
     }
-  const friday = toIsoDate(addDays(parseUtcDate(monday), 4))
+  const friday = addIsoDays(monday, 4)
   if (sem.recess && sem.recess.start <= friday && monday <= sem.recess.end)
     return { kind: "recess", short: "R", long: "Recess week" }
   const exams = sem.revisionAndExams

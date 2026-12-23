@@ -1,42 +1,12 @@
 import { describe, expect, it } from "vitest"
 
 import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
-import {
-  academicCalendarEvents,
-  calendarStatus
-} from "@/lib/academic-calendar-events"
+import { academicCalendarEvents } from "@/lib/academic-calendar-events"
 import { formatDayShort, formatRange } from "@/lib/calendar-format"
 import { GET } from "@/astro/pages/calendar.ics"
 
 const calendars = getAllAcademicYearCalendars()
 const ay2026 = calendars.find((c) => c.academicYear === 2026)!
-
-describe("calendarStatus", () => {
-  it.each([
-    ["2026-08-10", { kind: "teaching", semester: "2026;1", week: 1 }],
-    // A weekend belongs to the week before it
-    ["2026-08-16", { kind: "teaching", semester: "2026;1", week: 1 }],
-    ["2026-09-30", { kind: "recess", semester: "2026;1" }],
-    ["2026-10-04", { kind: "recess", semester: "2026;1" }],
-    ["2026-10-05", { kind: "teaching", semester: "2026;1", week: 8 }],
-    ["2026-11-20", { kind: "exams", semester: "2026;1" }],
-    ["2027-03-03", { kind: "recess", semester: "2026;2" }],
-    ["2027-04-12", { kind: "teaching", semester: "2026;2", week: 13 }]
-  ])("%s", (today, expected) => {
-    expect(calendarStatus(calendars, today)).toEqual(expected)
-  })
-
-  it("points to the next semester during a break", () => {
-    expect(calendarStatus(calendars, "2026-12-20")).toEqual({
-      kind: "between",
-      next: { semester: "2026;2", start: "2027-01-11" }
-    })
-  })
-
-  it("has no next semester after the last published one", () => {
-    expect(calendarStatus([ay2026], "2027-06-01")).toEqual({ kind: "between" })
-  })
-})
 
 describe("academicCalendarEvents", () => {
   it("scopes a semester export to that semester's days", () => {

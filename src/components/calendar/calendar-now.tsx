@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react"
 import { CalendarPlus } from "lucide-react"
 
 import { siteConfig } from "@/config/site"
-import { useSemesterNow } from "@/hooks/use-semester-now"
+import { useSemesterNow } from "@/lib/semester-now"
 import { track } from "@/lib/analytics"
 import { cn } from "@/lib/utils"
 import { SectionHeading } from "@/components/header"

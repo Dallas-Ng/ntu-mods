@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react"
 
 import { getAllAcademicYearCalendars } from "@/lib/academic-calendar"
-import { calendarStatus } from "@/lib/academic-calendar-events"
 import { formatDayMonth } from "@/lib/calendar-format"
 import { fetchCachedJson } from "@/lib/data-cache"
 import { formatUpdatedRelative } from "@/lib/freshness"
+import { calendarStatus } from "@/lib/semester-now"
 import { parseSemesterCode, termNameShort } from "@/lib/semesters"
 import { singaporeToday } from "@/lib/singapore-time"
 

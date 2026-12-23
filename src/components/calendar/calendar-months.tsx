@@ -15,6 +15,7 @@ import {
 } from "@/lib/academic-calendar-days"
 import {
   addDays,
+  addIsoDays,
   parseUtcDate,
   semesterName,
   toIsoDate
@@ -303,7 +304,7 @@ const highlightOf = ({ start, end, category }: KeyDate) => {
   const dates = new Set<string>()
   const last =
     category === "recess" || category === "exams"
-      ? toIsoDate(addDays(parseUtcDate(mondayOf(end)), 6))
+      ? addIsoDays(mondayOf(end), 6)
       : end
   for (let d = parseUtcDate(start); toIsoDate(d) <= last; d = addDays(d, 1))
     dates.add(toIsoDate(d))

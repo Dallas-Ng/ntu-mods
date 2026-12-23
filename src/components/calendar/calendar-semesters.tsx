@@ -12,6 +12,7 @@ import {
 } from "@/lib/academic-calendar-days"
 import { semesterName, semesterSpan } from "@/lib/academic-calendar-events"
 import { formatRange } from "@/lib/calendar-format"
+import { formatAcademicYearSlash } from "@/lib/semesters"
 import { singaporeToday } from "@/lib/singapore-time"
 import { cn } from "@/lib/utils"
 import { SectionHeading } from "@/components/header"
@@ -80,9 +81,6 @@ export const useSemesterBlocks = (calendars: AcademicYearCalendar[]) => {
   return { blocks, today }
 }
 
-const ayOf = (c: AcademicYearCalendar) =>
-  `AY${c.academicYear}/${String(c.academicYear + 1).slice(2)}`
-
 export type Block = ReturnType<typeof useSemesterBlocks>["blocks"][number]
 
 /** Each semester under its heading and dates. */
@@ -105,7 +103,8 @@ export const Semesters = ({
           className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <SectionHeading id={id}>
-              {semesterName(block.code)}, {ayOf(block.calendar)}
+              {semesterName(block.code)},{" "}
+              {formatAcademicYearSlash(String(block.calendar.academicYear))}
               {block.calendar.indicative ? " (provisional)" : ""}
             </SectionHeading>
             {span && (

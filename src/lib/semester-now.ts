@@ -1,14 +1,55 @@
-import type { AcademicYearCalendar } from "./academic-calendar"
+import { useHydrated } from "@/hooks/use-hydrated"
+
 import {
-  addDays,
-  calendarStatus,
+  getAllAcademicYearCalendars,
+  type AcademicYearCalendar
+} from "./academic-calendar"
+import { holidayName, mondayOf, weekLabel } from "./academic-calendar-days"
+import {
+  addIsoDays,
   parseUtcDate,
   semesterName,
-  semesterSpan,
-  toIsoDate
+  semesterSpan
 } from "./academic-calendar-events"
-import { holidayName } from "./academic-calendar-days"
 import { formatRangeInYear, weekdayShort } from "./calendar-format"
+import { compareCodePoints } from "./format"
+import { ADD_DROP_WEEKS } from "./semesters"
+import { singaporeToday } from "./singapore-time"
+
+/**
+ * Where today falls in the semester: the one place that decides it. The menu,
+ * /calendar and anything else that asks should read it from here.
+ */
+
+export type CalendarStatus =
+  | { kind: "teaching"; semester: string; week: number }
+  | { kind: "recess"; semester: string }
+  | { kind: "exams"; semester: string }
+  | { kind: "between"; next?: { semester: string; start: string } }
+
+/** Where `today` ("2027-01-20") falls in the published calendars. */
+export const calendarStatus = (
+  calendars: AcademicYearCalendar[],
+  today: string
+): CalendarStatus => {
+  const semesters = calendars
+    .flatMap((c) => Object.entries(c.semesters))
+    .sort(([a], [b]) => compareCodePoints(a, b))
+
+  for (const [semester, sem] of semesters) {
+    const span = semesterSpan(sem)
+    if (!span || today < span.start || today > span.end) continue
+    const week = weekLabel(sem, mondayOf(today))
+    if (week?.kind === "teaching")
+      return { kind: "teaching", semester, week: Number(week.short) }
+    if (week) return { kind: week.kind, semester }
+  }
+
+  const next = semesters
+    .map(([code, sem]) => ({ semester: code, start: sem.teachingWeeks["1"] }))
+    .find(({ start }) => start && start > today)
+  return { kind: "between", ...(next && { next }) }
+}
 
 /** What students are busy with, which decides the links /calendar suggests. */
 export type SemesterPhase =
@@ -24,15 +65,11 @@ interface SemesterNow {
   nextDayOff?: { when: string; text: string }
 }
 
-const ADD_DROP_WEEKS = 2
 // NTU expects results and the FGO declaration about a month after exams end.
 // NTU publishes no exact dates, so the results links stay up for five weeks,
 // or until a week before classes if that is sooner.
 const RESULTS_DAYS = 35
 const PREPARE_DAYS = 7
-
-const shift = (iso: string, days: number) =>
-  toIsoDate(addDays(parseUtcDate(iso), days))
 
 /** "Mon 1 Mar" */
 const formatDay = (iso: string) => formatRangeInYear(iso, iso)
@@ -70,8 +107,10 @@ export const semesterNow = (
     const awaitingResults = calendars
       .flatMap((c) => Object.values(c.semesters))
       .map((sem) => semesterSpan(sem)?.end ?? "")
-      .some((end) => end && end < today && today <= shift(end, RESULTS_DAYS))
-    const startsSoon = next && today >= shift(next.start, -PREPARE_DAYS)
+      .some(
+        (end) => end && end < today && today <= addIsoDays(end, RESULTS_DAYS)
+      )
+    const startsSoon = next && today >= addIsoDays(next.start, -PREPARE_DAYS)
     return {
       phase: awaitingResults && !startsSoon ? "results" : "prepare",
       nextDayOff,
@@ -98,7 +137,7 @@ export const semesterNow = (
     return describe(
       "recess",
       "Recess week",
-      recess && `Classes resume ${on(shift(recess.start, 7))}`
+      recess && `Classes resume ${on(addIsoDays(recess.start, 7))}`
     )
   if (status.kind === "exams")
     return describe(
@@ -114,3 +153,9 @@ export const semesterNow = (
       : exams && `Revision and exams start ${on(exams.start)}`
   )
 }
+
+/** Undefined until the browser knows the date: /calendar is prerendered. */
+export const useSemesterNow = () =>
+  useHydrated()
+    ? semesterNow(getAllAcademicYearCalendars(), singaporeToday())
+    : undefined

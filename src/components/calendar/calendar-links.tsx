@@ -1,4 +1,4 @@
-import { useSemesterNow } from "@/hooks/use-semester-now"
+import { useSemesterNow } from "@/lib/semester-now"
 import { track } from "@/lib/analytics"
 import { cn } from "@/lib/utils"
 import { SectionHeading } from "@/components/header"

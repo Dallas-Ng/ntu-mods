@@ -124,7 +124,7 @@ export function buildOpenApi({ indexSemester, examSemester }: OpenApiInput) {
       version: "1.0.0",
       summary: "Public, read-only NTU module, class index and exam data.",
       description:
-        "Free to use, no API key. Underlying course, index, exam, calendar and programme AU data originates from public NTU sources and may be out of date or wrong, so check STARS before you rely on it. NTUMods grants no licence over NTU's underlying data; reuse is subject to NTU's rights and terms. Use is at your own risk. The operator may change, limit or remove any API or dataset at any time, without notice. Please cache responses and keep to a modest request rate; excessive use returns `429` with a `Retry-After` header.",
+        "Free for personal, non-commercial use, with no API key. Underlying course, index, exam, calendar and programme AU data originates from public NTU sources and may be out of date or wrong, so check STARS before you rely on it. NTUMods grants no licence over NTU's underlying data; reuse is subject to NTU's rights and Terms of Use (https://www.ntu.edu.sg/legal/terms-of-use). Use is at your own risk. The operator may change, limit or remove any API or dataset at any time, without notice. Please cache responses and keep to a modest request rate; excessive use returns `429` with a `Retry-After` header.",
       termsOfService: `${siteConfig.url}/terms`,
       contact: {
         name: siteConfig.name,

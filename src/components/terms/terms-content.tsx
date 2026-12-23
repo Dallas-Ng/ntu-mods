@@ -44,11 +44,12 @@ const TermsContent = () => {
 
         <p>
           NTUMods is an independent project. It is not affiliated with, endorsed
-          by or operated by Nanyang Technological University. Course data comes
-          from public NTU sources and may be late, incomplete or wrong. Always
-          confirm class indexes, timings, venues, exam details and graduation
-          requirements with official NTU systems before you register or rely on
-          them.
+          by, sponsored by or operated by Nanyang Technological University.
+          NTU&apos;s names and marks belong to Nanyang Technological University.
+          Course data comes from public NTU sources and may be late, incomplete
+          or wrong. Always confirm class indexes, timings, venues, exam details
+          and graduation requirements with official NTU systems before you
+          register or rely on them.
         </p>
       </section>
 
@@ -105,11 +106,17 @@ const TermsContent = () => {
         <p>
           Underlying module, class index, vacancy, exam, academic calendar and
           programme AU data originates from public NTU sources and remains
-          subject to NTU&apos;s rights and terms. NTUMods cleans, normalises and
-          packages this data into JSON for convenience, but grants no licence
-          over NTU&apos;s underlying data, course descriptions or footnotes.
-          Articles and site design remain with their authors unless stated
-          otherwise.
+          subject to NTU&apos;s rights and{" "}
+          <TextLink
+            href="https://www.ntu.edu.sg/legal/terms-of-use"
+            target="_blank"
+            rel="noopener noreferrer">
+            Terms of Use
+          </TextLink>
+          . NTUMods cleans, normalises and packages this data into JSON for
+          convenience, but grants no licence over NTU&apos;s underlying data,
+          course descriptions or footnotes. Articles and site design remain with
+          their authors unless stated otherwise.
         </p>
       </section>
 

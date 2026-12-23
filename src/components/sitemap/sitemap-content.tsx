@@ -83,12 +83,6 @@ const TOOL_LINKS = [
     description: "Recent updates and improvements to NTUMods"
   },
   {
-    label: "Data updates",
-    href: "/changelog/data",
-    description:
-      "Changes to NTU course, timetable and exam data, including daily refreshes."
-  },
-  {
     label: "Privacy",
     href: "/privacy",
     description: "How NTUMods handles your data and what stays on your device"

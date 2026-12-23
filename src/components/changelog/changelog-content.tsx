@@ -1,355 +1,364 @@
-import { ArrowUp, Link as LinkIcon } from "lucide-react"
+import type { ReactNode } from "react"
+import {
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Link as LinkIcon
+} from "lucide-react"
 
 import {
   CHANGELOG,
+  ChangelogLink,
   ChangelogLinkCheckProvider,
-  getReleaseSlug,
-  MONTHS,
-  type ChangelogCategory,
-  type ChangelogRelease
+  getReleaseSlug
 } from "@/config/changelog-data"
+import { siteConfig } from "@/config/site"
+import { groupByDay, leftOut, type ChangelogDay } from "@/lib/changelog-days"
+import {
+  formatMonthYear,
+  formatShortDate,
+  parseDisplayDateUtc
+} from "@/lib/format"
 import { isKnownModulePath } from "@/lib/known-module-paths"
+import { getDataUpdates, type DataUpdateItem } from "@/lib/server/data-updates"
+import { LISTED_SITE_CHANGES } from "@/lib/server/site-changes"
+import type { SiteChangeKind } from "@/lib/site-changes"
 import { cn } from "@/lib/utils"
-import { cardVariants } from "@/components/ui/card"
-import { InlineCode } from "@/components/ui/inline-code"
+import { cardVariants, controlOnCard } from "@/components/ui/card"
+import { TextLink } from "@/components/ui/text-link"
 import Container from "@/components/container"
 import Header, { SectionHeading } from "@/components/header"
 import { NewBadge } from "@/components/new-dot"
-import type { ChangelogHeading } from "@/components/changelog/changelog-toc"
-import { ChangelogTabs } from "@/components/changelog/changelog-tabs"
 
-type ChangelogFilterSlug =
-  "all" | "features" | "improvements" | "fixes" | "content"
-
-// Status colours for each category; Performance stays neutral.
-const CATEGORY_STYLES: Record<ChangelogCategory, string> = {
+// In the order the changes of a day are listed.
+const KIND_STYLES: Record<SiteChangeKind, string> = {
   "New Feature": "bg-success-subtle text-success",
   Improvement: "bg-primary-subtle text-primary",
+  Performance: "bg-foreground/10 text-foreground",
   "Bug Fix": "bg-destructive-subtle text-destructive",
   Content: "bg-warning-subtle text-warning",
   Data: "bg-warning-subtle text-warning",
-  Performance: "bg-muted text-foreground"
+  Technical: "bg-foreground/10 text-muted-foreground"
+}
+const KIND_ORDER = Object.keys(KIND_STYLES) as SiteChangeKind[]
+
+interface Change {
+  kind: SiteChangeKind
+  content: ReactNode
+  /** Anchor of a data update. */
+  id?: string
 }
 
-const FILTER_GROUPS: {
-  slug: ChangelogFilterSlug
-  label: string
-  categories: ChangelogCategory[] | null
-  activeClass: string
-}[] = [
-  {
-    slug: "all",
-    label: "All",
-    categories: null,
-    activeClass: "bg-primary-subtle text-primary"
-  },
-  {
-    slug: "features",
-    label: "Features",
-    categories: ["New Feature"],
-    activeClass: CATEGORY_STYLES["New Feature"]
-  },
-  {
-    slug: "improvements",
-    label: "Improvements",
-    categories: ["Improvement", "Performance"],
-    activeClass: CATEGORY_STYLES.Improvement
-  },
-  {
-    slug: "fixes",
-    label: "Fixes",
-    categories: ["Bug Fix"],
-    activeClass: CATEGORY_STYLES["Bug Fix"]
-  },
-  {
-    slug: "content",
-    label: "Content",
-    categories: ["Content"],
-    activeClass: CATEGORY_STYLES.Content
-  }
+/** A change read from git or the data updates, not written for the page. */
+interface OtherChange extends Change {
+  date: string
+}
+
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** Links the module codes and named pages in an automated data update. */
+const linkifyItemText = (item: DataUpdateItem): ReactNode => {
+  if (!item.text) return item.content
+
+  const hrefs = new Map([
+    ...(item.courses ?? []).map((code) => [code, `/mods/${code}`] as const),
+    ...(item.links ?? []).map(({ label, href }) => [label, href] as const)
+  ])
+  if (hrefs.size === 0) return item.text
+
+  const labels = [...hrefs.keys()].sort((a, b) => b.length - a.length)
+  // The group keeps the labels in the split, at the odd positions.
+  return item.text
+    .split(
+      new RegExp(
+        `(?<![A-Za-z0-9])(${labels.map(escapeRegExp).join("|")})(?![A-Za-z0-9])`
+      )
+    )
+    .map((part, i) =>
+      i % 2 === 1 ? (
+        <ChangelogLink key={i} href={hrefs.get(part) ?? ""}>
+          {part}
+        </ChangelogLink>
+      ) : (
+        part
+      )
+    )
+}
+
+// Cards are written by hand in changelog-data.tsx. What they leave out is
+// generated: it sits behind a button on that day's card, or on a plain line of
+// its own on a day without one.
+
+const RELEASES = CHANGELOG.map((release) => ({
+  ...release,
+  slug: getReleaseSlug(release),
+  date: new Date(parseDisplayDateUtc(release.date)).toISOString().slice(0, 10)
+}))
+const RELEASE_SLUGS = new Set(RELEASES.map(({ slug }) => slug))
+
+const OTHER_CHANGES = [
+  ...leftOut(LISTED_SITE_CHANGES, RELEASES).map(
+    ({ date, kind, pr, title }): OtherChange => ({
+      date,
+      kind,
+      content: (
+        <TextLink variant="subtle" href={`${siteConfig.links.repo}/pull/${pr}`}>
+          {title}
+        </TextLink>
+      )
+    })
+  ),
+  ...getDataUpdates()
+    .filter(({ slug }) => !RELEASE_SLUGS.has(slug))
+    .map(({ date, slug, items }): OtherChange => ({
+      date,
+      kind: "Data",
+      id: slug,
+      content: items.map((item, i) => (
+        <span key={i} className="block">
+          {linkifyItemText(item)}{" "}
+        </span>
+      ))
+    }))
 ]
 
-const categoryToFilterGroup = (category: ChangelogCategory): string => {
-  const match = FILTER_GROUPS.find(
-    (group) => group.categories?.includes(category) ?? false
-  )
-  return match ? match.slug : category.toLowerCase().replace(/\s+/g, "-")
+type Release = (typeof RELEASES)[number]
+type Day = ChangelogDay<Release, OtherChange>
+
+const DAYS = groupByDay(RELEASES, OTHER_CHANGES)
+
+// Years from this one on are split into months; each one before is one section.
+const MONTHS_FROM_YEAR = "2026"
+
+const SECTIONS = new Map<string, Day[]>()
+for (const day of DAYS) {
+  const year = day.date.slice(0, 4)
+  const label = year >= MONTHS_FROM_YEAR ? formatMonthYear(day.date) : year
+  SECTIONS.set(label, [...(SECTIONS.get(label) ?? []), day])
 }
 
-// "Bug Fix" -> "bug-fix", kept on `data-category` for item metadata.
-const categorySlug = (category: ChangelogCategory) =>
-  category.toLowerCase().replace(/\s+/g, "-")
+const sectionId = (label: string) => label.toLowerCase().replace(" ", "-")
 
-const PRODUCT_CHANGELOG: ChangelogRelease[] = CHANGELOG.flatMap((release) => {
-  const items = release.items.filter((item) => item.category !== "Data")
-  return items.length > 0 ? [{ ...release, items }] : []
+/** For the "On this page" navs. */
+export const changelogHeadings = [...SECTIONS.keys()].map((label) => {
+  const [text, year] = label.split(" ")
+  return { id: sectionId(label), depth: 2, text, group: year ?? "Earlier" }
 })
 
-const FILTER_INACTIVE_CLASS = "bg-muted text-foreground hover:bg-accent"
-
-const FILTER_COUNTS: Record<ChangelogFilterSlug, number> = Object.fromEntries(
-  FILTER_GROUPS.map((group) => [
-    group.slug,
-    PRODUCT_CHANGELOG.reduce(
-      (total, release) =>
-        total +
-        release.items.filter(
-          (item) =>
-            group.categories === null ||
-            group.categories.includes(item.category)
-        ).length,
-      0
-    )
-  ])
-) as Record<ChangelogFilterSlug, number>
-
-const getCategoryBadgeClassName = (category: ChangelogCategory) =>
-  cn(
-    "inline-flex h-6 w-fit items-center whitespace-nowrap rounded-full px-2 text-xs leading-none font-medium",
-    CATEGORY_STYLES[category]
-  )
-
-const CategoryBadge = ({ category }: { category: ChangelogCategory }) => (
-  <span data-markdown-label className={getCategoryBadgeClassName(category)}>
-    {category}
-  </span>
+/** The changes under their labels, each label named once. */
+const Changes = ({ changes }: { changes: Change[] }) => (
+  <ul className="divide-border divide-y">
+    {KIND_ORDER.map((kind) => ({
+      kind,
+      ofKind: changes.filter((change) => change.kind === kind)
+    }))
+      .filter(({ ofKind }) => ofKind.length > 0)
+      .map(({ kind, ofKind }) => (
+        <li
+          key={kind}
+          className="flex flex-col items-start gap-1.5 py-3 text-sm leading-6 first:pt-0 last:pb-0 md:flex-row md:gap-4">
+          <span className="md:w-28 md:shrink-0">
+            <span
+              data-markdown-label
+              className={cn(
+                "inline-flex h-6 w-fit items-center rounded-full px-2 text-xs leading-none font-medium whitespace-nowrap",
+                KIND_STYLES[kind]
+              )}>
+              {kind}
+            </span>
+          </span>
+          <ul className="max-w-full min-w-0 space-y-2">
+            {ofKind.map(({ id, content }, i) => (
+              <li key={i} id={id} className="scroll-mt-24 break-words">
+                {content}
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+  </ul>
 )
 
-/**
- * The category filter. The page script swaps the active and inactive classes
- * (they travel as data attributes) and sets `aria-pressed`, so the buttons need
- * no React state.
- */
-const ChangelogFilters = () => (
-  <div className="flex flex-wrap gap-2">
-    {FILTER_GROUPS.map((filter) => (
-      <button
-        key={filter.slug}
-        type="button"
-        data-changelog-filter={filter.slug}
-        data-active-class={filter.activeClass}
-        data-inactive-class={FILTER_INACTIVE_CLASS}
-        aria-pressed={filter.slug === "all"}
-        className={cn(
-          "group inline-flex h-8 w-fit items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors",
-          filter.slug === "all" ? filter.activeClass : FILTER_INACTIVE_CLASS
-        )}>
-        {filter.label}
-        <span className="text-muted-foreground text-xs tabular-nums group-aria-pressed:text-current">
-          {FILTER_COUNTS[filter.slug]}
-        </span>
-      </button>
-    ))}
-  </div>
+/** "26 Nov": the year is in the section's heading. */
+const DateLine = ({ date }: { date: string }) => (
+  <time dateTime={date} className="text-muted-foreground text-sm">
+    {formatShortDate(date).replace(/ \d+$/, "")}
+  </time>
 )
 
-const ChangelogReleaseSection = ({
-  release
-}: {
-  release: ChangelogRelease
-}) => {
-  const slug = getReleaseSlug(release)
+const SUMMARY_CLASS =
+  "focus-visible:ring-ring/50 cursor-pointer list-none items-center outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden"
 
-  return (
-    <section
-      id={slug}
-      data-changelog-release
+const Chevron = () => (
+  <ChevronRight
+    aria-hidden
+    className="ease-drawer size-4 shrink-0 transition-transform duration-300 group-open/others:rotate-90 group-has-data-collapsed/others:rotate-0 motion-reduce:transition-none"
+  />
+)
+
+const count = (changes: OtherChange[]) =>
+  `${changes.length} smaller ${changes.length === 1 ? "change" : "changes"}`
+
+/** A day nothing was written for. Plain, so the written cards stand out. */
+const OtherDay = ({ date, others }: Day) => (
+  <details className="group/others">
+    <summary
       className={cn(
-        cardVariants(),
-        "relative scroll-mt-32 p-5 md:p-6 lg:scroll-mt-20"
+        SUMMARY_CLASS,
+        "hover:bg-accent flex gap-4 rounded-xl px-5 py-2.5 text-sm transition-colors md:px-6"
       )}>
-      {/* The page script unhides this for releases newer than
-          `changelog-last-seen`; the ids come from #changelog-ids. */}
-      <span
-        data-changelog-new-id={release.id}
-        hidden
-        className="absolute top-4 right-4 md:top-6 md:right-6">
-        <NewBadge />
+      <span className="w-14 shrink-0 md:w-28">
+        <DateLine date={date} />
       </span>
-      <p className="text-foreground text-sm">{release.date}</p>
-      <h3 data-markdown-subheading className="mt-1 text-xl font-semibold">
-        <a
-          href={`#${slug}`}
-          className="group/link inline-flex items-center gap-2 hover:underline hover:underline-offset-4">
-          {release.title}
-          <LinkIcon
-            aria-hidden="true"
-            className="text-muted-foreground size-4 opacity-0 transition-opacity group-hover/link:opacity-100 group-focus-visible/link:opacity-100"
+      <span data-markdown-subheading className="flex-1 font-medium">
+        {count(others)}
+      </span>
+      <Chevron />
+    </summary>
+    <div className="details-panel">
+      <div>
+        <div className="px-5 pt-3 pb-5 md:px-6">
+          <Changes changes={others} />
+        </div>
+      </div>
+    </div>
+  </details>
+)
+
+const Card = ({
+  release,
+  others
+}: {
+  release: Release
+  others: OtherChange[]
+}) => (
+  <article
+    id={release.slug}
+    className={cn(cardVariants(), "relative scroll-mt-24 p-5 md:p-6")}>
+    {/* The page script unhides this for releases newer than
+          `changelog-last-seen`; the ids come from #changelog-ids. */}
+    <span
+      data-changelog-new-id={release.id}
+      hidden
+      className="absolute top-4 right-4 md:top-6 md:right-6">
+      <NewBadge />
+    </span>
+    <DateLine date={release.date} />
+    <h3 data-markdown-subheading className="mt-1 text-xl font-semibold">
+      <a
+        href={`#${release.slug}`}
+        className="group/link inline-flex items-center gap-2 hover:underline hover:underline-offset-4">
+        {release.title}
+        <LinkIcon
+          aria-hidden="true"
+          className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity group-hover/link:opacity-100 group-focus-visible/link:opacity-100"
+        />
+      </a>
+    </h3>
+    {release.items.length > 0 && (
+      <div className="mt-4">
+        <Changes
+          changes={release.items.map(({ category, content }) => ({
+            kind: category,
+            content
+          }))}
+        />
+      </div>
+    )}
+    {release.note && (
+      <p className="text-muted-foreground mt-4 text-sm">{release.note}</p>
+    )}
+    {others.length > 0 && (
+      // The button stays at the bottom right of the card: the list opens above it.
+      <details className="group/others relative mt-5 pb-8">
+        <summary
+          data-markdown-subheading
+          className={cn(
+            SUMMARY_CLASS,
+            controlOnCard,
+            "absolute right-0 bottom-0 flex h-8 gap-1.5 rounded-full px-3 text-sm font-medium"
+          )}>
+          {count(others)}
+          <ChevronDown
+            aria-hidden
+            className="ease-drawer size-4 shrink-0 transition-transform duration-300 group-open/others:rotate-180 group-has-data-collapsed/others:rotate-0 motion-reduce:transition-none"
           />
-        </a>
-      </h3>
-
-      {release.note && (
-        <p className="bg-background mt-4 rounded-lg px-3 py-2 text-sm">
-          {release.note}
-        </p>
-      )}
-
-      <ul className="divide-border mt-4 divide-y">
-        {release.items.map((item, i) => (
-          <li
-            key={i}
-            data-changelog-item
-            data-category={categorySlug(item.category)}
-            data-filter-group={categoryToFilterGroup(item.category)}
-            className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0 md:flex-row md:gap-4">
-            <span className="md:w-32 md:shrink-0 md:pt-0.5">
-              <CategoryBadge category={item.category} />
-            </span>
-            <span className="text-muted-foreground text-sm leading-6">
-              <ChangelogLinkCheckProvider value={isKnownModulePath}>
-                {item.content}
-              </ChangelogLinkCheckProvider>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-// "17 Oct 2026" -> { id: "q4-2026", label: "Q4 2026", order: 20264 }.
-// Parsed from the string rather than via Date so server and browser agree
-// regardless of timezone.
-const getQuarter = (date: string) => {
-  const [, month, year] = date.split(" ")
-  const quarter = Math.floor(MONTHS.indexOf(month.slice(0, 3)) / 3) + 1
-
-  return {
-    id: `q${quarter}-${year}`,
-    label: `Q${quarter} ${year}`,
-    order: Number(year) * 10 + quarter
-  }
-}
-
-// Releases grouped newest quarter first. The category filter only hides cards
-// (and the bodies of quarters it empties), so the sections keep their ids.
-const QUARTERS = (() => {
-  const quarters = new Map<
-    string,
-    { id: string; label: string; order: number; releases: ChangelogRelease[] }
-  >()
-
-  for (const release of PRODUCT_CHANGELOG) {
-    const quarter = getQuarter(release.date)
-    const group = quarters.get(quarter.id) ?? { ...quarter, releases: [] }
-    group.releases.push(release)
-    quarters.set(quarter.id, group)
-  }
-
-  return [...quarters.values()].sort((a, b) => b.order - a.order)
-})()
-
-/**
- * The "On this page" entries for each filter, keyed by its `?filter=` slug and
- * shared with the .astro page so its ChangelogToc islands can render them. Only
- * quarters with a matching update are listed, with the filtered count, so a
- * link never jumps to a quarter the filter has hidden. Precomputed here so the
- * islands never load the release notes themselves.
- */
-export const changelogHeadingsByFilter: Record<string, ChangelogHeading[]> =
-  Object.fromEntries(
-    FILTER_GROUPS.map((group) => [
-      group.slug,
-      QUARTERS.flatMap(({ id, label, releases }) => {
-        const count =
-          group.categories === null
-            ? releases.length
-            : releases.filter((release) =>
-                release.items.some(
-                  (item) => group.categories?.includes(item.category) ?? false
-                )
-              ).length
-
-        return count > 0
-          ? [{ id, depth: 2, text: label, group: label.split(" ")[1], count }]
-          : []
-      })
-    ])
-  )
+        </summary>
+        <div className="details-panel">
+          <div>
+            <div className="border-border border-t pt-3 pb-4">
+              <Changes changes={others} />
+            </div>
+          </div>
+        </div>
+      </details>
+    )}
+  </article>
+)
 
 interface Props {
   /**
    * The "On this page" islands, passed in by the .astro page: `children` is the
-   * desktop side nav, `mobileNav` (the `mobileNav` slot) the phone drawer,
-   * placed before the releases as it was when React rendered the page. This
-   * component has no interactivity of its own (the page script filters it), so
-   * it stays a zero-JS static render and the islands hydrate independently.
+   * side nav, `mobileNav` the phone drawer. Everything else here is static
+   * HTML; the "New" badges, # links and back to top run from the page's
+   * script.
    */
-  children?: React.ReactNode
-  mobileNav?: React.ReactNode
+  children?: ReactNode
+  mobileNav?: ReactNode
 }
 
 const ChangelogContent = ({ children, mobileNav }: Props) => (
-  <Container size="md">
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,48rem)_16rem] [&>*]:min-w-0">
-      <div className="space-y-8">
-        <div className="space-y-5">
-          <Header
-            title="Changelog"
-            subtitle="A simple record of recent NTUMods updates, fixes, and new features."
-          />
+  <ChangelogLinkCheckProvider value={isKnownModulePath}>
+    <Container size="md">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,48rem)_16rem] [&>*]:min-w-0">
+        <div className="space-y-12">
+          <Header title="Changelog" subtitle="What's new on NTUMods." />
+          {mobileNav}
 
-          <ChangelogTabs active="product" />
-
-          <ChangelogFilters />
-        </div>
-
-        {mobileNav}
-
-        <div className="space-y-8">
-          {QUARTERS.map(({ id, label, releases }) => (
+          {[...SECTIONS].map(([label, days]) => (
             <section
-              key={id}
-              id={id}
-              data-changelog-quarter
-              className="scroll-mt-20">
-              <div data-changelog-quarter-body className="space-y-3">
-                <SectionHeading>
-                  {label}{" "}
-                  <span
-                    data-changelog-count
-                    className="text-muted-foreground text-sm font-normal">
-                    {releases.length}{" "}
-                    {releases.length === 1 ? "update" : "updates"}
-                  </span>
-                </SectionHeading>
-
-                {releases.map((release) => (
-                  <ChangelogReleaseSection key={release.id} release={release} />
-                ))}
-              </div>
+              key={label}
+              id={sectionId(label)}
+              className="scroll-mt-20 space-y-3">
+              <SectionHeading>{label}</SectionHeading>
+              {days.map((day) =>
+                day.releases.length === 0 ? (
+                  <OtherDay key={day.date} {...day} />
+                ) : (
+                  day.releases.map((release, i) => (
+                    <Card
+                      key={release.slug}
+                      release={release}
+                      // Once, under the last card of the day.
+                      others={i === day.releases.length - 1 ? day.others : []}
+                    />
+                  ))
+                )
+              )}
             </section>
           ))}
 
-          <div className={cn(cardVariants(), "p-5 md:p-6")}>
-            <time
-              dateTime="2023-12-18"
-              className="text-muted-foreground text-xs">
-              18 Dec 2023
-            </time>
-            <p className="mt-1 text-base font-semibold">
-              Start of public changelog tracking
+          <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm">
+            <p>
+              Smaller changes are listed from May 2026.{" "}
+              <TextLink href={`${siteConfig.links.repo}/commits/main`}>
+                See older ones on GitHub
+              </TextLink>
             </p>
-            <p className="text-muted-foreground mt-2 text-sm leading-6">
-              <InlineCode>Hello World!</InlineCode> Public tracking of NTUMods
-              updates begins here.
-            </p>
+            <button
+              type="button"
+              data-changelog-back-to-top
+              className="hover:text-foreground inline-flex items-center gap-1.5 transition-colors">
+              <ArrowUp className="size-4" />
+              Back to top
+            </button>
           </div>
-
-          <button
-            type="button"
-            data-changelog-back-to-top
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors">
-            <ArrowUp className="size-4" />
-            Back to the latest updates
-          </button>
         </div>
+        {children}
       </div>
-
-      <div className="min-w-0">{children}</div>
-    </div>
-  </Container>
+    </Container>
+  </ChangelogLinkCheckProvider>
 )
 
 export default ChangelogContent

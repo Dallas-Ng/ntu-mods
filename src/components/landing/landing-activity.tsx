@@ -1,13 +1,18 @@
-import { CHANGELOG } from "@/config/changelog-data"
-import { parseDisplayDateUtc } from "@/lib/format"
+import { ChevronRight } from "lucide-react"
+
+import {
+  CHANGELOG,
+  getReleaseSlug,
+  type ChangelogCategory
+} from "@/config/changelog-data"
+import { formatCount, formatShortDate, parseDisplayDateUtc } from "@/lib/format"
+import { getDataUpdates } from "@/lib/server/data-updates"
+import { LISTED_SITE_CHANGES, SITE_CHANGES } from "@/lib/server/site-changes"
 import { singaporeDateParts } from "@/lib/singapore-time"
+import { countByMonth } from "@/lib/site-changes"
 import { cn } from "@/lib/utils"
 import { cardVariants } from "@/components/ui/card"
-import { TextLink } from "@/components/ui/text-link"
-
-const CHANGES = CHANGELOG.reduce((sum, r) => sum + r.items.length, 0)
-
-const RELEASES = CHANGELOG
+import { CardCta, TextLink } from "@/components/ui/text-link"
 
 export function countReleasesInLast12Months(
   releases: { date: string }[],
@@ -23,84 +28,145 @@ export function countReleasesInLast12Months(
   }).length
 }
 
-const RECENT = RELEASES.slice(0, 4)
+const LATEST_DATA = getDataUpdates()[0]
 
-// Proof the site is looked after: how often it changes, and the latest changes.
-const LandingActivity = () => {
-  const last12Months = countReleasesInLast12Months(RELEASES)
-  return (
-    <section className="mx-auto max-w-7xl px-4">
-      <h2 className="landing-reveal max-w-3xl text-4xl leading-none font-bold tracking-tighter md:text-5xl">
-        Built in 2023. Still improving.
-      </h2>
-      <p className="mt-4 max-w-2xl text-sm md:text-base">
-        NTUMods is still looked after, with new features and fresh course data
-        added over time.
-      </p>
+// What a student would come back for; policy and data-only releases are left to
+// the changelog.
+const WORTH_SHOWING: ChangelogCategory[] = ["New Feature", "Improvement"]
+const RECENT = CHANGELOG.filter((release) =>
+  release.items.some((item) => WORTH_SHOWING.includes(item.category))
+).slice(0, 4)
 
-      <div className="mt-10 grid gap-3 xl:grid-cols-[4fr_8fr]">
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
-          {[
-            { value: last12Months, label: "Updates in the last 12 months" },
-            { value: CHANGES, label: "New features and fixes since launch" }
-          ].map((s) => (
-            <div
-              key={s.label}
-              className={cn(
-                cardVariants(),
-                "landing-reveal flex flex-col justify-between gap-4 p-5 md:p-6 xl:flex-1"
-              )}>
-              <p className="text-4xl leading-none font-bold tracking-tighter md:text-5xl">
-                {s.value}
-              </p>
-              <p className="text-lg font-semibold">{s.label}</p>
-            </div>
-          ))}
+// Oldest first, for the chart.
+const MONTHS = countByMonth(LISTED_SITE_CHANGES).slice(0, 8).reverse()
+const BUSIEST = Math.max(...MONTHS.map((month) => month.total))
+
+/** Changes per month as bars. Hidden from screen readers: the card says it. */
+const MonthlyChanges = () => (
+  <div
+    aria-hidden="true"
+    className="bg-background flex min-h-44 flex-1 gap-2 rounded-xl px-4 pt-4 pb-3 md:px-6">
+    {MONTHS.map((month, i) => (
+      <div
+        key={month.id}
+        className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-xs">
+        <div className="flex w-full flex-1 flex-col items-center justify-end gap-1">
+          <span className="font-semibold tabular-nums">{month.total}</span>
+          {/* The number above needs its share of the height */}
+          <span
+            className={cn(
+              "w-full max-w-10 rounded-md",
+              i === MONTHS.length - 1 ? "bg-primary" : "bg-primary/40"
+            )}
+            style={{ height: `${(month.total / BUSIEST) * 80}%` }}
+          />
         </div>
+        <span className="text-muted-foreground">{month.label.slice(0, 3)}</span>
+      </div>
+    ))}
+  </div>
+)
 
-        <div className={cn(cardVariants(), "p-3 md:p-4")}>
-          <ol>
-            {RECENT.map((release, i) => {
-              const kinds = [...new Set(release.items.map((it) => it.category))]
-              return (
-                // Phones show three updates, wider screens four
-                <li
-                  key={`${release.date}|${release.title}`}
-                  className={`flex gap-3 ${i >= 3 ? "hidden md:flex" : ""}`}>
-                  <div className="flex flex-col items-center">
-                    <span className="bg-primary mt-[1.15rem] size-3 shrink-0 rounded-full" />
-                    {i < RECENT.length - 1 && (
-                      <span className="bg-foreground/15 mt-1 w-0.5 flex-1" />
-                    )}
-                  </div>
-                  <a
-                    href="/changelog"
-                    className="hover:bg-accent mb-1 flex flex-1 flex-col gap-0.5 rounded-xl px-3 py-3 transition-colors duration-150 md:flex-row md:items-center md:gap-4">
-                    <span className="text-sm md:w-28 md:shrink-0">
-                      {release.date}
-                      <span className="md:hidden"> · {kinds.join(", ")}</span>
-                    </span>
-                    <span className="flex-1 text-base font-semibold">
-                      {release.title}
-                    </span>
-                    <span className="hidden text-sm md:block md:text-right">
-                      {kinds.join(", ")}
-                    </span>
-                  </a>
-                </li>
-              )
-            })}
-          </ol>
-          <TextLink
-            href="/changelog"
-            variant="action"
-            className="mt-1 mb-1 ml-6 inline-block text-base">
-            See everything we have added
-          </TextLink>
+// Why the site can be trusted: the data is checked daily, and it keeps getting
+// better.
+const LandingActivity = () => (
+  <section className="mx-auto max-w-7xl px-4">
+    <div className="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h2 className="landing-reveal max-w-2xl text-3xl leading-none font-bold tracking-tighter md:text-4xl">
+          Here since 2023.{" "}
+          <span className="block">Checked against NTU every day.</span>
+        </h2>
+        <p className="mt-4 max-w-2xl text-sm md:text-base">
+          When NTU changes a module, class index or exam, NTUMods picks it up at
+          the next daily check, so you are not planning with last semester's
+          data.
+        </p>
+      </div>
+      <TextLink
+        href="/changelog"
+        variant="action"
+        className="shrink-0 text-base">
+        Read the changelog
+      </TextLink>
+    </div>
+
+    <div
+      className={cn(
+        "grid gap-3 [&>*]:min-w-0",
+        MONTHS.length > 0 && "lg:grid-cols-[7fr_5fr]"
+      )}>
+      <div className="flex flex-col gap-3">
+        <a
+          href={LATEST_DATA.href}
+          className="group landing-reveal bg-primary text-primary-foreground hover:bg-primary/90 flex min-h-44 flex-col justify-between gap-6 rounded-2xl p-5 transition-colors duration-150 md:p-6">
+          <p className="text-4xl leading-none font-bold tracking-tighter md:text-5xl">
+            {LATEST_DATA.label}
+          </p>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="text-lg font-semibold">Last change to NTU data</p>
+              <p className="text-sm">See which courses changed</p>
+            </div>
+            <ChevronRight
+              aria-hidden="true"
+              className="size-6 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+            />
+          </div>
+        </a>
+
+        <div className={cn(cardVariants(), "flex-1 p-2 md:p-3")}>
+          <h3 className="px-3 pt-3 pb-1 text-lg font-semibold">
+            New on NTUMods
+          </h3>
+          <ul>
+            {RECENT.map((release) => (
+              <li key={release.id}>
+                <a
+                  href={`/changelog#${getReleaseSlug(release)}`}
+                  className="hover:bg-accent flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-colors duration-150 sm:flex-row sm:items-baseline sm:gap-4">
+                  <span className="text-muted-foreground text-sm sm:w-24 sm:shrink-0">
+                    {release.date}
+                  </span>
+                  <span className="text-base leading-snug font-semibold">
+                    {release.title}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-    </section>
-  )
-}
+
+      {MONTHS.length > 0 && (
+        <a
+          href="/changelog"
+          className={cn(
+            cardVariants({ interactive: true }),
+            "landing-reveal group flex flex-col gap-5 p-5 md:p-6"
+          )}>
+          <MonthlyChanges />
+          <div>
+            <h3 className="text-2xl leading-tight font-bold tracking-tight md:text-3xl">
+              {formatCount(
+                countReleasesInLast12Months(
+                  SITE_CHANGES.map(({ date }) => ({
+                    date: formatShortDate(date)
+                  }))
+                )
+              )}{" "}
+              changes in 12 months
+            </h3>
+            <p className="mt-3 max-w-md text-sm md:text-base">
+              New features, bug fixes, data updates and technical work, counted
+              by month.
+            </p>
+          </div>
+          <CardCta>See all changes</CardCta>
+        </a>
+      )}
+    </div>
+  </section>
+)
 
 export default LandingActivity

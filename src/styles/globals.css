@@ -13,6 +13,8 @@
 
   /* Strong ease-out for UI entrances: fast start, long soft landing. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Softer start, for larger areas that slide or grow. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* Developer docs code blocks sit at 13px to balance monospace with 14px Inter. */
   --text-dev-code: 0.8125rem;
 
@@ -670,6 +672,39 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .dev-nav-panel {
     transition: none;
+  }
+}
+
+/* The list inside a <details>, the same way. Open unless told otherwise, so
+   it needs no script to be read; src/lib/animated-details.ts collapses it. */
+.details-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--details-duration, 300ms) var(--ease-drawer),
+    opacity var(--details-duration, 300ms) var(--ease-drawer);
+}
+
+/* Browsers pause what is hidden, so a transition started here never ends. */
+details:not([open]) > .details-panel {
+  transition: none;
+}
+
+.details-panel > * {
+  min-height: 0;
+  overflow: clip;
+  /* Room for focus rings */
+  overflow-clip-margin: 4px;
+}
+
+.details-panel[data-collapsed] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  details[open] > .details-panel {
+    transition: opacity 200ms var(--ease-out-strong);
   }
 }
 

@@ -29,6 +29,9 @@
 # regenerated wholesale whenever any semester changed.
 /public/data/api/
 
+# merged pull requests for /changelog, written by scripts/build-changes.mts
+/src/data/site-changes.json
+
 # cloudflare / wrangler
 /.wrangler/
 

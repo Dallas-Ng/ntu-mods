@@ -131,14 +131,21 @@ const dataVersionHeader = () => ({
 // island on its first pointerdown, focusin, keydown or touchstart instead of
 // when it scrolls into view. Used by the feedback form at the bottom of every
 // page, so its ~37 kB gzip is never downloaded unless someone uses it.
-const interactionDirective = () => ({
-  name: "interaction-client-directive",
+// `client:scroll` (src/astro/lib/scroll-directive.ts) waits for the first scroll.
+const clientDirectives = () => ({
+  name: "client-directives",
   hooks: {
     "astro:config:setup": ({ addClientDirective }) => {
       addClientDirective({
         name: "interaction",
         entrypoint: fileURLToPath(
           new URL("./src/astro/lib/interaction-directive.ts", import.meta.url)
+        )
+      })
+      addClientDirective({
+        name: "scroll",
+        entrypoint: fileURLToPath(
+          new URL("./src/astro/lib/scroll-directive.ts", import.meta.url)
         )
       })
     }
@@ -172,7 +179,7 @@ export default defineConfig({
   // namespace is gone (deploy error 10210). memory() satisfies the
   // adapter's session requirement without needing any KV namespace at all.
   session: { driver: sessionDrivers.memory() },
-  integrations: [react(), interactionDirective(), dataVersionHeader()],
+  integrations: [react(), clientDirectives(), dataVersionHeader()],
   // Replaces next/font's Inter. Same deal: self-hosted, so there's no
   // render-blocking request to fonts.googleapis.com and no third-party origin in
   // the critical path. Wired to Tailwind's --font-sans in src/styles/globals.css.
@@ -233,6 +240,8 @@ export default defineConfig({
     "/help": { status: 301, destination: "/faq" },
     "/fgo": { status: 301, destination: "/tools/fgo-optimiser" },
     "/settings": { status: 301, destination: "/feedback" },
+    // Browsers keep the #anchor, so links to one data update still land on it.
+    "/changelog/data": { status: 301, destination: "/changelog" },
     // The MCP and WebMCP guides became the developer docs.
     "/articles/ntu-mods-mcp-server-guide": {
       status: 301,

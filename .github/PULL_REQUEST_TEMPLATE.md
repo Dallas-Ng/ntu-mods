@@ -3,6 +3,7 @@ How to fill this in (people and agents alike). These comments do not render; lea
 
 - Title: Conventional Commits, imperative, user-facing: `fix(exams): open on the newest semester`.
   Types in use: feat, fix, perf, docs, chore (chore(data) for data refreshes). The title becomes the squash commit.
+  Students read it on /changelog, so say what changed for them in plain words: "Fix weekly hours counted twice".
 - Write for a reviewer who has not seen the conversation or the issue. Plain sentences, no marketing.
 - Say what you saw, not what you expect. Never tick a box for a check you did not run.
 - Delete a section only where it says so. Write "None." rather than leaving a heading empty.

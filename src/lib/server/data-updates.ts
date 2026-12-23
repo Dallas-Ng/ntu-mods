@@ -63,7 +63,7 @@ export interface DataUpdate {
   /** As written in the changelog or data-updates.json, e.g. "23 Nov 2026". */
   label: string
   title: string
-  /** Anchor of the release on /changelog or /changelog/data. */
+  /** Anchor of the update on /changelog. */
   slug: string
   /** Full link including hash anchor. */
   href: string
@@ -76,7 +76,8 @@ const DATA_DIRS = [
   "src/data/api/exams"
 ]
 
-const plainText = (node: ReactNode): string => {
+/** The words of a changelog entry, without its markup. */
+export const plainText = (node: ReactNode): string => {
   if (node == null || typeof node === "boolean") return ""
   if (typeof node === "string" || typeof node === "number") return String(node)
   if (Array.isArray(node)) return node.map(plainText).join("")
@@ -120,7 +121,7 @@ export function getDataUpdates(): DataUpdate[] {
       label: entry.displayDate,
       title: entry.title,
       slug,
-      href: `/changelog/data#${slug}`,
+      href: `/changelog#${slug}`,
       items: entry.items.map((item) => ({
         category: "Data" as const,
         kind: item.kind,
@@ -143,7 +144,7 @@ export function getDataUpdates(): DataUpdate[] {
         label: release.date,
         title: release.title,
         slug,
-        href: `/changelog/data#${slug}`,
+        href: `/changelog#${slug}`,
         items: items.map((item) => ({
           ...item,
           kind: inferDataUpdateKind(plainText(item.content))

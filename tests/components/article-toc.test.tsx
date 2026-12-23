@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import ArticleToc from "@/components/articles/article-toc"
-import { ChangelogToc } from "@/components/changelog/changelog-toc"
 
 class ResizeObserverStub {
   static instances: ResizeObserverStub[] = []
@@ -24,7 +23,7 @@ class ResizeObserverStub {
   }
 }
 
-describe("ArticleToc / ChangelogToc measurement", () => {
+describe("ArticleToc measurement", () => {
   let container: HTMLDivElement
   let root: ReturnType<typeof createRoot>
 
@@ -41,23 +40,6 @@ describe("ArticleToc / ChangelogToc measurement", () => {
     act(() => root.unmount())
     container.remove()
     vi.unstubAllGlobals()
-  })
-
-  it("ChangelogToc renders without looping when headingsByFilter is empty", () => {
-    let commits = 0
-
-    act(() => {
-      root.render(
-        createElement(
-          Profiler,
-          { id: "toc", onRender: () => commits++ },
-          createElement(ChangelogToc, { headingsByFilter: {} })
-        )
-      )
-    })
-
-    expect(commits).toBe(1)
-    expect(container.textContent).toBe("")
   })
 
   it("ArticleToc does not re-render when ResizeObserver reports unchanged dimensions", () => {

@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   InvalidTranscriptPdfError,
+  isExpectedTranscriptError,
   NoGradedModulesError,
   NoTranscriptTextError,
   NotATranscriptError,
   readTranscriptPdf,
   transcriptErrorProps,
-  TranscriptReadError
+  TranscriptReadError,
+  UnavailableFileError
 } from "@/lib/fgo"
 
 const { getDocument } = vi.hoisted(() => ({ getDocument: vi.fn() }))
@@ -44,6 +46,8 @@ function mockPdf(pages: string[][]) {
 }
 
 const file = {
+  name: "Jane Tan transcript.pdf",
+  lastModified: 0,
   size: 349009,
   type: "application/pdf",
   arrayBuffer: async () => new ArrayBuffer(0)
@@ -406,10 +410,75 @@ describe("readTranscriptPdf", () => {
     )
   })
 
-  it("rejects an image dropped into the upload", async () => {
+  it.each(["NotFoundError", "NotReadableError"])(
+    "treats a file the browser cannot open as an input error (%s)",
+    async (name) => {
+      const e = await readTranscriptPdf({
+        ...file,
+        arrayBuffer: () => Promise.reject(new DOMException("gone", name))
+      } as File).catch((err: unknown) => err)
+      expect(e).toBeInstanceOf(UnavailableFileError)
+      expect(isExpectedTranscriptError(e)).toBe(true)
+      expect(transcriptErrorProps(e, file)).toMatchObject({
+        stage: "file_unavailable",
+        cause_name: name
+      })
+    }
+  )
+
+  it("keeps other file read failures in error tracking", async () => {
     await expect(
-      readTranscriptPdf({ ...file, type: "image/png" } as File)
-    ).rejects.toBeInstanceOf(InvalidTranscriptPdfError)
+      readTranscriptPdf({
+        ...file,
+        arrayBuffer: () => Promise.reject(new TypeError("boom"))
+      } as File)
+    ).rejects.toMatchObject({
+      name: "TranscriptReadError",
+      info: { load_step: "read_file", cause_name: "TypeError" }
+    })
+  })
+
+  it.each(["image/png", "text/html"])(
+    "rejects a dropped %s file",
+    async (type) => {
+      await expect(
+        readTranscriptPdf({ ...file, type } as File)
+      ).rejects.toBeInstanceOf(InvalidTranscriptPdfError)
+    }
+  )
+
+  it("records whether an unreadable file starts like a PDF", async () => {
+    getDocument.mockReturnValue({ promise: Promise.reject(new Error("bad")) })
+    const read = (text: string) =>
+      readTranscriptPdf({
+        ...file,
+        arrayBuffer: async () => new TextEncoder().encode(text).buffer
+      } as File)
+    await expect(read("%PDF-1.4")).rejects.toMatchObject({
+      info: { pdf_header: true, cause_name: "Error", load_step: "open_pdf" }
+    })
+    await expect(read("<html>")).rejects.toMatchObject({
+      info: { pdf_header: false }
+    })
+  })
+
+  it.each([
+    ["Jane Tan.pdf", "pdf"],
+    ["Jane Tan.html", "web_page"],
+    ["Jane Tan.pdf.crdownload", "incomplete"],
+    ["results.janetan", "other"],
+    ["Jane Tan", "none"]
+  ])("sends only the kind of file for %s", (name, file_ext) => {
+    const props = transcriptErrorProps(new Error("x"), {
+      ...file,
+      name
+    } as File)
+    expect(props).toMatchObject({
+      file_ext,
+      file_age: "over_1d",
+      source: "picker"
+    })
+    expect(JSON.stringify(props)).not.toMatch(/jane/i)
   })
 
   it("reports an invalid PDF as an input error", async () => {

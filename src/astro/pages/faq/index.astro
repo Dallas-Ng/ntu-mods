@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import { faqPageJsonLd } from "@/lib/json-ld"
+import { pageImageUrl } from "@/lib/og/image-url"
 import { formatSemesterLong, termNameLong } from "@/lib/semesters"
 import {
   getCurrentYearExamSemesters,
@@ -69,7 +70,9 @@ const dataStatus: DataStatusItem[] = [
 <BaseLayout
   title={siteConfig.metatags.faq.title}
   description={siteConfig.metatags.faq.desc}
-  canonical="/faq">
+  canonical="/faq"
+  ogImage={pageImageUrl("/faq")}
+  ogImageAlt="Common questions about NTUMods, with short answers">
   <FaqContent dataStatus={dataStatus}>
     <MobileSectionDropdown
       client:idle

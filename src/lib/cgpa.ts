@@ -39,6 +39,15 @@ export function gradedTotals(mods: Mod[]) {
 
 export type BandStatus = "secured" | "possible" | "out of reach"
 
+export const STATUS_TEXT: Record<BandStatus, string> = {
+  secured: "Secured",
+  possible: "Within reach",
+  "out of reach": "Out of reach"
+}
+
+/** The planner's sample grades, also used by the social cards. */
+export const SAMPLE_GRADES = { cgpa: 3.72, doneAu: 78, leftAu: 54 }
+
 export interface BandResult {
   label: string
   min: number

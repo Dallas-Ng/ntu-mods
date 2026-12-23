@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 
 import {
+  auPerSemester,
   CATEGORY_SHORT_LABELS,
   computeBucketTargets,
   formatProgrammeDisplayName,
@@ -36,6 +37,7 @@ import {
   CohortNotice,
   CohortSourceMeta,
   fmtAu,
+  iccDetail,
   minorFitLabel,
   SegmentedAuBar,
   YEAR_COLUMNS
@@ -71,22 +73,7 @@ function ProgrammeDetail({
   const targets = computeBucketTargets(entry, opts)
   const buckets = entry.totals
   const columns = applicableYearColumns(entry)
-  const typicalPerSem =
-    entry.durationYears > 0 && targets.total > 0
-      ? Math.round(targets.total / (entry.durationYears * 2))
-      : 0
-
-  const iccDetail = bucketSubLabels([
-    { label: "Common", value: resolveAu(buckets.iccCommonCore, opts) },
-    {
-      label: "Prof",
-      value: resolveAu(buckets.iccProfessional, opts)
-    },
-    {
-      label: "Care",
-      value: resolveAu(buckets.iccCareServeLearn, opts)
-    }
-  ])
+  const typicalPerSem = auPerSemester(targets.total, entry.durationYears)
 
   const scholarDetail = bucketSubLabels([
     { label: "USP core", value: resolveAu(buckets.uspCore, opts) },
@@ -105,7 +92,7 @@ function ProgrammeDetail({
     {
       label: "ICC",
       value: targets.icc,
-      detail: iccDetail || "Interdisciplinary core"
+      detail: iccDetail(buckets, opts) || "Interdisciplinary core"
     },
     {
       label: "BDE",

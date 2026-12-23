@@ -17,6 +17,7 @@ import {
   TRUN_DAY_MAP
 } from "@/lib/module-constants"
 import { getModuleUrl, getModuleVersionUrl } from "@/lib/module-url"
+import { moduleImageAlt, offeringImageUrl } from "@/lib/og/image-url"
 import { formatAcademicYear, termNameLong } from "@/lib/semesters"
 import type { ModuleOffering } from "@/lib/server/db/repo"
 import { cn } from "@/lib/utils"
@@ -32,6 +33,8 @@ export interface OfferingHeadMeta {
   description: string
   canonical: string
   markdownFor: string
+  ogImage: string
+  ogImageAlt: string
 }
 
 const HTML_ESCAPES: Record<string, string> = {
@@ -70,7 +73,9 @@ export function getOfferingHeadMeta(
     canonical: canonicalToLatest
       ? getModuleUrl(code)
       : getModuleVersionUrl(code, year, semester),
-    markdownFor: getModuleVersionUrl(code, year, semester)
+    markdownFor: getModuleVersionUrl(code, year, semester),
+    ogImage: offeringImageUrl(props),
+    ogImageAlt: moduleImageAlt(moduleData)
   }
 }
 

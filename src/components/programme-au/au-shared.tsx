@@ -1,7 +1,10 @@
 import { Info } from "lucide-react"
 
-import { MINOR_AU_REQUIREMENT } from "@/lib/programme-au"
-import type { BucketSummary, ProgrammeAuEntry } from "@/lib/programme-au"
+import { MINOR_AU_REQUIREMENT, resolveAu } from "@/lib/programme-au-buckets"
+import type {
+  BucketSummary,
+  ProgrammeAuEntry
+} from "@/lib/programme-au-buckets"
 import { cn } from "@/lib/utils"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
@@ -246,3 +249,14 @@ export function bucketSubLabels(
     .map((item) => `${item.label} ${fmtAu(item.value)}`)
     .join(", ")
 }
+
+/** "Common 14, Prof 17, Care 3" */
+export const iccDetail = (
+  totals: ProgrammeAuEntry["totals"],
+  opts?: { noPhysics?: boolean }
+) =>
+  bucketSubLabels([
+    { label: "Common", value: resolveAu(totals.iccCommonCore, opts) },
+    { label: "Prof", value: resolveAu(totals.iccProfessional, opts) },
+    { label: "Care", value: resolveAu(totals.iccCareServeLearn, opts) }
+  ])

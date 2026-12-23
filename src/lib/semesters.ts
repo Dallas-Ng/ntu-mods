@@ -34,6 +34,10 @@ export const formatAcademicYear = (
 export const formatAcademicYearSlash = (year: string): string =>
   `AY${year}/${String(Number(year) + 1).slice(2)}`
 
+/** "2026", "2" -> "AY2026/27 Semester 2"; "S"/"T" -> "AY2026/27 Special Term". */
+export const formatSemesterSlash = (year: string, semester: string): string =>
+  `${formatAcademicYearSlash(year)} ${termNameLong(semester)}`
+
 /** "2026", "2" -> "AY2026 Semester 2"; "S"/"T" -> "AY2026 Special Term". */
 export const formatSemesterLong = (year: string, semester: string): string =>
   `${formatAcademicYear(year)} ${termNameLong(semester)}`

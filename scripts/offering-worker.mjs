@@ -91,7 +91,9 @@ for (const shard of shards) {
       escapeAttr(meta.description),
       escapeAttr(new URL(meta.canonical, htmlOrigin).toString()),
       escapeAttr(`${meta.markdownFor}.md`),
-      bodyHtml
+      bodyHtml,
+      escapeAttr(meta.ogImage),
+      escapeAttr(meta.ogImageAlt)
     ]
     let html = literals[0]
     for (let i = 0; i < slots.length; i++) {

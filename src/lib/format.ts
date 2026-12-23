@@ -34,7 +34,7 @@ export const formatRemarks = (remarks: string) => {
 /** 1138 -> "1,138". Fixed locale so builds do not depend on the host. */
 export const formatCount = (n: number) => n.toLocaleString("en-US")
 
-const MONTHS = [
+export const MONTHS = [
   "January",
   "February",
   "March",

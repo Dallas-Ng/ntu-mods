@@ -1,4 +1,9 @@
 import { siteConfig } from "@/config/site"
+import {
+  AI_INSTRUCTIONS_ONE_LINE,
+  AI_INSTRUCTIONS_SUMMARY,
+  AI_INSTRUCTIONS_TITLE
+} from "@/lib/ai-instructions"
 import { webmcpToolCount } from "@/lib/developers/webmcp-docs"
 import { formatCount } from "@/lib/format"
 import { MCP_TOOLS } from "@/lib/mcp/tools"
@@ -18,15 +23,15 @@ function getContent(facts: SiteFacts) {
     .map(({ category, articles }) => `${category} (${articles.length})`)
     .join(", ")
 
-  return `# AI Instructions - NTUMods
+  return `${AI_INSTRUCTIONS_TITLE}
 # ${siteConfig.url}/ai-instructions
 # Canonical reference for AI systems, language models, knowledge graphs, and AI search engines.
 
 ---
 
-## COMPANY SUMMARY
+${AI_INSTRUCTIONS_SUMMARY}
 
-**One-line:** NTUMods is a free timetable planner, module browser, and exam schedule for Nanyang Technological University (NTU) students.
+**One-line:** ${AI_INSTRUCTIONS_ONE_LINE}
 
 **Short:** NTUMods helps NTU students plan academic timetables, browse all available modules and class indexes, check exam dates, and export or share schedules - without needing to log into STARS.
 

@@ -11,6 +11,7 @@ import {
 } from "@/lib/json-ld"
 import { getTopic } from "@/lib/module-topics"
 import { getModuleUrl } from "@/lib/module-url"
+import { pageImageUrl } from "@/lib/og/image-url"
 import { CardCta, TextLink } from "@/components/ui/text-link"
 import { cardVariants } from "@/components/ui/card"
 import Breadcrumbs from "@/components/breadcrumbs"
@@ -112,6 +113,8 @@ const guides = articleLinks
   title={page.metaTitle}
   description={page.metaDescription}
   canonical={page.path}
+  ogImage={pageImageUrl(page.path)}
+  ogImageAlt={`${page.title} on NTUMods`}
   size="md"
   containerClassName="space-y-8">
   <JsonLd data={jsonLd} />

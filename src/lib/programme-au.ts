@@ -7,7 +7,28 @@
 
 import COHORTS_JSON from "@/data/api/programme-au/cohorts.json"
 
+import type {
+  ProgrammeAuCohortFile,
+  ProgrammeAuCohortMeta,
+  ProgrammeAuEntry
+} from "./programme-au-buckets"
 import type { ProgrammeCategory } from "./programme-au-categories"
+
+export {
+  MINOR_AU_REQUIREMENT,
+  DEFAULT_COMPARE_IDS,
+  resolveAu,
+  computeBucketTargets,
+  auPerSemester,
+  type AuValue,
+  type ProgrammeAuBuckets,
+  type ProgrammeAuYear,
+  type ProgrammeAuFlags,
+  type ProgrammeAuEntry,
+  type ProgrammeAuCohortMeta,
+  type ProgrammeAuCohortFile,
+  type BucketSummary
+} from "./programme-au-buckets"
 
 export {
   CATEGORY_SHORT_LABELS,
@@ -21,87 +42,6 @@ export {
   saveProgrammeSelection,
   type ProgrammeAuSelection
 } from "./programme-au-storage"
-
-export interface AuValue {
-  au: number
-  noPhysicsAu?: number
-  overlapAu?: number
-}
-
-export interface ProgrammeAuBuckets {
-  core?: AuValue
-  majorPe?: AuValue
-  iccCommonCore?: AuValue
-  iccProfessional?: AuValue
-  iccCareServeLearn?: AuValue
-  bde?: AuValue
-  uspCore?: AuValue
-  uspPe?: AuValue
-  taispCore?: AuValue
-  taispMpe?: AuValue
-  nglCore?: AuValue
-  total: AuValue
-}
-
-export interface ProgrammeAuYear extends ProgrammeAuBuckets {
-  year: number
-}
-
-export interface ProgrammeAuFlags {
-  hasPhysicsOption?: boolean
-  hasOverlap?: boolean
-  hasPi?: boolean
-  hasPa?: boolean
-  isWSDeg?: boolean
-  isAccelerated?: boolean
-  isTbc?: boolean
-}
-
-export interface ProgrammeAuEntry {
-  id: string
-  name: string
-  group?: string
-  category: ProgrammeCategory
-  categoryLabel: string
-  subCategory?: string
-  durationYears: number
-  flags: ProgrammeAuFlags
-  years: ProgrammeAuYear[]
-  totals: ProgrammeAuBuckets
-  page: number
-}
-
-export interface ProgrammeAuCohortMeta {
-  cohort: string
-  academicYear: string
-  label: string
-  updatedOn: string
-  sourceUrl: string
-  programmeCount: number
-  tbcCount: number
-}
-
-export interface ProgrammeAuCohortFile {
-  cohort: string
-  academicYear: string
-  label: string
-  updatedOn: string
-  sourceUrl: string
-  footnotes: string[]
-  programmes: ProgrammeAuEntry[]
-}
-
-export interface BucketSummary {
-  core: number
-  majorPe: number
-  icc: number
-  bde: number
-  scholar: number
-  total: number
-  overlap: number
-}
-
-export const MINOR_AU_REQUIREMENT = 15
 
 const COHORTS = COHORTS_JSON as ProgrammeAuCohortMeta[]
 
@@ -149,35 +89,6 @@ export function getProgrammeById(
   cohort?: string
 ): ProgrammeAuEntry | undefined {
   return getProgrammeAuCohort(cohort).programmes.find((p) => p.id === id)
-}
-
-export function resolveAu(
-  val: AuValue | undefined,
-  opts?: { noPhysics?: boolean }
-): number {
-  if (!val) return 0
-  if (opts?.noPhysics && typeof val.noPhysicsAu === "number") {
-    return val.noPhysicsAu
-  }
-  return val.au ?? 0
-}
-
-export function computeBucketTargets(
-  entry: ProgrammeAuEntry,
-  opts?: { noPhysics?: boolean }
-): BucketSummary {
-  const t = entry.totals ?? { total: { au: 0 } }
-  const sum = (...vals: (AuValue | undefined)[]) =>
-    vals.reduce((total, val) => total + resolveAu(val, opts), 0)
-  return {
-    core: resolveAu(t.core, opts),
-    majorPe: resolveAu(t.majorPe, opts),
-    icc: sum(t.iccCommonCore, t.iccProfessional, t.iccCareServeLearn),
-    bde: resolveAu(t.bde, opts),
-    scholar: sum(t.uspCore, t.uspPe, t.taispCore, t.taispMpe, t.nglCore),
-    total: resolveAu(t.total, opts),
-    overlap: t.total?.overlapAu ?? 0
-  }
 }
 
 export interface ProgrammeAuSearchFilters {

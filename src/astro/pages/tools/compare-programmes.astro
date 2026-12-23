@@ -1,4 +1,5 @@
 ---
+import { pageImageUrl } from "@/lib/og/image-url"
 import { siteConfig } from "@/config/site"
 import {
   breadcrumbListJsonLd,
@@ -88,7 +89,7 @@ const breadcrumbs = [
   title={title}
   description={desc}
   canonical="/tools/compare-programmes"
-  ogImage={`${siteConfig.url}/og/links.png`}
+  ogImage={pageImageUrl("/tools/compare-programmes")}
   ogImageAlt="NTUMods Compare Programmes: total AUs, Core, Major PE, ICC and BDE budgets across up to three NTU programmes"
   size="md"
   containerClassName="space-y-8">

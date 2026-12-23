@@ -143,6 +143,13 @@
       "name": "ADMIN_LOGIN_LIMITER",
       "namespace_id": "1007",
       "simple": { "limit": 5, "period": 60 }
+    },
+    // Module social cards. Chat apps and search engines fetch many from a few
+    // IPs, so they get their own cap instead of using up the module API's.
+    {
+      "name": "CARD_LIMITER",
+      "namespace_id": "1008",
+      "simple": { "limit": 300, "period": 60 }
     }
   ],
   // The MODULE_DATA KV namespace (98c8dfc5fcfb4dd180c30d37b4d000aa) held

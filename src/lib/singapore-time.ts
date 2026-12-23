@@ -28,6 +28,10 @@ export const singaporeToday = (now = new Date()): string =>
 export const singaporeYear = (now = new Date()): number =>
   singaporeDateParts(now).year
 
+/** How long today has left in Singapore, which is always UTC+8. */
+export const secondsToSingaporeMidnight = (now = new Date()): number =>
+  86400 - (Math.floor(now.getTime() / 1000 + 8 * 3600) % 86400)
+
 export function singaporeWeekday(now = new Date()): number {
   const { year, month, day } = singaporeDateParts(now)
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7

@@ -1,8 +1,8 @@
 ---
-import { siteConfig } from "@/config/site"
 import { formatDisplayDateShort, parseDisplayDateUtc } from "@/lib/format"
 import { datasetJsonLd } from "@/lib/json-ld"
 import { getExamModuleUrl } from "@/lib/module-url"
+import { pageImageUrl } from "@/lib/og/image-url"
 import {
   formatAcademicYear,
   termNameLong,
@@ -85,8 +85,8 @@ const facts = parts.map((p) => ({
   title={`NTU Exam Schedule ${label}`}
   description={`Browse ${total} NTU exams for ${label}. Search by module code or name, and check exam dates, times, and durations.`}
   canonical="/exams"
-  ogImage={`${siteConfig.url}/og/exams.png`}
-  ogImageAlt="NTUMods exam schedule listing NTU exam dates and times for SC modules"
+  ogImage={pageImageUrl("/exams")}
+  ogImageAlt="NTU exam schedule on NTUMods, with the number of exams on each day"
   size="md"
   containerClassName="space-y-8">
   <JsonLd

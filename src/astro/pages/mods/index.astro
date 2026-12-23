@@ -6,6 +6,7 @@ import { siteConfig } from "@/config/site"
 import { formatCount } from "@/lib/format"
 import { collectionPageJsonLd } from "@/lib/json-ld"
 import { getModuleUrl } from "@/lib/module-url"
+import { pageImageUrl } from "@/lib/og/image-url"
 import { getAllModuleMetadata, getLatestSemester } from "@/lib/server/db/repo"
 import { TextLink } from "@/components/ui/text-link"
 import { SectionHeading } from "@/components/header"
@@ -66,7 +67,7 @@ const modsJsonLd = collectionPageJsonLd({
   title={siteConfig.metatags.mods.title}
   description={siteConfig.metatags.mods.desc}
   canonical="/mods"
-  ogImage={`${siteConfig.url}/og/mods.png`}
+  ogImage={pageImageUrl("/mods")}
   ogImageAlt="NTUMods module browser searching NTU modules, listing Digital Logic and other SC modules">
   <JsonLd data={modsJsonLd} />
   <ModsPage client:load initialModules={initialModules} />

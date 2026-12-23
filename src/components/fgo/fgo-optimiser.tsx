@@ -23,6 +23,7 @@ import {
   type ParsedTranscript,
   type TranscriptDrop
 } from "@/lib/fgo"
+import { SAMPLE_LINES } from "@/lib/fgo-sample"
 import {
   computeBucketTargets,
   formatProgrammeDisplayName,
@@ -82,25 +83,6 @@ const track = (event: EventSuffix<"fgo_">, props?: Record<string, unknown>) =>
 
 const fmt = (n: number) => n.toFixed(2)
 const toAu = (v: string) => Math.max(0, Math.round(Number(v) || 0))
-
-const SAMPLE_LINES = [
-  "2024-2025 SEMESTER 1",
-  "SC2000 PROBABILITY & STATISTICS FOR COMPUTING 3.0 B-",
-  "SC2001 ALGORITHM DESIGN & ANALYSIS 3.0 PASS",
-  "SC2002 OBJECT ORIENTED DESIGN & PROGRAMMING 3.0 B+",
-  "SC2005 OPERATING SYSTEMS 3.0 B-",
-  "SC2006 SOFTWARE ENGINEERING 3.0 A-",
-  "CC0007 SCIENCE & TECHNOLOGY FOR HUMANITY 3.0 B",
-  "2025-2026 SEMESTER 1",
-  "SC3010 COMPUTER SECURITY 3.0 D+",
-  "SC3040 ADVANCED SOFTWARE ENGINEERING 3.0 B",
-  "SC4053 BLOCKCHAIN TECHNOLOGY 3.0 C+",
-  "HW0288 ENGINEERING COMMUNICATION 2.0 A+",
-  "2025-2026 SEMESTER 2",
-  "SC3020 DATABASE SYSTEM PRINCIPLES 3.0 C",
-  "SC4003 INTELLIGENT AGENTS 3.0 F",
-  "SC4079 FINAL YEAR PROJECT 8.0 A-"
-]
 
 const SAMPLE_NAME = "Sample transcript"
 

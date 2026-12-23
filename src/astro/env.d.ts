@@ -58,6 +58,7 @@ interface WorkerEnv {
   MCP_LIMITER?: RateLimiter
   VACANCY_HISTORY_LIMITER?: RateLimiter
   ADMIN_LOGIN_LIMITER?: RateLimiter
+  CARD_LIMITER?: RateLimiter
   // Password and session HMAC secret for /cmd. Admin is disabled when either
   // is unset, or in production when the password is under 16 characters.
   ADMIN_PASSWORD?: string

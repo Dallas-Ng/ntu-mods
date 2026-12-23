@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import { collectionPageJsonLd } from "@/lib/json-ld"
+import { pageImageUrl } from "@/lib/og/image-url"
 import ArticleToc from "@/components/articles/article-toc"
 import LinksContent, { linkHeadings } from "@/components/links/links-content"
 import JsonLd from "@/astro/components/JsonLd.astro"
@@ -23,7 +24,7 @@ const linksJsonLd = collectionPageJsonLd({
   title={siteConfig.metatags.studentLinks.title}
   description={siteConfig.metatags.studentLinks.desc}
   canonical="/links"
-  ogImage={`${siteConfig.url}/og/links.png`}
+  ogImage={pageImageUrl("/links")}
   ogImageAlt="NTUMods student links: STARS, NTULearn, Degree Audit and other NTU portals">
   <JsonLd data={linksJsonLd} />
   <LinksContent client:idle>

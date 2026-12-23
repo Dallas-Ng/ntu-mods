@@ -12,10 +12,9 @@
 
 import { MODULE_LABELS } from "@/lib/module-labels"
 import {
-  formatAcademicYearSlash,
+  formatSemesterSlash,
   latestSemester,
-  latestYear,
-  termNameLong
+  latestYear
 } from "@/lib/semesters"
 
 export type ModuleLabelId = (typeof MODULE_LABELS)[number]["id"]
@@ -72,7 +71,10 @@ export interface LandingPage {
 }
 
 /** "AY2026/27 Semester 2", or "AY2026/27 Special Term" in a special term. */
-export const LANDING_SEMESTER_LABEL = `${formatAcademicYearSlash(latestYear)} ${termNameLong(latestSemester)}`
+export const LANDING_SEMESTER_LABEL = formatSemesterSlash(
+  latestYear,
+  latestSemester
+)
 
 const BDE_ARTICLES: LandingLink[] = [
   {

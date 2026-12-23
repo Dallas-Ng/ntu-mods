@@ -11,7 +11,9 @@ import {
   gradeFor,
   planBands,
   projectedCgpa,
-  type BandResult
+  type BandResult,
+  SAMPLE_GRADES,
+  STATUS_TEXT
 } from "@/lib/cgpa"
 import {
   EMPTY_DROP_MESSAGE,
@@ -76,12 +78,6 @@ const STATUS_DOT = {
   secured: "bg-success",
   possible: "bg-primary",
   "out of reach": "bg-muted-foreground"
-} as const
-
-const STATUS_TEXT = {
-  secured: "Secured",
-  possible: "Within reach",
-  "out of reach": "Out of reach"
 } as const
 
 // Concave corners that blend the sliding tab "head" into the panel below.
@@ -534,17 +530,17 @@ const CgpaPlanner = () => {
           onChoose={() => input.current?.click()}
           onSample={() => {
             setSource({ sample: true, name: "Sample data" })
-            setCgpa("3.72")
-            setDoneAu("78")
+            setCgpa(String(SAMPLE_GRADES.cgpa))
+            setDoneAu(String(SAMPLE_GRADES.doneAu))
             setEarnedAu(null)
             leftAuAutoFilled.current = true
             setLeftAu(
               programme
                 ? leftAuForProgramme(
                     computeBucketTargets(programme, { noPhysics }).total,
-                    "78"
+                    String(SAMPLE_GRADES.doneAu)
                   )
-                : "54"
+                : String(SAMPLE_GRADES.leftAu)
             )
             setError("")
             track("sample_loaded")

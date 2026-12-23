@@ -2,6 +2,11 @@
 import { buildModuleMeta, buildRelatedArticles } from "@/lib/module-meta"
 import { getModuleUrl } from "@/lib/module-url"
 import {
+  moduleCardData,
+  moduleImageAlt,
+  moduleImageUrl
+} from "@/lib/og/image-url"
+import {
   getAllModuleCodes,
   getAllModuleMetadata,
   getLatestSemester,
@@ -117,12 +122,24 @@ const related = getRelatedModules(allMeta, year, semester, moduleKey)
 
 const { title, description } = buildModuleMeta(moduleKey, moduleData)
 const relatedArticles = buildRelatedArticles(moduleData)
+const ogImage = moduleImageUrl(
+  moduleCardData({
+    moduleData,
+    year,
+    semester,
+    isCurrentOffering,
+    exam,
+    indexes
+  })
+)
 ---
 
 <BaseLayout
   title={title}
   description={description}
   canonical={getModuleUrl(moduleKey)}
+  ogImage={ogImage}
+  ogImageAlt={moduleImageAlt(moduleData)}
   noTitleSuffix>
   <ModsModulePage
     moduleKey={moduleKey}

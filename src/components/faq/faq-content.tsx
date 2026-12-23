@@ -268,6 +268,16 @@ export const faqItemsFor = (status: DataStatusItem[]) =>
     }
   })
 
+/** One question and its answer as text, for the page's social card. */
+export const faqItem = (id: string) => {
+  const item = FAQ_CONFIG.find((entry) => entry.id === id)
+  if (!item) throw new Error(`No FAQ question "${id}"`)
+  return {
+    question: item.question,
+    answer: item.answerText ?? (item.answer as string)
+  }
+}
+
 interface Props {
   /**
    * What is available for each dataset, shown under "What semester is currently

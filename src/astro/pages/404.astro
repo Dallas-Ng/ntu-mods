@@ -3,6 +3,11 @@ import { ON_DEMAND_CACHE_CONTROL } from "@/lib/edge-cache"
 import { buildModuleMeta, buildRelatedArticles } from "@/lib/module-meta"
 import { getModuleUrl, MODULE_PAGE_PATH } from "@/lib/module-url"
 import {
+  moduleCardData,
+  moduleImageAlt,
+  moduleImageUrl
+} from "@/lib/og/image-url"
+import {
   getLatestModuleSnapshot,
   getModuleSnapshot
 } from "@/lib/server/edge/get-module-snapshot"
@@ -69,6 +74,8 @@ if (snapshot || offering) {
       title={meta.title}
       description={meta.description}
       canonical={getModuleUrl(moduleKey)}
+      ogImage={moduleImageUrl(moduleCardData(snapshot))}
+      ogImageAlt={moduleImageAlt(snapshot.moduleData)}
       noTitleSuffix>
       <ModsModulePage
         moduleKey={moduleKey}

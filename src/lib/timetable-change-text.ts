@@ -225,60 +225,157 @@ export function groupIntoSteps(changes: TimetableChange[]) {
 
 type Slots = Pick<Index, "type" | "day" | "time" | "remarks">[]
 
+const isLecture = ({ type }: Slots[number]) => type.includes("LEC")
+
 /** Tutorials and labs, or the lectures when there is nothing else. */
 const ownClasses = (slots: Slots) => {
-  const own = slots.filter((slot) => !slot.type.includes("LEC"))
+  const own = slots.filter((slot) => !isLecture(slot))
   return own.length ? own : slots
 }
 
-const listClasses = (slots: Slots, detailed: boolean) => {
-  const weeks = new Map<string, Set<number>>()
+interface ClassTimes {
+  day: string
+  start: string
+  /** Teaching weeks by end time. */
+  weeksByEnd: Map<string, Set<number>>
+}
+
+/** Classes by when they start: "Mon 10.30 am". */
+const byStart = (slots: Slots) => {
+  const classes = new Map<string, ClassTimes>()
   for (const { day, time, remarks } of slots.toSorted(
     (a, b) => a.day - b.day || a.time.localeCompare(b.time)
   )) {
-    const [start, end] = time.split("-").map(clock)
+    const [start, end = ""] = day ? time.split("-").map(clock) : ["Online"]
     const name = (TRUN_DAY_MAP as Record<number, string>)[day] ?? ""
-    const label = !day
-      ? "Online"
-      : `${name} ${start}${detailed && end ? ` to ${end}` : ""}`
-    const seen = weeks.get(label) ?? new Set()
-    for (const week of parseTeachingWeeks(remarks)) seen.add(week)
-    weeks.set(label, seen)
+    const label = day ? `${name} ${start}` : start
+    const entry = classes.get(label) ?? {
+      day: name,
+      start,
+      weeksByEnd: new Map<string, Set<number>>()
+    }
+    const weeks = entry.weeksByEnd.get(end) ?? new Set()
+    for (const week of parseTeachingWeeks(remarks)) weeks.add(week)
+    entry.weeksByEnd.set(end, weeks)
+    classes.set(label, entry)
   }
-  return [...weeks]
-    .map(([label, seen]) =>
-      detailed
-        ? `${label} (${weeksText(formatWeeks([...seen].sort((a, b) => a - b)))})`
-        : label
-    )
-    .join(", ")
+  return classes
 }
+
+const listStarts = (classes: Map<string, ClassTimes>) =>
+  [...classes.keys()].join(", ")
 
 /** When an index meets: what tells it from the others. */
 export const describeIndex = (slots: Slots) =>
-  listClasses(ownClasses(slots), false)
+  listStarts(byStart(ownClasses(slots)))
+
+const ODD_WEEKS = "1,3,5,7,9,11,13"
+const EVEN_WEEKS = "2,4,6,8,10,12"
+
+const shortWeeks = (weeks: Set<number>) => {
+  const sorted = [...weeks].sort((a, b) => a - b)
+  if (sorted.join() === ODD_WEEKS) return "odd weeks"
+  if (sorted.join() === EVEN_WEEKS) return "even weeks"
+  return weeksText(formatWeeks(sorted))
+}
 
 /**
- * Describes indexes side by side. Those that would read the same also get their
- * end times and weeks, then their lectures, if that sets them apart.
+ * For lists of classes that start at the same times, what sets each apart: "odd
+ * weeks for the 12.30 pm class". Says only what differs.
  */
-export const describeIndexes = (indexes: Indexes): Record<string, string> => {
-  const labels = Object.fromEntries(
-    Object.entries(indexes).map(([key, slots]) => [key, describeIndex(slots)])
+const describeDifferences = (
+  lists: Map<string, ClassTimes>[],
+  noun: string
+) => {
+  const [first] = lists
+  const differs = (text: (list: Map<string, ClassTimes>) => string) =>
+    new Set(lists.map(text)).size > 1
+  if (differs(listStarts))
+    return lists.map((list) => (list.size ? `${noun} ${listStarts(list)}` : ""))
+
+  const names = [...first.values()]
+  const oneDayEach = new Set(names.map(({ day }) => day)).size === names.length
+  const oneStartEach =
+    new Set(names.map(({ start }) => start)).size === names.length
+  const parts = [...first].map(([label, { day, start }]) => {
+    const endsOf = (list: Map<string, ClassTimes>) => [
+      ...(list.get(label)?.weeksByEnd ?? [])
+    ]
+    const endDiffers = differs((list) =>
+      endsOf(list)
+        .map(([end]) => end)
+        .join()
+    )
+    const weeksDiffer = differs((list) =>
+      endsOf(list)
+        .map(([, weeks]) => shortWeeks(weeks))
+        .join()
+    )
+    if (!endDiffers && !weeksDiffer) return lists.map(() => "")
+    const which = oneDayEach ? day : oneStartEach ? start : label
+    return lists.map((list) => {
+      const ends = endsOf(list)
+      const text = ends
+        .map(([end, weeks]) =>
+          [
+            (endDiffers || ends.length > 1) && end && `until ${end}`,
+            (weeksDiffer || ends.length > 1) && shortWeeks(weeks)
+          ]
+            .filter(Boolean)
+            .join(", ")
+        )
+        .join(" and ")
+      return names.length > 1 || noun === "lecture"
+        ? `${text} for the ${which} ${noun}`
+        : text
+    })
+  })
+  return lists.map((_, i) =>
+    parts
+      .map((part) => part[i])
+      .filter(Boolean)
+      .join("; ")
   )
-  const byLabel = new Map<string, string[]>()
-  for (const [key, label] of Object.entries(labels))
-    byLabel.set(label, [...(byLabel.get(label) ?? []), key])
-  for (const keys of byLabel.values()) {
+}
+
+export interface IndexLabel {
+  times: string
+  /** What sets it apart from an index that meets at the same times. */
+  note?: string
+}
+
+/** Describes indexes side by side, so that no two different ones look alike. */
+export const describeIndexes = (
+  indexes: Indexes
+): Record<string, IndexLabel> => {
+  const labels: Record<string, IndexLabel> = {}
+  const alike = new Map<string, string[]>()
+  for (const [key, slots] of Object.entries(indexes)) {
+    const times = describeIndex(slots)
+    labels[key] = { times }
+    alike.set(times, [...(alike.get(times) ?? []), key])
+  }
+  for (const keys of alike.values()) {
     if (keys.length < 2) continue
-    let best = 1
-    for (const pick of [ownClasses, (slots: Slots) => slots]) {
-      const detailed = keys.map((key) => listClasses(pick(indexes[key]), true))
-      const distinct = new Set(detailed).size
-      if (distinct <= best) continue
-      best = distinct
-      keys.forEach((key, i) => (labels[key] = detailed[i]))
+    let notes = describeDifferences(
+      keys.map((key) => byStart(ownClasses(indexes[key]))),
+      "class"
+    )
+    const distinct = (texts: string[]) => new Set(texts).size
+    if (distinct(notes) < keys.length) {
+      const lectures = describeDifferences(
+        keys.map((key) => byStart(indexes[key].filter(isLecture))),
+        "lecture"
+      )
+      const both = notes.map((note, i) =>
+        [note, lectures[i]].filter(Boolean).join("; ")
+      )
+      if (distinct(both) > distinct(notes)) notes = both
     }
+    keys.forEach((key, i) => {
+      const note = notes[i]
+      if (note) labels[key].note = note[0].toUpperCase() + note.slice(1)
+    })
   }
   return labels
 }

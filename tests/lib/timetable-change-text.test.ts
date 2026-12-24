@@ -154,8 +154,8 @@ describe("describeIndex", () => {
         b: [index("b", "Teaching Wk7-13")]
       })
     ).toEqual({
-      a: "Mon 10.30 am to 12.20 pm (weeks 1-6)",
-      b: "Mon 10.30 am to 12.20 pm (weeks 7-13)"
+      a: { times: "Mon 10.30 am", note: "Weeks 1-6" },
+      b: { times: "Mon 10.30 am", note: "Weeks 7-13" }
     })
   })
 })

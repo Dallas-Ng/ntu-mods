@@ -99,7 +99,7 @@ const IndexPicker = ({
         .filter(([key]) => key !== indexKey)
         .map(([key, slots]) => ({
           key,
-          times: labels[key],
+          ...labels[key],
           clashes: findClashes(slots, others).length > 0
         }))
         // Indexes that fit the rest of the plan come first.
@@ -117,7 +117,7 @@ const IndexPicker = ({
         role="radiogroup"
         aria-label={`New index for ${moduleKey}`}
         className="space-y-2">
-        {shown.map(({ key, times, clashes }) => (
+        {shown.map(({ key, times, note, clashes }) => (
           <label
             key={key}
             className="has-checked:border-primary has-checked:ring-primary has-focus-visible:ring-ring flex cursor-pointer items-baseline gap-3 rounded-lg border p-3 text-sm has-checked:ring-1 has-focus-visible:ring-2">
@@ -129,7 +129,12 @@ const IndexPicker = ({
               onChange={() => onPick(key)}
             />
             <span className="font-semibold tabular-nums">{key}</span>
-            <span className="min-w-0 flex-1">{times}</span>
+            <span className="min-w-0 flex-1">
+              {times}
+              {note && (
+                <span className="text-muted-foreground block">{note}</span>
+              )}
+            </span>
             {clashes && (
               <span className="text-destructive text-xs">Clashes</span>
             )}

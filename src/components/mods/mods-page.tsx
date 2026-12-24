@@ -30,6 +30,7 @@ import { useSettings } from "@/hooks/use-settings"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { TextLink } from "@/components/ui/text-link"
 import Header, { SectionHeading } from "@/components/header"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
 import { ModsFilterChips } from "@/components/mods/mods-filter-chips"
@@ -414,7 +415,19 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
     <div className="relative space-y-3">
       <Header
         title="NTU modules"
-        subtitle={`AY${year}/${nextYear} Semester ${semester}`}
+        subtitle={
+          <>
+            AY{year}/{nextYear} Semester {semester}{" "}
+            <span className="max-sm:hidden">· </span>
+            {/* The card sits under a long list, so few would scroll to it. */}
+            <TextLink
+              href="#assistant-cta"
+              variant="muted"
+              className="max-sm:block max-sm:w-fit">
+              Ask ChatGPT or Claude
+            </TextLink>
+          </>
+        }
       />
 
       <div className="flex w-full flex-col gap-2">

@@ -11,6 +11,7 @@ import { getAllModuleMetadata, getLatestSemester } from "@/lib/server/db/repo"
 import { TextLink } from "@/components/ui/text-link"
 import { SectionHeading } from "@/components/header"
 import ModsPage from "@/components/mods/mods-page"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -71,6 +72,12 @@ const modsJsonLd = collectionPageJsonLd({
   ogImageAlt="NTUMods module browser searching NTU modules, listing Digital Logic and other SC modules">
   <JsonLd data={modsJsonLd} />
   <ModsPage client:load initialModules={initialModules} />
+
+  <AssistantCta
+    class="mt-12"
+    task="search the same modules, then answer questions about classes, exams and prerequisites"
+    prompt="Use NTUMods to find [3 AU] BDEs about [AI] this semester with [no exam]. Tell me which ones have prerequisites."
+  />
 
   <section class="mt-12 space-y-3" aria-labelledby="mods-about">
     <SectionHeading id="mods-about">

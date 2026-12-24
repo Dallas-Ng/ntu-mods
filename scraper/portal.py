@@ -29,6 +29,8 @@ from bs4 import BeautifulSoup
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+import blood_shadow
+
 SCHEDULE_MAIN_URL = "https://wish.wis.ntu.edu.sg/webexe/owa/aus_schedule.main"
 SCHEDULE_PROGRAMMES_URL = "https://wish.wis.ntu.edu.sg/webexe/owa/AUS_SCHEDULE.main_display"
 SCHEDULE_DISPLAY_URL = "https://wish.wis.ntu.edu.sg/webexe/owa/AUS_SCHEDULE.main_display1"
@@ -106,7 +108,10 @@ def fetch_schedule(acadsem: str, programme: str) -> list[dict]:
         ("r_subj_code", "Enter Keywords or Course Code"), ("r_search_type", "F"),
         ("boption", "CLoad"), ("acadsem", acadsem), ("staff_access", "false"),
     ]
-    return parse_schedule_html(_fetch(SCHEDULE_DISPLAY_URL, payload))
+    html = _fetch(SCHEDULE_DISPLAY_URL, payload)
+    courses = parse_schedule_html(html)
+    blood_shadow.record_page("schedule", acadsem, programme, html, courses)
+    return courses
 
 
 def fetch_content(acadsem: str, programme: str) -> list[dict]:
@@ -117,7 +122,10 @@ def fetch_content(acadsem: str, programme: str) -> list[dict]:
         ("r_subj_code", "Enter Keywords or Course Code"), ("boption", "CLoad"),
         ("acad", year), ("semester", sem), ("acadsem", f"{year}_{sem}"),
     ]
-    return parse_content_html(_fetch(CONTENT_DISPLAY_URL, payload))
+    html = _fetch(CONTENT_DISPLAY_URL, payload)
+    courses = parse_content_html(html)
+    blood_shadow.record_page("content", acadsem, programme, html, courses)
+    return courses
 
 
 def scrape_semester(acadsem: str, workers: int = 4) -> tuple[dict, dict]:

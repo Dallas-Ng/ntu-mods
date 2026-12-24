@@ -1,0 +1,184 @@
+/* Colours for the article thumbnails drawn by src/lib/article-thumb.ts. Nearly
+   all are site tokens, so a thumbnail matches the planner and the previews on
+   /tools in both themes. */
+
+.article-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 304 / 120;
+  border-radius: 0.75rem;
+  background: hsl(var(--background));
+}
+
+.article-thumb .t-lec {
+  --fg: hsl(var(--index-lec-text));
+  --bg: hsl(var(--index-lec-bg));
+}
+.dark .article-thumb .t-lec {
+  --fg: hsl(var(--index-lec-text-dark));
+  --bg: hsl(var(--index-lec-bg-dark) / var(--index-bg-opacity-dark));
+}
+.article-thumb .t-lab {
+  --fg: hsl(var(--index-lab-text));
+  --bg: hsl(var(--index-lab-bg));
+}
+.dark .article-thumb .t-lab {
+  --fg: hsl(var(--index-lab-text-dark));
+  --bg: hsl(var(--index-lab-bg-dark) / var(--index-bg-opacity-dark));
+}
+.article-thumb .t-sem {
+  --fg: hsl(var(--index-sem-text));
+  --bg: hsl(var(--index-sem-bg));
+}
+.dark .article-thumb .t-sem {
+  --fg: hsl(var(--index-sem-text-dark));
+  --bg: hsl(var(--index-sem-bg-dark) / var(--index-bg-opacity-dark));
+}
+.article-thumb .t-tut {
+  --fg: hsl(var(--index-tut-text));
+  --bg: hsl(var(--index-tut-bg));
+}
+.dark .article-thumb .t-tut {
+  --fg: hsl(var(--index-tut-text-dark));
+  --bg: hsl(var(--index-tut-bg-dark) / var(--index-bg-opacity-dark));
+}
+.article-thumb .t-cus {
+  --fg: hsl(var(--index-cus-text));
+  --bg: hsl(var(--index-cus-bg));
+}
+.dark .article-thumb .t-cus {
+  --fg: hsl(var(--index-cus-text-dark));
+  --bg: hsl(var(--index-cus-bg-dark) / var(--index-bg-opacity-dark));
+}
+.article-thumb .t-primary {
+  --fg: hsl(var(--primary));
+  --bg: hsl(var(--primary-subtle));
+}
+.article-thumb .t-good {
+  --fg: hsl(var(--success));
+  --bg: hsl(var(--success-subtle));
+}
+.article-thumb .t-warn {
+  --fg: hsl(var(--warning));
+  --bg: hsl(var(--warning-subtle));
+}
+.article-thumb .t-bad {
+  --fg: hsl(var(--destructive));
+  --bg: hsl(var(--destructive-subtle));
+}
+.article-thumb .t-ink {
+  --fg: hsl(var(--foreground));
+  --bg: hsl(var(--foreground) / 0.15);
+}
+
+.article-thumb .bg {
+  fill: var(--bg);
+}
+.article-thumb .fg {
+  fill: var(--fg);
+}
+.article-thumb .dim {
+  opacity: 0.6;
+}
+.article-thumb .row {
+  fill: hsl(var(--muted));
+}
+.article-thumb .edge {
+  stroke: hsl(var(--background));
+  stroke-width: 4;
+}
+.article-thumb .ink {
+  fill: hsl(var(--foreground));
+}
+.article-thumb .sub {
+  fill: hsl(var(--muted-foreground));
+}
+.article-thumb .on-primary {
+  fill: hsl(var(--primary-foreground));
+}
+.article-thumb .line {
+  fill: hsl(var(--muted-foreground) / 0.35);
+}
+.article-thumb .track {
+  fill: hsl(var(--border));
+}
+.article-thumb .gap {
+  fill: hsl(var(--background));
+}
+.article-thumb .new {
+  fill: hsl(48 100% 50%);
+}
+.article-thumb .new-text {
+  fill: black;
+}
+.article-thumb .strong {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.article-thumb .mid {
+  text-anchor: middle;
+}
+
+.article-thumb :is(.empty, .empty-tone) {
+  fill: none;
+  stroke: hsl(var(--muted-foreground) / 0.6);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.article-thumb .empty-tone {
+  stroke: var(--fg);
+  stroke-width: 3;
+}
+.article-thumb .empty.solid {
+  fill: hsl(var(--background));
+  stroke-dasharray: none;
+}
+.article-thumb .halo {
+  stroke: hsl(var(--background));
+  stroke-width: 3;
+}
+
+.article-thumb
+  :is(.icon, .road, .walk, .ring, .ring-track, .gauge, .gauge-track) {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.article-thumb :is(.ln, .walk, .ring, .gauge) {
+  stroke: var(--fg);
+}
+.article-thumb .star {
+  fill: hsl(48 100% 50%);
+  stroke: hsl(48 100% 50%);
+}
+.article-thumb .star-empty {
+  stroke: hsl(var(--muted-foreground) / 0.6);
+}
+.article-thumb :is(.on-fill, .on-tile) {
+  stroke: hsl(var(--primary-foreground));
+}
+.article-thumb .on-fill {
+  stroke-width: 3;
+}
+.article-thumb .pointer {
+  fill: hsl(var(--foreground));
+  stroke: hsl(var(--background));
+}
+.article-thumb .road {
+  stroke: hsl(var(--border));
+  stroke-width: 12;
+}
+.article-thumb .walk {
+  stroke-width: 4;
+  stroke-dasharray: 0.1 8;
+}
+.article-thumb :is(.ring-track, .gauge-track) {
+  stroke: hsl(var(--muted));
+}
+.article-thumb :is(.ring, .ring-track) {
+  stroke-width: 13;
+}
+.article-thumb :is(.gauge, .gauge-track) {
+  stroke-width: 15;
+}

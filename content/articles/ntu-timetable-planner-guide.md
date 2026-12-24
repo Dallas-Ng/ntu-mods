@@ -1,11 +1,11 @@
 ---
 title: "NTU Timetable Planner: How to Build Your Semester Schedule on NTUMods"
 description: "Step-by-step: use the NTUMods timetable planner to pick indexes, spot clashes, and lock in your semester before your STARS registration slot."
+summary: "Fix clashes now, not during your STARS slot. Build your week in the planner."
 date: "2026-06-14"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "Timetable planner"
 tags: ["ntu timetable planner", "ntu planner", "ntu timetable", "ntumods timetable", "ntu module planner", "plan ntu timetable", "ntu course planner", "ntu semester planner", "ntu class schedule", "ntu class timetable", "ntu time table"]
 related: ["custom-courses-timetable-ntu", "ntu-index-vacancies", "ntu-campus-map-guide"]
 ---

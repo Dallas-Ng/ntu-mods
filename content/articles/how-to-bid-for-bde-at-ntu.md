@@ -1,11 +1,11 @@
 ---
 title: "How to Get a BDE at NTU: STARS Registration, Waitlist and Allocation"
 description: "How NTU BDE registration works in STARS: waitlist your BDE in your registration slot, check the allocation results, then use add/drop and live vacancies if you miss out."
+summary: "It is not first come, first served. See how allocation works and plan your second chance."
 date: "2026-05-19"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "STARS"
-thumbnailText: "Getting a BDE"
 tags: ["NTU BDE", "BDE registration NTU", "ntu bde waitlist", "ntu bde bidding", "STARS bidding NTU", "NTU STARS", "ntu module registration", "bde ntu registration", "ntu bde allocation", "NTU electives"]
 related: ["ntu-bde-allocation-results-release-date", "ntu-index-vacancies", "ntu-add-drop-period-guide"]
 ---

@@ -1,11 +1,11 @@
 ---
 title: "BDE vs Minor at NTU: How to Decide Which Is Right for You"
 description: "BDE or minor at NTU? Compare the AU trade-off, career value and flexibility cost, and decide based on your programme and goals."
+summary: "Most minors take 15 AU of your electives. Decide if that trade is worth it."
 date: "2026-05-19"
 updated: "2026-05-19"
 author: "NTUMods"
 category: "BDE"
-thumbnailText: "BDE vs Minor"
 tags: ["NTU BDE", "NTU minor", "BDE vs minor NTU", "NTU electives", "NTUMods", "NTU module planning", "bde degree ntu", "ntu minor vs bde", "bde ntu", "ntu bde requirements"]
 related: ["does-bde-count-towards-degree-ntu", "what-is-a-bde-at-ntu", "ntu-degree-audit-guide"]
 ---

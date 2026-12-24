@@ -1,11 +1,11 @@
 ---
 title: "HP1000 at NTU: What to Expect from Introduction to Psychology as a BDE"
 description: "HP1000 Introduction to Psychology is one of the most popular NTU BDEs. What the module covers, how it is assessed, who it suits and how to get a place."
+summary: "One of NTU's most-taken BDEs, and often oversubscribed. Know what you are signing up for."
 date: "2026-06-14"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "BDE"
-thumbnailText: "HP1000"
 tags: ["hp1000 ntu", "hp1000 bde", "hp1000 introduction to psychology ntu", "ntu psychology bde", "hp1000 ntu review", "easy bde ntu", "ntu bde psychology", "introduction to psychology ntu"]
 related: ["easy-bde-at-ntu", "most-popular-bdes-at-ntu", "how-to-bid-for-bde-at-ntu"]
 ---

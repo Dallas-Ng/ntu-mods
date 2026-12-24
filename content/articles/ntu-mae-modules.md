@@ -1,11 +1,11 @@
 ---
 title: "NTU MAE Modules for AY2026/27 Semester 2: Full Course List"
 description: "Every NTU Mechanical & Aerospace Engineering module offered in AY2026/27 Semester 2, from mechanics and thermodynamics to aerospace, robotics and design."
+summary: "Every MAE module this semester, from thermodynamics to robotics and aerospace."
 date: "2026-08-06"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "MAE modules"
 tags: ["ntu mae modules", "ntu mechanical engineering modules", "mechanical and aerospace engineering ntu", "ntu mae curriculum", "ntu me modules", "mae ntu courses"]
 related: ["ntu-eee-modules", "ntu-cee-modules", "bde-for-engineering-students-ntu"]
 ---

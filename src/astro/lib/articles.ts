@@ -14,6 +14,7 @@ export interface Article {
   slug: string
   title: string
   description: string
+  summary: string
   date: string
   updated?: string
   author: string
@@ -23,7 +24,6 @@ export interface Article {
   related: string[]
   thumbnail: string
   thumbnailAlt: string
-  thumbnailText: string
   url: string
   content: string
   headings: { id: string; depth: number; text: string }[]
@@ -37,6 +37,7 @@ const toArticle = (entry: CollectionEntry<"articles">): Article => {
     slug: id,
     title: data.title,
     description: data.description,
+    summary: data.summary,
     date: data.date,
     updated: data.updated,
     author: data.author,
@@ -45,7 +46,6 @@ const toArticle = (entry: CollectionEntry<"articles">): Article => {
     related: data.related,
     thumbnail: data.thumbnail,
     thumbnailAlt: data.thumbnailAlt || data.title,
-    thumbnailText: data.thumbnailText,
     url: `${siteConfig.url}/articles/${id}`,
     content: body,
     headings: getHeadings(body),

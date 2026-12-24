@@ -9,6 +9,9 @@
  * Theme support: if `public/<name>-dark.<ext>` exists beside a `/articles/`
  * image, both are emitted and globals.css shows the one matching the active
  * theme (`.img-light` / `.img-dark`).
+ *
+ * Smaller copies: `public/<name>-800.webp` and `-1200.webp`, if they exist, are
+ * offered to the browser through `srcset`. Without them the original is used.
  */
 import fs from "node:fs"
 import path from "node:path"
@@ -39,6 +42,36 @@ const webpSize = (src) => {
       return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 }
   } catch {}
   return null
+}
+
+// In px: the article column beside the contents list, the screen width where
+// that list appears (articles/[slug].astro), and the height cap (prose.css).
+const COLUMN = 768
+const TWO_COLUMNS = 1024
+const MAX_HEIGHT = 512
+
+/**
+ * `srcset` and `sizes` for an image with smaller copies. The image is laid out
+ * from `sizes`, so it must never be less than the width it is shown at.
+ */
+const responsive = (src, { width, height }) => {
+  // The number in the name is the target; the file may be slightly wider.
+  const copies = [800, 1200].flatMap((target) => {
+    const copy = src.replace(/\.webp$/, `-${target}.webp`)
+    const size = webpSize(copy)
+    return size ? [[copy, size.width]] : []
+  })
+  if (copies.length === 0) return null
+  // As wide as the height cap allows. Below TWO_COLUMNS the column is the screen.
+  const widest = Math.ceil((MAX_HEIGHT * width) / height)
+  return {
+    srcSet: [...copies, [src, width]].map(([s, w]) => `${s} ${w}w`).join(", "),
+    sizes: [
+      ...(widest > COLUMN ? [`(min-width: ${TWO_COLUMNS}px) ${COLUMN}px`] : []),
+      ...(widest < TWO_COLUMNS ? [`(min-width: ${widest}px) ${widest}px`] : []),
+      "100vw"
+    ].join(", ")
+  }
 }
 
 const darkVariant = (src) => {
@@ -145,6 +178,7 @@ export default {
       const dark = darkVariant(rest.src)
       const image = (props) => {
         const src = props.src ?? rest.src
+        const size = typeof src === "string" ? webpSize(src) : null
         return {
           ...img,
           properties: {
@@ -152,7 +186,8 @@ export default {
             alt,
             loading: "lazy",
             decoding: "async",
-            ...(typeof src === "string" ? webpSize(src) : null),
+            ...size,
+            ...(size && responsive(src, size)),
             ...props
           }
         }

@@ -12,6 +12,7 @@ import {
   collectionPageJsonLd,
   type JsonLd as JsonLdData
 } from "@/lib/json-ld"
+import { cardVariants } from "@/components/ui/card"
 import { TextLink } from "@/components/ui/text-link"
 import { ArticleThumb } from "@/components/articles/article-thumb"
 import ArticleToc, {
@@ -220,7 +221,6 @@ const pageDescription =
 ---
 
 <BaseLayout
-  handFont
   title={pageTitle}
   description={pageDescription}
   canonical={`/articles/${slug}`}
@@ -247,23 +247,23 @@ const pageDescription =
               slug: articleSlug,
               title,
               description,
+              summary,
               date,
               category,
               tags,
               thumbnail,
               thumbnailAlt,
-              thumbnailText,
               readingTime
             }) => ({
               slug: articleSlug,
               title,
               description,
+              summary,
               date,
               category,
               tags,
               thumbnail,
               thumbnailAlt,
-              thumbnailText,
               readingTime
             })
           )}
@@ -285,8 +285,12 @@ const pageDescription =
             <article class="prose dark:prose-invert max-w-full min-w-0">
               <MobileSectionDropdown client:idle headings={articleHeadings} />
 
-              <div class="not-prose mb-5 overflow-hidden rounded-2xl sm:mb-6">
-                <ArticleThumb text={article.thumbnailText || article.title} />
+              <div class:list={[cardVariants(), "not-prose mb-5 p-4 sm:mb-6"]}>
+                <div class="bg-background overflow-hidden rounded-xl">
+                  <div class="mx-auto max-w-sm [&_svg]:overflow-visible">
+                    <ArticleThumb article={article} />
+                  </div>
+                </div>
               </div>
 
               <div class="text-muted-foreground not-prose mb-6 border-b pb-4 text-sm sm:mb-8 sm:pb-5">

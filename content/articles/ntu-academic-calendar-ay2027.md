@@ -1,11 +1,11 @@
 ---
 title: "NTU Academic Calendar 2027/28: Provisional Semester and Recess Dates"
 description: "Check NTU Singapore's indicative AY2027/28 calendar for orientation, recess weeks, revision and exam periods. NTU plans to confirm dates in February 2027. For 2026/27 dates, see the AY2026/27 calendar."
+summary: "Plan ahead with the provisional dates. NTU plans to confirm them in February 2027."
 date: "2026-11-26"
 updated: "2026-12-18"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "AY2027/28 calendar"
 tags: ["ntu academic calendar 2027/28", "ntu semester dates 2027", "ntu recess week 2028"]
 related: ["ntu-academic-calendar-ay2026", "ntu-stars-guide", "ntu-exam-schedule-ay2026"]
 ---

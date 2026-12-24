@@ -1,11 +1,11 @@
 ---
 title: "NTU LDAP Login: Reset Your Network Password (pwd.ntu.edu.sg)"
 description: "NTU LDAP is the network account you use for STARS and Degree Audit. Reset or change the password at pwd.ntu.edu.sg, pick the Student domain and fix lockouts."
+summary: "One password opens STARS, NTULearn and Degree Audit. Reset it in the right place."
 date: "2026-09-11"
 updated: "2026-12-18"
 author: "NTUMods"
 category: "General"
-thumbnailText: "Password reset"
 tags: ["ntu password reset", "ntulearn change password", "ntu network account", "ntu network account login", "ntu email login", "ntu student intranet", "ntu intranet", "ntu sharepoint", "ntu ldap", "ntu account locked", "ldap ntu", "ntu ldap login", "student intranet ntu"]
 related: ["ntu-ntulearn-guide", "ntu-student-portal-links", "ntu-stars-guide"]
 ---

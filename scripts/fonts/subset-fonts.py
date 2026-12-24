@@ -50,8 +50,8 @@ SOURCE_DIR = ROOT / "scripts/fonts/source"
 OUT_DIR = ROOT / "src/assets/fonts"
 
 # The unicode-range of the @font-face rules Google generated for the `latin`
-# subset. Both families used it. A character outside this range was never drawn
-# by these fonts (the browser skipped them), so it is not "served" and stays out
+# subset. A character outside this range was never drawn
+# by the font (the browser skipped them), so it is not "served" and stays out
 # even when the file happens to hold a glyph for it (e.g. U+0300).
 SERVED_RANGE = (
     "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,"
@@ -119,15 +119,6 @@ FAMILIES = [
             0x00A9, 0x00B7, 0x2014, 0x2013, 0x2019, 0x201C, 0x201D,
             0x2026, 0x2022, 0x00D7, 0x00F7, 0x2212,
         ),  # fmt: skip
-    ),
-    Family(
-        slug="patrick-hand",
-        name="Patrick Hand",
-        source="PatrickHand-Regular-latin.woff2",
-        licence="OFL-PatrickHand.txt",
-        # liga is on by default. frac and locl (Catalan only) are never used.
-        features=("liga",),
-        # Only draws article thumbnail text, which is ASCII.
     ),
 ]
 
@@ -199,9 +190,8 @@ def rename(font: TTFont, suffix: str) -> None:
 
 
 def build(fam: Family, cps: set[int], force_rename: bool = False) -> bytes:
-    # recalcBBoxes=False: Patrick Hand's glyph headers hold bounding boxes that
-    # differ from the outlines by a unit in 52 glyphs, and the rasteriser places a
-    # glyph with them. Rewriting them would shift those glyphs.
+    # recalcBBoxes=False: keep the source's glyph bounding boxes. The rasteriser
+    # places a glyph with them, so rewriting one can shift it.
     font = TTFont(SOURCE_DIR / fam.source, recalcBBoxes=False, recalcTimestamp=False)
     reserved = declares_reserved_name(fam, font)
     opts = subset.Options()

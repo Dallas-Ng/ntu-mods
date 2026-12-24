@@ -1,11 +1,11 @@
 ---
 title: "Easy BDEs at NTU: How to Find One That Actually Fits"
 description: "Not every BDE is equally demanding. Learn how to identify easy BDEs at NTU by assessment type, workload pattern, and what 'easy' actually means for your semester."
+summary: "No exam does not mean no work. Work out which kind of easy you need."
 date: "2026-05-19"
 updated: "2026-12-04"
 author: "NTUMods"
 category: "BDE"
-thumbnailText: "Easy BDEs"
 tags: ["easy BDE NTU", "NTU BDE", "NTU electives", "NTUMods", "NTU module planning", "bde ntu", "ntu bde guide", "easy elective ntu"]
 related: ["complete-ntu-bde-list", "most-popular-bdes-at-ntu", "hp1000-ntu-bde-guide"]
 ---

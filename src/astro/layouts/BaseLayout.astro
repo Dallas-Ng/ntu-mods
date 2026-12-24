@@ -42,11 +42,6 @@ interface Props {
   noindex?: boolean
   /** Set for articles; emits og:type=article plus article:* times. */
   article?: { publishedTime: string; modifiedTime?: string }
-  /**
-   * Pages that draw ArticleThumb: preload the handwriting font so it does not
-   * swap in late.
-   */
-  handFont?: boolean
 }
 
 const defaults = siteConfig.metatags.default
@@ -62,8 +57,7 @@ const {
   outerClassName,
   noTitleSuffix = false,
   noindex = false,
-  article,
-  handFont = false
+  article
 } = Astro.props
 
 // Every page ends with a way to report a problem, except the form itself and
@@ -205,14 +199,6 @@ const bannerArrowClass =
 
     <Font cssVariable="--font-inter" />
     <FontPreload cssVariable="--font-inter" />
-    {
-      handFont && (
-        <>
-          <Font cssVariable="--font-hand" />
-          <FontPreload cssVariable="--font-hand" />
-        </>
-      )
-    }
 
     <script is:inline>
       // Runs before paint to avoid a light/dark flash — theme state lives in

@@ -1,11 +1,11 @@
 ---
 title: "NTU Humanities Modules: English, History, Linguistics (AY2026/27)"
 description: "Every NTU humanities module in AY2026/27 Semester 2: English literature (HL), linguistics (HG), history (HH), philosophy (HY) and NIE visual arts (AAA)."
+summary: "Every humanities module this semester: literature, linguistics, history and philosophy."
 date: "2026-06-20"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "HASS modules"
 tags: ["ntu english modules", "ntu history modules", "ntu humanities modules", "ntu arts modules", "ntu cohass modules", "ntu literature modules", "ntu philosophy modules", "ntu linguistics modules", "art history ntu", "history course offerings ntu", "ntu english literature", "ntu cohass", "ntu hss modules", "ntu ay2026 humanities"]
 related: ["complete-ntu-bde-list", "ntu-course-catalogue", "language-bde-at-ntu"]
 ---

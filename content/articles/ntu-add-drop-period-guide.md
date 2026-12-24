@@ -1,11 +1,11 @@
 ---
 title: "NTU Add/Drop Period 2027: Dates, Vacancies and How to Use It"
 description: "NTU add/drop runs in Teaching Weeks 1 and 2. See the Semester 2 dates, check live index vacancies and waitlists, and what to do if a class is full or clashes."
+summary: "Missed a module? Places can reopen in Teaching Weeks 1 and 2."
 date: "2026-08-06"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "STARS"
-thumbnailText: "Add / Drop"
 tags: ["ntu add drop period 2026 dates", "ntu add drop reddit", "ntu add drop results", "ntu add drop week", "ntu add drop period", "ntu add/drop period 2026", "add drop period ntu", "add drop ntu 2026", "ntu add drop", "add/drop ntu", "ntu add drop 2027", "ntu add drop vacancy"]
 related: ["ntu-index-vacancies", "ntu-bde-allocation-results-release-date", "ntu-stars-guide"]
 ---

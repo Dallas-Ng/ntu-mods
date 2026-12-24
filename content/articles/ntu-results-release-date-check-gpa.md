@@ -1,11 +1,11 @@
 ---
 title: "NTU Results Release Date: When Grades Come Out and How to Check Your GPA"
 description: "NTU Semester 1 AY2026/27 results are expected in late December 2026 or early January 2027. Where to view your grades and CGPA, and how to request a review."
+summary: "Semester 1 results are expected in late December or early January. Know where to look."
 date: "2026-09-17"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Module Planning"
-thumbnailText: "Results day"
 tags: ["ntu results release", "ntu results release date", "ntu results release 2026", "ntu how to check cgpa", "where to check gpa ntu", "ntu check results", "ntu gpa release", "ntu cgpa requirements", "ntu review of results"]
 related: ["ntu-fgo-su-option-guide", "ntu-honours-classification-cgpa-guide", "ntu-degree-audit-guide"]
 ---

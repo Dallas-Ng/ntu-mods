@@ -47,6 +47,19 @@ describe("article lightbox", () => {
     expect(shown.alt).toBe("The timetable")
   })
 
+  it("opens the original, not the smaller copy the page chose", () => {
+    const source = figureImage("/articles/timetable.webp")
+    Object.defineProperty(source, "currentSrc", {
+      value: "http://localhost/articles/timetable-800.webp"
+    })
+    initArticleLightbox(document)
+
+    source.click()
+
+    const shown = document.querySelector("dialog img") as HTMLImageElement
+    expect(shown.src.endsWith("/articles/timetable.webp")).toBe(true)
+  })
+
   it("stops the page scrolling while open and restores it on close", () => {
     const source = figureImage("/articles/timetable.webp")
     initArticleLightbox(document)

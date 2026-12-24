@@ -1,11 +1,11 @@
 ---
 title: "Best BDEs for NTU Engineering Students: How to Choose"
 description: "Which BDEs suit NTU engineering students: categories that fit around labs and dense core modules, workload by year, and mistakes to avoid when registering."
+summary: "Labs and deadlines already stack up. Pick a BDE that does not make it worse."
 date: "2026-05-19"
 updated: "2026-05-19"
 author: "NTUMods"
 category: "BDE"
-thumbnailText: "Engineering BDEs"
 tags: ["NTU BDE", "engineering BDE NTU", "NTU engineering electives", "NTUMods", "NTU electives", "NTU module planning", "bde ntu engineering", "ntu engineering modules", "bde guide ntu"]
 related: ["easy-bde-at-ntu", "complete-ntu-bde-list", "bde-vs-minor-at-ntu"]
 ---

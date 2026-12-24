@@ -1,11 +1,11 @@
 ---
 title: "NTU CC Modules Guide: What Each Category Is Actually Like"
 description: "What NTU Common Core (CC) modules are actually like: workload, assessment and group work across CC0001 to CC0007, and how to plan them around a heavy semester."
+summary: "Free GPA or a waste of time? What CC0001 to CC0007 are really like."
 date: "2026-04-29"
 updated: "2026-12-06"
 author: "NTUMods"
 category: "Common Core"
-thumbnailText: "CC modules"
 tags: ["NTU", "NTUMods", "Common Core", "CC Modules", "ntu cc mods", "cc mods ntu", "best cc modules ntu", "ntu common core", "easy cc modules ntu", "CC0001", "CC0002", "CC0003", "CC0005", "CC0006", "CC0007", "NTU CC modules", "NTU common core requirements"]
 related: ["best-cc-modules-ntu", "ntu-module-selection-guide", "what-is-a-bde-at-ntu"]
 ---

@@ -1,10 +1,10 @@
 ---
 title: "NTU Index Vacancies and Waitlists on NTUMods"
 description: "Check NTU index vacancies and waitlists on NTUMods module pages and in the timetable planner, refreshed every 10 minutes during registration and add/drop."
+summary: "See the places left and the waitlist for each index before you commit to it."
 date: "2026-12-04"
 author: "NTUMods"
 category: "STARS"
-thumbnailText: "Vacancies"
 tags: ["NTU index vacancy", "ntu vacancy check", "STARS vacancy", "NTU waitlist", "NTU index full", "check vacancy NTU", "NTU course vacancy", "STARS registration"]
 related: ["ntu-add-drop-period-guide", "ntu-stars-guide", "how-to-bid-for-bde-at-ntu"]
 ---

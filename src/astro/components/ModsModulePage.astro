@@ -28,6 +28,7 @@ import ModsViewTracker from "@/components/mods/mods-view-tracker"
 import ModsWorkloadTable from "@/components/mods/mods-workload-table"
 import RelatedModules from "@/components/related-modules"
 import ArticleCard from "@/astro/components/ArticleCard.astro"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import { getAllArticles } from "@/astro/lib/articles"
 
@@ -248,6 +249,15 @@ const jsonLd = [
       />
     </ModsIndexes>
   </section>
+
+  <AssistantCta
+    prompt={isCurrentOffering
+      ? `Use NTUMods to tell me about ${moduleKey}: what it covers, its prerequisites and its exam date. Which indexes have vacancies?`
+      : `Use NTUMods to tell me about ${moduleKey}: what it covers, its prerequisites and when it was last offered.`}
+    source={isCurrentOffering
+      ? `/mods/${moduleKey}.md, which leaves out vacancies,`
+      : `/mods/${moduleKey}.md`}
+  />
 
   {
     otherSemesters.length > 0 && (

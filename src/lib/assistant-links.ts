@@ -9,15 +9,14 @@ export const withFallback = (prompt: string, source: string) =>
   `${prompt}\n\nIf you do not have the NTUMods tools, read ${siteConfig.url}${source} instead. If you cannot open it, tell me and do not guess.`
 
 /**
- * Neither site promises to wait for the student to press send, so an opened
- * prompt with [blanks] also has the assistant ask for the real details first.
+ * For a student who sends the examples as they are. It is worded so that
+ * someone who has filled in their own details is not asked for them again.
  */
-const BLANKS_NOTE =
-  "The parts in [brackets] are examples. Ask me for my own details before you start."
+const BLANKS_NOTE = "If anything is still in [brackets], ask me for it first."
 
 const openText = (prompt: string) =>
   encodeURIComponent(
-    /\[[^\]]+\]/.test(prompt) ? `${prompt}\n\n${BLANKS_NOTE}` : prompt
+    /\[[^\]]+\]/.test(prompt) ? `${prompt} ${BLANKS_NOTE}` : prompt
   )
 
 /** Links that open a new chat with the prompt already typed in. */

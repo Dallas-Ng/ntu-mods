@@ -29,11 +29,17 @@ describe("assistant prompt links", () => {
     expect(sentText(chatgptPromptUrl(prompt))).toBe(prompt)
   })
 
+  it("asks for nothing when there is nothing to fill in", () => {
+    const prompt = "Use NTUMods to tell me about SC2002."
+    expect(sentText(claudePromptUrl(prompt))).toBe(prompt)
+    expect(sentText(chatgptPromptUrl(prompt))).toBe(prompt)
+  })
+
   it("asks for the real details when the prompt has blanks", () => {
     const prompt = "My CGPA is [3.80]."
     for (const url of [claudePromptUrl(prompt), chatgptPromptUrl(prompt)]) {
       expect(sentText(url)).toContain(prompt)
-      expect(sentText(url)).toContain("Ask me for my own details")
+      expect(sentText(url)).toContain("ask me for it first")
     }
   })
 })

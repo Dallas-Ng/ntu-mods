@@ -106,9 +106,10 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           <>
             The{" "}
             <ChangelogLink href="/timetable">timetable planner</ChangelogLink>,{" "}
-            <ChangelogLink href="/mods">module browser</ChangelogLink> and{" "}
-            <ChangelogLink href="/tools">degree tools</ChangelogLink> now have a
-            prompt you can open in ChatGPT or Claude. It works best with{" "}
+            <ChangelogLink href="/mods">module browser</ChangelogLink>, module
+            pages and <ChangelogLink href="/tools">degree tools</ChangelogLink>{" "}
+            now have a prompt you can open in ChatGPT or Claude. It works best
+            with{" "}
             <ChangelogLink href="/developers/mcp">
               NTUMods connected
             </ChangelogLink>

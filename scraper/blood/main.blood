@@ -44,18 +44,69 @@ priv fn is_digit(b: u8) -> bool {
 }
 
 priv fn is_space_byte(b: u8) -> bool {
-    b == 32u8 || (b >= 9u8 && b <= 13u8)
+    b <= 32u8 && (b == 32u8 || (b >= 9u8 && b <= 13u8) || b >= 28u8)
 }
 
 priv fn lower_ascii(b: u8) -> u8 {
     if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
 }
 
+// Byte length of a non-ASCII scalar that Python's str.isspace accepts, or 0.
+priv fn wide_space_len(s: str, i: u64) -> u64 {
+    if i >= s.len() { return 0 }
+    let b: u8 = s.byte(i)
+    if b == 194u8 {
+        if i + 1u64 >= s.len() { return 0 }
+        let c: u8 = s.byte(i + 1u64)
+        if c == 133u8 || c == 160u8 { return 2u64 }
+        return 0
+    }
+    if b < 225u8 || b > 227u8 { return 0 }
+    if i + 2u64 >= s.len() { return 0 }
+    let c: u8 = s.byte(i + 1u64)
+    let d: u8 = s.byte(i + 2u64)
+    let space: bool = if b == 225u8 {
+        c == 154u8 && d == 128u8
+    } else if b == 227u8 {
+        c == 128u8 && d == 128u8
+    } else {
+        (c == 128u8 && (d <= 138u8 || d == 168u8 || d == 169u8 || d == 175u8)) || (c == 129u8 && d == 159u8)
+    }
+    if space { 3u64 } else { 0u64 }
+}
+
+priv fn space_len_at(s: str, i: u64, end: u64) -> u64 {
+    if i >= end { return 0 }
+    let b: u8 = s.byte(i)
+    if b < 128u8 {
+        if is_space_byte(b) { 1u64 } else { 0u64 }
+    } else {
+        let n: u64 = wide_space_len(s, i)
+        if n > 0 && i + n <= end { n } else { 0 }
+    }
+}
+
 priv fn trim_bounds(s: str, start: u64, end: u64) -> (u64, u64) {
     let a: u64 = start
     let b: u64 = end
-    while a < b && is_space_byte(s.byte(a)) { a += 1 }
-    while b > a && is_space_byte(s.byte(b - 1)) { b -= 1 }
+    while a < b {
+        let n: u64 = space_len_at(s, a, b)
+        if n == 0 { break }
+        a += n
+    }
+    while b > a {
+        let last: u8 = s.byte(b - 1u64)
+        if last < 128u8 {
+            if !is_space_byte(last) { break }
+            b -= 1u64
+        } else {
+            let st: u64 = b - 1u64
+            while st > a && (s.byte(st) & 192u8) == 128u8 { st -= 1u64 }
+            let n: u64 = wide_space_len(s, st)
+            if n == 0 || st + n != b { break }
+            b = st
+        }
+    }
     (a, b)
 }
 
@@ -170,7 +221,7 @@ priv fn extract_fields(
                 i += 1
             }
             if !value.is_empty() { field_add(mut fields, label, trim_owned(value)) }
-            Option.Some(label)
+            if label.is_empty() { Option.None } else { Option.Some(label) }
         },
     }
 }
@@ -232,10 +283,9 @@ priv fn clean_title(s: str) -> str {
 }
 
 priv fn rstrip_colons_trim(s: str) -> str {
-    let t: str = trim_owned(s)
-    let e: u64 = t.len()
-    while e > 0 && t.byte(e - 1) == 58u8 { e -= 1 }
-    trim_range_owned(t, 0, e)
+    let e: u64 = s.len()
+    while e > 0 && s.byte(e - 1) == 58u8 { e -= 1 }
+    trim_range_owned(s, 0, e)
 }
 
 // ---------------------------------------------------------------------------
@@ -623,8 +673,10 @@ priv fn encode_shadow_response(
     out.push_byte(10u8)
 }
 
+priv const SHADOW_MAX_LINE_BYTES: u64 = 16u64 * 1024u64 * 1024u64
+
 priv fn run_shadow() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong, std.json.Bad, bsoup.ParseError } {
-    let reader = std.io.StdinLineReader.new(std.io.Options.default())
+    let reader = std.io.StdinLineReader.new(std.io.Options.bounded(SHADOW_MAX_LINE_BYTES))
     let writer = std.io.StdoutWriter.new()
     let out = std.bytes.Bytes.with_capacity(4096u64)
     let scratch = std.bytes.Bytes.new()
@@ -1217,6 +1269,40 @@ test "entities, newline normalization, title cleanup, and credit regex" {
     assert parse_credit("AU") is Option.None
 }
 
+test "trim matches Python str.strip whitespace including NBSP and Unicode spaces" {
+    let spaces: Vec<u32> = [
+        0x9u32, 0xau32, 0xbu32, 0xcu32, 0xdu32,
+        0x1cu32, 0x1du32, 0x1eu32, 0x1fu32, 0x20u32,
+        0x85u32, 0xa0u32, 0x1680u32,
+        0x2000u32, 0x2001u32, 0x2002u32, 0x2003u32, 0x2004u32, 0x2005u32,
+        0x2006u32, 0x2007u32, 0x2008u32, 0x2009u32, 0x200au32,
+        0x2028u32, 0x2029u32, 0x202fu32, 0x205fu32, 0x3000u32,
+    ]
+    for cp in spaces {
+        let ws: str = ""
+        ws.push(std.text.from_scalar(cp))
+        let raw: str = ""
+        raw.push(ws)
+        raw.push("a")
+        raw.push(ws)
+        raw.push("b")
+        raw.push(ws)
+        let expected: str = "a"
+        expected.push(ws)
+        expected.push("b")
+        assert trim_owned(raw) == expected
+        let both: str = ""
+        both.push(ws)
+        both.push("x")
+        both.push(ws)
+        assert trim_owned(both) == "x"
+        assert trim_range_owned(raw, 0, raw.len()) == trim_owned(raw)
+    }
+    let zwsp: str = "a"
+    zwsp.push(std.text.from_scalar(0x200bu32))
+    assert trim_owned(zwsp) == zwsp
+}
+
 test "JSON string and float serialization matches Python canonical form" {
     let out: std.bytes.Bytes = std.bytes.Bytes.new()
     let raw: str = "q\"b\\c\n\t"
@@ -1308,6 +1394,87 @@ test "shadow response matches Python canonical courses JSON for schedule and con
     encode_shadow_response(mut out, "content/xyz", "content", content_html, mut scratch)?
     let expected_content: str = "{\"id\":\"content/xyz\",\"kind\":\"content\",\"courses\":[{\"course_code\":\"XY1001\",\"course_title\":\"Content & Stuff\",\"description\":\"Line one: value's desc\\nsecond line\",\"fields\":{\"Prerequisite\":\"XY0001\"}}]}\n"
     assert std.bytes.to_str(out.view_of())? == expected_content
+}
+
+test "schedule parser Unicode trimming and empty-label continuation match Python output" {
+    let html: str = "<html><body><table width=\"100%\">\n<tr><td>AB1001</td><td>Title&nbsp;*</td><td>3.5 AU</td></tr>\n<tr><td>Pre&nbsp;:</td><td>v</td></tr>\n<tr><td>Pre:&nbsp;v</td></tr>\n<tr><td>:</td><td>first</td></tr>\n<tr><td></td><td>cont</td></tr>\n</table></body></html>"
+    let courses: Vec<ScheduleCourse> = parse_schedule_html(html)?
+    assert courses.len() == 1u64
+    let out: std.bytes.Bytes = std.bytes.Bytes.new()
+    for c in mut courses {
+        sort_fields(mut c.fields)
+        canonical_schedule(c, mut out)
+    }
+    assert std.bytes.to_str(out.view_of())? == "{\"course_code\":\"AB1001\",\"course_title\":\"Title\",\"credits\":3.5,\"fields\":{\"\":\"first\",\"Pre\":\"v v\"},\"schedules\":[]}"
+}
+
+test "content parser Unicode trimming and empty-label continuation match Python output" {
+    let html: str = "<html><body><table width=\"100%\">\n<tr><td>XY1001</td><td>Title&nbsp;*</td><td>4.0 AU</td></tr>\n<tr><td>Pre&nbsp;:</td><td>v</td></tr>\n<tr><td>Pre:</td><td>&nbsp;v</td></tr>\n<tr><td>:</td><td>first</td></tr>\n<tr><td></td><td>cont</td></tr>\n<tr><td>Pre:&nbsp;v</td></tr>\n</table></body></html>"
+    let courses: Vec<ContentCourse> = parse_content_html(html)?
+    assert courses.len() == 1u64
+    let out: std.bytes.Bytes = std.bytes.Bytes.new()
+    for c in mut courses {
+        sort_fields(mut c.fields)
+        canonical_content(c, mut out)
+    }
+    assert std.bytes.to_str(out.view_of())? == "{\"course_code\":\"XY1001\",\"course_title\":\"Title\",\"description\":\"Pre:\u{a0}v\",\"fields\":{\"\":\"first\",\"Pre\":\"v v\"}}"
+}
+
+test "shadow stream accepts a request over 1 MiB" {
+    provide { std.sys.Stdio.Capture } {
+        let chunk: str = ""
+        let ci: u64 = 0
+        while ci < 1000u64 {
+            chunk.push("x")
+            ci += 1u64
+        }
+        let html: str = "<html><body>"
+        let i: u64 = 0
+        while i < 1100u64 {
+            html.push(chunk)
+            i += 1u64
+        }
+        html.push("<table width=\"100%\"><tr><td>BG1001</td><td>Big</td><td>1.0 AU</td></tr></table></body></html>")
+        let req: ShadowRequest = ShadowRequest { id: "schedule/big", kind: "schedule", html }
+        let stream: str = std.json.encode(req)
+        stream.push("\n")
+        assert stream.len() > 1048576u64
+        std.sys.Stdio.Capture.feed_text(stream)
+        let rc: u8 = run_shadow()?
+        assert rc == 0u8
+        assert std.sys.Stdio.Capture.stdout_text()? == "{\"id\":\"schedule/big\",\"kind\":\"schedule\",\"courses\":[{\"course_code\":\"BG1001\",\"course_title\":\"Big\",\"credits\":1.0,\"fields\":{},\"schedules\":[]}]}\n"
+        assert std.sys.Stdio.Capture.stdin_left() == 0u64
+    }
+}
+
+test "shadow stream rejects a line over the 16 MiB cap" {
+    provide { std.sys.Stdio.Capture } {
+        let chunk: str = ""
+        let ci: u64 = 0
+        while ci < 1024u64 {
+            chunk.push("x")
+            ci += 1u64
+        }
+        let line: str = "{\"id\":\"schedule/huge\",\"kind\":\"schedule\",\"html\":\""
+        let i: u64 = 0
+        while i < 16385u64 {
+            line.push(chunk)
+            i += 1u64
+        }
+        assert line.len() > 16777216u64
+        std.sys.Stdio.Capture.feed_text(line)
+        let too_long: bool = try {
+            let _ = run_shadow()?
+            false
+        } catch {
+            std.io.TooLong { .. } => true,
+            std.sys.IoError { .. } => false,
+            std.Malformed { .. } => false,
+            std.json.Bad { .. } => false,
+            bsoup.ParseError { .. } => false,
+        }
+        assert too_long
+    }
 }
 
 test "shadow stream frames multiple requests, long lines, and an unterminated final line" {

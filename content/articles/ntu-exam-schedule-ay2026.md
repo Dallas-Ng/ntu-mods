@@ -1,5 +1,6 @@
 ---
 title: "NTU Exam Schedule and Timetable AY2026/27 (Semester 2)"
+shortTitle: "NTU Exam Schedule"
 description: "NTU Semester 2 exams run from 26 April to 6 May 2027. Search the exam timetable for all 401 papers by module code, see Semester 1 dates and find your seat."
 summary: "401 papers, 26 April to 6 May 2027. Search yours by module code."
 date: "2026-07-27"

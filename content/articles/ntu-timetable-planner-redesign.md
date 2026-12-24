@@ -1,5 +1,6 @@
 ---
 title: "NTU Timetable Planner Redesign: Walking Times, Named Plans and a Cleaner Layout"
+shortTitle: "Planner Redesign"
 description: "The redesigned NTUMods timetable planner: see the walk between classes on the campus map, name your plans, move the panel below the grid and restyle it."
 summary: "No clashes, but can you walk there in time? The new planner tells you."
 date: "2026-10-21"

@@ -1,5 +1,6 @@
 ---
 title: "NTU AY2026/2027 Semester 2 Modules: What Is New and What Changed"
+shortTitle: "New Semester 2 Modules"
 description: "NTU Semester 2 AY2026/2027 modules are live on NTUMods: 1,150 modules, 4,468 indexes, 100 new modules and what changed since Semester 1."
 summary: "1,150 modules are in. See what is new, what grew and what shrank."
 date: "2026-10-15"

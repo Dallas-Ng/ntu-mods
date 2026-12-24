@@ -15,8 +15,12 @@ import {
   THUMB_WIDTH,
   type ArticleThumbInput
 } from "@/lib/article-thumb"
-import { ARTICLES_CARD_COUNT, type CardArticle } from "@/lib/og/article-image"
-import { bodySpace, el, frame, PAPER } from "@/lib/og/cards"
+import {
+  ARTICLES_CARD_COUNT,
+  cardTitle,
+  type CardArticle
+} from "@/lib/og/article-image"
+import { el, PAPER } from "@/lib/og/cards"
 import { getReadingTime } from "@/lib/server/articles"
 
 import { bold, card, GAP, HEIGHT, panel, WIDTH } from "./docs-designs"
@@ -47,6 +51,7 @@ export const readArticles = (): (CardArticle & { date: string })[] =>
       return {
         slug: file.slice(0, -3),
         title: field("title") ?? "",
+        shortTitle: field("shortTitle"),
         date: field("date") ?? "",
         category: field("category") ?? "General",
         readingTime: getReadingTime(body)
@@ -173,37 +178,27 @@ const inset = (article: ArticleThumbInput, width: number, height: number) =>
 
 const PADDING = 16
 
-export const articleCard = (article: CardArticle, logo: string) => {
-  // Ends level with the other cards, whose one-line titles are larger.
-  const height = bodySpace(article.title) + 2
-  return frame({
-    title: article.title,
-    // The largest that fits the longest title on two lines.
-    titleSize: 36,
-    balanceTitle: true,
-    facts: [article.category, article.readingTime],
-    logo,
-    body: [
-      panel({ width: WIDTH, height, padding: PADDING }, [
-        inset(article, WIDTH - 2 * PADDING, height - 2 * PADDING)
+export const articleCard = (article: CardArticle, logo: string) =>
+  card(
+    {
+      title: cardTitle(article),
+      facts: [article.category, article.readingTime],
+      logo
+    },
+    [
+      panel({ height: HEIGHT, padding: PADDING }, [
+        inset(article, WIDTH - 2 * PADDING, HEIGHT - 2 * PADDING)
       ])
     ]
-  })
-}
+  )
 
-/** The newest articles, three to a row. */
+/** The newest articles, three to a row, in tiles like the /tools card's. */
 export const articlesCard = (articles: CardArticle[], logo: string) => {
   const width = 346
   const tile = (article: CardArticle) =>
     panel({ width, height: (HEIGHT - GAP) / 2, padding: PADDING }, [
-      inset(article, width - 2 * PADDING, 104),
-      bold(article.title, {
-        display: "block",
-        lineClamp: 2,
-        marginTop: 10,
-        fontSize: 20,
-        lineHeight: "24px"
-      })
+      inset(article, width - 2 * PADDING, 122),
+      bold(cardTitle(article), { marginTop: 10, fontSize: 22 })
     ])
   const newest = articles.slice(0, ARTICLES_CARD_COUNT)
   return card(

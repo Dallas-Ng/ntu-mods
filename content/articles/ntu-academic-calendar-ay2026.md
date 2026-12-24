@@ -1,5 +1,6 @@
 ---
 title: "NTU Academic Calendar 2026/27: Recess Week and Exam Dates"
+shortTitle: "NTU Calendar 2026/27"
 description: "The NTU academic calendar 2026/27 (AY26/27): semester start dates, recess weeks, exam periods and school holidays for Nanyang Technological University."
 summary: "Semester 2 starts 11 January 2027. See recess week, exam dates and holidays."
 date: "2026-06-20"

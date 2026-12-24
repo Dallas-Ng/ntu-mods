@@ -1,5 +1,6 @@
 ---
 title: "NTU BDE List by Category (AY2026/2027 Semester 2)"
+shortTitle: "NTU BDE List"
 description: "Browse NTU BDEs for AY2026/27 Semester 2 by category, including languages and sports. Check module prerequisites, indexes and exam dates before registering."
 summary: "Over 780 BDEs run this semester. Find yours by category."
 date: "2026-05-21"

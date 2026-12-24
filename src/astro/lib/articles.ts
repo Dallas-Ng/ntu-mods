@@ -14,6 +14,7 @@ export { slugifyCategory }
 export interface Article {
   slug: string
   title: string
+  shortTitle?: string
   description: string
   summary: string
   date: string
@@ -37,6 +38,7 @@ const toArticle = (entry: CollectionEntry<"articles">): Article => {
   return {
     slug: id,
     title: data.title,
+    shortTitle: data.shortTitle,
     description: data.description,
     summary: data.summary,
     date: data.date,

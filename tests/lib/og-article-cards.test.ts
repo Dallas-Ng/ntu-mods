@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
-import { articleImageUrl } from "@/lib/og/article-image"
+import { articleImageUrl, cardTitle } from "@/lib/og/article-image"
 import { drawArticleThumb } from "@/lib/article-thumb"
 import { readArticles, thumbStyles } from "../../scripts/og/article-cards"
 
@@ -14,6 +14,15 @@ describe("article social cards", () => {
     expect(dates).toEqual([...dates].sort().reverse())
   })
 
+  // A longer one wraps, which pushes the picture off the card: add a shortTitle.
+  it.each(articles.map((a) => [a.slug, cardTitle(a)]))(
+    "has a title that fits on one line for %s",
+    (_, title) => {
+      expect(title.length).toBeGreaterThan(0)
+      expect(title.length).toBeLessThanOrEqual(26)
+    }
+  )
+
   it("points an article at the file the build writes", () => {
     expect(articleImageUrl(articles[0])).toMatch(
       new RegExp(`/og/articles-${articles[0].slug}\\.png\\?v=[a-z0-9]{1,7}$`)
@@ -24,7 +33,7 @@ describe("article social cards", () => {
     const [article] = articles
     const url = articleImageUrl(article)
     expect(articleImageUrl({ ...article })).toBe(url)
-    expect(articleImageUrl({ ...article, title: "New" })).not.toBe(url)
+    expect(articleImageUrl({ ...article, shortTitle: "New" })).not.toBe(url)
   })
 
   it("writes every colour into the thumbnail styles, in the dark theme", () => {

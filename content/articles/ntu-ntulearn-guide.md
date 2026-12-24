@@ -1,5 +1,6 @@
 ---
 title: "NTULearn (NTU Learn) Login: Official Link and Sign-in Help"
+shortTitle: "NTULearn Login"
 description: "Open the official NTULearn (NTU Learn) login at ntulearn.ntu.edu.sg, check which NTU account to use and get help if you cannot sign in or see a course."
 summary: "Go straight to the official login, and fix the usual sign-in and missing course problems."
 date: "2026-09-22"

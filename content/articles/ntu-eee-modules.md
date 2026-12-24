@@ -1,5 +1,6 @@
 ---
 title: "NTU EEE Modules for AY2026/27 Semester 2: Full Course List"
+shortTitle: "NTU EEE Modules"
 description: "Every NTU EEE module offered in AY2026/27 Semester 2: circuits, signals, power, the IE data science and AI electives, and lab modules, with AU and prerequisites."
 summary: "Every EEE module this semester, from circuits and power to data science and AI."
 date: "2026-08-06"

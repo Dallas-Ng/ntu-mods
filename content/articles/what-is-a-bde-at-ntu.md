@@ -1,5 +1,6 @@
 ---
 title: "What Is a BDE at NTU? (AUs, Requirements & How to Choose)"
+shortTitle: "What Is a BDE?"
 description: "BDE means Broadening and Deepening Elective. Most NTU programmes need 9 to 21 BDE AUs to graduate. What counts, what does not, and how to pick a BDE that fits."
 summary: "Most degrees need 9 to 21 AUs of BDEs. Learn what counts and how to choose well."
 date: "2026-04-29"

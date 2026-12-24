@@ -1,5 +1,6 @@
 ---
 title: "NTU Campus Map (NTU Maps): Lecture Theatres and Rooms"
+shortTitle: "NTU Campus Map"
 description: "A free NTU campus map (NTU Maps) with indoor floor plans for every level. Search any lecture theatre or room, get walking times and share the exact view."
 summary: "Type LT19A or any room code and see the building, the level and the walk there."
 date: "2026-10-19"

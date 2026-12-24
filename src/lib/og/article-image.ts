@@ -13,9 +13,14 @@ const ARTICLE_CARD_DESIGN = 1
 export interface CardArticle {
   slug: string
   title: string
+  shortTitle?: string
   category: string
   readingTime: string
 }
+
+/** "NTU Grading System: Grade Scale, CGPA" -> "NTU Grading System". */
+export const cardTitle = ({ title, shortTitle }: CardArticle) =>
+  shortTitle || title.split(": ")[0]
 
 /** The /articles card shows this many of the newest articles. */
 export const ARTICLES_CARD_COUNT = 6
@@ -32,7 +37,7 @@ const url = (path: string, shown: unknown) =>
  */
 export const articleImageUrl = (article: CardArticle) =>
   url(`/articles/${article.slug}`, [
-    article.title,
+    cardTitle(article),
     article.category,
     article.readingTime,
     drawArticleThumb(article)
@@ -44,5 +49,5 @@ export const articlesImageUrl = (articles: CardArticle[]) =>
     articles.length,
     articles
       .slice(0, ARTICLES_CARD_COUNT)
-      .map((article) => [article.title, drawArticleThumb(article)])
+      .map((article) => [cardTitle(article), drawArticleThumb(article)])
   ])

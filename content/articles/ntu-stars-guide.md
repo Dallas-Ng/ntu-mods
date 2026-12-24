@@ -1,5 +1,6 @@
 ---
 title: "NTU STARS Login, Planner and Registration Guide (NTUSTARS)"
+shortTitle: "NTU STARS Guide"
 description: "Open the official NTU STARS (NTUSTARS) login, find your registration timeslot, plan backup indexes with a STARS planner and know what to do in add/drop."
 summary: "Log in, find your timeslot and have backup indexes ready before registration opens."
 date: "2026-06-08"

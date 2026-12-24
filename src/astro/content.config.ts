@@ -10,6 +10,8 @@ const articles = defineCollection({
   }),
   schema: z.object({
     title: z.string(),
+    /** The share image's title, when the one before the colon is too long. */
+    shortTitle: z.string().max(26).optional(),
     description: z.string().default("Read the latest NTUMods article."),
     /** The line on article cards. `description` is for search results. */
     summary: z.string().max(90),

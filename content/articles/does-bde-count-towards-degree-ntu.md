@@ -1,5 +1,6 @@
 ---
 title: "Does BDE Count Towards Your NTU Degree? (BDE Questions Answered)"
+shortTitle: "BDEs and Your Degree"
 description: "Does BDE count towards your NTU degree? Yes. Here is how BDE AUs fit into graduation requirements, what counts, and what to verify before you register."
 summary: "Yes, and you cannot graduate without them. Check which ones count for you."
 date: "2026-05-21"

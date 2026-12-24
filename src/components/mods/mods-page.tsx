@@ -27,7 +27,7 @@ import { pushSearchParams, useSearchParams } from "@/hooks/use-search-params"
 import { needsSearchIndex, useSearchIndex } from "@/hooks/use-search-index"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CLAUDE_COLOUR, ClaudeIcon, OpenAIIcon } from "@/components/brand-icons"
@@ -421,9 +421,15 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
         {/* The card sits under a long list, so few would scroll to it. */}
         <a
           href="#assistant-cta"
-          className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}>
-          <ClaudeIcon style={{ color: CLAUDE_COLOUR }} />
-          <OpenAIIcon />
+          className="bg-muted hover:bg-accent focus-visible:ring-ring/50 flex h-10 shrink-0 items-center gap-2 rounded-full pr-4 pl-1 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]">
+          <span className="flex gap-1" aria-hidden>
+            <span className="bg-background grid size-8 place-items-center rounded-full">
+              <ClaudeIcon className="size-4" style={{ color: CLAUDE_COLOUR }} />
+            </span>
+            <span className="bg-background grid size-8 place-items-center rounded-full">
+              <OpenAIIcon className="size-4" />
+            </span>
+          </span>
           <span className="sm:hidden">Ask AI</span>
           <span className="max-sm:hidden">Ask Claude or ChatGPT</span>
         </a>

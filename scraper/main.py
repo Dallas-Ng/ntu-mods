@@ -35,6 +35,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import blood_shadow
 import check
 import convert
 import portal
@@ -200,6 +201,10 @@ def main() -> None:
 
     for sem in targets:
         process(sem, a)
+    try:
+        blood_shadow.write_expected_manifest()
+    except Exception:  # noqa: BLE001 - optional sidecar must never block completion
+        pass
     print("\nPipeline complete.")
 
 

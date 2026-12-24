@@ -17,7 +17,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout main
         uses: actions/checkout@v5
@@ -56,9 +56,9 @@ jobs:
           ver=0.0.21
           platform=$(uname -sm)
           case "$platform" in
-            "Linux x86_64") host=linux-x86_64 ;;
-            "Linux aarch64") host=linux-arm64 ;;
-            "Darwin arm64") host=macos-arm64 ;;
+            "Linux x86_64") host=linux-x86_64; sha=d04da5052614a835d88a8b8f8e6a49d1a0351bdb8d20b0428f71d397247ab53c ;;
+            "Linux aarch64") host=linux-arm64; sha=6b64e1616218c160e4d42788cf559bff881f454b457e60e7df96f60ffa298870 ;;
+            "Darwin arm64") host=macos-arm64; sha=6e9ab48ee402bbec2d22ac5fcf414ab01d2fe5faec5a52c6204df1d299245f5a ;;
             *) echo "No prebuilt Blood $ver for $platform" >&2; exit 1 ;;
           esac
           if ! command -v clang >/dev/null; then
@@ -69,12 +69,15 @@ jobs:
           archive="blood-$ver-$host.tar.gz"
           base="https://github.com/anomalyco/blood/releases/download/v$ver"
           curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 "$base/$archive" -o "$tmp/$archive"
-          curl -fsSL --retry 2 --connect-timeout 15 --max-time 60 "$base/SHA256SUMS.txt" -o "$tmp/SHA256SUMS.txt"
-          (
-            cd "$tmp"
-            grep "  $archive\$" SHA256SUMS.txt > archive.sha256
-            sha256sum -c archive.sha256
-          )
+          if command -v sha256sum >/dev/null 2>&1; then
+            actual=$(sha256sum "$tmp/$archive" | awk '{print $1}')
+          else
+            actual=$(shasum -a 256 "$tmp/$archive" | awk '{print $1}')
+          fi
+          if [ "$actual" != "$sha" ]; then
+            echo "SHA-256 mismatch for $archive: expected $sha, got $actual" >&2
+            exit 1
+          fi
           mkdir "$tmp/install"
           tar -xzf "$tmp/$archive" -C "$tmp/install"
           test -x "$tmp/install/blood"
@@ -90,8 +93,10 @@ jobs:
           export BLOOD_CC=clang
           (
             cd scraper/blood
+            "$work/blood-home/blood" pkg fetch
             "$work/blood-home/blood" --db "$work/blood-db" build --release -o "$work/portal_bench"
           )
+          git diff --exit-code -- scraper/blood/package.lock
           test -x "$work/portal_bench"
           echo "binary=$work/portal_bench" >> "$GITHUB_OUTPUT"
 
@@ -113,13 +118,16 @@ jobs:
           spool="$work/spool"
           done="$work/done"
           report="$work/report.json"
+          expected="$work/expected.json"
           log="$work/watcher.log"
-          rm -rf "$spool" "$done" "$report" "$log"
+          pid_file="$work/watcher.pid"
+          rm -rf "$spool" "$done" "$report" "$expected" "$log" "$pid_file"
           mkdir -p "$spool"
           nohup python3 scraper/blood_shadow.py watch \
             --spool "$spool" \
             --done "$done" \
             --report "$report" \
+            --expected "$expected" \
             --blood-bin "$BLOOD_BUILD_BIN" \
             --grace 1 \
             --timeout 1080 \
@@ -127,15 +135,19 @@ jobs:
           pid=$!
           sleep 1
           if ! kill -0 "$pid" 2>/dev/null || [ -e "$report" ]; then
+            kill "$pid" 2>/dev/null || true
             echo "::warning title=Blood parity skipped::Watcher exited during startup; continuing without the optional sidecar."
             sed -n '1,80p' "$log" || true
             exit 0
           fi
+          printf '%s\n' "$pid" > "$pid_file"
           {
             echo "BLOOD_SHADOW_DIR=$spool"
             echo "BLOOD_SHADOW_DONE=$done"
             echo "BLOOD_SHADOW_REPORT=$report"
+            echo "BLOOD_SHADOW_EXPECTED=$expected"
             echo "BLOOD_SHADOW_BIN=$BLOOD_BUILD_BIN"
+            echo "BLOOD_SHADOW_PID=$pid"
             echo "BLOOD_SHADOW_STARTED=1"
           } >> "$GITHUB_ENV"
           echo "Blood parity watcher started (pid $pid)."
@@ -143,6 +155,7 @@ jobs:
       # One run: scrape, check, and copy into src/data/api when the check
       # passes. A failed check exits 1 here, so nothing is synced or opened.
       - name: Scrape, check and sync into src/data/api
+        id: scrape
         shell: bash
         run: |
           set -o pipefail
@@ -318,13 +331,62 @@ jobs:
         shell: bash
         env:
           BLOOD_SHADOW_DRAIN_TIMEOUT: "120"
+          SCRAPE_OUTCOME: ${{ steps.scrape.outcome }}
         run: |
           set -uo pipefail
           summary_file="${GITHUB_STEP_SUMMARY:-}"
+          watcher_pid="${BLOOD_SHADOW_PID:-}"
+          if [ -z "$watcher_pid" ] && [ -s "$RUNNER_TEMP/blood-shadow/watcher.pid" ]; then
+            watcher_pid=$(tr -d '[:space:]' < "$RUNNER_TEMP/blood-shadow/watcher.pid" 2>/dev/null || true)
+          fi
+          cleanup_watcher() {
+            case "${watcher_pid:-}" in
+              ''|*[!0-9]*) return 0 ;;
+            esac
+            kill -0 "$watcher_pid" 2>/dev/null || return 0
+            cmd=""
+            if [ -r "/proc/$watcher_pid/cmdline" ]; then
+              cmd=$(tr '\0' ' ' < "/proc/$watcher_pid/cmdline" 2>/dev/null || true)
+            else
+              cmd=$(ps -p "$watcher_pid" -o command= 2>/dev/null || true)
+            fi
+            case "$cmd" in
+              *blood_shadow.py*) ;;
+              *) return 0 ;;
+            esac
+            kill "$watcher_pid" 2>/dev/null || true
+            for _ in 1 2 3 4 5; do
+              kill -0 "$watcher_pid" 2>/dev/null || return 0
+              sleep 0.2
+            done
+            kill -9 "$watcher_pid" 2>/dev/null || true
+          }
+          trap cleanup_watcher EXIT
+          trap 'cleanup_watcher; exit 143' TERM
+          trap 'cleanup_watcher; exit 130' INT
           if [ "${BLOOD_SHADOW_STARTED:-}" != "1" ]; then
             msg="Blood parity sidecar was not started; data refresh is unaffected."
             echo "::error title=Blood parity skipped::$msg"
             log="$RUNNER_TEMP/blood-shadow/watcher.log"
+            {
+              printf '\n### Blood shadow parity\n\n%s\n' "$msg"
+              if [ -s "$log" ]; then
+                printf '\n```text\n'
+                tail -n 80 "$log"
+                printf '\n```\n'
+              fi
+            } >> "${summary_file:-/dev/null}"
+            if [ -s "$log" ]; then
+              echo "--- watcher log tail ---"
+              tail -n 80 "$log" || true
+            fi
+            exit 2
+          fi
+          log="${BLOOD_SHADOW_REPORT%/*}/watcher.log"
+          if [ "${SCRAPE_OUTCOME:-}" != "success" ]; then
+            cleanup_watcher
+            msg="Blood parity sidecar is incomplete: the authoritative scrape did not succeed (outcome: ${SCRAPE_OUTCOME:-unknown}); data refresh is unaffected."
+            echo "::error title=Blood parity aborted::$msg"
             {
               printf '\n### Blood shadow parity\n\n%s\n' "$msg"
               if [ -s "$log" ]; then
@@ -345,8 +407,8 @@ jobs:
           while [ ! -s "$BLOOD_SHADOW_REPORT" ] && [ "$SECONDS" -lt "$deadline" ]; do
             sleep 0.5
           done
-          log="${BLOOD_SHADOW_REPORT%/*}/watcher.log"
           if [ ! -s "$BLOOD_SHADOW_REPORT" ]; then
+            cleanup_watcher
             msg="Blood parity watcher did not write a report within ${poll_seconds}s of the done marker; data refresh is unaffected."
             echo "::error title=Blood parity timeout::$msg"
             {

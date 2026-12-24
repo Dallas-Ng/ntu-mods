@@ -40,7 +40,6 @@ import { Button } from "@/components/ui/button"
 import { ResponsiveModal } from "@/components/ui/responsive-modal"
 
 const NO_CHANGES: TimetableChange[] = []
-const NO_CHOICES: Record<string, ChangeChoice> = {}
 
 /** Few enough to compare without scrolling. */
 const SHORT_LIST = 3
@@ -216,15 +215,24 @@ const TimetableChangesDialog = () => {
     [ready, planSemesters, timetableIndex, timetable, acceptedClasses, data]
   )
 
-  const [picked, setPicked] = useState<{
-    changes: TimetableChange[]
-    choices: Record<string, ChangeChoice>
-    step: number
-  }>({ changes: NO_CHANGES, choices: NO_CHOICES, step: 0 })
-  // Choices answer one set of changes. Newer data or another plan asks again.
-  const isCurrent = picked.changes === changes
-  const pickedChoices = isCurrent ? picked.choices : NO_CHOICES
-  const step = isCurrent ? picked.step : 0
+  // Fresh data can arrive while the student is answering. An answer holds for
+  // as long as the change it was about reads the same, so it is kept by content.
+  const answerKeys = useMemo(
+    () =>
+      Object.fromEntries(
+        changes.map((change) => [
+          change.moduleKey,
+          JSON.stringify([timetableIndex, change])
+        ])
+      ),
+    [changes, timetableIndex]
+  )
+  const review = Object.values(answerKeys).join()
+  const [answers, setAnswers] = useState<Record<string, ChangeChoice>>({})
+  const [position, setPosition] = useState({ review: "", step: 0 })
+  // Another set of changes starts again from its first screen.
+  const step = position.review === review ? position.step : 0
+  const goTo = (next: number) => setPosition({ review, step: next })
 
   const choices = useMemo(
     () => ({
@@ -232,12 +240,23 @@ const TimetableChangesDialog = () => {
       // has no default, so a bad scrape cannot remove a course unseen.
       ...Object.fromEntries(
         changes
-          .filter(({ kind }) => kind === "updated")
+          .filter(({ kind }) => kind === "updated" || kind === "index-back")
           .map(({ moduleKey }) => [moduleKey, { action: "keep" } as const])
       ),
-      ...pickedChoices
+      ...Object.fromEntries(
+        changes.flatMap(({ moduleKey }): [string, ChangeChoice][] => {
+          const answer = answers[answerKeys[moduleKey]]
+          if (!answer) return []
+          // The index picked may itself have been dropped since.
+          return answer.action === "switch" &&
+            answer.index &&
+            !indexes[moduleKey]?.[answer.index]
+            ? [[moduleKey, { action: "switch" }]]
+            : [[moduleKey, answer]]
+        })
+      )
     }),
-    [changes, pickedChoices]
+    [changes, answers, answerKeys, indexes]
   )
   const steps = useMemo(() => groupIntoSteps(changes), [changes])
 
@@ -264,7 +283,12 @@ const TimetableChangesDialog = () => {
     }
     for (const { moduleKey } of changes) {
       if (moduleKey in next)
-        accepted[moduleKey] = acceptClass(data, moduleKey, next[moduleKey])
+        accepted[moduleKey] = acceptClass(
+          data,
+          moduleKey,
+          next[moduleKey],
+          accepted[moduleKey]
+        )
       else delete accepted[moduleKey]
     }
     confirmChanges(timetableIndex, next, accepted)
@@ -282,28 +306,20 @@ const TimetableChangesDialog = () => {
 
   const current = steps[step]
   if (!current) return null
+  const [change] = current
+  const { moduleKey, indexKey, kind } = change
   const isLast = step === steps.length - 1
   const nextLabel = isLast ? "Update timetable" : "Next"
 
   const choose = (moduleKey: string, choice: ChangeChoice) =>
-    setPicked({
-      changes,
-      step,
-      choices: { ...pickedChoices, [moduleKey]: choice }
-    })
+    setAnswers((prev) => ({ ...prev, [answerKeys[moduleKey]]: choice }))
   /** Goes on, first noting an answer that needs no further input. */
-  const advance = (answer?: Record<string, ChangeChoice>) => {
-    if (isLast) handleConfirm({ ...choices, ...answer })
-    else
-      setPicked({
-        changes,
-        step: step + 1,
-        choices: { ...pickedChoices, ...answer }
-      })
+  const advance = (answer?: ChangeChoice) => {
+    if (answer) choose(moduleKey, answer)
+    if (!isLast) goTo(step + 1)
+    else handleConfirm(answer ? { ...choices, [moduleKey]: answer } : choices)
   }
 
-  const [change] = current
-  const { moduleKey, indexKey, kind } = change
   const choice: ChangeChoice | undefined = choices[moduleKey]
   const options = indexes[moduleKey] ?? {}
   const { [moduleKey]: _own, ...others } = planSlots
@@ -367,7 +383,7 @@ const TimetableChangesDialog = () => {
         {kind === "index-gone" ? (
           <Button
             variant="outline"
-            onClick={() => advance({ [moduleKey]: { action: "remove" } })}>
+            onClick={() => advance({ action: "remove" })}>
             Remove course
           </Button>
         ) : (
@@ -391,18 +407,23 @@ const TimetableChangesDialog = () => {
     )
     buttons = (
       <>
-        <Button
-          variant="outline"
-          onClick={() => advance({ [moduleKey]: { action: "keep" } })}>
+        <Button variant="outline" onClick={() => advance({ action: "keep" })}>
           Keep it
         </Button>
-        <Button onClick={() => advance({ [moduleKey]: { action: "remove" } })}>
-          Remove it
-        </Button>
+        <Button onClick={() => advance({ action: "remove" })}>Remove it</Button>
       </>
     )
   } else {
-    const [first, ...rest] = describeChange(change)
+    const [first, ...rest] =
+      kind === "index-back"
+        ? [
+            {
+              about: "class" as const,
+              now: `Index ${indexKey} is offered again`,
+              was: "It is back on your timetable."
+            }
+          ]
+        : describeChange(change)
     headline = first.now
     const hasNewTime = [first, ...rest].some(
       ({ about }) => about === "time" || about === "class"
@@ -449,7 +470,7 @@ const TimetableChangesDialog = () => {
             <Progress
               step={step}
               total={steps.length}
-              onBack={() => setPicked({ ...picked, step: step - 1 })}
+              onBack={() => goTo(step - 1)}
             />
           )}
           {course && (
@@ -473,8 +494,8 @@ const TimetableChangesDialog = () => {
             <Button
               variant="ghost"
               className="text-muted-foreground w-full"
-              onClick={() => advance({ [moduleKey]: { action: "keep" } })}>
-              Decide later
+              onClick={() => advance({ action: "keep" })}>
+              Keep {indexKey} anyway
             </Button>
           )}
         </div>

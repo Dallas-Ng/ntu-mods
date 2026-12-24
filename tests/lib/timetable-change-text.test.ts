@@ -46,6 +46,20 @@ describe("describeChange", () => {
     ])
   })
 
+  it("says when only some weeks go online", () => {
+    expect(
+      text([
+        tut({ 5: "Teaching Wk2-9,11-13" }),
+        tut({ 4: "ONLINE", 5: "Teaching Wk10" })
+      ])
+    ).toEqual([
+      [
+        "Your Monday tutorial is now online in week 10",
+        "Other weeks stay in TR1."
+      ]
+    ])
+  })
+
   it("covers added and removed classes and exams", () => {
     expect(text([tut()], [])).toEqual([
       ["You have a new tutorial on Monday, 1.30 pm", undefined]

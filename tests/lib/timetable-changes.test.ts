@@ -59,6 +59,60 @@ describe("findTimetableChanges", () => {
     ).toEqual([])
   })
 
+  it("ignores remarks that are written differently but mean the same", () => {
+    const written = (remarks: string) =>
+      data({ indexes: { SC1000: { "10001": [slot({ remarks })] } } })
+    const before = acceptClass(written("Teaching Wk2-4"), "SC1000", "10001")
+    expect(
+      findTimetableChanges(
+        plan,
+        { SC1000: before },
+        written("Teaching Wk2,3,4")
+      )
+    ).toEqual([])
+  })
+
+  it("ignores a room that is only punctuated differently", () => {
+    const at = (venue: string) =>
+      data({ indexes: { SC1000: { "10001": [slot({ venue })] } } })
+    const entry = acceptClass(at("RPR SR1"), "SC1000", "10001")
+    expect(
+      findTimetableChanges(plan, { SC1000: entry }, at("RPR-SR1"))
+    ).toEqual([])
+    expect(
+      findTimetableChanges(plan, { SC1000: entry }, at("RPR-SR2"))
+    ).toHaveLength(1)
+  })
+
+  it("does not call a class removed when only its online week went", () => {
+    const room = slot({ remarks: "Teaching Wk2-9" })
+    const online = slot({ venue: "ONLINE", remarks: "Teaching Wk10" })
+    const both = data({ indexes: { SC1000: { "10001": [room, online] } } })
+    const one = data({ indexes: { SC1000: { "10001": [room] } } })
+    const review = (from: TimetableData, to: TimetableData) => {
+      const [change] = findTimetableChanges(
+        plan,
+        { SC1000: acceptClass(from, "SC1000", "10001") },
+        to
+      )
+      return compareClasses(change.was, change.now)
+    }
+    expect(review(both, one)).toMatchObject([
+      { status: "changed", fields: [{ label: "Venue" }, { label: "Weeks" }] }
+    ])
+    expect(review(one, both)).toMatchObject([{ status: "changed" }])
+  })
+
+  it("compares a later exam with the last one seen when exams fail", () => {
+    const failed = data({ exams: {} })
+    const entry = acceptClass(failed, "SC1000", "10001", accepted.SC1000)
+    expect(entry.exam).toContain("1 May 2027")
+    const none = data({ exams: { SC2000: exam("1 May 2027") } })
+    expect(
+      acceptClass(none, "SC1000", "10001", accepted.SC1000).exam
+    ).toBeNull()
+  })
+
   it("lists only the classes that differ", () => {
     const [change] = findTimetableChanges(
       plan,
@@ -77,7 +131,8 @@ describe("findTimetableChanges", () => {
       accepted,
       data({ exams: { SC1000: exam("5 May 2027") } })
     )
-    expect(change).toMatchObject({ kind: "updated", was: [], now: [] })
+    expect(change).toMatchObject({ kind: "updated" })
+    expect(compareClasses(change.was, change.now)).toEqual([])
     expect(change.exam?.now).toContain("5 May 2027")
   })
 
@@ -104,9 +159,15 @@ describe("findTimetableChanges", () => {
     const kept = { SC1000: acceptClass(gone, "SC1000", "10001") }
     expect(findTimetableChanges(plan, kept, gone)).toEqual([])
     expect(findTimetableChanges(plan, kept, data())[0]).toMatchObject({
-      kind: "updated",
-      was: []
+      kind: "index-back"
     })
+    // Its exam going later is no reason to ask about it again.
+    expect(
+      findTimetableChanges(plan, kept, {
+        ...gone,
+        exams: { SC2000: exam("1 May 2027") }
+      })
+    ).toEqual([])
   })
 })
 

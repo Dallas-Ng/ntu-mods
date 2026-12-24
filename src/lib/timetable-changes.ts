@@ -43,10 +43,11 @@ export interface TimetableData {
 export interface TimetableChange {
   moduleKey: string
   indexKey: string
-  kind: "updated" | "index-gone" | "course-gone"
-  /** Classes that are no longer there. */
+  /** "index-back": was gone, kept by the student, and is offered again. */
+  kind: "updated" | "index-gone" | "course-gone" | "index-back"
+  /** Every class as last accepted, so a class is compared as a whole. */
   was: AcceptedSlot[]
-  /** Classes that replaced them. */
+  /** Every class as it is now. */
   now: AcceptedSlot[]
   exam?: { was: string | null; now: string | null }
 }
@@ -85,10 +86,13 @@ const examLabel = (
 export const acceptClass = (
   data: TimetableData,
   moduleKey: string,
-  indexKey: string
+  indexKey: string,
+  /** What was accepted before: its exam stands when exams did not load. */
+  previous?: AcceptedClass
 ): AcceptedClass => {
   const slots = data.indexes[moduleKey]?.[indexKey]
-  const exam = examLabel(data, moduleKey)
+  const loaded = examLabel(data, moduleKey)
+  const exam = loaded === undefined ? previous?.exam : loaded
   return {
     semester: data.semester,
     index: indexKey,
@@ -108,12 +112,6 @@ const currentEntry = (
   return entry?.index === indexKey && entry.semester === data.semester
     ? entry
     : undefined
-}
-
-/** Slots of `a` that are not in `b`, whatever order NTU lists them in. */
-const without = (a: AcceptedSlot[], b: AcceptedSlot[]) => {
-  const keys = new Set(b.map((slot) => JSON.stringify(slot)))
-  return a.filter((slot) => !keys.has(JSON.stringify(slot)))
 }
 
 export function findTimetableChanges(
@@ -138,8 +136,8 @@ export function findTimetableChanges(
         : undefined
 
     if (!live) {
-      // Already reviewed and kept.
-      if (entry?.slots === null && !exam) continue
+      // Already reviewed and kept. An exam means little without the index.
+      if (entry?.slots === null) continue
       changes.push({
         moduleKey,
         indexKey,
@@ -157,10 +155,28 @@ export function findTimetableChanges(
     // Never accepted: added or switched by the student just now.
     if (!entry) continue
 
-    const was = without(entry.slots ?? [], live)
-    const now = without(live, entry.slots ?? [])
-    if (was.length || now.length || exam)
-      changes.push({ moduleKey, indexKey, kind: "updated", was, now, exam })
+    if (entry.slots === null) {
+      changes.push({
+        moduleKey,
+        indexKey,
+        kind: "index-back",
+        was: [],
+        now: live,
+        exam
+      })
+      continue
+    }
+
+    // Reordered rows or reworded remarks that mean the same are no news.
+    if (exam || compareClasses(entry.slots, live).length > 0)
+      changes.push({
+        moduleKey,
+        indexKey,
+        kind: "updated",
+        was: entry.slots,
+        now: live,
+        exam
+      })
   }
 
   return changes
@@ -273,6 +289,10 @@ const listVenues = (venues: ClassSummary["venues"], withWeeks: boolean) =>
     .map(([venue, weeks]) => (withWeeks ? `${venue} (${weeks})` : venue))
     .join(", ") || "None"
 
+/** NTU writes one room as "RPR SR1" one day and "RPR-SR1" the next. */
+const roomKey = (venue: string) => venue.replace(/[\s_-]+/g, "-")
+const sameRoom = (a: string, b: string) => roomKey(a) === roomKey(b)
+
 /**
  * Leaves out venues that stay the same. Most classes also have an online week,
  * which would otherwise bury the room that did change.
@@ -281,7 +301,7 @@ const compareVenues = (old: ClassSummary, next: ClassSummary) => {
   const without = (from: ClassSummary, other: ClassSummary) =>
     from.venues.filter(
       ([venue, weeks]) =>
-        !other.venues.some(([v, w]) => v === venue && w === weeks)
+        !other.venues.some(([v, w]) => sameRoom(v, venue) && w === weeks)
     )
   const was = without(old, next)
   const now = without(next, old)
@@ -292,6 +312,12 @@ const compareVenues = (old: ClassSummary, next: ClassSummary) => {
     now: listVenues(now, !sameWeeks && next.venues.length > 1)
   }
 }
+
+const venueNames = ({ venues }: ClassSummary) =>
+  venues
+    .map(([venue]) => roomKey(venue))
+    .sort()
+    .join()
 
 const summariseClasses = (slots: AcceptedSlot[]): ClassSummary[] => {
   const classes = new Map<string, AcceptedSlot[]>()
@@ -357,7 +383,10 @@ const FIELDS = [
   ["Group", "group"]
 ] as const
 
-/** Pairs each old class with its new version, and keeps only what differs. */
+/**
+ * Pairs each old class with its new version, and keeps only what differs. Empty
+ * when a student would see no difference.
+ */
 export function compareClasses(
   was: AcceptedSlot[],
   now: AcceptedSlot[]
@@ -377,19 +406,28 @@ export function compareClasses(
       if (match < 0) continue
       const [next] = after.splice(match, 1)
       before.splice(before.indexOf(old), 1)
-      changes.push({
-        type: typeName(next.type),
-        time: next.time,
-        status: "changed",
-        fields: FIELDS.filter(([, key]) => old[key] !== next[key]).map(
-          ([label, key]) => ({
-            label,
-            ...(key === "venue"
-              ? compareVenues(old, next)
-              : { was: old[key], now: next[key] })
-          })
-        )
-      })
+      const fields = FIELDS.map(([label, key]) => ({
+        label,
+        ...(key === "venue"
+          ? compareVenues(old, next)
+          : { was: old[key], now: next[key] })
+      })).filter(
+        ({ label, was, now }) =>
+          was !== now &&
+          // Same rooms for other weeks: the weeks already say so.
+          !(
+            label === "Venue" &&
+            old.weeks !== next.weeks &&
+            venueNames(old) === venueNames(next)
+          )
+      )
+      if (fields.length > 0)
+        changes.push({
+          type: typeName(next.type),
+          time: next.time,
+          status: "changed",
+          fields
+        })
     }
   }
 

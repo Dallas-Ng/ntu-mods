@@ -60,11 +60,32 @@ const when = (time: string) => {
 const typeName = (type: string) =>
   /[a-z]/.test(type) ? type.toLowerCase() : type
 
-const inVenue = (venue: string) =>
-  venue === "ONLINE" ? "online" : `in ${venue}`
+/** "Wk10" to "week 10", "Every week" to "every week". */
+const weeksText = (weeks: string) =>
+  weeks.startsWith("Wk")
+    ? `${/^Wk\d+$/.test(weeks) ? "week" : "weeks"} ${weeks.slice(2)}`
+    : weeks.toLowerCase()
 
 const inWeeks = (weeks: string) =>
-  weeks.startsWith("Wk") ? `in weeks ${weeks.slice(2)}` : weeks.toLowerCase()
+  `${weeks.startsWith("Wk") ? "in " : ""}${weeksText(weeks)}`
+
+/** "TR1", or "TR1 (Wk2-9), ONLINE (Wk10)" when rooms take turns. */
+const inVenue = (venue: string) => {
+  const text = venue
+    .replaceAll("ONLINE", "online")
+    .replace(/\((Wk[^)]*|Every week)\)/g, (_, weeks) => `(${weeksText(weeks)})`)
+  return text.startsWith("online") ? text : `in ${text}`
+}
+
+/** The weeks that went online, when the room is otherwise the same. */
+const newOnlineWeeks = (was: string, now: string) => {
+  const parts = now.split(/(?<=\)), /)
+  const weeks = parts
+    .map((part) => /^ONLINE \((Wk.*)\)$/.exec(part)?.[1])
+    .find(Boolean)
+  const roomStays = parts.some((part) => part.startsWith(`${was} (`))
+  return parts.length === 2 && roomStays && was !== "ONLINE" ? weeks : undefined
+}
 
 const describeMove = (type: string, was: string, now: string): ChangeText => {
   const from = parseTime(was)
@@ -102,6 +123,13 @@ const describeClass = (change: ClassChange): ChangeText[] => {
     if (label === "Venue") {
       if (now === "None")
         return { about: "venue", now: `${name} is no longer ${inVenue(was)}` }
+      const online = newOnlineWeeks(was, now)
+      if (online)
+        return {
+          about: "venue",
+          now: `${name} is now online ${inWeeks(online)}`,
+          was: `Other weeks stay in ${was}.`
+        }
       return {
         about: "venue",
         now: `${name} is now ${inVenue(now)}`,
@@ -154,6 +182,7 @@ export function groupIntoSteps(changes: TimetableChange[]) {
   const kinds: TimetableChange["kind"][] = [
     "index-gone",
     "course-gone",
+    "index-back",
     "updated"
   ]
   const isVenueOnly = (change: TimetableChange) =>

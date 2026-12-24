@@ -14,7 +14,7 @@ import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 type Props = ModuleOffering & { code: string; year: string; semester: string }
 
 const props: Props = Astro.props
-const { title, description, canonical, markdownFor } =
+const { title, description, canonical, markdownFor, ogImage, ogImageAlt } =
   getOfferingHeadMeta(props)
 ---
 
@@ -23,6 +23,8 @@ const { title, description, canonical, markdownFor } =
   description={description}
   canonical={canonical}
   markdownFor={markdownFor}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
   noTitleSuffix>
   <Fragment set:html={renderOfferingBodyHtml(props)} />
 </BaseLayout>

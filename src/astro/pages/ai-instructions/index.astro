@@ -1,5 +1,6 @@
 ---
 import { webPageJsonLd } from "@/lib/json-ld"
+import { pageImageUrl } from "@/lib/og/image-url"
 import AiInstructionsContent from "@/components/ai-instructions/ai-instructions-content"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
@@ -22,6 +23,8 @@ const jsonLd = webPageJsonLd({
   title={title}
   description={description}
   canonical="/ai-instructions"
+  ogImage={pageImageUrl("/ai-instructions")}
+  ogImageAlt="The NTUMods reference file that AI assistants such as Claude and ChatGPT can read"
   noTitleSuffix>
   <JsonLd data={jsonLd} />
   <AiInstructionsContent facts={facts} />

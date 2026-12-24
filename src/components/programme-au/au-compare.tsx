@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import {
   CATEGORY_SHORT_LABELS,
   computeBucketTargets,
+  DEFAULT_COMPARE_IDS,
   getLatestProgrammeAuCohort,
   getProgrammeAuCohort,
   resolveAu
@@ -21,17 +22,10 @@ import {
   minorFitShort
 } from "./au-shared"
 
-// Shown until the student picks their own.
-const DEFAULT_IDS = [
-  "single-major/computer-science-pi",
-  "single-major/data-science-and-artificial-intelligence",
-  "single-major/computer-engineering-pi"
-]
-
 type Slots = [string, string, string]
 
 function defaultSlots(programmes: ProgrammeAuEntry[]): Slots {
-  const existing = DEFAULT_IDS.filter((id) =>
+  const existing = DEFAULT_COMPARE_IDS.filter((id) =>
     programmes.some((entry) => entry.id === id)
   )
   return [existing[0] ?? "", existing[1] ?? "", existing[2] ?? ""]

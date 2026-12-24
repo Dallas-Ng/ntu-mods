@@ -103,6 +103,8 @@ const DESCRIPTION = 2
 const CANONICAL = 3
 const MARKDOWN = 4
 const BODY = 5
+const IMAGE = 6
+const IMAGE_ALT = 7
 
 const SHELL_TOKENS = [
   {
@@ -116,7 +118,9 @@ const SHELL_TOKENS = [
     slot: () => CANONICAL
   },
   { text: markdownPath("/__OFFERING_MARKDOWN__"), slot: () => MARKDOWN },
-  { text: "__OFFERING_BODY__", slot: () => BODY }
+  { text: "__OFFERING_BODY__", slot: () => BODY },
+  { text: "__OFFERING_IMAGE__", slot: () => IMAGE },
+  { text: "__OFFERING_IMAGE_ALT__", slot: () => IMAGE_ALT }
 ]
 
 function tokenizeShell(template) {
@@ -142,7 +146,9 @@ function tokenizeShell(template) {
     DESCRIPTION,
     CANONICAL,
     MARKDOWN,
-    BODY
+    BODY,
+    IMAGE,
+    IMAGE_ALT
   ]) {
     if (!slots.includes(slot))
       throw new Error(`Offering shell is missing sentinel slot ${slot}`)

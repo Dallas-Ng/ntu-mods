@@ -6,11 +6,11 @@ import {
   PUBLIC_SURFACES,
   surfaceTableLabel
 } from "@/lib/developers/surfaces"
+import { STATUS_CODES } from "@/lib/developers/status-codes"
 import DocHeading from "@/astro/components/DocHeading.astro"
 import DevDocsLayout from "@/astro/layouts/DevDocsLayout.astro"
 import Term from "@/astro/components/Term.astro"
 import { TextLink } from "@/components/ui/text-link"
-import { MAX_BODY_KB } from "@/lib/mcp/limits"
 
 export const prerender = true
 
@@ -34,34 +34,6 @@ const cachedSurfaces = PUBLIC_SURFACES.flatMap((s) =>
 const corsRestPaths = PUBLIC_SURFACES.filter(
   (s) => s.kind === "rest" && s.cors
 ).map((s) => s.path)
-
-const codes = [
-  ["200", "Success."],
-  [
-    "308",
-    "The module URL was not canonical. Follow the `Location` header, or send an uppercase code and no query string."
-  ],
-  [
-    "400",
-    "Invalid request parameter: a bad module code (must be 2 to 12 letters and digits), or an invalid query parameter on `/api/programme-au`."
-  ],
-  [
-    "404",
-    "No such module, programme id or semester file. The error body names what was missing."
-  ],
-  [
-    "429",
-    "Too many requests. Wait the number of seconds in `Retry-After`, then try again."
-  ],
-  [
-    "503",
-    "The service is temporarily unavailable or switched off. Wait the seconds in `Retry-After`, and do not retry in a tight loop."
-  ],
-  [
-    "403, 405, 413, 415",
-    `MCP only: a browser on another site, a method other than POST, a body over ${MAX_BODY_KB} KB, or a body that is not JSON.`
-  ]
-]
 ---
 
 <DevDocsLayout
@@ -133,7 +105,7 @@ const codes = [
         </thead>
         <tbody>
           {
-            codes.map(([status, meaning]) => (
+            STATUS_CODES.map(({ code: status, meaning }) => (
               <tr>
                 <td class="whitespace-nowrap">
                   <code>{status}</code>

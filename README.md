@@ -142,6 +142,6 @@ The source code in this repository is released under the [MIT License](LICENSE.t
 
 - **Course data (`src/data/`, `scraper/data/`):** Underlying NTU module, class index, exam, academic calendar and programme AU data originates from public NTU sources and is not covered by the MIT licence. NTUMods grants no licence over NTU's underlying data; reuse is subject to NTU's rights and terms.
 - **Articles (`content/articles/`):** Remain with their authors unless stated otherwise.
-- **Fonts (`scripts/fonts/source/`):** The bundled Inter font is licensed under the SIL Open Font License (see `OFL-Inter.txt`).
+- **Fonts (`scripts/fonts/source/`):** Bundled fonts are licensed under the SIL Open Font License (see the `OFL-*.txt` files there).
 
 For questions or data enquiries, email [feedback@ntumods.com](mailto:feedback@ntumods.com).

@@ -230,6 +230,8 @@ describe("config parity", () => {
       ...new Set([
         ...configImports,
         "@posthog/cli",
+        "@resvg/resvg-wasm",
+        "satori",
         "tailwindcss",
         "tsx",
         "wrangler"

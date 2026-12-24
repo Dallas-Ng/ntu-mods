@@ -1,16 +1,6 @@
 "use client"
 
-import {
-  BookOpen,
-  Bot,
-  Calculator,
-  ClipboardCheck,
-  GraduationCap,
-  Scale,
-  Smartphone,
-  TrendingUp,
-  type LucideIcon
-} from "lucide-react"
+import { BookOpen } from "lucide-react"
 
 import { siteConfig } from "@/config/site"
 import { track } from "@/lib/analytics"
@@ -19,17 +9,8 @@ import { cardVariants, controlOnCard } from "@/components/ui/card"
 import { CardCta } from "@/components/ui/text-link"
 import { SectionHeading } from "@/components/header"
 import { NewBadge } from "@/components/new-dot"
+import { TOOL_ICONS } from "@/components/tools/tool-icons"
 import { TOOL_PREVIEWS } from "@/components/tools/tool-previews"
-
-const TOOL_ICONS: Record<string, LucideIcon> = {
-  "/tools/fgo-optimiser": TrendingUp,
-  "/tools/cgpa-planner": Calculator,
-  "/tools/degree-audit": ClipboardCheck,
-  "/tools/au-requirements": GraduationCap,
-  "/tools/compare-programmes": Scale,
-  "/screenshot": Smartphone,
-  "/developers/mcp": Bot
-}
 
 const CATEGORIES = [
   {

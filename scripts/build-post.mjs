@@ -53,7 +53,18 @@ async function main() {
   ])
   await runAll("stage 2", [
     ["offering pages", TSX, ["scripts/build-offering-pages.mjs"]],
-    ["markdown", TSX, ["scripts/build-markdown.mjs"]]
+    ["markdown", TSX, ["scripts/build-markdown.mjs"]],
+    [
+      "social cards",
+      TSX,
+      [
+        "scripts/og/generate.mts",
+        "--pages",
+        "--fallback",
+        "--out",
+        "dist/client/og"
+      ]
+    ]
   ])
 }
 

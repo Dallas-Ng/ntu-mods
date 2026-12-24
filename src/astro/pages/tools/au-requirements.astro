@@ -1,4 +1,5 @@
 ---
+import { pageImageUrl } from "@/lib/og/image-url"
 import { siteConfig } from "@/config/site"
 import {
   breadcrumbListJsonLd,
@@ -92,8 +93,8 @@ const breadcrumbs = [
   title={title}
   description={desc}
   canonical="/tools/au-requirements"
-  ogImage={`${siteConfig.url}/og/links.png`}
-  ogImageAlt="NTUMods Programme AU Requirements: AU breakdown by programme for the AY2026-27 Year 1 intake"
+  ogImage={pageImageUrl("/tools/au-requirements")}
+  ogImageAlt="NTUMods Programme AU Requirements: AU breakdown by programme"
   size="md"
   containerClassName="space-y-8">
   <JsonLd

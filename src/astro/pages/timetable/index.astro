@@ -15,6 +15,7 @@ import {
 import { siteConfig } from "@/config/site"
 import { formatCount } from "@/lib/format"
 import { webApplicationJsonLd } from "@/lib/json-ld"
+import { pageImageUrl } from "@/lib/og/image-url"
 import { LATEST_SEMESTER_LABEL } from "@/lib/semesters"
 import { getLatestSemester, getSemesterCounts } from "@/lib/server/db/repo"
 import { cardVariants } from "@/components/ui/card"
@@ -110,8 +111,8 @@ const GUIDES = [
   title={siteConfig.metatags.timetable.title}
   description={siteConfig.metatags.timetable.desc}
   canonical="/timetable"
-  ogImage={`${siteConfig.url}/og/timetable.png`}
-  ogImageAlt="NTUMods timetable planner showing a weekly NTU class schedule with lectures, tutorials and labs">
+  ogImage={pageImageUrl("/timetable")}
+  ogImageAlt="NTUMods timetable planner showing a clash-free week of NTU classes">
   <JsonLd
     data={webApplicationJsonLd({
       path: "/timetable",

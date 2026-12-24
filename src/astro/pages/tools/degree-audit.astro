@@ -1,4 +1,5 @@
 ---
+import { pageImageUrl } from "@/lib/og/image-url"
 import { siteConfig } from "@/config/site"
 import {
   breadcrumbListJsonLd,
@@ -87,7 +88,7 @@ const breadcrumbs = [
   title={title}
   description={desc}
   canonical="/tools/degree-audit"
-  ogImage={`${siteConfig.url}/og/links.png`}
+  ogImage={pageImageUrl("/tools/degree-audit")}
   ogImageAlt="NTUMods Degree Audit Checker: AU progress across Core, Major PE, ICC and BDE requirements"
   size="md"
   containerClassName="space-y-8">

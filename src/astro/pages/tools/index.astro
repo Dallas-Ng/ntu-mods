@@ -1,4 +1,5 @@
 ---
+import { pageImageUrl } from "@/lib/og/image-url"
 import { ChevronRight } from "lucide-react"
 
 import { siteConfig } from "@/config/site"
@@ -46,8 +47,8 @@ const MORE = [
   title={title}
   description={desc}
   canonical="/tools"
-  ogImage={`${siteConfig.url}/og/links.png`}
-  ogImageAlt="NTUMods student tools: FGO Optimiser and timetable wallpaper maker"
+  ogImage={pageImageUrl("/tools")}
+  ogImageAlt="NTUMods student tools: FGO Optimiser, CGPA Planner, Degree Audit Checker and Programme AU Requirements"
   size="md"
   containerClassName="space-y-8">
   <JsonLd

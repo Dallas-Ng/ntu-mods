@@ -1,5 +1,6 @@
 ---
 import { siteConfig } from "@/config/site"
+import { pageImageUrl } from "@/lib/og/image-url"
 import SharePageContent from "@/components/timetable/share-page-content"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -10,6 +11,8 @@ export const prerender = true
   title={siteConfig.metatags.share.title}
   description={siteConfig.metatags.share.desc}
   canonical="/share"
+  ogImage={pageImageUrl("/share")}
+  ogImageAlt="A timetable shared on NTUMods, to view and copy into your own plan"
   noindex>
   <SharePageContent client:load />
 </BaseLayout>

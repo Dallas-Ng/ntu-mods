@@ -9,6 +9,8 @@ overrides:
   postcss-selector-parser: ^6.1.6
   # GHSA ws pong DoS; miniflare and @cloudflare/vite-plugin pin 8.21/8.22. Drop once they ship >=8.23.
   ws@>=8.0.0 <8.23.0: ^8.23.0
+  # GHSA domutils DoS; svgo (via astro) pins css-select 6, which wants domutils 3. Drop once svgo ships css-select 7.
+  domutils@<4.1.0: ^4.1.0
 
 patchedDependencies:
   '@astrojs/react@6.0.6': patches/@astrojs__react@6.0.6.patch

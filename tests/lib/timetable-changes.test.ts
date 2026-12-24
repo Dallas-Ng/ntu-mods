@@ -4,6 +4,7 @@ import {
   acceptClass,
   applyChoices,
   compareClasses,
+  compareExams,
   findClashes,
   findTimetableChanges,
   recordOwnEdits,
@@ -210,8 +211,28 @@ describe("compareClasses", () => {
         c.status
       ])
     ).toEqual([
-      ["Laboratory", "added"],
+      ["Lab", "added"],
       ["Tutorial", "removed"]
     ])
+  })
+})
+
+describe("compareExams", () => {
+  const exam = (date: string, time = "9.00 am - 11.00 am") =>
+    `${date} April 2027, ${time}`
+
+  it("shows only the part that moved", () => {
+    expect(compareExams(exam("27"), exam("28"))).toEqual({
+      was: "27 April",
+      now: "28 April"
+    })
+    expect(compareExams(exam("27"), exam("27", "1.00 pm - 3.00 pm"))).toEqual({
+      was: "9.00 am - 11.00 am",
+      now: "1.00 pm - 3.00 pm"
+    })
+    expect(compareExams(null, exam("27"))).toEqual({
+      was: "none",
+      now: "27 April, 9.00 am - 11.00 am"
+    })
   })
 })

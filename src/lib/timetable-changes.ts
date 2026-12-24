@@ -344,7 +344,9 @@ export function compareClasses(
   const after = summariseClasses(now)
   const changes: ClassChange[] = []
   const typeName = (type: string) =>
-    (COURSE_TYPE as Record<string, string>)[type] ?? type
+    type === "LAB"
+      ? "Lab"
+      : ((COURSE_TYPE as Record<string, string>)[type] ?? type)
 
   for (const keyOf of PAIR_BY) {
     // A copy, because matched classes are taken out along the way.
@@ -372,6 +374,21 @@ export function compareClasses(
       fields: []
     }))
   return [...changes, ...rest(after, "added"), ...rest(before, "removed")]
+}
+
+/** The part of an exam that moved: its date, its time, or both. */
+export function compareExams(was: string | null, now: string | null) {
+  // The year never tells two exams of one semester apart.
+  const split = (exam: string) => exam.replace(/ \d{4}, /, ", ").split(", ")
+  if (was && now) {
+    const [wasDate, wasTime] = split(was)
+    const [nowDate, nowTime] = split(now)
+    if (wasTime === nowTime) return { was: wasDate, now: nowDate }
+    if (wasDate === nowDate) return { was: wasTime, now: nowTime }
+  }
+  const label = (exam: string | null) =>
+    exam ? split(exam).join(", ") : "none"
+  return { was: label(was), now: label(now) }
 }
 
 /**

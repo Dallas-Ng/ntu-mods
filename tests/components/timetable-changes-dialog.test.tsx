@@ -80,7 +80,7 @@ const render = async (indexes: Record<string, unknown>) => {
   const dialog = () => document.querySelector('[role="dialog"]')
   const confirm = () =>
     [...document.querySelectorAll("button")].find((b) =>
-      b.textContent?.startsWith("Update timetable")
+      /^(Update timetable|Pick an index)/.test(b.textContent ?? "")
     )
   // The wait lets React finish the closing dialog before jsdom goes away.
   const unmount = async () => {
@@ -142,7 +142,7 @@ describe("TimetableChangesDialog", () => {
     const { dialog, confirm, unmount } = await render({
       SC1000: { "10002": [slot(2)] }
     })
-    expect(dialog()?.textContent).toContain("Index 10001 is no longer offered")
+    expect(dialog()?.textContent).toContain("Index 10001 is gone")
     expect(confirm()?.disabled).toBe(true)
     await unmount()
   })

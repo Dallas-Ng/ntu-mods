@@ -107,8 +107,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             When NTU changes a class or exam in your saved plan, or drops an
             index, your{" "}
             <ChangelogLink href="/timetable">timetable</ChangelogLink> now shows
-            what it was and what it is now. Keep the index, switch to another or
-            remove the course, then confirm to update your plan.
+            what it was and what it is now. Pick a new index if yours is gone,
+            then update your plan in one click.
           </>
         )
       }

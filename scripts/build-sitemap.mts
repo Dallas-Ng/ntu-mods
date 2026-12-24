@@ -166,7 +166,6 @@ const CORE_ROUTES = [
   "/articles",
   "/calendar",
   "/changelog",
-  "/changelog/data",
   "/developers",
   "/developers/api",
   "/developers/mcp",

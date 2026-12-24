@@ -20,10 +20,10 @@ describe("getDataUpdates", () => {
     expect(new Set(slugs).size).toBe(slugs.length)
   })
 
-  it("links every entry to /changelog/data#<slug>", () => {
+  it("links every entry to /changelog#<slug>", () => {
     for (const entry of updates) {
-      expect(entry.href.startsWith("/changelog/data#")).toBe(true)
-      expect(entry.href).toBe(`/changelog/data#${entry.slug}`)
+      expect(entry.href.startsWith("/changelog#")).toBe(true)
+      expect(entry.href).toBe(`/changelog#${entry.slug}`)
     }
   })
 

@@ -69,6 +69,10 @@ export const formatShortDate = (date: string) => formatDate(date, true)
 /** "2026-09-03" -> "3 September 2026" */
 export const formatLongDate = (date: string) => formatDate(date, false)
 
+/** "2026-09-03" -> "September 2026" */
+export const formatMonthYear = (date: string) =>
+  formatLongDate(date).replace(/^\d+ /, "")
+
 const WEEKDAYS = [
   "Sunday",
   "Monday",

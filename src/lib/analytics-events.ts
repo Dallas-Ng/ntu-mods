@@ -25,7 +25,6 @@ export const ANALYTICS_EVENTS = [
   "cgpa_transcript_loaded",
   "cgpa_upload_failed",
   "cgpa_what_if_used",
-  "changelog_filter_changed",
   "changelog_opened",
   "custom_course_created",
   "custom_course_deleted",

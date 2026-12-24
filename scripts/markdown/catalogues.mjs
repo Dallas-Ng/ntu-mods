@@ -61,7 +61,7 @@ export function changelog({ document, content }) {
   )) {
     const label = document.createElement("strong")
     label.textContent = badge.textContent
-    badge.replaceWith(label, " | ")
+    badge.replaceWith(label)
   }
   for (const heading of Array.from(
     content.querySelectorAll("[data-markdown-subheading]")

@@ -1,59 +1,53 @@
-import { isValidElement, type ReactNode } from "react"
-
 import { formatUpdatedDate } from "@/lib/freshness"
-import { getDataUpdates } from "@/lib/server/data-updates"
+import { getDataUpdates, plainText } from "@/lib/server/data-updates"
+import { statusListClass } from "@/components/nav/status-card"
 import { TextLink } from "@/components/ui/text-link"
 
 /**
- * The text of a changelog entry without its markup: links and emphasis become
- * their words, so the summary reads as plain text.
+ * The latest days the data changed, for /developers/freshness: one row a day,
+ * its date linking to that day in the changelog. Rendered on the server only.
+ * It reads the changelog itself because the entries hold JSX, which cannot be
+ * passed in as a prop from an .astro page.
  */
-const plainText = (node: ReactNode): string => {
-  if (node == null || typeof node === "boolean") return ""
-  if (typeof node === "string" || typeof node === "number") return String(node)
-  if (Array.isArray(node)) return node.map(plainText).join("")
-  if (isValidElement<{ children?: ReactNode }>(node))
-    return plainText(node.props.children)
-  return ""
-}
+const DataUpdates = ({ limit = 3 }: { limit?: number }) => {
+  const updates = getDataUpdates()
+  const days = [...new Set(updates.map(({ date }) => date))].slice(0, limit)
 
-/**
- * The latest data refreshes from the changelog, for /developers/freshness: a
- * date, the release title linking to its changelog entry, and the first two
- * lines of what changed. Rendered on the server only. It reads the changelog
- * itself because the entries hold JSX, which cannot be passed in as a prop from
- * an .astro page.
- */
-const DataUpdates = ({ limit = 3 }: { limit?: number }) => (
-  <>
-    <ol className="list-none space-y-4 pl-0">
-      {getDataUpdates()
-        .slice(0, limit)
-        .map((update) => (
-          <li key={update.slug} className="space-y-0.5">
-            <time
-              dateTime={update.date}
-              className="text-muted-foreground block text-xs tabular-nums">
-              {formatUpdatedDate(update.date)}
-            </time>
-            <TextLink
-              href={update.href}
-              variant="subtle"
-              className="text-foreground block font-medium no-underline">
-              {update.title}
-            </TextLink>
-            <p className="text-muted-foreground line-clamp-2">
-              {update.items.map((item) => plainText(item.content)).join(" ")}
-            </p>
-          </li>
-        ))}
-    </ol>
-    <p>
-      <TextLink href="/changelog/data" variant="action" arrow>
-        See every data update
-      </TextLink>
-    </p>
-  </>
-)
+  return (
+    <>
+      <dl className={statusListClass}>
+        {days.map((date) => {
+          const ofDay = updates.filter((update) => update.date === date)
+          return (
+            <div
+              key={date}
+              className="flex flex-col gap-x-4 gap-y-1 px-3 py-2.5 text-sm sm:flex-row">
+              <dt className="shrink-0 sm:w-24">
+                <TextLink
+                  href={ofDay[0].href}
+                  variant="subtle"
+                  className="text-muted-foreground tabular-nums">
+                  {formatUpdatedDate(date)}
+                </TextLink>
+              </dt>
+              <dd className="min-w-0 space-y-1">
+                {ofDay
+                  .flatMap(({ items }) => items)
+                  .map((item, i) => (
+                    <p key={i}>{plainText(item.content)}</p>
+                  ))}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+      <p>
+        <TextLink href="/changelog" variant="action" arrow>
+          See the changelog
+        </TextLink>
+      </p>
+    </>
+  )
+}
 
 export default DataUpdates

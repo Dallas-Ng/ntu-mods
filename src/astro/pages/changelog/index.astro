@@ -1,13 +1,12 @@
 ---
 import { siteConfig } from "@/config/site"
 import { webPageJsonLd } from "@/lib/json-ld"
+import ArticleToc, {
+  MobileSectionDropdown
+} from "@/components/articles/article-toc"
 import ChangelogContent, {
-  changelogHeadingsByFilter
+  changelogHeadings
 } from "@/components/changelog/changelog-content"
-import {
-  ChangelogMobileSections,
-  ChangelogToc
-} from "@/components/changelog/changelog-toc"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -26,22 +25,19 @@ const jsonLd = webPageJsonLd({
   canonical="/changelog">
   <JsonLd data={jsonLd} />
   <ChangelogContent>
-    <ChangelogMobileSections
+    <MobileSectionDropdown
       slot="mobileNav"
-      client:idle
-      headingsByFilter={changelogHeadingsByFilter}
-      paramName="filter"
+      client:scroll="(max-width: 1023.98px)"
+      headings={changelogHeadings}
     />
-    <ChangelogToc
-      client:idle
-      headingsByFilter={changelogHeadingsByFilter}
-      paramName="filter"
+    <ArticleToc
+      client:scroll="(min-width: 1024px)"
+      headings={changelogHeadings}
     />
   </ChangelogContent>
 </BaseLayout>
 
 <script>
-  import { LEGACY_FILTER_MAP } from "@/components/changelog/changelog-toc"
   import {
     CHANGELOG_SEEN_EVENT,
     CHANGELOG_SEEN_KEY,
@@ -49,128 +45,8 @@ const jsonLd = webPageJsonLd({
     readChangelogIdsFromDocument,
     readSeenChangelogId
   } from "@/lib/changelog-unseen"
-
-  // The release notes are a large data module, so /changelog ships as static
-  // HTML and the interactions React used to own live here: the category
-  // filter and its ?filter= deep link, the back-to-top button, and the "New"
-  // badges plus the seen marker. Unseen-tracking helpers and storage keys come
-  // from @/lib/changelog-unseen.
-  // Same name as CHANGELOG_FILTER_EVENT in @/components/changelog/changelog-toc,
-  // whose "On this page" islands list only the quarters left visible.
-  const FILTER_EVENT = "ntumods:changelog-filter"
-
-  const classNames = (value: string | undefined) =>
-    (value ?? "").split(" ").filter(Boolean)
-
-  const setVisible = (element: HTMLElement, visible: boolean) => {
-    element.hidden = !visible
-  }
-
-  const setPressed = (button: HTMLButtonElement, pressed: boolean) => {
-    button.setAttribute("aria-pressed", String(pressed))
-    button.classList.remove(
-      ...classNames(button.dataset.activeClass),
-      ...classNames(button.dataset.inactiveClass)
-    )
-    button.classList.add(
-      ...classNames(
-        pressed ? button.dataset.activeClass : button.dataset.inactiveClass
-      )
-    )
-  }
-
-  const buttons = Array.from(
-    document.querySelectorAll<HTMLButtonElement>("[data-changelog-filter]")
-  )
-
-  const applyFilter = (slug: string) => {
-    for (const button of buttons) {
-      setPressed(button, button.dataset.changelogFilter === slug)
-    }
-
-    // Cards with nothing left in them are hidden; their quarter's heading and
-    // count follow. The section keeps its id, and the "On this page" islands
-    // drop the quarters this empties.
-    for (const release of document.querySelectorAll<HTMLElement>(
-      "[data-changelog-release]"
-    )) {
-      let matches = 0
-
-      for (const item of release.querySelectorAll<HTMLElement>(
-        "[data-changelog-item]"
-      )) {
-        const match = slug === "all" || item.dataset.filterGroup === slug
-        setVisible(item, match)
-        if (match) matches++
-      }
-
-      setVisible(release, matches > 0)
-    }
-
-    for (const quarter of document.querySelectorAll<HTMLElement>(
-      "[data-changelog-quarter]"
-    )) {
-      const body = quarter.querySelector<HTMLElement>(
-        "[data-changelog-quarter-body]"
-      )
-      if (!body) continue
-
-      const updates = Array.from(
-        quarter.querySelectorAll<HTMLElement>("[data-changelog-release]")
-      ).filter((release) => !release.hidden).length
-
-      setVisible(body, updates > 0)
-
-      const count = quarter.querySelector("[data-changelog-count]")
-      if (count) {
-        count.textContent = `${updates} ${updates === 1 ? "update" : "updates"}`
-      }
-    }
-  }
-
-  const slugs = new Set(
-    buttons.map((button) => button.dataset.changelogFilter).filter(Boolean)
-  )
-
-  const rawInitialFilter = new URLSearchParams(window.location.search).get(
-    "filter"
-  )
-  if (rawInitialFilter === "data") {
-    window.location.replace("/changelog/data")
-  } else {
-    const initialFilter = rawInitialFilter
-      ? (LEGACY_FILTER_MAP[rawInitialFilter] ?? rawInitialFilter)
-      : null
-    if (initialFilter && slugs.has(initialFilter)) applyFilter(initialFilter)
-  }
-
-  for (const button of buttons) {
-    button.addEventListener("click", () => {
-      const slug = button.dataset.changelogFilter ?? "all"
-      applyFilter(slug)
-      window.history.replaceState(
-        window.history.state,
-        "",
-        slug === "all"
-          ? window.location.pathname
-          : `${window.location.pathname}?filter=${slug}`
-      )
-      window.dispatchEvent(new CustomEvent(FILTER_EVENT, { detail: slug }))
-      // Loaded on demand: the page needs no analytics code until someone
-      // filters.
-      void import("@/lib/analytics").then(({ track }) =>
-        track("changelog_filter_changed", {
-          filter: button.firstChild?.textContent?.trim() || slug
-        })
-      )
-    })
-  }
-
-  document
-    .querySelector("[data-changelog-back-to-top]")
-    ?.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "smooth" })
-    })
+  import { animateDetails } from "@/lib/animated-details"
+  import { openDetailsFromHash } from "@/lib/open-hash-details"
 
   // The ids are composite content hashes, newest first, written by BaseLayout.
   // Everything before the last seen id is new on this visit.
@@ -183,8 +59,24 @@ const jsonLd = webPageJsonLd({
   for (const badge of document.querySelectorAll<HTMLElement>(
     "[data-changelog-new-id]"
   )) {
-    if (unseenIds.has(badge.dataset.changelogNewId ?? "")) badge.hidden = false
+    badge.hidden = !unseenIds.has(badge.dataset.changelogNewId ?? "")
   }
+
+  openDetailsFromHash()
+
+  for (const details of document.querySelectorAll<HTMLDetailsElement>(
+    "main details"
+  ))
+    animateDetails(details)
+
+  document
+    .querySelector("[data-changelog-back-to-top]")
+    ?.addEventListener("click", () => {
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" })
+    })
 
   // Mark the latest release seen only now that the badges are shown; the event
   // clears the navbar count.

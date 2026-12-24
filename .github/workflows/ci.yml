@@ -347,7 +347,7 @@ jobs:
 
           E2E_BASE_URL=http://localhost:4399 PLAYWRIGHT_HTML_REPORT=playwright-report/browser \
             playwright test --workers=1 \
-            e2e/festive.spec.ts e2e/runtime.spec.ts e2e/transcript.spec.ts &
+            e2e/changelog.spec.ts e2e/festive.spec.ts e2e/runtime.spec.ts e2e/transcript.spec.ts &
           p_browser=$!
 
           rc=0

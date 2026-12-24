@@ -15,6 +15,7 @@
  *   public/data/api/calendar.json        open data only (/developers/api/files)
  *   public/data/api/programme-au/*.json  open data only (/developers/api/files)
  *   public/data/api/status.json          nav/semester-status.tsx, nav/mega-menu.tsx
+ *   src/data/site-changes.json           the changelog and the change counts (build-changes.mts)
  *   src/data/api/semesters.json          bundled by src/lib/semesters.ts and exams/index.astro
  *
  * indexes/{sem}.json and exams/{sem}.json aren't reshaped, only
@@ -31,6 +32,7 @@ import fs from "fs/promises"
 import fsSync from "fs"
 import path from "path"
 
+import { writeSiteChanges } from "./build-changes.mts"
 import { getLastDataUpdate } from "../src/lib/server/data-updates.ts"
 import * as json from "../src/lib/server/db/json-source.ts"
 import { isBde } from "../src/lib/module-labels.ts"
@@ -326,6 +328,8 @@ async function main() {
   console.log(
     `  Built semesters.json (${semesterList.length} semesters, latest ${semesterList[0].code})`
   )
+
+  writeSiteChanges()
 
   console.log("Done.")
 }

@@ -23,7 +23,7 @@ const ChangelogButton = () => {
       className={cn(
         NAV_ICON,
         "relative",
-        pathname === "/changelog" && "text-foreground"
+        pathname?.startsWith("/changelog") && "text-foreground"
       )}
       aria-label={
         unseen > 0 ? `Changelog, ${unseen} new updates` : "Changelog"

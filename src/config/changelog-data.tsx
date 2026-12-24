@@ -1,6 +1,7 @@
 import type React from "react"
 import { createContext, useContext } from "react"
 
+import { parseDisplayDateUtc } from "@/lib/format"
 import { TextLink } from "@/components/ui/text-link"
 
 export type ChangelogCategory =
@@ -16,6 +17,11 @@ export interface ChangelogRelease {
   title: string
   date: string
   note?: string
+  /**
+   * Pull requests the items describe, so the day's "other changes" leave them
+   * out. The one that adds the release is left out by itself.
+   */
+  covers?: number[]
   items: ChangelogItem[]
 }
 
@@ -139,12 +145,11 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            We redesigned the{" "}
-            <ChangelogLink href="/calendar">academic calendar</ChangelogLink> to
-            be easier to read. It now opens with the current teaching week or a
-            countdown to the next semester, and the next day off. Recess and
-            exam weeks stand out, you can switch between Month and Week views,
-            and on a phone every month is one tap away.
+            The{" "}
+            <ChangelogLink href="/calendar">academic calendar</ChangelogLink>{" "}
+            now opens on the current teaching week, or a countdown to the next
+            semester, and shows the next day off. You can switch between Month
+            and Week views.
           </>
         )
       }
@@ -153,22 +158,22 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Programme AU tools and Degree Audit Checker",
     date: "22 Dec 2026",
+    covers: [481],
     items: [
       {
         category: "New Feature",
         content: (
           <>
-            Added{" "}
+            For incoming AY2026-27 Year 1 students: look up the AUs of 600+
+            programme tracks in{" "}
             <ChangelogLink href="/tools/au-requirements">
               Programme AU Requirements
-            </ChangelogLink>{" "}
-            and{" "}
+            </ChangelogLink>
+            , or put them next to each other in{" "}
             <ChangelogLink href="/tools/compare-programmes">
               Compare Programmes
-            </ChangelogLink>{" "}
-            for incoming AY2026-27 Year 1 students to check Core, Major PE, ICC,
-            BDE budgets, 15 AU minor fit and year-by-year loads across 600+ NTU
-            programme tracks.
+            </ChangelogLink>
+            .
           </>
         )
       },
@@ -176,14 +181,12 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            Added the{" "}
+            Upload your Degree Audit or transcript PDF to the{" "}
             <ChangelogLink href="/tools/degree-audit">
               Degree Audit Checker
             </ChangelogLink>{" "}
-            for all batches. Upload a Degree Audit or official transcript PDF in
-            your browser to track completed and remaining AUs per bucket.
-            Required AUs come from your own Degree Audit and can be edited, with
-            an option to include modules from your active timetable plan.
+            to see which AUs you have completed and which are left. It works for
+            all batches.
           </>
         )
       },
@@ -191,7 +194,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Uploading a Degree Audit or transcript PDF now carries across the{" "}
+            Upload a PDF once and use it in the{" "}
             <ChangelogLink href="/tools/degree-audit">
               Degree Audit Checker
             </ChangelogLink>
@@ -202,11 +205,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             and{" "}
             <ChangelogLink href="/tools/fgo-optimiser">
               FGO Optimiser
-            </ChangelogLink>{" "}
-            for the current tab, with a one-click clear button and document-type
-            badge. The <ChangelogLink href="/tools">Tools</ChangelogLink> page
-            is now grouped into Grades and results, Degree planning, and
-            Timetable and AI.
+            </ChangelogLink>
+            .
           </>
         )
       },
@@ -230,12 +230,10 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Tidied the{" "}
-            <ChangelogLink href="/developers/mcp/tools">AI tools</ChangelogLink>
-            : <code>get_vacancies</code> now writes the semester as{" "}
-            <code>2026;2</code> like the others, and <code>list_exams</code>{" "}
-            understands short months such as 23 Nov 2026, reports how many exams
-            it shows, and says so when it cannot read a date.
+            The{" "}
+            <ChangelogLink href="/developers/mcp/tools">AI tools</ChangelogLink>{" "}
+            now write semesters the same way, and exam search understands short
+            dates such as 23 Nov 2026.
           </>
         )
       }
@@ -251,8 +249,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           <>
             The <ChangelogLink href="/privacy">privacy policy</ChangelogLink>{" "}
             now covers the anonymous usage counts we keep for the public API and
-            MCP server for three months, which never include IP addresses,
-            cookies or what you searched for.
+            MCP server. They never include IP addresses, cookies or what you
+            searched for.
           </>
         )
       }
@@ -267,11 +265,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Redesigned the{" "}
-            <ChangelogLink href="/developers">developer docs</ChangelogLink> in
-            plain language, with a clearer overview, collapsible sidebar groups,
-            breadcrumbs, hover tooltips for technical terms and a cleaner mobile
-            menu bar.
+            The <ChangelogLink href="/developers">developer docs</ChangelogLink>{" "}
+            are now in plain language, with a clearer overview and tooltips for
+            technical terms.
           </>
         )
       },
@@ -279,18 +275,14 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Split the{" "}
+            The{" "}
             <ChangelogLink href="/developers/api">API reference</ChangelogLink>{" "}
-            from the{" "}
-            <ChangelogLink href="/developers/data">data model</ChangelogLink>,
-            refreshed{" "}
-            <ChangelogLink href="/developers/freshness">
-              data freshness
-            </ChangelogLink>{" "}
-            with recent updates and live vacancy caching, and reorganised the{" "}
+            and{" "}
+            <ChangelogLink href="/developers/data">data model</ChangelogLink>{" "}
+            are now separate pages, and the{" "}
             <ChangelogLink href="/developers/mcp">MCP</ChangelogLink> and{" "}
             <ChangelogLink href="/developers/webmcp">WebMCP</ChangelogLink>{" "}
-            guides so setup comes first.
+            guides start with setup.
           </>
         )
       },
@@ -298,10 +290,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Performance",
         content: (
           <>
-            Made developer code blocks and MCP setup guides fully static with
-            zero client-side React hydration, improved generated Markdown (
-            <code>.md</code>) output, and polished the GitHub star button with a
-            loading placeholder and count-up animation.
+            Code blocks and setup guides in the developer docs load without
+            extra JavaScript.
           </>
         )
       }
@@ -316,11 +306,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             Asking the{" "}
-            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink> for
-            a module with no final exam, no class indexes or no vacancy data now
-            returns a normal answer instead of an error, so Claude and ChatGPT
-            stop tripping over coursework-only modules. Temporary lookup hiccups
-            also retry automatically.
+            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink>{" "}
+            about a module with no exam, class indexes or vacancy data now
+            returns a normal answer instead of an error.
           </>
         )
       },
@@ -328,10 +316,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Performance",
         content: (
           <>
-            Module lookups now run in 1 database query instead of 11 (about 60%
-            faster on a cold lookup and under 1 ms on repeat queries), and
-            vacancy checks are roughly twice as fast on fresh reads and
-            near-instant when cached.
+            Module lookups by AI assistants are about 60% faster the first time,
+            and vacancy checks are roughly twice as fast.
           </>
         )
       },
@@ -352,10 +338,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           <>
             The <ChangelogLink href="/bde">BDE</ChangelogLink> and{" "}
             <ChangelogLink href="/topics">topic</ChangelogLink> pages now have
-            class day, start and end time, level and school filters matching{" "}
-            <ChangelogLink href="/mods">module search</ChangelogLink>, and the{" "}
-            <ChangelogLink href="/topics">topics hub</ChangelogLink> now has a
-            search bar that matches topic names and related keywords.
+            day, time, level and school filters, and you can search the{" "}
+            <ChangelogLink href="/topics">topics hub</ChangelogLink>.
           </>
         )
       }
@@ -370,12 +354,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Bug Fix",
         content: (
           <>
-            The hours per week on each{" "}
-            <ChangelogLink href="/mods">module page</ChangelogLink> no longer
-            double count classes that NTU lists twice, such as a seminar held in
-            a room for most weeks and online in Week 10. Most Semester 2 modules
-            showed twice their real hours, so a 3 AU module with one 3-hour
-            seminar showed 6 hours.
+            <ChangelogLink href="/mods">Module pages</ChangelogLink> no longer
+            count a class twice when NTU lists it twice. Most Semester 2 modules
+            were showing double their real weekly hours.
           </>
         )
       },
@@ -383,9 +364,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Classes that run only in some teaching weeks now count towards the
-            weekly average for the weeks they run, and the page shows the range
-            when the hours change from week to week.
+            Weekly hours now include classes that run only in some weeks, and
+            show a range when the hours change from week to week.
           </>
         )
       }
@@ -394,15 +374,15 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Index vacancies, BDE pages and a faster site",
     date: "5 Dec 2026",
+    covers: [419],
     items: [
       {
         category: "New Feature",
         content: (
           <>
-            Module pages and the timetable&apos;s index picker show each
-            index&apos;s vacancies, how many students are waiting and how long
-            it took to fill, refreshed every 10 minutes during registration and
-            add/drop. Generate timetable can now skip full indexes. See the{" "}
+            Module pages and the timetable now show each index&apos;s vacancies
+            and waitlist, updated every 10 minutes during registration and
+            add/drop. See the{" "}
             <ChangelogLink href="/articles/ntu-index-vacancies">
               vacancies guide
             </ChangelogLink>
@@ -435,25 +415,27 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            The <ChangelogLink href="/mods">module browser</ChangelogLink>{" "}
-            searches descriptions and topics, understands phrases such as
-            &quot;BDE with no exam not on Friday&quot;, and labels modules with
-            no exam, no prerequisites or Pass/Fail. AI assistants get the same
-            search and vacancies through the{" "}
-            <ChangelogLink href="/developers/mcp">MCP server</ChangelogLink>.
+            The <ChangelogLink href="/mods">module browser</ChangelogLink> now
+            searches descriptions and topics, and understands phrases such as
+            &quot;BDE with no exam not on Friday&quot;.
           </>
         )
       },
       {
         category: "Performance",
-        content:
-          "The timetable, module browser, module pages and exam schedule load less JavaScript up front and stay responsive while you type, filter or pick indexes. On phones, the top bar now links straight to Timetable, Mods and Maps."
+        content: (
+          <>
+            The timetable, module browser, module pages and exam schedule load
+            faster and stay responsive while you type or filter.
+          </>
+        )
       }
     ]
   },
   {
     title: "Semester 2 data refresh and exam schedule default",
     date: "3 Dec 2026",
+    covers: [414, 415],
     items: [
       {
         category: "Data",
@@ -464,13 +446,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             The <ChangelogLink href="/exams">exam schedule</ChangelogLink> now
-            opens on the newest semester, so Semester 2 exams show first. Search
-            still covers both semesters, and Semester 1 is one filter click
-            away. See the{" "}
-            <ChangelogLink href="/articles/ntu-exam-schedule-ay2026">
-              exam schedule guide
-            </ChangelogLink>
-            .
+            opens on the newest semester, so Semester 2 exams show first.
           </>
         )
       }
@@ -479,16 +455,15 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Navigation, academic calendar and student guides",
     date: "26 Nov 2026",
+    covers: [392, 393, 395],
     items: [
       {
         category: "Improvement",
         content: (
           <>
-            The redesigned navigation groups related pages into menus on desktop
-            and expandable sections on phones. Calendar links directly to the
-            academic calendar, and Developers has its own menu. The semester
-            indicator shows the current teaching week, module, index and exam
-            counts, and when the data was last updated.
+            The menu now groups related pages, on both desktop and phones. It
+            also shows the current teaching week and when the data was last
+            updated.
           </>
         )
       },
@@ -498,11 +473,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           <>
             New{" "}
             <ChangelogLink href="/calendar">academic calendar</ChangelogLink>{" "}
-            page: this week&apos;s teaching week, the dates of every week,
-            recess, the revision and exam weeks, public holidays and what each
-            one means for classes. Subscribe to it in Google Calendar, Apple
-            Calendar or Outlook, and your calendar app updates it when NTU
-            changes a date.
+            with every teaching week, recess, exam weeks and public holidays.
+            You can subscribe to it in Google Calendar, Apple Calendar or
+            Outlook.
           </>
         )
       },
@@ -510,13 +483,11 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Calendar export now reads its dates from the official{" "}
+            Calendar export now follows the official{" "}
             <ChangelogLink href="https://www.ntu.edu.sg/admissions/matriculation/academic-calendars">
               NTU academic calendar
-            </ChangelogLink>
-            . Classes on public holidays and replacement holidays are left out,
-            and so are classes after 2.30pm on the eves of New Year&apos;s Day,
-            Chinese New Year, Hari Raya Puasa and Deepavali.
+            </ChangelogLink>{" "}
+            and leaves out classes on public holidays.
           </>
         )
       },
@@ -524,10 +495,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            The exported calendar now marks recess week, the revision and exam
-            weeks, each public holiday, and the no-class window on
-            Students&apos; Union Day. Events keep their IDs, so importing again
-            updates them in place.
+            The exported calendar now marks recess, revision and exam weeks and
+            public holidays. Importing it again updates your events in place.
           </>
         )
       },
@@ -535,12 +504,11 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Search engines and other tools get clearer information about the
-            campus map, modules, exams, articles and planning tools. The{" "}
+            Search engines get clearer information about NTUMods pages, and the{" "}
             <ChangelogLink href="/developers/data">
               public data catalogue
             </ChangelogLink>{" "}
-            lists downloadable NTUMods datasets.
+            lists the datasets you can download.
           </>
         )
       },
@@ -548,9 +516,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Content",
         content: (
           <>
-            Refreshed student guides with AY2026/27 Semester 2 dates, more
-            registration guidance, sports BDEs and updated NTU sign-in links.
-            Added a{" "}
+            Student guides now have AY2026/27 Semester 2 dates, and there is a{" "}
             <ChangelogLink href="/articles/ntu-academic-calendar-ay2027">
               provisional AY2027/28 academic calendar guide
             </ChangelogLink>
@@ -576,10 +542,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             <ChangelogLink href="/tools/cgpa-planner">
               CGPA Planner
             </ChangelogLink>{" "}
-            now accept NTU Degree Audit PDFs printed from a browser, in addition
-            to official transcripts from the Self-Help Transcript System. In the
-            FGO Optimiser, BDE modules, programme FGO quota and earlier FGO
-            usage are filled in automatically from the Degree Audit.
+            now accept NTU Degree Audit PDFs as well as official transcripts.
           </>
         )
       },
@@ -587,11 +550,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Bug Fix",
         content: (
           <>
-            Fixed upload failures when uploading a Degree Audit PDF (including
-            wrapped multi-line course titles) or a PDF with no letter-graded
-            modules yet. PDFs that only contain exempted, in-progress or
-            pass/fail modules now show a clear message instead of a generic
-            unreadable-file error.
+            Fixed Degree Audit PDFs that failed to upload. PDFs with no graded
+            modules yet now show a clear message.
           </>
         )
       }
@@ -600,6 +560,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Semester 2 exam date year fix",
     date: "23 Nov 2026",
+    covers: [384],
     items: [
       {
         category: "Data",
@@ -623,10 +584,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Bug Fix",
         content: (
           <>
-            The <ChangelogLink href="/maps">campus map</ChangelogLink> now pins
-            HPL to the Hardware Project Lab (N4-01C-09A, Level 1) and SPL to the
-            Software Projects Lab (N4-B1B-11, Basement 1) in Block N4, instead
-            of matching HPL to the HPLC room at NIE7.
+            The <ChangelogLink href="/maps">campus map</ChangelogLink> now shows
+            HPL at the Hardware Project Lab and SPL at the Software Projects
+            Lab, both in Block N4.
           </>
         )
       },
@@ -635,11 +595,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             Walking between classes on the{" "}
-            <ChangelogLink href="/timetable">timetable</ChangelogLink> now folds
-            split-week entries (such as e-Learning Week online slots or one-week
-            room changes) into a single stop with its alternate weeks noted,
-            instead of showing false overlap warnings or dropping walking legs.
-            Classes on disjoint teaching weeks no longer report clashes.
+            <ChangelogLink href="/timetable">timetable</ChangelogLink> no longer
+            shows false clashes for classes that change room or go online in
+            some weeks.
           </>
         )
       }
@@ -649,18 +607,17 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
     title: "Hide modules, colour control and exam periods",
     date: "18 Nov 2026",
     note: "All features and improvements in this release are based on feedback from an anonymous student. Thank you!",
+    covers: [362, 363, 364],
     items: [
       {
         category: "New Feature",
         content: (
           <>
-            Hide a module without removing it. Each module in the{" "}
-            <ChangelogLink href="/timetable">timetable</ChangelogLink> sidebar
-            has an eye button. A hidden module leaves the grid, the screenshot,
-            the map, walk times and clash counts, but stays registered with its
-            chosen index. Hidden modules are saved per plan. Docs:{" "}
+            Hide a module from your{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink> without
+            removing it, using the eye button in the sidebar. See the{" "}
             <ChangelogLink href="/articles/ntu-timetable-planner-guide">
-              NTU Timetable Planner Guide
+              timetable planner guide
             </ChangelogLink>
             .
           </>
@@ -670,12 +627,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            Set the colour and opacity of your classes. Turn on Granular control
-            in Appearance, then tap a class type (LEC, LAB, SEM, TUT, DES, PRJ)
-            to change every block of that type. Use the palette button on a
-            module to change that module only. A module setting wins over a
-            class type setting. The (i) beside Granular control has a short
-            guide.
+            Set the colour and opacity of your classes, by class type or for one
+            module. Turn on Granular control in Appearance to start.
           </>
         )
       },
@@ -683,11 +636,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            The <ChangelogLink href="/exams">Exam Schedule</ChangelogLink> now
-            lists Semester 1 and Semester 2 exams of the newest academic year
-            together, with a semester filter, so Semester 1 exams stay visible
-            after Semester 2 is released. Exam rows link to a module page only
-            when that module has one.
+            The <ChangelogLink href="/exams">exam schedule</ChangelogLink> now
+            lists Semester 1 and Semester 2 exams together, with a semester
+            filter.
           </>
         )
       },
@@ -695,12 +646,10 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            The semester-only filter in the{" "}
-            <ChangelogLink href="/mods">module browser</ChangelogLink> now names
-            the current semester, and the{" "}
+            The <ChangelogLink href="/mods">module browser</ChangelogLink>{" "}
+            filter now names the current semester, and the{" "}
             <ChangelogLink href="/faq">FAQ</ChangelogLink> shows which semester
-            each dataset covers, with its count of modules, class indexes and
-            exams.
+            each dataset covers.
           </>
         )
       },
@@ -724,10 +673,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Every page now shares the same cards, links, buttons, headings and
-            icons. Text is easier to read in light mode, cards stand out from
-            the page, and hovering anything clickable gives the same feedback
-            everywhere.
+            Every page now shares the same cards, links, buttons and icons, and
+            text is easier to read in light mode.
           </>
         )
       },
@@ -736,9 +683,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             The <ChangelogLink href="/developers">developer docs</ChangelogLink>{" "}
-            have an On this page list again, and the page sits centred between
-            its two side navs. On phones, both navs open as drawers from a bar
-            under the menu.
+            have an On this page list again. On phones, both menus open from a
+            bar under the main menu.
           </>
         )
       },
@@ -767,6 +713,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "MCP server",
     date: "23 Oct 2026",
+    covers: [314],
     items: [
       {
         category: "New Feature",
@@ -800,15 +747,11 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            The <ChangelogLink href="/timetable">timetable</ChangelogLink> page
-            has been redesigned. A single toolbar holds every tool, plans can be
-            named, the side panel can sit beside or below the grid, and the new
-            Appearance dialog changes the radius, density, contrast and colour
-            palette. Walking between classes now opens as a map dialog, and the
-            shared timetable page uses the same layout with a clearer copy
-            dialog. Everything that changed:{" "}
+            The <ChangelogLink href="/timetable">timetable</ChangelogLink> has a
+            new design, with one toolbar for every tool, named plans and a
+            choice of colours. See{" "}
             <ChangelogLink href="/articles/ntu-timetable-planner-redesign">
-              NTU Timetable Planner Redesign
+              everything that changed
             </ChangelogLink>
             .
           </>
@@ -818,9 +761,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Standardised scale is a new table setting that gives every half hour
-            the same height. Save to calendar shows a preview before the
-            download, and actions that would overwrite a plan now ask first.
+            Standardised scale gives every half hour the same height. Save to
+            calendar shows a preview first, and you are asked before a plan is
+            overwritten.
           </>
         )
       },
@@ -843,15 +786,12 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            The <ChangelogLink href="/timetable">timetable</ChangelogLink> page
-            now has a Walking between classes button under Generate Timetable.
-            Pick a day to see your classes in order on the campus map, the
-            walking time between each pair of venues, and a warning when the gap
-            is too short. Walks are looked up only when you open it, for one day
-            at a time. The Calendar, Generate and AI tabs are gone: generate
-            options now show by default. Docs:{" "}
+            See the walking time between your classes on the campus map, with a
+            warning when the gap is too short. Open it from the{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink>, or read
+            the{" "}
             <ChangelogLink href="/articles/ntu-timetable-planner-guide">
-              NTU Timetable Planner Guide
+              guide
             </ChangelogLink>
             .
           </>
@@ -867,15 +807,11 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            New <ChangelogLink href="/maps">campus map</ChangelogLink>. Search
-            any lecture theatre, tutorial room, hall or canteen, see which level
-            it is on with indoor floor plans from Basement 7 to Level 9, and get
-            walking directions with times between classes. Switch between
-            standard, hybrid and satellite views, browse halls, food, bus stops,
-            car parks and toilets, and share a link that opens the exact view.
-            Docs:{" "}
+            New <ChangelogLink href="/maps">campus map</ChangelogLink> with
+            indoor floor plans. Search for any lecture theatre, room, hall or
+            canteen and get walking directions. See the{" "}
             <ChangelogLink href="/articles/ntu-campus-map-guide">
-              NTU Campus Map: Find Any Lecture Theatre, Room and Walking Route
+              map guide
             </ChangelogLink>
             .
           </>
@@ -885,9 +821,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Data",
         content: (
           <>
-            Venues from the last two semesters are matched to rooms using the
-            official facilities list and room codes. A few are matched by name
-            only and are marked as approximate on the map.
+            Venues from the last two semesters are matched to rooms on the map.
+            A few are matched by name only and marked as approximate.
           </>
         )
       }
@@ -927,16 +862,10 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            [Dev preview] NTUMods now offers its tools to AI agents through
-            WebMCP, a new browser standard that is still in early testing and
-            depends mostly on the Chrome team. In a supporting browser, an
-            assistant can search modules, check which indexes fit your plan,
-            generate timetables and plan your CGPA, all on your own saved plans.
-            Nothing is sent to our servers. Most students will not see a change
-            yet. Docs:{" "}
-            <ChangelogLink href="/developers/webmcp">
-              Read the WebMCP docs
-            </ChangelogLink>
+            AI assistants in supported browsers can now search modules, generate
+            timetables and plan your CGPA on NTUMods. This is an early preview,
+            so most students will not see a change yet. Read the{" "}
+            <ChangelogLink href="/developers/webmcp">WebMCP docs</ChangelogLink>
             .
           </>
         )
@@ -979,6 +908,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Landing page redesign",
     date: "17 Oct 2026",
+    covers: [240],
     items: [
       {
         category: "Improvement",
@@ -1050,22 +980,19 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "CGPA Planner",
     date: "8 Oct 2026",
+    covers: [220],
     items: [
       {
         category: "New Feature",
         content: (
           <>
+            The{" "}
             <ChangelogLink href="/tools/cgpa-planner">
               CGPA Planner
-            </ChangelogLink>
-            : enter your CGPA and remaining AU, or upload your transcript, to
-            see the average grade you need for Merit, Distinction or Highest
+            </ChangelogLink>{" "}
+            shows the average grade you need for Merit, Distinction or Highest
             Distinction. Your transcript is read in your browser and never
-            uploaded. Docs:{" "}
-            <ChangelogLink href="/articles/ntu-honours-classification-cgpa-guide">
-              NTU honours and CGPA guide
-            </ChangelogLink>
-            .
+            uploaded.
           </>
         )
       },
@@ -1106,29 +1033,32 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
+            Upload your transcript to the{" "}
             <ChangelogLink href="/tools/fgo-optimiser">
               FGO Optimiser
-            </ChangelogLink>
-            : upload your transcript PDF and see which modules to Flexible-Grade
-            for the highest CGPA within your quota and the 12 AU Core, ICC and
-            MPE cap. Your transcript is read in your browser and never uploaded.
-            Docs:{" "}
-            <ChangelogLink href="/articles/ntu-fgo-su-option-guide">
-              NTU FGO guide
-            </ChangelogLink>
-            .
+            </ChangelogLink>{" "}
+            to see which modules to Flexible-Grade for the highest CGPA. It is
+            read in your browser and never uploaded.
           </>
         )
       },
       {
         category: "Improvement",
-        content:
-          "The optimiser counts FGO you have already used. Modules graded Pass are detected from the transcript, and AU from No Record modules, which no longer appear on a transcript, can be added by hand."
+        content: (
+          <>
+            The optimiser counts the FGO you have already used. You can add AU
+            from No Record modules by hand.
+          </>
+        )
       },
       {
         category: "Improvement",
-        content:
-          "The optimiser shows how much each module would change your CGPA if you Flexible-Graded it, keeps your CGPA and quota visible while you scroll, and has a Try with sample data button."
+        content: (
+          <>
+            The optimiser shows how much each module would change your CGPA, and
+            has sample data to try.
+          </>
+        )
       },
       {
         category: "Content",
@@ -1138,10 +1068,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             <ChangelogLink href="/articles/ntu-fgo-su-option-guide">
               NTU FGO guide
             </ChangelogLink>{" "}
-            now opens with a plain definition, adds a Pass vs No Record table
-            and new FAQ entries, and links to the optimiser. The{" "}
-            <ChangelogLink href="/links">Links</ChangelogLink> page, AI
-            instructions, llms.txt and sitemap list the new section too.
+            now starts with a plain definition and has a Pass vs No Record
+            table.
           </>
         )
       }
@@ -1162,8 +1090,12 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
       },
       {
         category: "Improvement",
-        content:
-          "The More articles section at the bottom of each article now uses richer cards with a thumbnail, category, reading time and description, plus a View all articles link."
+        content: (
+          <>
+            More articles at the bottom of each article now shows a picture,
+            category, reading time and description.
+          </>
+        )
       },
       {
         category: "Improvement",
@@ -1190,9 +1122,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             The <ChangelogLink href="/links">Links</ChangelogLink> page now
-            includes Course Content, Student Email, NTU Library, Campus Shuttle,
-            Housing, Student Wellbeing, Fee Payment, and the IT Helpdesk. All
-            links point to official NTU pages.
+            includes Student Email, NTU Library, Campus Shuttle, Housing, Fee
+            Payment and more, all to official NTU pages.
           </>
         )
       }
@@ -1206,10 +1137,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Bug Fix",
         content: (
           <>
-            The mobile <em>Add mods</em> drawer wasn&apos;t reliably opening,
-            and tapping a module to change its index could conflict with it.
-            Rebuilt so it opens and closes the way every other drawer in the app
-            does, with index picking working correctly inside it.
+            Fixed the Add mods drawer on phones, which did not always open.
+            Picking an index inside it now works too.
           </>
         )
       },
@@ -1234,7 +1163,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           <>
             Timetable cells are more compact on mobile by default, regardless of
             your chosen density in{" "}
-            <ChangelogLink href="/timetable">Settings</ChangelogLink> — which
+            <ChangelogLink href="/timetable">Settings</ChangelogLink>, which
             still applies from tablet width up.
           </>
         )
@@ -1255,10 +1184,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             <ChangelogLink href="/timetable">Timetable</ChangelogLink> blocks
-            now reliably colour their whole 30-minute slot, even when the text
-            is short — some blocks were only colouring the height of their own
-            text, leaving a half-coloured gap next to fully coloured blocks of
-            the same length.
+            now colour their whole 30-minute slot, even when the text is short.
           </>
         )
       },
@@ -1266,10 +1192,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            A new <em>Standardised scale</em> table setting locks every
-            30-minute row to the same height, so lesson length and break length
-            stay visually comparable across the whole grid instead of stretching
-            to fit whichever block has the most text.
+            Turn on Standardised scale to give every 30-minute row the same
+            height, so you can compare lesson and break lengths.
           </>
         )
       },
@@ -1277,11 +1201,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            Registered modules can now carry a personal note — click a module in
-            the sidebar to add one, scoped to just that index (e.g. &quot;seat
-            near the door&quot; for one tutorial group) or to every index of
-            that module. A coloured dot marks which modules have a note, and
-            hovering shows it — both in the sidebar and on the block itself.
+            Add a note to a module, for one index or all of them, by clicking it
+            in the sidebar. A coloured dot marks modules with a note.
           </>
         )
       }
@@ -1290,18 +1211,15 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Generate mode shows every distinct timetable",
     date: "30 Jul 2026",
+    covers: [164, 165],
     items: [
       {
         category: "Bug Fix",
         content: (
           <>
-            <ChangelogLink href="/timetable">Generate mode</ChangelogLink> no
-            longer wastes its results on look-alikes. It used to stop after 30
-            combinations and then hide the duplicates, so if 25 of those 30 put
-            your classes in the exact same slots you were left cycling through 5
-            timetables — even when far more genuinely different ones existed.
-            Uniqueness is now decided while generating, so you get up to 60
-            distinct layouts.
+            <ChangelogLink href="/timetable">Generate mode</ChangelogLink> now
+            shows up to 60 different timetables. Before, look-alikes used up
+            most of the results.
           </>
         )
       },
@@ -1309,11 +1227,9 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            A <em>Unique layouts only</em> switch sits above the Generate
-            button, on by default. Turn it off to cycle through every index
-            number combination, including ones that share the same timeslots —
-            useful when your first-choice index is full and you need a fallback
-            that keeps the same schedule.
+            Turn off Unique layouts only to see every index combination,
+            including those with the same timeslots. This helps when your
+            first-choice index is full.
           </>
         )
       },
@@ -1321,51 +1237,54 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            Generation Settings has a <strong>Reset</strong> button. One click
-            restores the defaults — day hours, breaks, blocked slots, relaxed
-            class types and any index locks — instead of undoing each setting by
-            hand.
+            Generation Settings has a Reset button that restores all the
+            defaults in one click.
           </>
         )
       },
       {
         category: "Improvement",
-        content:
-          "The colour legend and the hidden-information notice now sit directly under the timetable overview rather than in a separate row further down, and the exam disclaimer links to the exams page."
+        content: (
+          <>
+            The colour legend and hidden-information notice now sit directly
+            under the timetable, and the exam disclaimer links to the exams
+            page.
+          </>
+        )
       }
     ]
   },
   {
     title: "NTUMods runs on Astro now",
     date: "28 Jul 2026",
+    covers: [152],
     items: [
       {
         category: "Performance",
         content: (
           <>
-            NTUMods is now rebuilt on{" "}
+            NTUMods is rebuilt on{" "}
             <TextLink
               href="https://astro.build"
               target="_blank"
               rel="noreferrer">
               Astro
             </TextLink>{" "}
-            and now hosted on{" "}
+            and hosted on{" "}
             <TextLink
               href="https://www.cloudflare.com/"
               target="_blank"
               rel="noreferrer">
               Cloudflare
             </TextLink>
-            &apos;s global network — pages should feel snappier no matter where
-            in the world you&apos;re loading from.
+            , so pages should load faster.
           </>
         )
       },
       {
         category: "Improvement",
         content:
-          "No visible changes to how you use NTUMods — same features, same layout, just a faster foundation underneath."
+          "No visible changes to how you use NTUMods: same features, same layout, just a faster foundation underneath."
       }
     ]
   },
@@ -1377,11 +1296,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Bug Fix",
         content: (
           <>
-            Generate mode no longer ignores custom blocks — it treats them as
-            real obstacles and won&apos;t schedule a class on top of your gym,
-            CCA or work slot. Your own blocks stay exempt from the day-hours,
-            lunch-break and spacing settings, so an early or late block can
-            never make generation impossible.
+            Generate mode no longer puts classes on top of your custom blocks,
+            such as gym, CCA or work.
           </>
         )
       },
@@ -1389,11 +1305,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            Custom blocks can hold multiple <strong>options</strong> — different
-            sets of days and times for the same commitment. Generation picks
-            whichever option fits best, just like it picks module indexes.
-            Switch options by hand from the sidebar or by clicking the block in
-            Pick indexes mode.
+            Custom blocks can have several options for days and times, and
+            Generate picks the one that fits best.
           </>
         )
       },
@@ -1401,10 +1314,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            Share links can now carry your custom blocks — tick{" "}
-            <em>Include custom blocks</em> in the new Share dialog. For long
-            timetables, <em>Copy as text</em> gives a code the receiver pastes
-            into <em>Import from text</em>, choosing which plan to import into.
+            Share links can now include your custom blocks. For long timetables,
+            use Copy as text and Import from text.
           </>
         )
       },
@@ -1418,16 +1329,16 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Filter modules by day and time",
     date: "24 Jun 2026",
+    covers: [142],
     items: [
       {
         category: "New Feature",
         content: (
           <>
             Filter the{" "}
-            <ChangelogLink href="/mods">module browser</ChangelogLink> by day
-            and time — select which days you&apos;re available and set a time
-            window (e.g. no classes after 6pm). Only modules with at least one
-            viable index that fits your constraints are shown.
+            <ChangelogLink href="/mods">module browser</ChangelogLink> by the
+            days and times you are free. It shows only modules with at least one
+            index that fits.
           </>
         )
       }
@@ -1436,15 +1347,15 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Student links page and custom courses",
     date: "22 Jun 2026",
+    covers: [138, 139],
     items: [
       {
         category: "New Feature",
         content: (
           <>
-            New <ChangelogLink href="/links">Links</ChangelogLink> page — quick
-            access to the top NTU student portals (STARS, NTULearn, Degree
-            Audit, CareerAxis, GEM, and more), split between official NTU
-            portals and NTUMods tools.
+            New <ChangelogLink href="/links">Links</ChangelogLink> page with the
+            main NTU student portals, such as STARS, NTULearn, Degree Audit and
+            CareerAxis.
           </>
         )
       },
@@ -1452,18 +1363,16 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            Add custom courses to your{" "}
-            <ChangelogLink href="/timetable">timetable</ChangelogLink> — block
-            out personal time slots like gym, lunch, or CCA with a name, colour,
-            and venue. Custom blocks appear on the timetable grid and flag
-            clashes with registered modules.
+            Add your own time slots, such as gym, lunch or CCA, to your{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink>. They are
+            checked for clashes with your modules.
           </>
         )
       },
       {
         category: "New Feature",
         content:
-          "Custom courses are per-plan — each of your 5 timetable plans has its own set of blocks, and duplicating a plan copies them over."
+          "Custom courses are per-plan. Each of your 5 timetable plans has its own set of blocks, and duplicating a plan copies them over."
       },
       {
         category: "Content",
@@ -1472,8 +1381,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             New guide:{" "}
             <ChangelogLink href="/articles/custom-courses-timetable-ntu">
               How to use custom courses on NTUMods
-            </ChangelogLink>{" "}
-            — walkthrough with examples for planning personal time alongside
+            </ChangelogLink>
+            , a walkthrough with examples for planning personal time alongside
             registered modules.
           </>
         )
@@ -1485,13 +1394,14 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
       "Exam schedule, timetable generator improvements, and module page polish",
     date: "14 Jun 2026",
     note: "All features and improvements in this release are based on feedback from anonymous students. Thank you!",
+    covers: [104, 110, 113, 114, 115, 116, 118, 119, 120, 121],
     items: [
       {
         category: "New Feature",
         content: (
           <>
-            New <ChangelogLink href="/exams">Exam Schedule</ChangelogLink> page
-            — search AY 2026/2027 Sem 1 exams by module code or name, group by
+            New <ChangelogLink href="/exams">Exam Schedule</ChangelogLink> page.
+            Search AY 2026/2027 Sem 1 exams by module code or name, group by
             date or school, and click any row to go to the module page.
           </>
         )
@@ -1500,7 +1410,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Data",
         content: (
           <>
-            AY 2026/2027 Sem 1 exam timetable data added — visible on{" "}
+            AY 2026/2027 Sem 1 exam timetable data added, visible on{" "}
             <ChangelogLink href="/exams">the exam page</ChangelogLink> and on
             individual <ChangelogLink href="/mods">module pages</ChangelogLink>.
           </>
@@ -1510,18 +1420,20 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Restructured{" "}
-            <ChangelogLink href="/mods">module detail pages</ChangelogLink> —
-            workload moved to the top, additional info collapsed into an
-            expandable section, and exam disclaimer added below the timetable
-            overview.
+            <ChangelogLink href="/mods">Module pages</ChangelogLink> now show
+            workload at the top, with extra details in a section you can open.
           </>
         )
       },
       {
         category: "Bug Fix",
-        content:
-          'Fixed Roman numerals in module titles being lowercased (e.g. "Iii" → "III") and missing spaces after sentence-ending periods in descriptions — applied retroactively across all semesters.'
+        content: (
+          <>
+            Fixed Roman numerals in module titles showing as &quot;Iii&quot;
+            instead of &quot;III&quot;, and missing spaces between sentences in
+            descriptions.
+          </>
+        )
       },
       {
         category: "Improvement",
@@ -1535,15 +1447,15 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             Generate timetables from a{" "}
             <ChangelogLink href="/timetable">
               comma-separated list of module codes
-            </ChangelogLink>{" "}
-            — paste them all at once instead of adding one by one.
+            </ChangelogLink>
+            , pasted all at once instead of adding one by one.
           </>
         )
       },
       {
         category: "New Feature",
         content:
-          "Lock a specific index for any module before generating — the generator will only consider that registration group."
+          "Lock a specific index for any module before generating, so the generator only considers that registration group."
       },
       {
         category: "New Feature",
@@ -1563,7 +1475,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
       {
         category: "Improvement",
         content:
-          "When generation finds no results, the tool now analyses your constraints and suggests the specific setting to relax — instead of a generic error message."
+          "When generation finds no results, the tool now analyses your constraints and suggests the specific setting to relax instead of a generic error message."
       },
       {
         category: "Improvement",
@@ -1579,13 +1491,14 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "AY 2026 Semester 1 now available",
     date: "29 May 2026",
+    covers: [84, 86, 91, 92],
     items: [
       {
         category: "Data",
         content: (
           <>
-            AY 2026 Semester 1 course data is now live — 1,126 courses and 4,842
-            indexes available in the{" "}
+            AY 2026 Semester 1 course data is now live, with 1,126 courses and
+            4,842 indexes available in the{" "}
             <ChangelogLink href="/timetable">timetable</ChangelogLink> and{" "}
             <ChangelogLink href="/mods">module browser</ChangelogLink>.
           </>
@@ -1610,6 +1523,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
     title: "Articles search, categories, and new guides",
     date: "22 May 2026",
+    covers: [74, 76, 78],
     items: [
       {
         category: "New Feature",
@@ -1706,10 +1620,10 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Improvement",
         content: (
           <>
-            Improved index picker focus on the{" "}
-            <ChangelogLink href="/timetable">timetable</ChangelogLink>: other
-            modules dim heavily when picking, alternate indexes are clearly
-            highlighted, and selecting resets immediately for the next pick.
+            When you pick an index on the{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink>, other
+            modules now dim and the other indexes you can choose are
+            highlighted.
           </>
         )
       },
@@ -1728,7 +1642,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             Added a mode selector to the{" "}
-            <ChangelogLink href="/timetable">timetable</ChangelogLink> —
+            <ChangelogLink href="/timetable">timetable</ChangelogLink>:
             Timetable, Generate, and AI modes (generation and AI coming soon).
           </>
         )
@@ -1744,7 +1658,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         content: (
           <>
             Published 6 new BDE guides covering engineering BDEs, BDE vs minor,
-            easy BDEs, bidding, language BDEs, and an expanded overview — all in{" "}
+            easy BDEs, bidding, language BDEs, and an expanded overview, all in{" "}
             <ChangelogLink href="/articles">Articles</ChangelogLink>.
           </>
         )
@@ -1940,8 +1854,8 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "New Feature",
         content: (
           <>
-            Added multi-year and multi-semester support — browse modules and
-            plan timetables across different academic years and semesters in the{" "}
+            Added multi-year and multi-semester support. Browse modules and plan
+            timetables across different academic years and semesters in the{" "}
             <ChangelogLink href="/mods">module browser</ChangelogLink>.
           </>
         )
@@ -1954,6 +1868,12 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
     ]
   },
   {
+    title: "A quiet year",
+    date: "27 Oct 2025",
+    items: [],
+    note: "NTUMods took a break for most of 2025. Work on fetching new course data started again in October, and regular updates returned in February 2026."
+  },
+  {
     title: "AY 2024/2025 data",
     date: "9 Jun 2024",
     items: [
@@ -1961,9 +1881,10 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
         category: "Data",
         content: (
           <>
-            AY 2024/2025 course data added — all modules and indexes available
-            in the <ChangelogLink href="/timetable">timetable</ChangelogLink>{" "}
-            and <ChangelogLink href="/mods">module browser</ChangelogLink>.
+            AY 2024/2025 course data added, with all modules and indexes
+            available in the{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink> and{" "}
+            <ChangelogLink href="/mods">module browser</ChangelogLink>.
           </>
         )
       }
@@ -1995,6 +1916,93 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
     ]
   },
   {
+    title: "NTUMods, rebuilt",
+    date: "21 Jan 2024",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Search and filter{" "}
+            <ChangelogLink href="/mods">modules</ChangelogLink>, and see each
+            module&apos;s indexes on its page.
+          </>
+        )
+      },
+      { category: "New Feature", content: "Send feedback from the site." },
+      {
+        category: "Improvement",
+        content: (
+          <>
+            The whole site was rebuilt, with a redesigned{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink>.
+          </>
+        )
+      }
+    ]
+  },
+  {
+    title: "Take your timetable with you",
+    date: "14 Jan 2024",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Export your{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink> to your
+            calendar as an .ics file.
+          </>
+        )
+      },
+      {
+        category: "New Feature",
+        content: "Save it as an image to share or use as your lock screen."
+      }
+    ]
+  },
+  {
+    title: "Module pages",
+    date: "12 Jan 2024",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Every module gets its own page, and you can{" "}
+            <ChangelogLink href="/mods">browse them all</ChangelogLink> in one
+            place.
+          </>
+        )
+      }
+    ]
+  },
+  {
+    title: "NTU Dabao becomes NTUMods",
+    date: "10 Jan 2024",
+    items: [
+      {
+        category: "Improvement",
+        content: "A new name and a new address, ntumods.com."
+      }
+    ]
+  },
+  {
+    title: "From alpha to beta",
+    date: "29 Dec 2023",
+    items: [
+      {
+        category: "New Feature",
+        content:
+          "Show Saturday and Sunday on the timetable, and change how it looks in the settings."
+      },
+      {
+        category: "New Feature",
+        content: "An overview table of your chosen modules, and a help page."
+      }
+    ]
+  },
+  {
     title: "Timetable sharing",
     date: "19 Dec 2023",
     items: [
@@ -2014,16 +2022,43 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
           "Indexes are now assigned without clashes automatically when picking modules."
       }
     ]
+  },
+  {
+    title: "The first timetable planner",
+    date: "14 Dec 2023",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            Pick your modules and see their indexes laid out on a weekly{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink>.
+          </>
+        )
+      }
+    ]
+  },
+  {
+    title: "NTUMods begins",
+    date: "29 Oct 2023",
+    items: [
+      {
+        category: "New Feature",
+        content: "The first lines of code for NTUMods, then called NTU Dabao."
+      }
+    ]
   }
 ]
 
+// By date rather than by place in the list above, so a release added later for an
+// earlier day is not taken for the newest one.
 export const CHANGELOG: ChangelogRelease[] = CHANGELOG_BASE.map((release) => ({
   ...release,
   id: hashRelease(release)
-}))
+})).sort((a, b) => parseDisplayDateUtc(b.date) - parseDisplayDateUtc(a.date))
 
-// Data-only releases have no card on /changelog to carry a "New" badge, so the
-// unseen count leaves them out.
+// Data-only releases are not worth a notification, so the unseen count leaves
+// them out.
 export const CHANGELOG_IDS = CHANGELOG.filter((release) =>
   release.items.some((item) => item.category !== "Data")
 ).map((release) => release.id)

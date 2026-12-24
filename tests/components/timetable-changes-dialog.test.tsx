@@ -80,7 +80,7 @@ const render = async (indexes: Record<string, unknown>) => {
   const dialog = () => document.querySelector('[role="dialog"]')
   const confirm = () =>
     [...document.querySelectorAll("button")].find((b) =>
-      b.textContent?.startsWith("Confirm")
+      b.textContent?.startsWith("Update timetable")
     )
   // The wait lets React finish the closing dialog before jsdom goes away.
   const unmount = async () => {

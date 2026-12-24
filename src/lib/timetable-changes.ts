@@ -1,6 +1,10 @@
 import { timeslotsOverlap } from "@/lib/generate-timetable-combinations"
-import { TRUN_DAY_MAP } from "@/lib/module-constants"
-import { parseTeachingWeeks, weeksOverlap } from "@/lib/teaching-weeks"
+import { COURSE_TYPE, TRUN_DAY_MAP } from "@/lib/module-constants"
+import {
+  parseTeachingWeeks,
+  TOTAL_TEACHING_WEEKS,
+  weeksOverlap
+} from "@/lib/teaching-weeks"
 
 /**
  * Compares a saved plan with the published data. A plan only stores index
@@ -50,7 +54,12 @@ export interface TimetableChange {
 export type ChangeChoice =
   | { action: "keep" }
   | { action: "remove" }
-  | { action: "switch"; index: string }
+  /** No index yet: the student chose to switch but has not picked one. */
+  | { action: "switch"; index?: string }
+
+/** Whether a choice says enough to act on. */
+export const isDecided = (choice: ChangeChoice | undefined) =>
+  !!choice && (choice.action !== "switch" || !!choice.index)
 
 /**
  * A failed or missing file reads as empty. Nothing can be concluded from that,
@@ -205,7 +214,8 @@ export function applyChoices(
   for (const [moduleKey, indexKey] of Object.entries(timetable)) {
     const choice = choices[moduleKey]
     if (choice?.action === "remove") continue
-    next[moduleKey] = choice?.action === "switch" ? choice.index : indexKey
+    next[moduleKey] =
+      choice?.action === "switch" ? (choice.index ?? indexKey) : indexKey
   }
   return next
 }
@@ -235,32 +245,146 @@ export function findClashes(
 const shortDay = (day: number) =>
   (TRUN_DAY_MAP as Record<number, string>)[day] ?? ""
 
-/** "Mon 1430-1520 · LEC · LT2A · Wk1-9,11-13" */
-export const describeSlot = ([
-  type,
-  ,
-  day,
-  time,
-  venue,
-  remarks
-]: AcceptedSlot) =>
-  [
-    day ? `${shortDay(day)} ${time}` : "Online",
-    type,
-    venue,
-    remarks.replace(/^Teaching /, "")
-  ]
-    .filter(Boolean)
-    .join(" · ")
+const timeOf = (day: number, time: string) =>
+  day ? `${shortDay(day)} ${time}` : "Online"
+
+/** [1, 2, 3, 5] to "Wk1-3, 5". */
+const formatWeeks = (weeks: number[]) => {
+  if (weeks.length === 0) return "Outside teaching weeks"
+  if (weeks.length === TOTAL_TEACHING_WEEKS) return "Every week"
+  const ranges: [number, number][] = []
+  for (const week of weeks) {
+    const last = ranges.at(-1)
+    if (last && week === last[1] + 1) last[1] = week
+    else ranges.push([week, week])
+  }
+  return `Wk${ranges.map(([a, b]) => (a === b ? a : `${a}-${b}`)).join(", ")}`
+}
+
+/** One class as a student thinks of it: NTU lists it once per venue. */
+interface ClassSummary {
+  type: string
+  group: string
+  time: string
+  venue: string
+  weeks: string
+}
+
+const summariseClasses = (slots: AcceptedSlot[]): ClassSummary[] => {
+  const classes = new Map<string, AcceptedSlot[]>()
+  for (const slot of slots) {
+    const key = JSON.stringify(slot.slice(0, 4))
+    classes.set(key, [...(classes.get(key) ?? []), slot])
+  }
+  return [...classes.values()].map((same) => {
+    const [type, group, day, time] = same[0]
+    const weeksByVenue = new Map<string, Set<number>>()
+    for (const [, , , , venue, remarks] of same) {
+      const weeks = weeksByVenue.get(venue) ?? new Set()
+      for (const week of parseTeachingWeeks(remarks)) weeks.add(week)
+      weeksByVenue.set(venue, weeks)
+    }
+    const sorted = (weeks: Iterable<number>) =>
+      [...new Set(weeks)].sort((a, b) => a - b)
+    return {
+      type,
+      group,
+      time: timeOf(day, time),
+      venue: [...weeksByVenue]
+        .map(([venue, weeks]) =>
+          weeksByVenue.size > 1
+            ? `${venue || "No venue"} (${formatWeeks(sorted(weeks))})`
+            : venue || "No venue"
+        )
+        .join(", "),
+      weeks: formatWeeks(
+        sorted([...weeksByVenue.values()].flatMap((weeks) => [...weeks]))
+      )
+    }
+  })
+}
+
+export interface FieldChange {
+  label: string
+  was: string
+  now: string
+}
+
+export interface ClassChange {
+  /** "Tutorial" */
+  type: string
+  /** When the class runs now, or ran if it was removed. */
+  time: string
+  status: "changed" | "added" | "removed"
+  /** Only what differs. Empty for an added or removed class. */
+  fields: FieldChange[]
+}
+
+/** How to recognise the same class before and after, strictest first. */
+const PAIR_BY: ((c: ClassSummary) => string)[] = [
+  (c) => `${c.type}|${c.group}|${c.time}`,
+  (c) => `${c.type}|${c.time}`,
+  (c) => `${c.type}|${c.group}`,
+  (c) => c.type
+]
+
+const FIELDS = [
+  ["Time", "time"],
+  ["Venue", "venue"],
+  ["Weeks", "weeks"],
+  ["Group", "group"]
+] as const
+
+/** Pairs each old class with its new version, and keeps only what differs. */
+export function compareClasses(
+  was: AcceptedSlot[],
+  now: AcceptedSlot[]
+): ClassChange[] {
+  const before = summariseClasses(was)
+  const after = summariseClasses(now)
+  const changes: ClassChange[] = []
+  const typeName = (type: string) =>
+    (COURSE_TYPE as Record<string, string>)[type] ?? type
+
+  for (const keyOf of PAIR_BY) {
+    // A copy, because matched classes are taken out along the way.
+    for (const old of before.slice()) {
+      const match = after.findIndex((c) => keyOf(c) === keyOf(old))
+      if (match < 0) continue
+      const [next] = after.splice(match, 1)
+      before.splice(before.indexOf(old), 1)
+      changes.push({
+        type: typeName(next.type),
+        time: next.time,
+        status: "changed",
+        fields: FIELDS.filter(([, key]) => old[key] !== next[key]).map(
+          ([label, key]) => ({ label, was: old[key], now: next[key] })
+        )
+      })
+    }
+  }
+
+  const rest = (classes: ClassSummary[], status: "added" | "removed") =>
+    classes.map(({ type, time }) => ({
+      type: typeName(type),
+      time,
+      status,
+      fields: []
+    }))
+  return [...changes, ...rest(after, "added"), ...rest(before, "removed")]
+}
 
 /**
  * What tells one index from another: its tutorials and labs, or its lectures
  * when it has nothing else.
  */
-export const describeIndex = (slots: Index[]) => {
+export const describeIndex = (
+  slots: { type: string; day: number; time: string }[]
+) => {
   const own = slots.filter((slot) => !slot.type.includes("LEC"))
-  const times = (own.length ? own : slots).map((slot) =>
-    slot.day ? `${shortDay(slot.day)} ${slot.time.split("-")[0]}` : "Online"
-  )
+  const times = (own.length ? own : slots)
+    .slice()
+    .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time))
+    .map((slot) => timeOf(slot.day, slot.time.split("-")[0]))
   return [...new Set(times)].join(", ")
 }

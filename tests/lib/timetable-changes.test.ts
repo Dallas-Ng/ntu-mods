@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest"
 import {
   acceptClass,
   applyChoices,
+  compareClasses,
   findClashes,
   findTimetableChanges,
   recordOwnEdits,
+  type AcceptedSlot,
   type TimetableData
 } from "@/lib/timetable-changes"
 
@@ -137,7 +139,8 @@ describe("applyChoices", () => {
         {
           A: { action: "keep" },
           B: { action: "switch", index: "2" },
-          C: { action: "remove" }
+          C: { action: "remove" },
+          D: { action: "switch" }
         }
       )
     ).toEqual({ A: "1", B: "2", D: "1" })
@@ -154,5 +157,61 @@ describe("findClashes", () => {
         OTHER_DAY: [slot({ day: 4 })]
       })
     ).toEqual(["SAME"])
+  })
+})
+
+describe("compareClasses", () => {
+  const tut = (over: Partial<Record<number, string | number>> = {}) =>
+    Object.assign(
+      ["TUT", "T1", 1, "0930-1020", "TR1", "Teaching Wk2-13"],
+      over
+    ) as AcceptedSlot
+
+  it("shows only the field that differs", () => {
+    expect(compareClasses([tut()], [tut({ 4: "TR9" })])).toEqual([
+      {
+        type: "Tutorial",
+        time: "Mon 0930-1020",
+        status: "changed",
+        fields: [{ label: "Venue", was: "TR1", now: "TR9" }]
+      }
+    ])
+  })
+
+  it("follows a class to its new time", () => {
+    const [change] = compareClasses([tut()], [tut({ 2: 3 })])
+    expect(change.fields).toEqual([
+      { label: "Time", was: "Mon 0930-1020", now: "Wed 0930-1020" }
+    ])
+  })
+
+  it("joins a class listed once per venue, and says when each applies", () => {
+    const [change, ...rest] = compareClasses(
+      [tut()],
+      [
+        tut({ 5: "Teaching Wk2-9,11-13" }),
+        tut({ 4: "ONLINE", 5: "Teaching Wk10" })
+      ]
+    )
+    expect(rest).toEqual([])
+    expect(change.fields).toEqual([
+      {
+        label: "Venue",
+        was: "TR1",
+        now: "TR1 (Wk2-9, 11-13), ONLINE (Wk10)"
+      }
+    ])
+  })
+
+  it("lists classes with no counterpart as added or removed", () => {
+    expect(
+      compareClasses([tut()], [tut({ 0: "LAB" })]).map((c) => [
+        c.type,
+        c.status
+      ])
+    ).toEqual([
+      ["Laboratory", "added"],
+      ["Tutorial", "removed"]
+    ])
   })
 })

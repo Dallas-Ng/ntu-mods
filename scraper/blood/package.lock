@@ -5,8 +5,9 @@ Lock {
       url: "https://github.com/dallas-ng/bsoup.git"
       version: "0.1.0"
       ref: "refs/tags/v0.1.0"
-      commit: "9e2b7bb93da2a366ea2aec9b6d6651eb87bdb9ea"
-      hash: "blake3:89ff9a986e088ff05d175ac11bd95e9a73d1f80d2845f597e26e9a2cd416c782"
+      commit: "d275ddd261b6c80d74670490e7899e621ec7f0d6"
+      hash: "blake3:c346fb9b444f7dcfecff11de85872bcecbb7c41df694b78be87bb2cce1e67b3a"
+      path: "pkg/bsoup"
       deps: ["regex"]
     }
     LockedDep {

@@ -198,9 +198,10 @@ def timetables_item(label: str, old: dict, new: dict) -> dict | None:
     if not courses:
         return None
     # Specific while it stays short ("a new venue", "new times and venues"),
-    # otherwise one plain phrase.
+    # otherwise one plain phrase. No nouns at all is normal: indexes were only
+    # added or removed.
     order = [f for f in SLOT_NOUNS if f in nouns]
-    if len(order) + count_changed > 2 or (order and count_changed):
+    if len(order) + count_changed > 2 or bool(order) == count_changed:
         what = ["changed classes"]
     elif count_changed:
         what = ["classes added or removed"]

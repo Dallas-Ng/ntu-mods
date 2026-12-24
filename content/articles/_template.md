@@ -1,5 +1,6 @@
 ---
 title: "Article title"
+shortTitle: ""      # for the share image, 26 characters or fewer; remove it if the title before its colon fits
 description: "One concise sentence that explains the article for search results and social previews."
 summary: "Shown on article cards. Lead with why to click, in 90 characters or fewer."
 date: "2026-04-29"
@@ -7,7 +8,7 @@ updated: "2026-04-29"
 author: "NTUMods"
 category: "General"
 tags: ["NTU", "NTUMods"]
-thumbnail: ""       # only used as the social share image
+thumbnail: ""       # leave empty: the share image is drawn from the title and picture
 related: []        # up to 3 slugs for "More articles", most relevant first; tags fill the rest
 ---
 

@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "@/config/site"
 import { collectionPageJsonLd } from "@/lib/json-ld"
+import { articlesImageUrl, ARTICLES_IMAGE_ALT } from "@/lib/og/article-image"
 import { TextLink } from "@/components/ui/text-link"
 import ArticlesList from "@/components/articles/articles-list"
 import Header from "@/components/header"
@@ -59,8 +60,8 @@ const articlesJsonLd = collectionPageJsonLd({
   title={siteConfig.metatags.articles.title}
   description={siteConfig.metatags.articles.desc}
   canonical="/articles"
-  ogImage={`${siteConfig.url}/og/articles.png`}
-  ogImageAlt="NTUMods guides for NTU students, including NTULearn, FGO and degree audit"
+  ogImage={articlesImageUrl(articles)}
+  ogImageAlt={ARTICLES_IMAGE_ALT}
   size="md"
   containerClassName="space-y-8">
   <JsonLd data={articlesJsonLd} />

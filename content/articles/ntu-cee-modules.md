@@ -1,5 +1,6 @@
 ---
 title: "NTU CEE Modules for AY2026/27 Semester 2: Full Course List"
+shortTitle: "NTU CEE Modules"
 description: "Every NTU Civil & Environmental Engineering module offered in AY2026/27 Semester 2: structures, geotechnics, transport and sustainability, with AU."
 summary: "Every CEE module this semester, from structures to sustainability, with AUs."
 date: "2026-08-06"

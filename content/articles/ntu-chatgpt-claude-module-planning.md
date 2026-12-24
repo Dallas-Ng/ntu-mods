@@ -1,5 +1,6 @@
 ---
 title: "How to Use ChatGPT and Claude to Plan Your NTU Degree"
+shortTitle: "Plan with ChatGPT & Claude"
 description: "Connect ChatGPT or Claude to current NTU data. Worked examples for timetables, BDEs, FGO (S/U), CGPA targets and AU left, with prompts to copy."
 summary: "ChatGPT and Claude often answer from old NTU data. Connect them to this semester's."
 date: "2026-12-23"

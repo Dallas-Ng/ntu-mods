@@ -1,5 +1,6 @@
 ---
 title: "NTU Exam Seating Arrangement, Venue and Past Year Papers"
+shortTitle: "NTU Exam Seating"
 description: "Check your NTU exam seating arrangement and venue in the official student timetable, see when seating is released and find past year papers in the Library."
 summary: "Seating comes out two weeks before exams. Find your seat, venue and past papers."
 date: "2026-09-02"

@@ -1,5 +1,6 @@
 ---
 title: "Most Popular BDEs at NTU (AY2026/27): What Students Pick and Why"
+shortTitle: "Most Popular BDEs"
 description: "Explore popular NTU BDEs, compare why students choose them, what to watch out for, and how to pick an elective that fits your workload and timetable."
 summary: "Everyone says take a popular BDE. See why students pick them and what to watch for."
 date: "2026-04-29"

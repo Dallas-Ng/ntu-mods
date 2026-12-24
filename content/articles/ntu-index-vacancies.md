@@ -1,5 +1,6 @@
 ---
 title: "NTU Index Vacancies and Waitlists on NTUMods"
+shortTitle: "NTU Index Vacancies"
 description: "Check NTU index vacancies and waitlists on NTUMods module pages and in the timetable planner, refreshed every 10 minutes during registration and add/drop."
 summary: "See the places left and the waitlist for each index before you commit to it."
 date: "2026-12-04"

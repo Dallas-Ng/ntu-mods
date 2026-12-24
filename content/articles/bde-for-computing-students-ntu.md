@@ -1,5 +1,6 @@
 ---
 title: "Best BDEs for NTU Computing Students: How to Choose"
+shortTitle: "BDEs for Computing"
 description: "Computing students at NTU: which BDEs count toward your degree, which categories complement your major, and how to avoid the most common registration mistakes."
 summary: "Labs and assignments already fill your week. Find a BDE that fits around them."
 date: "2026-06-14"

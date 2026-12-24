@@ -1,5 +1,6 @@
 ---
 title: "NTU Module Selection Guide: How to Choose Modules You Will Not Regret"
+shortTitle: "Module Selection Guide"
 description: "A practical NTU module selection guide: choose between core, BDE, CC and electives, balance your workload, and avoid common planning mistakes."
 summary: "Stop asking which modules sound good. Ask which ones fit your semester."
 date: "2026-05-21"

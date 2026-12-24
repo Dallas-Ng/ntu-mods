@@ -1,5 +1,6 @@
 ---
 title: "Best BDEs for NTU Business Students: How to Choose"
+shortTitle: "BDEs for Business"
 description: "Which BDEs suit NTU business students: categories that fit project-heavy semesters, what to avoid, and how to use BDE space alongside your NBS modules."
 summary: "Your modules already end in group projects. Pick a BDE that does not add another."
 date: "2026-06-08"

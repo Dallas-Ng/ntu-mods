@@ -1,5 +1,6 @@
 ---
 title: "Best BDEs for NTU Engineering Students: How to Choose"
+shortTitle: "BDEs for Engineering"
 description: "Which BDEs suit NTU engineering students: categories that fit around labs and dense core modules, workload by year, and mistakes to avoid when registering."
 summary: "Labs and deadlines already stack up. Pick a BDE that does not make it worse."
 date: "2026-05-19"

@@ -1,7 +1,7 @@
 /**
  * Draws the social cards that come from data: /mods, /exams, /timetable,
  * /links, /tools, /developers, /share, /faq, /ai-instructions, one per BDE and
- * topic page, /calendar, and one per module.
+ * topic page, /articles, one per article, /calendar, and one per module.
  *
  * - `pnpm og` draws all of them into out/og
  * - `--only SC1005,mods` draws just these
@@ -76,6 +76,7 @@ import {
   getLandingModules
 } from "@/lib/server/landing-data"
 
+import { articleCard, articlesCard, readArticles } from "./article-cards"
 import { DEVELOPER_CARDS } from "./developer-cards"
 import { docsFonts } from "./docs-designs"
 import { examPeriod } from "./exam-period"
@@ -307,6 +308,15 @@ const pathCards: Card[] = Object.entries({
   ...DEVELOPER_CARDS
 }).map(([page, card]) => ({ name: pageCardName(page), draw: () => card(logo) }))
 
+const articles = readArticles()
+const articleCards: Card[] = [
+  { name: "articles", draw: () => articlesCard(articles, logo) },
+  ...articles.map((article) => ({
+    name: pageCardName(`/articles/${article.slug}`),
+    draw: () => articleCard(article, logo)
+  }))
+]
+
 // The 23rd of every month of the published years, to check each window.
 const calendars = getAllAcademicYearCalendars()
 const calendarCards: Card[] = calendars.flatMap(({ academicYear }) =>
@@ -356,6 +366,7 @@ const cards = [
   linksPageCard,
   ...pathCards,
   ...landingCards,
+  ...articleCards,
   ...(pagesOnly ? [] : [...calendarCards, ...offeringCards, ...moduleCards])
 ].filter(
   ({ name }) => !only || only.has(name) || only.has(name.replace("mods/", ""))

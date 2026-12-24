@@ -254,9 +254,10 @@ const jsonLd = [
     prompt={isCurrentOffering
       ? `Use NTUMods to tell me about ${moduleKey}: what it covers, its prerequisites and its exam date. Which indexes have vacancies?`
       : `Use NTUMods to tell me about ${moduleKey}: what it covers, its prerequisites and when it was last offered.`}
-    source={isCurrentOffering
-      ? `/mods/${moduleKey}.md, which leaves out vacancies,`
-      : `/mods/${moduleKey}.md`}
+    source={`/mods/${moduleKey}.md`}
+    hint={isCurrentOffering
+      ? "It does not show vacancies, and if it has no exam line, no exam is listed."
+      : undefined}
   />
 
   {

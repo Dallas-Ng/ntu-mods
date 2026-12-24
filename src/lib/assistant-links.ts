@@ -5,8 +5,14 @@ import { siteConfig } from "@/config/site"
  * with the same data. It has to be an exact address: Claude opens only
  * addresses it has been given, never ones it works out.
  */
-export const withFallback = (prompt: string, source: string) =>
-  `${prompt}\n\nIf you do not have the NTUMods tools, read ${siteConfig.url}${source} instead. If you cannot open it, tell me and do not guess.`
+export const withFallback = (prompt: string, source: string, hint?: string) =>
+  [
+    `${prompt}\n\nIf you do not have the NTUMods tools, read ${siteConfig.url}${source} instead.`,
+    hint,
+    "If you cannot open a page, tell me and do not guess."
+  ]
+    .filter(Boolean)
+    .join(" ")
 
 /**
  * For a student who sends the examples as they are. It is worded so that

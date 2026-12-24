@@ -29,6 +29,12 @@ describe("assistant prompt links", () => {
     expect(sentText(chatgptPromptUrl(prompt))).toBe(prompt)
   })
 
+  it("puts the hint between the page and the warning not to guess", () => {
+    expect(withFallback("Hi.", "/topics.md", "Open my topic.")).toBe(
+      "Hi.\n\nIf you do not have the NTUMods tools, read https://ntumods.com/topics.md instead. Open my topic. If you cannot open a page, tell me and do not guess."
+    )
+  })
+
   it("asks for nothing when there is nothing to fill in", () => {
     const prompt = "Use NTUMods to tell me about SC2002."
     expect(sentText(claudePromptUrl(prompt))).toBe(prompt)

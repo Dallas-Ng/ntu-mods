@@ -20,11 +20,12 @@ import { TextLink } from "@/components/ui/text-link"
 interface Props {
   prompt: string
   /**
-   * A public page that answers the prompt without the MCP server: its path,
-   * then any words on which pages to open next. Assistants cut long pages
-   * short, so keep it under about 40,000 characters.
+   * Path of a public page that answers the prompt without the MCP server.
+   * Assistants cut long pages short, so keep it under about 40,000 characters.
    */
   source: string
+  /** What the page alone does not make clear, in full sentences. */
+  hint?: string
   /**
    * For prompts with grades or AU done: asks students to leave out who they
    * are.
@@ -33,8 +34,8 @@ interface Props {
   class?: string
 }
 
-const { prompt, source, personal = false, class: className } = Astro.props
-const fullPrompt = withFallback(prompt, source)
+const { prompt, source, hint, personal = false, class: className } = Astro.props
+const fullPrompt = withFallback(prompt, source, hint)
 
 const button = [
   controlOnCard,

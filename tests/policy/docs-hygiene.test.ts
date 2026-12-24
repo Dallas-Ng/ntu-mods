@@ -20,6 +20,7 @@ const BLOCKED_DOC_DIRS = [
 const SKIP_DIRS = new Set([
   ".git",
   ".astro",
+  ".blood",
   ".wrangler",
   "coverage",
   "dist",

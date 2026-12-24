@@ -68,6 +68,8 @@ interface FrameInput {
   /** Data URI of public/logo.png. */
   logo: string
   titleSize?: number
+  /** Two title lines of about the same length, for titles that are sentences. */
+  balanceTitle?: boolean
   /** A logo before the title, 58px. */
   mark?: CardNode
   /** Where the body sits in the space under the header. */
@@ -80,6 +82,7 @@ export function frame({
   facts,
   logo,
   titleSize = 58,
+  balanceTitle = false,
   mark,
   align = "flex-start",
   body
@@ -109,7 +112,8 @@ export function frame({
                 fontWeight: 700,
                 lineHeight: 1.15,
                 letterSpacing: titleSize * -0.03,
-                lineClamp: 2
+                lineClamp: 2,
+                ...(balanceTitle ? { textWrap: "balance" } : {})
               },
               title
             )
@@ -341,11 +345,11 @@ const factRow = (boxes: CardNode[]) =>
 const DESCRIPTION_LINE = 36
 
 /**
- * The height under the header, 44px less with a two-line title. 34 characters
- * always fit on one line; a longer title counts as two, which only leaves more
- * space.
+ * The height under a header with a 38px title, 44px less when it has two lines.
+ * 34 characters always fit on one line; a longer title counts as two, which
+ * only leaves more space.
  */
-const bodySpace = (title: string) => (title.length <= 34 ? 430 : 386)
+export const bodySpace = (title: string) => (title.length <= 34 ? 430 : 386)
 
 const descriptionLines = (text: string, title: string, used: number) => {
   const lines = Math.floor((bodySpace(title) - used - 24) / DESCRIPTION_LINE)

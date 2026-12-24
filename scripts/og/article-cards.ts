@@ -16,10 +16,10 @@ import {
   type ArticleThumbInput
 } from "@/lib/article-thumb"
 import { ARTICLES_CARD_COUNT, type CardArticle } from "@/lib/og/article-image"
-import { el, frame, LINE, type CardNode } from "@/lib/og/cards"
+import { bodySpace, el, frame, PAPER } from "@/lib/og/cards"
 import { getReadingTime } from "@/lib/server/articles"
 
-import { column, WIDTH } from "./docs-designs"
+import { bold, card, GAP, HEIGHT, panel, WIDTH } from "./docs-designs"
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 const ARTICLES = path.join(ROOT, "content/articles")
@@ -158,60 +158,65 @@ function thumbImage(article: ArticleThumbInput, width: number, height: number) {
   }
 }
 
-const framed = (
-  article: ArticleThumbInput,
-  width: number,
-  height: number,
-  borderRadius: number
-): CardNode =>
+/** The thumbnail set into a panel, as on /articles and the /tools card. */
+const inset = (article: ArticleThumbInput, width: number, height: number) =>
   el(
     {
       width,
       height,
-      border: `2px solid ${LINE}`,
-      borderRadius,
+      backgroundColor: PAPER,
+      borderRadius: 14,
       overflow: "hidden"
     },
-    [thumbImage(article, width - 4, height - 4)]
+    [thumbImage(article, width, height)]
   )
 
-export const articleCard = (article: CardArticle, logo: string) =>
-  frame({
+const PADDING = 16
+
+export const articleCard = (article: CardArticle, logo: string) => {
+  // Ends level with the other cards, whose one-line titles are larger.
+  const height = bodySpace(article.title) + 2
+  return frame({
     title: article.title,
-    // The longest titles still fit on two lines.
-    titleSize: article.title.length > 60 ? 36 : 42,
+    // The largest that fits the longest title on two lines.
+    titleSize: 36,
+    balanceTitle: true,
     facts: [article.category, article.readingTime],
     logo,
-    body: [framed(article, WIDTH, 370, 24)]
+    body: [
+      panel({ width: WIDTH, height, padding: PADDING }, [
+        inset(article, WIDTH - 2 * PADDING, height - 2 * PADDING)
+      ])
+    ]
   })
+}
 
 /** The newest articles, three to a row. */
 export const articlesCard = (articles: CardArticle[], logo: string) => {
+  const width = 346
   const tile = (article: CardArticle) =>
-    column({ width: 346 }, [
-      framed(article, 346, 136, 18),
-      el(
-        {
-          display: "block",
-          lineClamp: 2,
-          height: 54,
-          marginTop: 8,
-          fontSize: 21,
-          lineHeight: 1.25
-        },
-        article.title
-      )
+    panel({ width, height: (HEIGHT - GAP) / 2, padding: PADDING }, [
+      inset(article, width - 2 * PADDING, 104),
+      bold(article.title, {
+        display: "block",
+        lineClamp: 2,
+        marginTop: 10,
+        fontSize: 20,
+        lineHeight: "24px"
+      })
     ])
   const newest = articles.slice(0, ARTICLES_CARD_COUNT)
-  return frame({
-    title: "Guides for NTU students",
-    facts: [`${articles.length} guides from NTUMods`],
-    logo,
-    body: [0, 3].map((from) =>
+  return card(
+    {
+      title: "Guides for NTU students",
+      facts: [`${articles.length} guides from NTUMods`],
+      logo
+    },
+    [0, 3].map((from) =>
       el(
-        { justifyContent: "space-between", marginTop: from === 0 ? 0 : 8 },
+        { justifyContent: "space-between", marginTop: from === 0 ? 0 : GAP },
         newest.slice(from, from + 3).map(tile)
       )
     )
-  })
+  )
 }

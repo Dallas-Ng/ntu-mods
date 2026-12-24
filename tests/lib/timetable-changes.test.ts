@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest"
 
 import {
   acceptClass,
+  type AcceptedSlot,
+  type TimetableData
+} from "@/lib/accepted-classes"
+import {
   applyChoices,
   compareClasses,
   compareExams,
   findClashes,
   findTimetableChanges,
-  recordOwnEdits,
-  type AcceptedSlot,
-  type TimetableData
+  recordOwnEdits
 } from "@/lib/timetable-changes"
 
 const slot = (over: Partial<Index> = {}): Index => ({
@@ -222,6 +224,79 @@ describe("findClashes", () => {
   })
 })
 
+describe("what must not be missed", () => {
+  const at = (indexes: Record<string, unknown[]>, exam?: string) => {
+    const base = data({ indexes: { SC1000: indexes } as never })
+    if (!exam) return { ...base, exams: {} }
+    const row = {
+      date: exam,
+      day: 1,
+      start_time: "9.00 am",
+      end_time: "11.00 am",
+      key: "SC1000",
+      name: "X"
+    }
+    return { ...base, exams: { SC1000: row } as never }
+  }
+  const one = [slot()]
+
+  it("keeps the exam of a course through a change of index", () => {
+    const before = acceptClass(
+      at({ "10001": one }, "27 April 2027"),
+      "SC1000",
+      "10001"
+    )
+    const both = { "10001": one, "10002": one }
+    const next = recordOwnEdits(
+      { SC1000: "10002" },
+      { SC1000: before },
+      at(both)
+    )
+    const [change] = findTimetableChanges(
+      { SC1000: "10002" },
+      next,
+      at(both, "28 April 2027")
+    )
+    expect(change.exam?.was).toContain("27 April")
+  })
+
+  it("remembers a kept index and compares it when it returns", () => {
+    const before = acceptClass(at({ "10001": one }), "SC1000", "10001")
+    const gone = at({ "10002": one })
+    const kept = acceptClass(gone, "SC1000", "10001", before)
+    expect(findTimetableChanges(plan, { SC1000: kept }, gone)).toEqual([])
+    const [back] = findTimetableChanges(
+      plan,
+      { SC1000: kept },
+      at({ "10001": [slot({ day: 4 })] })
+    )
+    expect(back.kind).toBe("index-back")
+    expect(compareClasses(back.was, back.now)).toHaveLength(1)
+  })
+
+  it("asks again when a kept course returns under other indexes", () => {
+    const none = data({ indexes: { SC2000: { "1": one } } as never })
+    const kept = acceptClass(none, "SC1000", "10001")
+    expect(findTimetableChanges(plan, { SC1000: kept }, none)).toEqual([])
+    expect(
+      findTimetableChanges(plan, { SC1000: kept }, at({ "10005": one }))[0].kind
+    ).toBe("index-gone")
+  })
+
+  it("does not quiz about a leftover plan, but follows an updated one", () => {
+    const now = at({ "10001": one })
+    const old = { AA1: "1", AA2: "2", AA3: "3", SC1000: "10001" }
+    const adopted = recordOwnEdits(old, undefined, now)
+    expect(findTimetableChanges(old, undefined, now)).toEqual([])
+    expect(findTimetableChanges(old, adopted, now)).toEqual([])
+
+    const accepted = recordOwnEdits(plan, undefined, now, true)
+    const moved = at({ "10001": [slot({ day: 4 })] })
+    expect(findTimetableChanges(plan, accepted, moved, true)).toHaveLength(1)
+    expect(findTimetableChanges({ AA1: "1" }, undefined, now, true)).toEqual([])
+  })
+})
+
 describe("compareClasses", () => {
   const tut = (over: Partial<Record<number, string | number>> = {}) =>
     Object.assign(
@@ -229,12 +304,24 @@ describe("compareClasses", () => {
       over
     ) as AcceptedSlot
 
+  it("says when online and in-person weeks swap", () => {
+    const at = (venue: string, weeks: string) =>
+      tut({ 4: venue, 5: `Teaching Wk${weeks}` })
+    const [change] = compareClasses(
+      [at("TR1", "1-7"), at("ONLINE", "8-13")],
+      [at("ONLINE", "1-7"), at("TR1", "8-12")]
+    )
+    expect(change.fields.map(({ label }) => label)).toContain("Venue")
+  })
+
   it("shows only the field that differs", () => {
     expect(compareClasses([tut()], [tut({ 4: "TR9" })])).toEqual([
       {
         type: "Tutorial",
         time: "Mon 0930-1020",
         status: "changed",
+        weeks: "Wk2-13",
+        sharesDay: false,
         fields: [{ label: "Venue", was: "TR1", now: "TR9" }]
       }
     ])

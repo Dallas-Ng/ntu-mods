@@ -3,7 +3,7 @@ import { StateCreator } from "zustand"
 import { cloneCustomCourse } from "@/lib/custom-course-migrate"
 import { DEFAULT_GENERATION_CONFIG } from "@/lib/generation-config"
 import { latestSemester, latestYear } from "@/lib/semesters"
-import type { AcceptedClasses } from "@/lib/timetable-changes"
+import type { AcceptedClass, AcceptedClasses } from "@/lib/accepted-classes"
 
 /**
  * The semester the site currently shows, e.g. "2026;2". New plans are tagged
@@ -66,6 +66,12 @@ export interface TimetableSlice {
   setPlanName: (index: number, name: string) => void
   duplicateTimetable: (fromIndex: number, toIndex: number) => void
   setAcceptedClasses: (acceptedClasses: AcceptedClasses[]) => void
+  /** Notes what an added class looked like, when that is known on the spot. */
+  acceptAddedClass: (
+    plan: number,
+    moduleKey: string,
+    accepted: AcceptedClass
+  ) => void
   /** Writes a reviewed plan together with the classes accepted for it. */
   confirmTimetableChanges: (
     plan: number,
@@ -268,6 +274,13 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
       }
     }),
   setAcceptedClasses: (acceptedClasses) => set(() => ({ acceptedClasses })),
+  acceptAddedClass: (plan, moduleKey, accepted) =>
+    set((state) => ({
+      acceptedClasses: setAcceptedForPlan(state.acceptedClasses, plan, {
+        ...state.acceptedClasses?.[plan],
+        [moduleKey]: accepted
+      })
+    })),
   confirmTimetableChanges: (plan, timetable, accepted) =>
     set((state) => ({
       timetables: state.timetables.map((t, i) => (i === plan ? timetable : t)),

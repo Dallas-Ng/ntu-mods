@@ -1,7 +1,9 @@
 import { TRUN_DAY_MAP } from "@/lib/module-constants"
+import { parseTeachingWeeks } from "@/lib/teaching-weeks"
 import {
   compareClasses,
   compareExams,
+  formatWeeks,
   type ClassChange,
   type TimetableChange
 } from "@/lib/timetable-changes"
@@ -56,6 +58,14 @@ const when = (time: string) => {
   return time === "Online" ? "online" : time
 }
 
+/** Minutes, from "Mon 1330-1420". */
+const lengthOf = (time: string) => {
+  const [start, end] = (time.match(/\d{4}/g) ?? []).map(
+    (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(2))
+  )
+  return end - start
+}
+
 /** Type names are capitalised, but a code such as "PRJ" stays as it is. */
 const typeName = (type: string) =>
   /[a-z]/.test(type) ? type.toLowerCase() : type
@@ -96,6 +106,13 @@ const describeMove = (type: string, was: string, now: string): ChangeText => {
       now: `Your ${to.day} ${type} now ends at ${to.end}`,
       was: `It ended at ${from.end}.`
     }
+  // A new length would otherwise go unsaid next to a new day.
+  if (from.day && to.day && lengthOf(was) !== lengthOf(now))
+    return {
+      about: "time",
+      now: `Your ${type} moved to ${when(now)} to ${to.end}`,
+      was: `It was ${when(was)} to ${from.end}.`
+    }
   return {
     about: "time",
     now: to.day
@@ -108,16 +125,21 @@ const describeMove = (type: string, was: string, now: string): ChangeText => {
 const describeClass = (change: ClassChange): ChangeText[] => {
   const type = typeName(change.type)
   const time = when(change.time)
-  const on = parseTime(change.time).day ? `on ${time}` : time
+  const { day, start, end } = parseTime(change.time)
+  const on = !day
+    ? time
+    : change.sharesDay
+      ? `on ${time} to ${end} (${weeksText(change.weeks)})`
+      : `on ${time}`
   if (change.status === "added")
     return [{ about: "class", now: `You have a new ${type} ${on}` }]
   if (change.status === "removed")
     return [{ about: "class", now: `Your ${type} ${on} was removed` }]
 
   const moved = change.fields.some(({ label }) => label === "Time")
-  const day = parseTime(change.time).day
   // The day tells two classes of one type apart, unless it is news itself.
-  const name = `Your ${!moved && day ? `${day} ` : ""}${type}`
+  const which = change.sharesDay ? `${day} ${start}` : day
+  const name = `Your ${!moved && day ? `${which} ` : ""}${type}`
   return change.fields.map(({ label, was, now }): ChangeText => {
     if (label === "Time") return describeMove(type, was, now)
     if (label === "Venue") {
@@ -174,6 +196,10 @@ export const describeChange = ({
     ...(exam ? [describeExam(exam)] : [])
   ].toSorted((a, b) => ORDER.indexOf(a.about) - ORDER.indexOf(b.about))
 
+/** The exam on its own, for a course whose old classes no longer matter. */
+export const describeExamChange = (change: TimetableChange) =>
+  change.exam ? describeExam(change.exam) : undefined
+
 /**
  * One screen per course, except that rooms alone are not worth a screen each.
  * What needs an answer comes first, and rooms come last.
@@ -197,20 +223,62 @@ export function groupIntoSteps(changes: TimetableChange[]) {
   return venues.length > 0 ? [...steps, venues] : steps
 }
 
-/**
- * What tells one index from another: its tutorials and labs, or its lectures
- * when it has nothing else.
- */
-export const describeIndex = (
-  slots: { type: string; day: number; time: string }[]
-) => {
+type Slots = Pick<Index, "type" | "day" | "time" | "remarks">[]
+
+/** Tutorials and labs, or the lectures when there is nothing else. */
+const ownClasses = (slots: Slots) => {
   const own = slots.filter((slot) => !slot.type.includes("LEC"))
-  const times = (own.length ? own : slots)
-    .toSorted((a, b) => a.day - b.day || a.time.localeCompare(b.time))
-    .map(({ day, time }) =>
-      day
-        ? `${(TRUN_DAY_MAP as Record<number, string>)[day] ?? ""} ${clock(time.split("-")[0])}`
-        : "Online"
+  return own.length ? own : slots
+}
+
+const listClasses = (slots: Slots, detailed: boolean) => {
+  const weeks = new Map<string, Set<number>>()
+  for (const { day, time, remarks } of slots.toSorted(
+    (a, b) => a.day - b.day || a.time.localeCompare(b.time)
+  )) {
+    const [start, end] = time.split("-").map(clock)
+    const name = (TRUN_DAY_MAP as Record<number, string>)[day] ?? ""
+    const label = !day
+      ? "Online"
+      : `${name} ${start}${detailed && end ? ` to ${end}` : ""}`
+    const seen = weeks.get(label) ?? new Set()
+    for (const week of parseTeachingWeeks(remarks)) seen.add(week)
+    weeks.set(label, seen)
+  }
+  return [...weeks]
+    .map(([label, seen]) =>
+      detailed
+        ? `${label} (${weeksText(formatWeeks([...seen].sort((a, b) => a - b)))})`
+        : label
     )
-  return [...new Set(times)].join(", ")
+    .join(", ")
+}
+
+/** When an index meets: what tells it from the others. */
+export const describeIndex = (slots: Slots) =>
+  listClasses(ownClasses(slots), false)
+
+/**
+ * Describes indexes side by side. Those that would read the same also get their
+ * end times and weeks, then their lectures, if that sets them apart.
+ */
+export const describeIndexes = (indexes: Indexes): Record<string, string> => {
+  const labels = Object.fromEntries(
+    Object.entries(indexes).map(([key, slots]) => [key, describeIndex(slots)])
+  )
+  const byLabel = new Map<string, string[]>()
+  for (const [key, label] of Object.entries(labels))
+    byLabel.set(label, [...(byLabel.get(label) ?? []), key])
+  for (const keys of byLabel.values()) {
+    if (keys.length < 2) continue
+    let best = 1
+    for (const pick of [ownClasses, (slots: Slots) => slots]) {
+      const detailed = keys.map((key) => listClasses(pick(indexes[key]), true))
+      const distinct = new Set(detailed).size
+      if (distinct <= best) continue
+      best = distinct
+      keys.forEach((key, i) => (labels[key] = detailed[i]))
+    }
+  }
+  return labels
 }

@@ -74,7 +74,9 @@ const render = async (indexes: Record<string, unknown>) => {
     root.render(React.createElement(ChangesDialog))
   })
   await React.act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    // The review is its own chunk, so let that load too.
+    await import("@/components/timetable/timetable-changes-review")
+    await new Promise((resolve) => setTimeout(resolve, 50))
   })
 
   const dialog = () => document.querySelector('[role="dialog"]')

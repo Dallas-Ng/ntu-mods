@@ -1,9 +1,11 @@
 import {
   describeChange,
   describeIndex,
+  describeIndexes,
   groupIntoSteps
 } from "@/lib/timetable-change-text"
-import type { AcceptedSlot, TimetableChange } from "@/lib/timetable-changes"
+import type { AcceptedSlot } from "@/lib/accepted-classes"
+import type { TimetableChange } from "@/lib/timetable-changes"
 import { describe, expect, it } from "vitest"
 
 const tut = (over: Partial<Record<number, string | number>> = {}) =>
@@ -60,6 +62,24 @@ describe("describeChange", () => {
     ])
   })
 
+  it("gives the end time when a moved class is also longer", () => {
+    expect(text([tut({ 2: 2, 3: "0930-1220" })])[0][0]).toBe(
+      "Your tutorial moved to Tuesday, 9.30 am to 12.20 pm"
+    )
+  })
+
+  it("tells a removed class from another on the same day", () => {
+    const week6 = tut({ 5: "Teaching Wk6" })
+    const rest = tut({ 1: "T2", 3: "0930-1220", 5: "Teaching Wk1,5" })
+    expect(
+      describeChange(change({ was: [week6, rest], now: [rest] })).map(
+        ({ now }) => now
+      )
+    ).toEqual([
+      "Your tutorial on Monday, 1.30 pm to 2.20 pm (week 6) was removed"
+    ])
+  })
+
   it("covers added and removed classes and exams", () => {
     expect(text([tut()], [])).toEqual([
       ["You have a new tutorial on Monday, 1.30 pm", undefined]
@@ -110,10 +130,32 @@ describe("describeIndex", () => {
   it("lists what differs between indexes", () => {
     expect(
       describeIndex([
-        { type: "LEC", day: 1, time: "0830-1020" },
-        { type: "LAB", day: 5, time: "1630-1820" },
-        { type: "TUT", day: 2, time: "1230-1320" }
+        { type: "LEC", day: 1, time: "0830-1020", remarks: "" },
+        { type: "LAB", day: 5, time: "1630-1820", remarks: "" },
+        { type: "TUT", day: 2, time: "1230-1320", remarks: "" }
       ])
     ).toBe("Tue 12.30 pm, Fri 4.30 pm")
+  })
+
+  it("tells apart indexes that meet at the same time", () => {
+    const index = (key: string, remarks: string) => ({
+      key,
+      type: "TUT" as const,
+      group: "T1",
+      day: 1,
+      time: "1030-1220",
+      venue: "TR1",
+      remarks,
+      duration: 4
+    })
+    expect(
+      describeIndexes({
+        a: [index("a", "Teaching Wk1-6")],
+        b: [index("b", "Teaching Wk7-13")]
+      })
+    ).toEqual({
+      a: "Mon 10.30 am to 12.20 pm (weeks 1-6)",
+      b: "Mon 10.30 am to 12.20 pm (weeks 7-13)"
+    })
   })
 })

@@ -1,3 +1,12 @@
+import {
+  acceptClass,
+  examLabel,
+  hasIndexes,
+  toSlot,
+  type AcceptedClasses,
+  type AcceptedSlot,
+  type TimetableData
+} from "@/lib/accepted-classes"
 import { timeslotsOverlap } from "@/lib/generate-timetable-combinations"
 import { COURSE_TYPE, TRUN_DAY_MAP } from "@/lib/module-constants"
 import {
@@ -12,33 +21,6 @@ import {
  * Each plan therefore also keeps the classes the student last accepted, and a
  * difference has to be reviewed before it is accepted.
  */
-
-/** Type, group, day, time, venue, remarks. A tuple keeps localStorage small. */
-export type AcceptedSlot = [
-  type: string,
-  group: string,
-  day: number,
-  time: string,
-  venue: string,
-  remarks: string
-]
-
-export interface AcceptedClass {
-  semester: string
-  index: string
-  /** Null when the index was gone and the student chose to keep it anyway. */
-  slots: AcceptedSlot[] | null
-  /** Null when the course had no exam; absent when exams were not loaded. */
-  exam?: string | null
-}
-
-export type AcceptedClasses = Record<string, AcceptedClass>
-
-export interface TimetableData {
-  semester: string
-  indexes: Record<string, Indexes>
-  exams: Record<string, Exam>
-}
 
 export interface TimetableChange {
   moduleKey: string
@@ -65,42 +47,6 @@ export type ChangeChoice =
 export const hasTimetableData = (data: TimetableData) =>
   Object.keys(data.indexes).length > 0
 
-const toSlot = (slot: Index): AcceptedSlot => [
-  slot.type,
-  slot.group,
-  slot.day,
-  slot.time,
-  slot.venue,
-  slot.remarks
-]
-
-const examLabel = (
-  data: TimetableData,
-  moduleKey: string
-): string | null | undefined => {
-  if (Object.keys(data.exams).length === 0) return undefined
-  const exam = data.exams[moduleKey]
-  return exam ? `${exam.date}, ${exam.start_time} - ${exam.end_time}` : null
-}
-
-export const acceptClass = (
-  data: TimetableData,
-  moduleKey: string,
-  indexKey: string,
-  /** What was accepted before: its exam stands when exams did not load. */
-  previous?: AcceptedClass
-): AcceptedClass => {
-  const slots = data.indexes[moduleKey]?.[indexKey]
-  const loaded = examLabel(data, moduleKey)
-  const exam = loaded === undefined ? previous?.exam : loaded
-  return {
-    semester: data.semester,
-    index: indexKey,
-    slots: slots ? slots.map(toSlot) : null,
-    ...(exam === undefined ? {} : { exam })
-  }
-}
-
 /** The accepted entry, if it is about the index the plan holds now. */
 const currentEntry = (
   accepted: AcceptedClasses | undefined,
@@ -114,18 +60,46 @@ const currentEntry = (
     : undefined
 }
 
+/**
+ * How much of a plan today's data can speak for.
+ *
+ * - "skip": built for an earlier semester. The semester notice covers it.
+ * - "partial": an earlier semester's plan the student has since brought up to
+ *   date by hand. What is missing from it is old, not dropped.
+ * - "adopt": tagged for this semester when tags were introduced, but never seen
+ *   here and mostly missing, so in truth it is older. Its missing courses are
+ *   taken as known instead of being asked about one by one.
+ */
+const planScope = (
+  timetable: Timetable,
+  accepted: AcceptedClasses | undefined,
+  data: TimetableData,
+  isOldPlan: boolean
+): "full" | "partial" | "adopt" | "skip" => {
+  const plan = Object.entries(timetable)
+  const missing = plan.filter(([m, i]) => !data.indexes[m]?.[i]).length
+  const mostlyMissing = missing * 2 >= plan.length
+  if (isOldPlan) return mostlyMissing ? "skip" : "partial"
+  const unseen = plan.filter(
+    ([m, i]) => !data.indexes[m]?.[i] && !currentEntry(accepted, data, m, i)
+  ).length
+  return unseen >= 3 && unseen * 2 >= plan.length ? "adopt" : "full"
+}
+
 export function findTimetableChanges(
   timetable: Timetable,
   accepted: AcceptedClasses | undefined,
-  data: TimetableData
+  data: TimetableData,
+  isOldPlan = false
 ): TimetableChange[] {
   if (!hasTimetableData(data)) return []
+  const scope = planScope(timetable, accepted, data, isOldPlan)
+  if (scope === "skip") return []
   const changes: TimetableChange[] = []
 
   for (const [moduleKey, indexKey] of Object.entries(timetable)) {
     const entry = currentEntry(accepted, data, moduleKey, indexKey)
-    const moduleIndexes = data.indexes[moduleKey]
-    const live = moduleIndexes?.[indexKey]?.map(toSlot)
+    const live = data.indexes[moduleKey]?.[indexKey]?.map(toSlot)
 
     const examNow = examLabel(data, moduleKey)
     const exam =
@@ -134,49 +108,26 @@ export function findTimetableChanges(
       entry.exam !== examNow
         ? { was: entry.exam, now: examNow }
         : undefined
+    const base = { moduleKey, indexKey, was: entry?.slots ?? [], exam }
 
     if (!live) {
-      // Already reviewed and kept. An exam means little without the index.
-      if (entry?.slots === null) continue
-      changes.push({
-        moduleKey,
-        indexKey,
-        kind:
-          Object.keys(moduleIndexes ?? {}).length > 0
-            ? "index-gone"
-            : "course-gone",
-        was: entry?.slots ?? [],
-        now: [],
-        exam
-      })
+      const missing = hasIndexes(data, moduleKey) ? "index" : "course"
+      if (!entry && scope !== "full") continue
+      // Already reviewed and kept, unless a dropped course now has other
+      // indexes to pick from.
+      if (entry?.gone && !(entry.gone === "course" && missing === "index"))
+        continue
+      changes.push({ ...base, kind: `${missing}-gone`, now: [] })
       continue
     }
 
     // Never accepted: added or switched by the student just now.
     if (!entry) continue
 
-    if (entry.slots === null) {
-      changes.push({
-        moduleKey,
-        indexKey,
-        kind: "index-back",
-        was: [],
-        now: live,
-        exam
-      })
-      continue
-    }
-
+    if (entry.gone) changes.push({ ...base, kind: "index-back", now: live })
     // Reordered rows or reworded remarks that mean the same are no news.
-    if (exam || compareClasses(entry.slots, live).length > 0)
-      changes.push({
-        moduleKey,
-        indexKey,
-        kind: "updated",
-        was: entry.slots,
-        now: live,
-        exam
-      })
+    else if (exam || compareClasses(base.was, live).length > 0)
+      changes.push({ ...base, kind: "updated", now: live })
   }
 
   return changes
@@ -191,9 +142,12 @@ export function findTimetableChanges(
 export function recordOwnEdits(
   timetable: Timetable,
   accepted: AcceptedClasses | undefined,
-  data: TimetableData
+  data: TimetableData,
+  isOldPlan = false
 ): AcceptedClasses | undefined {
   if (!hasTimetableData(data)) return accepted
+  const scope = planScope(timetable, accepted, data, isOldPlan)
+  if (scope === "skip") return accepted
   const next: AcceptedClasses = {}
   let changed = false
 
@@ -207,8 +161,13 @@ export function recordOwnEdits(
       } else {
         next[moduleKey] = entry
       }
-    } else if (data.indexes[moduleKey]?.[indexKey]) {
-      next[moduleKey] = acceptClass(data, moduleKey, indexKey)
+    } else if (data.indexes[moduleKey]?.[indexKey] || scope === "adopt") {
+      next[moduleKey] = acceptClass(
+        data,
+        moduleKey,
+        indexKey,
+        accepted?.[moduleKey]
+      )
       changed = true
     }
   }
@@ -261,7 +220,7 @@ const timeOf = (day: number, time: string) =>
   day ? `${shortDay(day)} ${time}` : "Online"
 
 /** [1, 2, 3, 5] to "Wk1-3, 5". */
-const formatWeeks = (weeks: number[]) => {
+export const formatWeeks = (weeks: number[]) => {
   if (weeks.length === 0) return "Outside teaching weeks"
   if (weeks.length === TOTAL_TEACHING_WEEKS) return "Every week"
   const ranges: [number, number][] = []
@@ -282,6 +241,8 @@ interface ClassSummary {
   /** Teaching weeks of each venue. */
   venues: [venue: string, weeks: string][]
   weeks: string
+  /** Rooms by teaching week. */
+  rooms: Map<number, string>
 }
 
 const listVenues = (venues: ClassSummary["venues"], withWeeks: boolean) =>
@@ -313,11 +274,21 @@ const compareVenues = (old: ClassSummary, next: ClassSummary) => {
   }
 }
 
-const venueNames = ({ venues }: ClassSummary) =>
-  venues
-    .map(([venue]) => roomKey(venue))
-    .sort()
-    .join()
+/** The same rooms, each still used in the weeks both versions run. */
+const onlyWeeksChanged = (old: ClassSummary, next: ClassSummary) => {
+  const names = ({ venues }: ClassSummary) =>
+    venues
+      .map(([venue]) => roomKey(venue))
+      .sort()
+      .join()
+  return (
+    old.weeks !== next.weeks &&
+    names(old) === names(next) &&
+    [...old.rooms].every(
+      ([week, room]) => (next.rooms.get(week) ?? room) === room
+    )
+  )
+}
 
 const summariseClasses = (slots: AcceptedSlot[]): ClassSummary[] => {
   const classes = new Map<string, AcceptedSlot[]>()
@@ -339,9 +310,14 @@ const summariseClasses = (slots: AcceptedSlot[]): ClassSummary[] => {
       venue || "No venue",
       formatWeeks(sorted(weeks))
     ])
+    const rooms = new Map<number, string>()
+    for (const [venue, weeks] of [...weeksByVenue].sort())
+      for (const week of weeks)
+        rooms.set(week, `${rooms.get(week) ?? ""}|${roomKey(venue)}`)
     return {
       type,
       group,
+      rooms,
       time: timeOf(day, time),
       venue: listVenues(venues, venues.length > 1),
       venues,
@@ -364,6 +340,9 @@ export interface ClassChange {
   /** When the class runs now, or ran if it was removed. */
   time: string
   status: "changed" | "added" | "removed"
+  weeks: string
+  /** Another class of this type shares the day, so the day is not enough. */
+  sharesDay: boolean
   /** Only what differs. Empty for an added or removed class. */
   fields: FieldChange[]
 }
@@ -394,6 +373,15 @@ export function compareClasses(
   const before = summariseClasses(was)
   const after = summariseClasses(now)
   const changes: ClassChange[] = []
+  const everyClass = [...before, ...after]
+  /** Besides the class itself, in its old and new version. */
+  const sharesDay = (own: ClassSummary[]) =>
+    everyClass.some(
+      (c) =>
+        c.type === own[0].type &&
+        c.time.slice(0, 3) === own[0].time.slice(0, 3) &&
+        !own.some((o) => o.time === c.time && o.group === c.group)
+    )
   const typeName = (type: string) =>
     type === "LAB"
       ? "Lab"
@@ -415,27 +403,27 @@ export function compareClasses(
         ({ label, was, now }) =>
           was !== now &&
           // Same rooms for other weeks: the weeks already say so.
-          !(
-            label === "Venue" &&
-            old.weeks !== next.weeks &&
-            venueNames(old) === venueNames(next)
-          )
+          !(label === "Venue" && onlyWeeksChanged(old, next))
       )
       if (fields.length > 0)
         changes.push({
           type: typeName(next.type),
           time: next.time,
           status: "changed",
+          weeks: next.weeks,
+          sharesDay: sharesDay([next, old]),
           fields
         })
     }
   }
 
   const rest = (classes: ClassSummary[], status: "added" | "removed") =>
-    classes.map(({ type, time }) => ({
-      type: typeName(type),
-      time,
+    classes.map((own) => ({
+      type: typeName(own.type),
+      time: own.time,
       status,
+      weeks: own.weeks,
+      sharesDay: sharesDay([own]),
       fields: []
     }))
   return [...changes, ...rest(after, "added"), ...rest(before, "removed")]

@@ -11,6 +11,7 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
 import CgpaPlanner from "@/components/cgpa/cgpa-planner"
 import Header, { SectionHeading } from "@/components/header"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -105,7 +106,7 @@ const FAQ = [
   {
     question: "Can ChatGPT or Claude work out the CGPA I need?",
     answer:
-      "Yes, once you connect NTUMods to it. Give it your CGPA, the letter-graded AU you have done and the AU you have left, and it returns the same targets as this page. Send only the numbers, not your name or matriculation number. See ntumods.com/developers/mcp for the steps."
+      "Yes. Open the prompt on this page and give it your CGPA, the letter-graded AU you have done and the AU you have left. With NTUMods connected, it returns the same targets as this page. Without it, your assistant does the maths itself, so check the answer here. Send only the numbers, not your name or matriculation number. See ntumods.com/developers/mcp to connect it."
   }
 ]
 
@@ -155,6 +156,12 @@ const breadcrumbs = [
   <div>
     <CgpaPlanner client:load />
   </div>
+
+  <AssistantCta
+    personal
+    prompt="Use NTUMods to find the average grade I need for each honours class. My CGPA is [3.80], with [60] letter-graded AU done and [60] left."
+    source="/tools/cgpa-planner.md"
+  />
 
   <section class="space-y-4 pt-4" aria-labelledby="how-to-use">
     <SectionHeading id="how-to-use">How to use the CGPA Planner</SectionHeading>

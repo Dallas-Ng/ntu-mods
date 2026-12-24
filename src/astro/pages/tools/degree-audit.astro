@@ -11,6 +11,7 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
 import AuProgress from "@/components/programme-au/au-progress"
 import Header, { SectionHeading } from "@/components/header"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -75,7 +76,7 @@ const FAQ = [
   {
     question: "Can ChatGPT or Claude tell me how many AU I have left?",
     answer:
-      "Yes, once you connect NTUMods to it. Tell it your programme and the AU you have cleared in Core, Major PE, ICC and BDE. Send only the numbers, not your name or matriculation number. See ntumods.com/developers/mcp for the steps."
+      "Yes, against the AY2026-27 intake requirements. Open the prompt on this page and give it your programme and the AU you have cleared in Core, Major PE, ICC and BDE. It works best with NTUMods connected. Without it, your assistant needs to be able to open web pages. Leave out your name and matriculation number. See ntumods.com/developers/mcp to connect it."
   }
 ]
 
@@ -125,6 +126,12 @@ const breadcrumbs = [
   <div>
     <AuProgress client:load />
   </div>
+
+  <AssistantCta
+    personal
+    prompt="Use NTUMods to count the AU I have left to graduate under the AY2026-27 requirements. I am doing a single major in [Computer Science] and have done [40] AU of Core, [0] of Major PE, [10] of ICC and [6] of BDE."
+    source="/api/programme-au?category=single-major&limit=100"
+  />
 
   <section class="space-y-3 pt-4" aria-labelledby="about-degree-audit">
     <SectionHeading id="about-degree-audit">

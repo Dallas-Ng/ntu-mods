@@ -8,7 +8,7 @@ import { MCP_CLIENTS } from "../../src/lib/developers/mcp-clients.ts"
 import { DEV_LINKS } from "../../src/lib/developers/pages.ts"
 import { formatCount } from "../../src/lib/format.ts"
 import { escapeMarkdown, markdownTable } from "../../src/lib/markdown/format.ts"
-import { getModuleLabels } from "../../src/lib/module-labels.ts"
+import { getModuleLabels, isBde } from "../../src/lib/module-labels.ts"
 import { getModuleUrl } from "../../src/lib/module-url.ts"
 import {
   getLandingChildren,
@@ -66,8 +66,12 @@ async function landingPage(context) {
     `[${escapeMarkdown(module.code)}](${new URL(getModuleUrl(module.code), url).href})`,
     module.title,
     module.au?.replace(/\.0$/, "") ?? "",
-    getModuleLabels(module)
-      .map((label) => label.label)
+    [
+      // Every row on a BDE page is one, so only the other pages need to say so.
+      !page.startsWith("/bde") && isBde(module) && "BDE",
+      ...getModuleLabels(module).map((label) => label.label)
+    ]
+      .filter(Boolean)
       .join(", ")
   ])
 

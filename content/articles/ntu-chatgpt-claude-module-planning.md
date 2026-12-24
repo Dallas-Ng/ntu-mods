@@ -4,6 +4,7 @@ shortTitle: "Plan with ChatGPT & Claude"
 description: "Connect ChatGPT or Claude to current NTU data. Worked examples for timetables, BDEs, FGO (S/U), CGPA targets and AU left, with prompts to copy."
 summary: "ChatGPT and Claude often answer from old NTU data. Connect them to this semester's."
 date: "2026-12-23"
+updated: "2026-12-24"
 author: "NTUMods"
 category: "Module Planning"
 tags: ["ntu chatgpt", "ntu claude", "ntu ai assistant", "ntu module planning ai", "ntu timetable ai", "ntu timetable generator", "ntu fgo calculator", "ntu mcp"]
@@ -44,6 +45,13 @@ An assistant with no connection has two sources: what it learned in training, an
 3. Start a new chat and turn NTUMods on.
 
 If your plan does not show the listing, you may still be able to add it by hand. See the steps for [Claude](/developers/mcp/claude-desktop), [ChatGPT and Codex](/developers/mcp/chatgpt-codex) or [other assistants](/developers/mcp/others).
+
+**Do not want to connect it?**
+
+The [timetable planner](/timetable), [module browser](/mods) and [degree tools](/tools) each have a ready-made prompt that opens in Claude or ChatGPT. If NTUMods is not connected, the prompt tells your assistant to read our public pages instead. This has limits:
+
+- Your assistant must be able to open web pages.
+- It works out clashes, CGPA and FGO itself, so check its answers on NTUMods.
 
 ## Step 2: Check that it works
 

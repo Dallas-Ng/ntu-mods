@@ -1,0 +1,97 @@
+---
+import { siteConfig } from "@/config/site"
+import {
+  chatgptPromptUrl,
+  claudePromptUrl,
+  withFallback
+} from "@/lib/assistant-links"
+import { CLAUDE_COLOUR, ClaudeIcon, OpenAIIcon } from "@/components/brand-icons"
+import { SectionHeading } from "@/components/header"
+import { cardVariants, controlOnCard } from "@/components/ui/card"
+import { CopyButton } from "@/components/ui/copy-button"
+import { TextLink } from "@/components/ui/text-link"
+
+/**
+ * Sits under a tool the MCP server also covers, for students who would rather
+ * ask their own assistant. The prompt must be one the MCP tools can answer. Put
+ * [brackets] around what the student fills in, or have the assistant ask when
+ * there is too much to type.
+ */
+interface Props {
+  prompt: string
+  /**
+   * Path of a public page that answers the prompt without the MCP server.
+   * Assistants cut long pages short, so keep it under about 40,000 characters.
+   */
+  source: string
+  /** What the page alone does not make clear, in full sentences. */
+  hint?: string
+  /**
+   * For prompts with grades or AU done: asks students to leave out who they
+   * are.
+   */
+  personal?: boolean
+  class?: string
+}
+
+const { prompt, source, hint, personal = false, class: className } = Astro.props
+const fullPrompt = withFallback(prompt, source, hint)
+
+const button = [
+  controlOnCard,
+  "text-foreground focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] max-sm:flex-1"
+]
+---
+
+<section
+  class:list={[cardVariants(), "space-y-4 p-5", className]}
+  aria-labelledby="assistant-cta">
+  <div class="space-y-1">
+    <SectionHeading id="assistant-cta">
+      Prefer to ask ChatGPT or Claude?
+    </SectionHeading>
+    <p class="text-muted-foreground text-sm leading-relaxed text-pretty">
+      Works best after you add NTUMods to <TextLink
+        href={siteConfig.links.claudeDirectory}
+        target="_blank"
+        rel="noopener"
+        variant="muted">Claude</TextLink
+      >, <TextLink
+        href={siteConfig.links.openaiDirectory}
+        target="_blank"
+        rel="noopener"
+        variant="muted">ChatGPT</TextLink
+      > or <TextLink href="/developers/mcp#connect" variant="muted"
+        >another assistant</TextLink
+      >. It's free.
+      {personal && " Leave out your name and matriculation number."}
+    </p>
+  </div>
+
+  <div class="bg-background flex items-start gap-3 rounded-lg p-4">
+    <p class="min-w-0 flex-1 text-sm leading-relaxed text-pretty">{prompt}</p>
+    <CopyButton client:visible value={fullPrompt} />
+  </div>
+
+  <div class="flex gap-2">
+    <a
+      href={claudePromptUrl(fullPrompt)}
+      target="_blank"
+      rel="noopener"
+      class:list={button}>
+      <ClaudeIcon
+        className="size-4 shrink-0"
+        style={{ color: CLAUDE_COLOUR }}
+      />
+      <span><span class="max-sm:sr-only">Open in </span>Claude</span>
+    </a>
+    <a
+      href={chatgptPromptUrl(fullPrompt)}
+      target="_blank"
+      rel="noopener"
+      class:list={button}>
+      <OpenAIIcon className="size-4 shrink-0" />
+      <span><span class="max-sm:sr-only">Open in </span>ChatGPT</span>
+    </a>
+  </div>
+</section>

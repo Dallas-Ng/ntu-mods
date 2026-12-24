@@ -22,6 +22,7 @@ import { cardVariants } from "@/components/ui/card"
 import { CardCta } from "@/components/ui/text-link"
 import { SectionHeading } from "@/components/header"
 import TimetablePageContent from "@/components/timetable/timetable-page-content"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import TimetableGridHeight from "@/astro/components/TimetableGridHeight.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
@@ -129,6 +130,13 @@ const GUIDES = [
   />
   <TimetableGridHeight />
   <TimetablePageContent client:load />
+
+  <AssistantCta
+    class="mt-12"
+    prompt="Use NTUMods to build a clash-free timetable with [SC2002, SC2005 and SC2008]. I want [no classes on Friday]. Point out any exam clashes and give me the link to the best option."
+    source="/mods/SC2002.md"
+    hint="Every module has a page like that under its own code, and a page with no exam line has no exam listed. If you cannot open the others, ask me to paste their links. The timetable link has one index per module, like https://ntumods.com/share?SC2002=10204&SC2005=10253."
+  />
 
   <section class="mt-12 space-y-6" aria-labelledby="timetable-how">
     <div class="space-y-1.5">

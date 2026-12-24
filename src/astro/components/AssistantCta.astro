@@ -1,0 +1,91 @@
+---
+import { siteConfig } from "@/config/site"
+import { CLAUDE_COLOUR, ClaudeIcon, OpenAIIcon } from "@/components/brand-icons"
+import { SectionHeading } from "@/components/header"
+import { cardVariants, controlOnCard } from "@/components/ui/card"
+import { CopyButton } from "@/components/ui/copy-button"
+import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
+
+/**
+ * Sits under a tool the MCP server also covers, for students who would rather
+ * ask their own assistant. The prompt must be one the MCP tools can answer,
+ * with [brackets] around what the student fills in.
+ */
+interface Props {
+  /** Completes "Add NTUMods to your AI assistant and it can ...". */
+  task: string
+  prompt: string
+  /** For prompts with grades or AU done: says where the details go. */
+  personal?: boolean
+  class?: string
+}
+
+const { task, prompt, personal = false, class: className } = Astro.props
+
+const button = [
+  controlOnCard,
+  "text-foreground focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px]"
+]
+---
+
+<section
+  class:list={[cardVariants(), "space-y-4 p-5", className]}
+  aria-labelledby="assistant-cta">
+  <div class="space-y-1">
+    <SectionHeading id="assistant-cta">
+      Prefer to ask ChatGPT or Claude?
+    </SectionHeading>
+    <p class="text-muted-foreground text-sm leading-relaxed text-pretty">
+      Add NTUMods to your AI assistant and it can {task}. Free, with no NTUMods
+      account needed.
+      {
+        personal &&
+          " What you type goes to your assistant's provider, so leave out your name and matriculation number."
+      }
+    </p>
+  </div>
+
+  <div
+    class="bg-background flex flex-col items-start gap-3 rounded-lg p-4 sm:flex-row sm:justify-between">
+    <p class="min-w-0 text-sm leading-relaxed text-pretty">{prompt}</p>
+    <CopyButton
+      client:visible
+      value={prompt}
+      label="Copy prompt"
+      variant="outline"
+      className="shrink-0"
+    />
+  </div>
+
+  <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <a
+      href={siteConfig.links.claudeDirectory}
+      target="_blank"
+      rel="noopener"
+      class:list={button}>
+      <ClaudeIcon
+        className="size-4 shrink-0"
+        style={{ color: CLAUDE_COLOUR }}
+      />
+      Add to Claude
+      <ExternalLinkIcon />
+    </a>
+    <a
+      href={siteConfig.links.openaiDirectory}
+      target="_blank"
+      rel="noopener"
+      class:list={button}>
+      <OpenAIIcon className="size-4 shrink-0" />
+      Add to ChatGPT
+      <ExternalLinkIcon />
+    </a>
+    <p class="text-muted-foreground text-sm sm:ml-1">
+      <TextLink href="/developers/mcp#connect" variant="muted"
+        >Other assistants</TextLink
+      > or <TextLink
+        href="/articles/ntu-chatgpt-claude-module-planning"
+        variant="muted">read the guide</TextLink
+      >
+    </p>
+  </div>
+</section>

@@ -11,6 +11,7 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
 import ProgrammeAuExplorer from "@/components/programme-au/au-explorer"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -130,6 +131,11 @@ const breadcrumbs = [
   <div>
     <ProgrammeAuExplorer client:load />
   </div>
+
+  <AssistantCta
+    task="look up the same AU requirements by programme name"
+    prompt="Use NTUMods to show the AU requirements for [Computer Science (PI)], single major. Does a 15 AU minor fit in the BDEs?"
+  />
 
   <section class="space-y-3 pt-4" aria-labelledby="about-au">
     <SectionHeading id="about-au">

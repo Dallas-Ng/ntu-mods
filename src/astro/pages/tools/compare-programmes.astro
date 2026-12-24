@@ -11,6 +11,7 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
 import AuCompare from "@/components/programme-au/au-compare"
 import Header, { SectionHeading } from "@/components/header"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -126,6 +127,11 @@ const breadcrumbs = [
   <div>
     <AuCompare client:load />
   </div>
+
+  <AssistantCta
+    task="compare the same programme figures in a chat"
+    prompt="Use NTUMods to compare the AU requirements for single major [Computer Science (PI)] and [Computer Engineering (PI)]."
+  />
 
   <section class="space-y-3 pt-4" aria-labelledby="about-compare">
     <SectionHeading id="about-compare">

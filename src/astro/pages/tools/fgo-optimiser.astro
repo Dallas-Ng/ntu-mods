@@ -11,6 +11,7 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
 import FgoOptimiser from "@/components/fgo/fgo-optimiser"
 import Header, { SectionHeading } from "@/components/header"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -131,6 +132,12 @@ const breadcrumbs = [
   <div>
     <FgoOptimiser client:load />
   </div>
+
+  <AssistantCta
+    personal
+    task="choose your FGO modules from AU and grades, with no transcript needed"
+    prompt="Use NTUMods to choose which modules I should FGO. My quota is [24] AU and I have used [0]. My modules, without names: [A: 4 AU, B+, Core. B: 3 AU, C, Core. C: 3 AU, C+, BDE.]"
+  />
 
   <section class="space-y-3 pt-4" aria-labelledby="about-fgo">
     <SectionHeading id="about-fgo">

@@ -11,6 +11,7 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
 import CgpaPlanner from "@/components/cgpa/cgpa-planner"
 import Header, { SectionHeading } from "@/components/header"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -155,6 +156,12 @@ const breadcrumbs = [
   <div>
     <CgpaPlanner client:load />
   </div>
+
+  <AssistantCta
+    personal
+    task="work out the same CGPA targets from three numbers"
+    prompt="Use NTUMods to work out what I need for each honours class. My CGPA is [3.80], with [60] letter-graded AU done and [60] left."
+  />
 
   <section class="space-y-4 pt-4" aria-labelledby="how-to-use">
     <SectionHeading id="how-to-use">How to use the CGPA Planner</SectionHeading>

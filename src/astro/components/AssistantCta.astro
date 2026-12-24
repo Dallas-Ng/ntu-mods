@@ -1,6 +1,10 @@
 ---
 import { siteConfig } from "@/config/site"
-import { chatgptPromptUrl, claudePromptUrl } from "@/lib/assistant-links"
+import {
+  chatgptPromptUrl,
+  claudePromptUrl,
+  withFallback
+} from "@/lib/assistant-links"
 import { CLAUDE_COLOUR, ClaudeIcon, OpenAIIcon } from "@/components/brand-icons"
 import { SectionHeading } from "@/components/header"
 import { cardVariants, controlOnCard } from "@/components/ui/card"
@@ -16,6 +20,12 @@ import { TextLink } from "@/components/ui/text-link"
 interface Props {
   prompt: string
   /**
+   * A public page that answers the prompt without the MCP server: its path,
+   * then any words on which pages to open next. Assistants cut long pages
+   * short, so keep it under about 40,000 characters.
+   */
+  source: string
+  /**
    * For prompts with grades or AU done: asks students to leave out who they
    * are.
    */
@@ -23,7 +33,8 @@ interface Props {
   class?: string
 }
 
-const { prompt, personal = false, class: className } = Astro.props
+const { prompt, source, personal = false, class: className } = Astro.props
+const fullPrompt = withFallback(prompt, source)
 
 const button = [
   controlOnCard,
@@ -39,7 +50,7 @@ const button = [
       Prefer to ask ChatGPT or Claude?
     </SectionHeading>
     <p class="text-muted-foreground text-sm leading-relaxed text-pretty">
-      First, add NTUMods to <TextLink
+      Works best after you add NTUMods to <TextLink
         href={siteConfig.links.claudeDirectory}
         target="_blank"
         rel="noopener"
@@ -58,12 +69,12 @@ const button = [
 
   <div class="bg-background flex items-start gap-3 rounded-lg p-4">
     <p class="min-w-0 flex-1 text-sm leading-relaxed text-pretty">{prompt}</p>
-    <CopyButton client:visible value={prompt} />
+    <CopyButton client:visible value={fullPrompt} />
   </div>
 
   <div class="flex gap-2">
     <a
-      href={claudePromptUrl(prompt)}
+      href={claudePromptUrl(fullPrompt)}
       target="_blank"
       rel="noopener"
       class:list={button}>
@@ -74,7 +85,7 @@ const button = [
       <span><span class="max-sm:sr-only">Open in </span>Claude</span>
     </a>
     <a
-      href={chatgptPromptUrl(prompt)}
+      href={chatgptPromptUrl(fullPrompt)}
       target="_blank"
       rel="noopener"
       class:list={button}>

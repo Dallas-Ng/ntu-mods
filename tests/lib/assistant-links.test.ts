@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { chatgptPromptUrl, claudePromptUrl } from "@/lib/assistant-links"
+import {
+  chatgptPromptUrl,
+  claudePromptUrl,
+  withFallback
+} from "@/lib/assistant-links"
 
 const sentText = (url: string) => new URL(url).searchParams.get("q")
 
@@ -12,6 +16,15 @@ describe("assistant prompt links", () => {
 
   it("keeps characters that mean something in a URL", () => {
     const prompt = "R&D + 50% #1? Yes"
+    expect(sentText(claudePromptUrl(prompt))).toBe(prompt)
+    expect(sentText(chatgptPromptUrl(prompt))).toBe(prompt)
+  })
+
+  it("names an exact page to read without the connector", () => {
+    const source = "/api/programme-au?category=single-major&limit=100"
+    const prompt = withFallback("Compare them.", source)
+    expect(prompt).toContain(`read https://ntumods.com${source} instead`)
+    // The page's own ? and & must not end the q parameter early.
     expect(sentText(claudePromptUrl(prompt))).toBe(prompt)
     expect(sentText(chatgptPromptUrl(prompt))).toBe(prompt)
   })

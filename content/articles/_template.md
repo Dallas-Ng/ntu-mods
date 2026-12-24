@@ -7,7 +7,7 @@ updated: "2026-04-29"
 author: "NTUMods"
 category: "General"
 tags: ["NTU", "NTUMods"]
-thumbnail: ""       # only used as the social share image
+thumbnail: ""       # leave empty: the share image is drawn from the title and picture
 related: []        # up to 3 slugs for "More articles", most relevant first; tags fill the rest
 ---
 

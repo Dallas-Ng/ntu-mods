@@ -5,6 +5,7 @@ import { render } from "astro:content"
 
 import { siteConfig } from "@/config/site"
 import { formatLongDate } from "@/lib/format"
+import { articlesImageUrl, ARTICLES_IMAGE_ALT } from "@/lib/og/article-image"
 import { NOINDEX_CATEGORY_SLUGS } from "@/lib/server/articles"
 import {
   articleJsonLd,
@@ -185,7 +186,7 @@ if (kind === "category") {
     articleLd = articleJsonLd({
       headline: article.title,
       description: article.description,
-      image: getArticleImageUrl(article.thumbnail),
+      image: getArticleImageUrl(article),
       datePublished: article.date,
       dateModified: article.updated || article.date,
       author: article.author,
@@ -218,6 +219,9 @@ const pageDescription =
     ? (CATEGORY_META[slug]?.desc ??
       `${categorySubheading} Practical NTU guides, tips and how-tos from NTUMods.`)
     : article?.description
+const ogImage = article
+  ? getArticleImageUrl(article)
+  : articlesImageUrl(await getAllArticles())
 ---
 
 <BaseLayout
@@ -225,6 +229,8 @@ const pageDescription =
   description={pageDescription}
   canonical={`/articles/${slug}`}
   size={kind === "category" ? "sm" : "md"}
+  ogImage={ogImage}
+  ogImageAlt={article?.thumbnailAlt ?? ARTICLES_IMAGE_ALT}
   noindex={kind === "category" && NOINDEX_CATEGORY_SLUGS.has(slug)}
   article={article && {
     publishedTime: article.date,

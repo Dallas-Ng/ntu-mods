@@ -18,8 +18,6 @@ tags:
     "ntu stars timetable",
     "ntu plan timetable"
   ]
-thumbnail: "/og/timetable.png"
-thumbnailAlt: "The redesigned NTUMods timetable planner with a toolbar, a weekly grid and a side panel"
 related: ["ntu-timetable-planner-guide", "ntu-campus-map-guide", "custom-courses-timetable-ntu"]
 ---
 

@@ -1,6 +1,7 @@
 import { getCollection, type CollectionEntry } from "astro:content"
 
 import { siteConfig } from "@/config/site"
+import { articleImageUrl } from "@/lib/og/article-image"
 import {
   getHeadings,
   getReadingTime,
@@ -93,9 +94,9 @@ export const getArticlesByCategory = async (categorySlug: string) => {
   )
 }
 
-export const getArticleImageUrl = (thumbnail: string) => {
-  const DEFAULT_THUMBNAIL = "/og-image.png"
-  const src = thumbnail || DEFAULT_THUMBNAIL
+/** The article's share image: its own card, unless its frontmatter names one. */
+export const getArticleImageUrl = (article: Article) => {
+  const src = article.thumbnail || articleImageUrl(article)
   return src.startsWith("http")
     ? src
     : `${siteConfig.url}${src.startsWith("/") ? src : `/${src}`}`

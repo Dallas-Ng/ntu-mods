@@ -9,23 +9,6 @@ namespace portal_bench
 // Blood crypto/TLS are unaudited pre-alpha and not production-safe.
 // ---------------------------------------------------------------------------
 
-struct RawCell {
-    sep: str,
-    tight: str,
-    colspan: str,
-    has_b: bool,
-}
-
-struct RawRow {
-    cells: Vec<RawCell>,
-}
-
-struct RawTable {
-    has_border: bool,
-    rows: Vec<RawRow>,
-    p_texts: Vec<str>,
-}
-
 struct CourseField {
     key: str,
     value: str,
@@ -68,18 +51,6 @@ priv fn lower_ascii(b: u8) -> u8 {
     if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
 }
 
-priv fn ascii_name_eq(s: str, start: u64, end: u64, want: str) -> bool {
-    if end < start || end - start != want.len() { return false }
-    let i: u64 = 0
-    while i < want.len() {
-        if lower_ascii(s.byte(start + i)) != lower_ascii(want.byte(i)) {
-            return false
-        }
-        i += 1
-    }
-    true
-}
-
 priv fn trim_bounds(s: str, start: u64, end: u64) -> (u64, u64) {
     let a: u64 = start
     let b: u64 = end
@@ -111,298 +82,16 @@ priv fn contains_byte(s: str, from: u64, to: u64, needle: u8) -> Option<u64> {
     Option.None
 }
 
-priv fn find_ascii_ci(s: str, from: u64, to: u64, needle: str) -> Option<u64> {
-    if needle.len() == 0 || needle.len() > to - from { return Option.None }
-    let i: u64 = from
-    while i + needle.len() <= to {
-        let k: u64 = 0
-        let ok: bool = true
-        while k < needle.len() {
-            if lower_ascii(s.byte(i + k)) != lower_ascii(needle.byte(k)) {
-                ok = false
-                break
-            }
-            k += 1
-        }
-        if ok { return Option.Some(i) }
-        i += 1
-    }
-    Option.None
+priv fn tight_text(s: bsoup.Soup, n: bsoup.Node) -> str {
+    s.text_with(n, bsoup.TextOptions { strip: true })
 }
 
-priv fn decode_entity_body(s: str, start: u64, end: u64, mut out: str) -> bool {
-    if start >= end { return false }
-    if s.byte(start) == 35u8 {
-        let i: u64 = start + 1
-        let base: u32 = 10u32
-        if i < end && (s.byte(i) == 120u8 || s.byte(i) == 88u8) {
-            i += 1
-            base = 16u32
-        }
-        if i >= end { return false }
-        let val: u32 = 0
-        let count: u64 = 0
-        while i < end {
-            let c: u8 = s.byte(i)
-            let d: u32 = if c >= 48u8 && c <= 57u8 {
-                (c - 48u8).to_u32()
-            } else if c >= 97u8 && c <= 102u8 {
-                (c - 97u8).to_u32() + 10u32
-            } else if c >= 65u8 && c <= 70u8 {
-                (c - 65u8).to_u32() + 10u32
-            } else {
-                return false
-            }
-            if d >= base { return false }
-            val = val * base + d
-            count += 1
-            i += 1
-        }
-        if count == 0 { return false }
-        std.text.push_scalar(mut out, val)
-        return true
-    }
-    if ascii_name_eq(s, start, end, "amp") { out.push("&"); return true }
-    if ascii_name_eq(s, start, end, "lt") { out.push("<"); return true }
-    if ascii_name_eq(s, start, end, "gt") { out.push(">"); return true }
-    if ascii_name_eq(s, start, end, "quot") { out.push("\""); return true }
-    if ascii_name_eq(s, start, end, "apos") { out.push("'"); return true }
-    if ascii_name_eq(s, start, end, "nbsp") { std.text.push_scalar(mut out, 160u32); return true }
-    false
+priv fn spaced_text(s: bsoup.Soup, n: bsoup.Node) -> str {
+    s.text_with(n, bsoup.TextOptions { separator: " ", strip: true })
 }
 
-priv fn decode_html_into(s: str, start: u64, end: u64, mut out: str) {
-    let i: u64 = start
-    let seg: u64 = start
-    while i < end {
-        if s.byte(i) == 38u8 {
-            if i > seg { out.push(s[seg..i]) }
-            let semi: u64 = i + 1
-            let limit: u64 = if i + 40u64 < end { i + 40u64 } else { end }
-            while semi < limit && s.byte(semi) != 59u8 { semi += 1 }
-            let ok: bool = semi < end && s.byte(semi) == 59u8 && decode_entity_body(s, i + 1, semi, mut out)
-            if ok {
-                i = semi + 1
-                seg = i
-            } else {
-                out.push("&")
-                i += 1
-                seg = i
-            }
-        } else {
-            i += 1
-        }
-    }
-    if seg < end { out.push(s[seg..end]) }
-}
-
-priv fn add_text_to_cell(chunk: str, mut cell: RawCell) {
-    let (a, b) = trim_bounds(chunk, 0, chunk.len())
-    if a < b {
-        cell.tight.push(chunk[a..b])
-        if !cell.sep.is_empty() { cell.sep.push(" ") }
-        cell.sep.push(chunk[a..b])
-    }
-}
-
-priv fn add_sep_text(chunk: str, mut acc: str) {
-    let (a, b) = trim_bounds(chunk, 0, chunk.len())
-    if a < b {
-        if !acc.is_empty() { acc.push(" ") }
-        acc.push(chunk[a..b])
-    }
-}
-
-priv fn find_tag_end(s: str, from: u64) -> u64 {
-    let i: u64 = from
-    let n: u64 = s.len()
-    let quote: u8 = 0u8
-    while i < n {
-        let b: u8 = s.byte(i)
-        if quote != 0u8 {
-            if b == quote { quote = 0u8 }
-        } else if b == 34u8 || b == 39u8 {
-            quote = b
-        } else if b == 62u8 {
-            return i
-        }
-        i += 1
-    }
-    n
-}
-
-priv fn attr_value(s: str, start: u64, end: u64, want: str) -> Option<str> {
-    let i: u64 = start
-    let n: u64 = end
-    while i < n {
-        while i < n && (is_space_byte(s.byte(i)) || s.byte(i) == 47u8) { i += 1 }
-        if i >= n { break }
-        let name_start: u64 = i
-        while i < n && !is_space_byte(s.byte(i)) && s.byte(i) != 61u8 && s.byte(i) != 62u8 && s.byte(i) != 47u8 {
-            i += 1
-        }
-        let name_end: u64 = i
-        if name_end == name_start {
-            i += 1
-        } else {
-            while i < n && is_space_byte(s.byte(i)) { i += 1 }
-            let has_val: bool = false
-            let val_start: u64 = 0
-            let val_end: u64 = 0
-            if i < n && s.byte(i) == 61u8 {
-                i += 1
-                while i < n && is_space_byte(s.byte(i)) { i += 1 }
-                if i < n && (s.byte(i) == 34u8 || s.byte(i) == 39u8) {
-                    let q: u8 = s.byte(i)
-                    i += 1
-                    val_start = i
-                    while i < n && s.byte(i) != q { i += 1 }
-                    val_end = i
-                    if i < n { i += 1 }
-                } else {
-                    val_start = i
-                    while i < n && !is_space_byte(s.byte(i)) && s.byte(i) != 62u8 { i += 1 }
-                    val_end = i
-                }
-                has_val = true
-            }
-            if ascii_name_eq(s, name_start, name_end, want) {
-                if has_val {
-                    let v: str = ""
-                    decode_html_into(s, val_start, val_end, mut v)
-                    return Option.Some(v)
-                }
-                return Option.Some("")
-            }
-        }
-    }
-    Option.None
-}
-
-priv fn parse_tables(html: str) -> Vec<RawTable> {
-    let tables: Vec<RawTable> = []
-    let n: u64 = html.len()
-    let in_table: bool = false
-    let table_border: bool = false
-    let table_rows: Vec<RawRow> = []
-    let p_texts: Vec<str> = []
-    let in_row: bool = false
-    let row: Vec<RawCell> = []
-    let in_cell: bool = false
-    let cell: RawCell = RawCell { sep: "", tight: "", colspan: "", has_b: false }
-    let in_p: bool = false
-    let p_sep: str = ""
-    let i: u64 = 0
-    let text_start: u64 = 0
-    while i < n {
-        match contains_byte(html, i, n, 60u8) {
-            Option.None => {
-                if text_start < n {
-                    let decoded: str = ""
-                    decode_html_into(html, text_start, n, mut decoded)
-                    if in_cell { add_text_to_cell(decoded, mut cell) }
-                    if in_p { add_sep_text(decoded, mut p_sep) }
-                }
-                i = n
-            },
-            Option.Some(lt) => {
-                if lt > text_start {
-                    let decoded: str = ""
-                    decode_html_into(html, text_start, lt, mut decoded)
-                    if in_cell { add_text_to_cell(decoded, mut cell) }
-                    if in_p { add_sep_text(decoded, mut p_sep) }
-                }
-                if lt + 3 < n && html.byte(lt + 1) == 33u8 && html.byte(lt + 2) == 45u8 && html.byte(lt + 3) == 45u8 {
-                    match find_ascii_ci(html, lt + 4, n, "-->") {
-                        Option.Some(close_at) => {
-                            i = close_at + 3
-                            text_start = i
-                        },
-                        Option.None => {
-                            i = n
-                            text_start = n
-                        },
-                    }
-                } else {
-                    let gt: u64 = find_tag_end(html, lt + 1)
-                    if gt >= n {
-                        i = n
-                        text_start = n
-                    } else {
-                        let p: u64 = lt + 1
-                        let closing: bool = html.byte(p) == 47u8
-                        if closing { p += 1 }
-                        let name_start: u64 = p
-                        while p < gt && !is_space_byte(html.byte(p)) && html.byte(p) != 47u8 {
-                            p += 1
-                        }
-                        let name_end: u64 = p
-                        if ascii_name_eq(html, name_start, name_end, "table") {
-                            if !closing {
-                                if !in_table {
-                                    in_table = true
-                                    table_border = attr_value(html, name_end, gt, "border").is_some()
-                                    table_rows = []
-                                    p_texts = []
-                                }
-                            } else if in_table {
-                                tables.push(RawTable { has_border: table_border, rows: table_rows, p_texts })
-                                table_rows = []
-                                p_texts = []
-                                table_border = false
-                                in_table = false
-                                in_row = false
-                                row = []
-                                in_cell = false
-                                in_p = false
-                                p_sep = ""
-                            }
-                        } else if ascii_name_eq(html, name_start, name_end, "tr") {
-                            if !closing {
-                                if in_table && in_row {
-                                    table_rows.push(RawRow { cells: row })
-                                }
-                                row = []
-                                in_row = true
-                            } else if in_table && in_row {
-                                table_rows.push(RawRow { cells: row })
-                                row = []
-                                in_row = false
-                            }
-                        } else if ascii_name_eq(html, name_start, name_end, "td") || ascii_name_eq(html, name_start, name_end, "th") {
-                            if !closing {
-                                if in_table && in_row {
-                                    let cv: str = attr_value(html, name_end, gt, "colspan") ?? ""
-                                    cell = RawCell { sep: "", tight: "", colspan: cv, has_b: false }
-                                    in_cell = true
-                                }
-                            } else if in_cell {
-                                row.push(cell)
-                                cell = RawCell { sep: "", tight: "", colspan: "", has_b: false }
-                                in_cell = false
-                            }
-                        } else if ascii_name_eq(html, name_start, name_end, "p") {
-                            if !closing {
-                                if in_table {
-                                    in_p = true
-                                    p_sep = ""
-                                }
-                            } else if in_p {
-                                if !p_sep.is_empty() { p_texts.push(p_sep) }
-                                p_sep = ""
-                                in_p = false
-                            }
-                        } else if ascii_name_eq(html, name_start, name_end, "b") {
-                            if !closing && in_cell { cell.has_b = true }
-                        }
-                        i = gt + 1
-                        text_start = i
-                    }
-                }
-            },
-        }
-    }
-    tables
+priv fn cell_at(s: bsoup.Soup, cells: Vec<bsoup.Node>, idx: u64) -> str {
+    if idx < cells.len() { tight_text(s, cells[idx]) } else { "" }
 }
 
 priv fn field_add(mut fields: Vec<CourseField>, key: str, value: str) {
@@ -434,18 +123,28 @@ priv fn field_set_true(mut fields: Vec<CourseField>, key: str) {
     }
 }
 
-priv fn extract_fields(row: RawRow, mut fields: Vec<CourseField>, tag: Option<str>) -> Option<str> {
-    if row.cells.len() == 0 { return tag.clone() }
-    let first: str = row.cells[0].sep
-    if first.is_empty() {
+priv fn extract_fields(
+    s: bsoup.Soup,
+    row: bsoup.Node,
+    cell_filter: bsoup.Filter,
+    mut fields: Vec<CourseField>,
+    tag: Option<str>,
+) -> Option<str> {
+    let texts: Vec<str> = []
+    for cell in s.find_all(row, cell_filter) {
+        texts.push(spaced_text(s, cell))
+    }
+    if texts.len() == 0 { return tag.clone() }
+    let first: str = texts[0]
+    if first.is_empty() || first == "\u{a0}" {
         match tag {
             Option.None => return Option.None,
             Option.Some(t) => {
                 let joined: str = ""
                 let i: u64 = 1
-                while i < row.cells.len() {
+                while i < texts.len() {
                     if i > 1 { joined.push(" ") }
-                    joined.push(row.cells[i].sep)
+                    joined.push(texts[i])
                     i += 1
                 }
                 let cont: str = trim_owned(joined)
@@ -462,8 +161,8 @@ priv fn extract_fields(row: RawRow, mut fields: Vec<CourseField>, tag: Option<st
             let value: str = ""
             if !rest_part.is_empty() { value.push(rest_part) }
             let i: u64 = 1
-            while i < row.cells.len() {
-                let part: str = row.cells[i].sep
+            while i < texts.len() {
+                let part: str = texts[i]
                 if !part.is_empty() {
                     if !value.is_empty() { value.push(" ") }
                     value.push(part)
@@ -532,58 +231,69 @@ priv fn clean_title(s: str) -> str {
     trim_range_owned(t, 0, e)
 }
 
-priv fn cell_tight(row: RawRow, idx: u64) -> str {
-    if idx < row.cells.len() { row.cells[idx].tight.clone() } else { "" }
+priv fn rstrip_colons_trim(s: str) -> str {
+    let t: str = trim_owned(s)
+    let e: u64 = t.len()
+    while e > 0 && t.byte(e - 1) == 58u8 { e -= 1 }
+    trim_range_owned(t, 0, e)
 }
 
 // ---------------------------------------------------------------------------
 // Parser: schedule portal (synthetic fixture subset + documented Python quirks)
 // ---------------------------------------------------------------------------
 
-pub fn parse_schedule_html(html: str) -> Vec<ScheduleCourse> {
-    let tables: Vec<RawTable> = parse_tables(html)
+pub fn parse_schedule_html(html: str) -> Vec<ScheduleCourse> fails { bsoup.ParseError } {
+    let s: bsoup.Soup = bsoup.Soup.parse(html)?
+    let cell_filter: bsoup.Filter = bsoup.Filter.tags(["td", "th"])
+    let tables = s.find_all_tags(s.root(), "table")
     let courses: Vec<ScheduleCourse> = []
     let i: u64 = 0
     while i < tables.len() {
-        let row0_len: u64 = if tables[i].rows.len() > 0 { tables[i].rows[0].cells.len() } else { 0u64 }
-        let is_header: bool = !tables[i].has_border && row0_len >= 3 && tables[i].rows[0].cells[row0_len - 1].tight.contains("AU")
+        let table = tables[i]
+        let cells: Vec<bsoup.Node> = match s.find_tag(table, "tr") {
+            Option.Some(first_row) => s.find_all(first_row, cell_filter),
+            Option.None => [],
+        }
+        let is_header: bool = !s.has_attr(table, "border") && cells.len() >= 3 && tight_text(s, cells[cells.len() - 1]).contains("AU")
         if !is_header {
             i += 1
         } else {
-            let credit_text: str = tables[i].rows[0].cells[row0_len - 1].tight
+            let credit_text: str = tight_text(s, cells[cells.len() - 1])
             let credits: Option<f64> = parse_credit(credit_text)
             let fields: Vec<CourseField> = []
             let tag: Option<str> = Option.None
+            let rows = s.find_all_tags(table, "tr")
             let r: u64 = 1
-            while r < tables[i].rows.len() {
-                tag = extract_fields(tables[i].rows[r], mut fields, tag)
+            while r < rows.len() {
+                tag = extract_fields(s, rows[r], cell_filter, mut fields, tag)
                 r += 1
             }
             let j: u64 = i + 1
-            while j < tables.len() && !tables[j].has_border {
+            while j < tables.len() && !s.has_attr(tables[j], "border") {
                 let tag2: Option<str> = Option.None
+                let rows2 = s.find_all_tags(tables[j], "tr")
                 let rr: u64 = 0
-                while rr < tables[j].rows.len() {
-                    tag2 = extract_fields(tables[j].rows[rr], mut fields, tag2)
+                while rr < rows2.len() {
+                    tag2 = extract_fields(s, rows2[rr], cell_filter, mut fields, tag2)
                     rr += 1
                 }
-                let pp: u64 = 0
-                while pp < tables[j].p_texts.len() {
-                    let text: str = tables[j].p_texts[pp]
+                for p in s.find_all_tags(tables[j], "p") {
+                    let text: str = spaced_text(s, p)
                     if !text.is_empty() {
                         field_add(mut fields, "description", text)
                     }
-                    pp += 1
                 }
                 j += 1
             }
             let schedules: Vec<ScheduleRow> = []
-            if j < tables.len() && tables[j].has_border {
+            if j < tables.len() && s.has_attr(tables[j], "border") {
                 let last_index: str = ""
+                let srows = s.find_all_tags(tables[j], "tr")
                 let sr: u64 = 1
-                while sr < tables[j].rows.len() {
-                    if tables[j].rows[sr].cells.len() > 0 {
-                        let c0: str = cell_tight(tables[j].rows[sr], 0)
+                while sr < srows.len() {
+                    let cols = s.find_all(srows[sr], cell_filter)
+                    if cols.len() > 0 {
+                        let c0: str = cell_at(s, cols, 0)
                         let row_index: str = if c0.is_empty() {
                             last_index.clone()
                         } else {
@@ -592,20 +302,20 @@ pub fn parse_schedule_html(html: str) -> Vec<ScheduleCourse> {
                         }
                         schedules.push(ScheduleRow {
                             index: row_index,
-                            typ: cell_tight(tables[j].rows[sr], 1),
-                            group: cell_tight(tables[j].rows[sr], 2),
-                            day: cell_tight(tables[j].rows[sr], 3),
-                            time: cell_tight(tables[j].rows[sr], 4),
-                            venue: cell_tight(tables[j].rows[sr], 5),
-                            remark: cell_tight(tables[j].rows[sr], 6),
+                            typ: cell_at(s, cols, 1),
+                            group: cell_at(s, cols, 2),
+                            day: cell_at(s, cols, 3),
+                            time: cell_at(s, cols, 4),
+                            venue: cell_at(s, cols, 5),
+                            remark: cell_at(s, cols, 6),
                         })
                     }
                     sr += 1
                 }
             }
             courses.push(ScheduleCourse {
-                course_code: tables[i].rows[0].cells[0].tight.clone(),
-                course_title: clean_title(tables[i].rows[0].cells[1].tight),
+                course_code: tight_text(s, cells[0]),
+                course_title: clean_title(tight_text(s, cells[1])),
                 credits,
                 fields,
                 schedules,
@@ -616,86 +326,75 @@ pub fn parse_schedule_html(html: str) -> Vec<ScheduleCourse> {
     courses
 }
 
-priv fn join_cells_sep_trim(row: RawRow, start: u64) -> str {
-    let out: str = ""
-    let i: u64 = start
-    while i < row.cells.len() {
-        if i > start { out.push(" ") }
-        out.push(row.cells[i].sep)
-        i += 1
-    }
-    trim_owned(out)
-}
-
-priv fn rstrip_colons_trim(s: str) -> str {
-    let t: str = trim_owned(s)
-    let e: u64 = t.len()
-    while e > 0 && t.byte(e - 1) == 58u8 { e -= 1 }
-    trim_range_owned(t, 0, e)
-}
-
 // ---------------------------------------------------------------------------
 // Parser: content portal
 // ---------------------------------------------------------------------------
 
-pub fn parse_content_html(html: str) -> Vec<ContentCourse> {
-    let tables: Vec<RawTable> = parse_tables(html)
+pub fn parse_content_html(html: str) -> Vec<ContentCourse> fails { bsoup.ParseError } {
+    let s: bsoup.Soup = bsoup.Soup.parse(html)?
+    let cell_filter: bsoup.Filter = bsoup.Filter.tags(["td", "th"])
     let courses: Vec<ContentCourse> = []
-    let ti: u64 = 0
-    while ti < tables.len() {
-        if tables[ti].rows.len() > 0 {
-            let head_len: u64 = tables[ti].rows[0].cells.len()
-            if head_len >= 3 && tables[ti].rows[0].cells[head_len - 1].tight.contains("AU") {
-                let code: str = tables[ti].rows[0].cells[0].tight
-                if !code.is_empty() {
-                    let fields: Vec<CourseField> = []
-                    let description: Option<str> = Option.None
-                    let tag: str = ""
-                    let ri: u64 = 1
-                    while ri < tables[ti].rows.len() {
-                        let row: RawRow = tables[ti].rows[ri]
-                        let clen: u64 = row.cells.len()
-                        if clen > 0 {
-                            let first_colspan: str = row.cells[0].colspan
-                            if first_colspan == "2" || first_colspan == "3" || clen == 1 {
-                                let text: str = row.cells[0].sep
-                                if !text.is_empty() {
-                                    if row.cells[0].has_b {
-                                        field_set_true(mut fields, text)
-                                    } else {
-                                        description = Option.Some(text.clone())
-                                    }
-                                }
-                                tag = ""
-                            } else {
-                                let label_raw: str = row.cells[0].tight
-                                let rest: str = join_cells_sep_trim(row, 1)
-                                if label_raw.is_empty() && !tag.is_empty() {
-                                    if !rest.is_empty() {
-                                        field_add(mut fields, tag, rest)
-                                    }
-                                } else if clen < 2 || !label_raw.ends_with(":") {
-                                    tag = ""
-                                } else {
-                                    tag = rstrip_colons_trim(label_raw)
-                                    if !rest.is_empty() {
-                                        field_add(mut fields, tag, rest)
-                                    }
-                                }
-                            }
+    for table in s.find_all_tags(s.root(), "table") {
+        let rows = s.find_all_tags(table, "tr")
+        if rows.len() == 0 { continue }
+        let head = s.find_all(rows[0], cell_filter)
+        if head.len() < 3 || !tight_text(s, head[head.len() - 1]).contains("AU") { continue }
+        let code: str = tight_text(s, head[0])
+        if code.is_empty() { continue }
+        let fields: Vec<CourseField> = []
+        let description: Option<str> = Option.None
+        let tag: str = ""
+        let ri: u64 = 1
+        while ri < rows.len() {
+            let cells = s.find_all(rows[ri], cell_filter)
+            if cells.len() > 0 {
+                let first = cells[0]
+                let spans: bool = match s.attr(first, "colspan") {
+                    Option.Some(v) => v == "2" || v == "3",
+                    Option.None => false,
+                }
+                if spans || cells.len() == 1 {
+                    let text: str = spaced_text(s, first)
+                    if !text.is_empty() {
+                        if s.find_tag(first, "b").is_some() {
+                            field_set_true(mut fields, text)
+                        } else {
+                            description = Option.Some(text.clone())
                         }
-                        ri += 1
                     }
-                    courses.push(ContentCourse {
-                        course_code: code.clone(),
-                        course_title: clean_title(tables[ti].rows[0].cells[1].tight),
-                        fields,
-                        description,
-                    })
+                    tag = ""
+                } else {
+                    let label_raw: str = tight_text(s, first)
+                    let joined: str = ""
+                    let ci: u64 = 1
+                    while ci < cells.len() {
+                        if ci > 1 { joined.push(" ") }
+                        joined.push(spaced_text(s, cells[ci]))
+                        ci += 1
+                    }
+                    let rest: str = trim_owned(joined)
+                    if label_raw.is_empty() && !tag.is_empty() {
+                        if !rest.is_empty() {
+                            field_add(mut fields, tag, rest)
+                        }
+                    } else if cells.len() < 2 || !label_raw.ends_with(":") {
+                        tag = ""
+                    } else {
+                        tag = rstrip_colons_trim(label_raw)
+                        if !rest.is_empty() {
+                            field_add(mut fields, tag, rest)
+                        }
+                    }
                 }
             }
+            ri += 1
         }
-        ti += 1
+        courses.push(ContentCourse {
+            course_code: code.clone(),
+            course_title: clean_title(tight_text(s, head[1])),
+            fields,
+            description,
+        })
     }
     courses
 }
@@ -881,11 +580,11 @@ priv fn push_shadow_courses(
     kind: str,
     html: str,
     mut scratch: std.bytes.Bytes,
-) {
+) fails { bsoup.ParseError } {
     out.push_byte(91u8)
     let first: bool = true
     if kind == "schedule" {
-        let courses: Vec<ScheduleCourse> = parse_schedule_html(html)
+        let courses: Vec<ScheduleCourse> = parse_schedule_html(html)?
         for c in mut courses {
             if !first { out.push_byte(44u8) }
             first = false
@@ -894,7 +593,7 @@ priv fn push_shadow_courses(
             out.push_bytes(scratch.view_of())
         }
     } else {
-        let courses: Vec<ContentCourse> = parse_content_html(html)
+        let courses: Vec<ContentCourse> = parse_content_html(html)?
         for c in mut courses {
             if !first { out.push_byte(44u8) }
             first = false
@@ -912,19 +611,19 @@ priv fn encode_shadow_response(
     kind: str,
     html: str,
     mut scratch: std.bytes.Bytes,
-) {
+) fails { bsoup.ParseError } {
     out.clear()
     out.push_str("{\"id\":")
     push_json_string(mut out, id)
     out.push_str(",\"kind\":")
     push_json_string(mut out, kind)
     out.push_str(",\"courses\":")
-    push_shadow_courses(mut out, kind, html, mut scratch)
+    push_shadow_courses(mut out, kind, html, mut scratch)?
     out.push_byte(125u8)
     out.push_byte(10u8)
 }
 
-priv fn run_shadow() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong, std.json.Bad } {
+priv fn run_shadow() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong, std.json.Bad, bsoup.ParseError } {
     let reader = std.io.StdinLineReader.new(std.io.Options.default())
     let writer = std.io.StdoutWriter.new()
     let out = std.bytes.Bytes.with_capacity(4096u64)
@@ -935,7 +634,7 @@ priv fn run_shadow() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.
             std.sys.Stdio.eprintln("shadow failed: kind must be schedule or content")
             return 1u8
         }
-        encode_shadow_response(mut out, req.id, req.kind, req.html, mut scratch)
+        encode_shadow_response(mut out, req.id, req.kind, req.html, mut scratch)?
         writer.write_bytes(out.view_of())?
         writer.flush()?
     }
@@ -1051,7 +750,7 @@ priv fn print_parse_line(
     std.sys.Stdio.write_out("\n") ?? ()
 }
 
-priv fn run_parse(fixtures: str, kind: str, reps: u64) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
+priv fn run_parse(fixtures: str, kind: str, reps: u64) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, std.Malformed, bsoup.ParseError } {
     let pages: Vec<str> = load_pages(fixtures, kind)?
     let n_pages: u64 = pages.len()
     let raw_bytes: u64 = 0
@@ -1059,10 +758,10 @@ priv fn run_parse(fixtures: str, kind: str, reps: u64) -> u8 needs { std.sys.Fs,
     if n_pages == 0 { return 1 }
     // Warm up one page, like the Python baseline; not reported.
     if kind == "schedule" {
-        let warm: Vec<ScheduleCourse> = parse_schedule_html(pages[0])
+        let warm: Vec<ScheduleCourse> = parse_schedule_html(pages[0])?
         let _ = warm.len()
     } else {
-        let warm: Vec<ContentCourse> = parse_content_html(pages[0])
+        let warm: Vec<ContentCourse> = parse_content_html(pages[0])?
         let _ = warm.len()
     }
     let rep: u64 = 0
@@ -1080,7 +779,7 @@ priv fn run_parse(fixtures: str, kind: str, reps: u64) -> u8 needs { std.sys.Fs,
             let text: str = pages[pi]
             let t0: u64 = std.sys.Clock.now()
             if kind == "schedule" {
-                let sched_courses: Vec<ScheduleCourse> = parse_schedule_html(text)
+                let sched_courses: Vec<ScheduleCourse> = parse_schedule_html(text)?
                 let elapsed: u64 = std.sys.Clock.now() - t0
                 timings.push(elapsed)
                 total_ns += elapsed
@@ -1093,7 +792,7 @@ priv fn run_parse(fixtures: str, kind: str, reps: u64) -> u8 needs { std.sys.Fs,
                     hasher.update(scratch.view_of())
                 }
             } else {
-                let cont_courses: Vec<ContentCourse> = parse_content_html(text)
+                let cont_courses: Vec<ContentCourse> = parse_content_html(text)?
                 let elapsed: u64 = std.sys.Clock.now() - t0
                 timings.push(elapsed)
                 total_ns += elapsed
@@ -1451,6 +1150,10 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Cloc
                     std.sys.Stdio.eprintln("shadow failed: invalid request JSON")
                     1u8
                 },
+                bsoup.ParseError { .. } => {
+                    std.sys.Stdio.eprintln("shadow failed: invalid HTML")
+                    1u8
+                },
             }
             rc
         },
@@ -1477,6 +1180,10 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Cloc
                     std.sys.Stdio.eprintln("parse benchmark failed: malformed UTF-8 fixture")
                     1u8
                 },
+                bsoup.ParseError { .. } => {
+                    std.sys.Stdio.eprintln("parse benchmark failed: invalid HTML fixture")
+                    1u8
+                },
             }
             rc
         },
@@ -1494,8 +1201,8 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Cloc
 
 test "entities, newline normalization, title cleanup, and credit regex" {
     let src: str = "a &amp; &#x27;b&#x27; &lt; &quot; &#65; &nbsp;"
-    let decoded: str = ""
-    decode_html_into(src, 0u64, src.len(), mut decoded)
+    let soup: bsoup.Soup = bsoup.Soup.parse(src)?
+    let decoded: str = soup.text(soup.root())
     let expected: str = "a & 'b' < \" A "
     expected.push(std.text.from_scalar(160u32))
     assert decoded == expected
@@ -1536,7 +1243,7 @@ test "HTTP framing helpers and form encoding are deterministic" {
 
 test "schedule parser synthetic parity: entities, colon quirk, continuations, schedules, counts, digest" {
     let html: str = "<html><body>\n<table><tr><td>no header</td></tr></table>\n<table width=\"100%\">\n<tr><td>AB1001</td><td>Intro &amp; Applied*#~</td><td>3.5 AU</td></tr>\n<tr><td>Prerequisite:</td><td>None &#x27;really&#x27;</td></tr>\n<tr><td>Mutually Exclusive With:</td><td>AB2002</td></tr>\n<tr><td></td><td>AB3003</td></tr>\n<tr><td>Note:</td><td>quoted &quot;x&quot; &lt;ok&gt;</td></tr>\n</table>\n<table><tr><td><p>Line one: details &amp; more\nLine two</p></td></tr></table>\n<table border=\"1\">\n<tr><th>INDEX</th><th>TYPE</th><th>GROUP</th><th>DAY</th><th>TIME</th><th>VENUE</th><th>REMARK</th></tr>\n<tr><td>00123</td><td>LEC</td><td>1</td><td>MON</td><td>0830-0920</td><td>LT1</td><td>Wk1</td></tr>\n<tr><td></td><td>TUT</td><td>2</td><td>TUE</td><td>0930-1020</td><td>TR+1</td><td></td></tr>\n<tr><td>00456</td><td>LAB</td><td>3</td><td>WED</td><td>1030-1120</td><td>SPMS-LT1</td></tr>\n</table>\n<table width=\"100%\">\n<tr><td>CD2002</td><td>No Credit Course~</td><td>AU</td></tr>\n<tr><td>Grade Type:</td><td>Pass/Fail</td></tr>\n</table>\n<table><tr><td><p>No colon here</p></td></tr></table>\n<table border=\"1\">\n<tr><th>INDEX</th><th>TYPE</th></tr>\n<tr><td>00999</td><td>LEC</td></tr>\n</table>\n</body></html>"
-    let courses: Vec<ScheduleCourse> = parse_schedule_html(html)
+    let courses: Vec<ScheduleCourse> = parse_schedule_html(html)?
     assert courses.len() == 2u64
     let expected: Vec<str> = ["{\"course_code\":\"AB1001\",\"course_title\":\"Intro & Applied\",\"credits\":3.5,\"fields\":{\"Line one\":\"details & more\\nLine two\",\"Mutually Exclusive With\":\"AB2002 AB3003\",\"Note\":\"quoted \\\"x\\\" <ok>\",\"Prerequisite\":\"None 'really'\",\"description\":\"Line one: details & more\\nLine two\"},\"schedules\":[{\"day\":\"MON\",\"group\":\"1\",\"index\":\"00123\",\"remark\":\"Wk1\",\"time\":\"0830-0920\",\"type\":\"LEC\",\"venue\":\"LT1\"},{\"day\":\"TUE\",\"group\":\"2\",\"index\":\"00123\",\"remark\":\"\",\"time\":\"0930-1020\",\"type\":\"TUT\",\"venue\":\"TR+1\"},{\"day\":\"WED\",\"group\":\"3\",\"index\":\"00456\",\"remark\":\"\",\"time\":\"1030-1120\",\"type\":\"LAB\",\"venue\":\"SPMS-LT1\"}]}", "{\"course_code\":\"CD2002\",\"course_title\":\"No Credit Course\",\"credits\":null,\"fields\":{\"Grade Type\":\"Pass/Fail\",\"description\":\"No colon here\"},\"schedules\":[{\"day\":\"\",\"group\":\"\",\"index\":\"00999\",\"remark\":\"\",\"time\":\"\",\"type\":\"LEC\",\"venue\":\"\"}]}"]
     let scratch: std.bytes.Bytes = std.bytes.Bytes.new()
@@ -1559,7 +1266,7 @@ test "schedule parser synthetic parity: entities, colon quirk, continuations, sc
 
 test "content parser synthetic parity: fields, continuation, bold flag, descriptions, counts, digest" {
     let html: str = "<html><body>\n<table><tr><td>ignore</td></tr></table>\n<table width=\"100%\">\n<tr><td>XY1001</td><td>Content &amp; Stuff~</td><td>4.0 AU</td></tr>\n<tr><td>Prerequisite:</td><td>XY0001</td></tr>\n<tr><td></td><td>cont value</td></tr>\n<tr><td>Not offered as:</td><td></td></tr>\n<tr><td colspan=\"3\">Line one: value&#x27;s desc\nsecond line</td></tr>\n</table>\n<table width=\"100%\">\n<tr><td>XY2002</td><td>Second*</td><td>2.0 AU</td></tr>\n<tr><td>Grade Type:</td><td>Pass/Fail</td></tr>\n<tr><td colspan=\"2\"><b>Not offered as</b></td></tr>\n<tr><td colspan=\"2\">Description &lt;plain&gt; &quot;quoted&quot;</td></tr>\n<tr><td colspan=\"2\">Replaced description</td></tr>\n</table>\n<table width=\"100%\">\n<tr><td></td><td>missing code</td><td>1.0 AU</td></tr>\n</table>\n<table>\n<tr><td>XY3003</td><td>Third#</td><td>1.0 AU</td></tr>\n<tr><td>Single cell:</td><td>v</td></tr>\n<tr><td>Single fallback desc</td></tr>\n</table>\n</body></html>"
-    let courses: Vec<ContentCourse> = parse_content_html(html)
+    let courses: Vec<ContentCourse> = parse_content_html(html)?
     assert courses.len() == 3u64
     let expected: Vec<str> = ["{\"course_code\":\"XY1001\",\"course_title\":\"Content & Stuff\",\"description\":\"Line one: value's desc\\nsecond line\",\"fields\":{\"Prerequisite\":\"XY0001 cont value\"}}", "{\"course_code\":\"XY2002\",\"course_title\":\"Second\",\"description\":\"Replaced description\",\"fields\":{\"Grade Type\":\"Pass/Fail\",\"Not offered as\":\"true\"}}", "{\"course_code\":\"XY3003\",\"course_title\":\"Third\",\"description\":\"Single fallback desc\",\"fields\":{\"Single cell\":\"v\"}}"]
     let scratch: std.bytes.Bytes = std.bytes.Bytes.new()
@@ -1595,10 +1302,10 @@ test "shadow response matches Python canonical courses JSON for schedule and con
     let content_html: str = "<html><body>\n<table width=\"100%\">\n<tr><td>XY1001</td><td>Content &amp; Stuff~</td><td>4.0 AU</td></tr>\n<tr><td>Prerequisite:</td><td>XY0001</td></tr>\n<tr><td colspan=\"3\">Line one: value&#x27;s desc\nsecond line</td></tr>\n</table>\n</body></html>"
     let out: std.bytes.Bytes = std.bytes.Bytes.new()
     let scratch: std.bytes.Bytes = std.bytes.Bytes.new()
-    encode_shadow_response(mut out, "schedule/abc", "schedule", sched_html, mut scratch)
+    encode_shadow_response(mut out, "schedule/abc", "schedule", sched_html, mut scratch)?
     let expected_sched: str = "{\"id\":\"schedule/abc\",\"kind\":\"schedule\",\"courses\":[{\"course_code\":\"AB1001\",\"course_title\":\"Intro & Applied\",\"credits\":3.5,\"fields\":{\"Prerequisite\":\"None 'really'\"},\"schedules\":[{\"day\":\"MON\",\"group\":\"1\",\"index\":\"00123\",\"remark\":\"Wk1\",\"time\":\"0830-0920\",\"type\":\"LEC\",\"venue\":\"LT1\"}]}]}\n"
     assert std.bytes.to_str(out.view_of())? == expected_sched
-    encode_shadow_response(mut out, "content/xyz", "content", content_html, mut scratch)
+    encode_shadow_response(mut out, "content/xyz", "content", content_html, mut scratch)?
     let expected_content: str = "{\"id\":\"content/xyz\",\"kind\":\"content\",\"courses\":[{\"course_code\":\"XY1001\",\"course_title\":\"Content & Stuff\",\"description\":\"Line one: value's desc\\nsecond line\",\"fields\":{\"Prerequisite\":\"XY0001\"}}]}\n"
     assert std.bytes.to_str(out.view_of())? == expected_content
 }
@@ -1634,4 +1341,31 @@ test "shadow stream frames multiple requests, long lines, and an unterminated fi
         assert got == expected
         assert std.sys.Stdio.Capture.stdin_left() == 0u64
     }
+}
+
+test "parse errors propagate from schedule, content and shadow responses" {
+    let html: str = "<table><tr><td>AB1001</td><td>Intro</td><td>3.0 AU</td></tr></table><![bogus]>"
+    let sched_ok: bool = try {
+        let _ = parse_schedule_html(html)?
+        true
+    } catch {
+        bsoup.ParseError { .. } => false
+    }
+    assert !sched_ok
+    let content_ok: bool = try {
+        let _ = parse_content_html(html)?
+        true
+    } catch {
+        bsoup.ParseError { .. } => false
+    }
+    assert !content_ok
+    let out: std.bytes.Bytes = std.bytes.Bytes.new()
+    let scratch: std.bytes.Bytes = std.bytes.Bytes.new()
+    let shadow_ok: bool = try {
+        encode_shadow_response(mut out, "schedule/bad", "schedule", html, mut scratch)?
+        true
+    } catch {
+        bsoup.ParseError { .. } => false
+    }
+    assert !shadow_ok
 }

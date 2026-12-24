@@ -42,7 +42,7 @@ jobs:
       # Optional Blood parity shadow. Setup, build and the background watcher
       # are all best-effort: any failure here only skips the sidecar and never
       # blocks the authoritative scrape below.
-      - name: Build optional Blood 0.0.19 parity binary
+      - name: Build optional Blood 0.0.21 parity binary
         id: blood_build
         if: success()
         continue-on-error: true
@@ -53,7 +53,7 @@ jobs:
           work="$RUNNER_TEMP/blood-shadow"
           rm -rf "$work"
           mkdir -p "$work"
-          ver=0.0.19
+          ver=0.0.21
           platform=$(uname -sm)
           case "$platform" in
             "Linux x86_64") host=linux-x86_64 ;;

@@ -201,7 +201,7 @@ const TimetableCalendarDialog = ({
         <ModalNote>
           {note ?? (
             <>
-              The file is a snapshot. If you change your plan later, the
+              The file is a snapshot. If you or NTU change a class later, the
               calendar does not update, so delete the old events and import
               again. Importing into a new calendar makes them easy to remove.
             </>

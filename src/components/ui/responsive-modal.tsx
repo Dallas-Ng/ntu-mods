@@ -19,7 +19,13 @@ import {
 
 interface Props {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  /** Not needed when `blocking`: only the caller can close it. */
+  onOpenChange?: (open: boolean) => void
+  /**
+   * The student has to answer: no close button, and Escape, a click outside and
+   * a swipe down do nothing. The footer must offer a way out.
+   */
+  blocking?: boolean
   onCloseAutoFocus?: (event: Event) => void
   title: React.ReactNode
   description?: React.ReactNode
@@ -37,6 +43,8 @@ interface Props {
   className?: string
 }
 
+const preventDefault = (event: Event) => event.preventDefault()
+
 /**
  * A dialog on desktop and a drawer on phones. The drawer is a nested one,
  * because on a phone these are always opened from inside the "Add mods" drawer:
@@ -45,6 +53,7 @@ interface Props {
 export const ResponsiveModal = ({
   open,
   onOpenChange,
+  blocking = false,
   onCloseAutoFocus,
   title,
   description,
@@ -59,8 +68,9 @@ export const ResponsiveModal = ({
 
   if (isMobile)
     return (
-      <Root open={open} onOpenChange={onOpenChange}>
+      <Root open={open} onOpenChange={onOpenChange} dismissible={!blocking}>
         <DrawerContent
+          dismissible={!blocking}
           onCloseAutoFocus={onCloseAutoFocus}
           className="border-primary overflow-hidden p-2 !duration-150 focus:outline-none data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=bottom]:max-h-[calc(100svh-6rem)] data-[vaul-drawer-direction=bottom]:rounded-t-3xl data-[vaul-drawer-direction=bottom]:border-4 data-[vaul-drawer-direction=bottom]:border-b-0">
           <DrawerTitle className="flex items-center px-3 text-left text-base font-semibold">
@@ -89,6 +99,9 @@ export const ResponsiveModal = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        showCloseButton={!blocking}
+        onEscapeKeyDown={blocking ? preventDefault : undefined}
+        onInteractOutside={blocking ? preventDefault : undefined}
         onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           footer ? "flex flex-col overflow-hidden" : undefined,

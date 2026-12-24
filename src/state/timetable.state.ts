@@ -3,6 +3,7 @@ import { StateCreator } from "zustand"
 import { cloneCustomCourse } from "@/lib/custom-course-migrate"
 import { DEFAULT_GENERATION_CONFIG } from "@/lib/generation-config"
 import { latestSemester, latestYear } from "@/lib/semesters"
+import type { AcceptedClasses } from "@/lib/timetable-changes"
 
 /**
  * The semester the site currently shows, e.g. "2026;2". New plans are tagged
@@ -21,6 +22,11 @@ export interface TimetableSlice {
    * current semester offers, so the interface warns instead.
    */
   planSemesters: string[]
+  /**
+   * The classes the student last accepted, one record per plan. States saved
+   * before this existed have none, and are filled in on the next visit.
+   */
+  acceptedClasses: AcceptedClasses[]
   timetableCreationMode: TimetableCreationMode
   generationConfig: GenerationConfig
   /**
@@ -59,6 +65,13 @@ export interface TimetableSlice {
   updateTimetableIndex: (timetableIndex: number) => void
   setPlanName: (index: number, name: string) => void
   duplicateTimetable: (fromIndex: number, toIndex: number) => void
+  setAcceptedClasses: (acceptedClasses: AcceptedClasses[]) => void
+  /** Writes a reviewed plan together with the classes accepted for it. */
+  confirmTimetableChanges: (
+    plan: number,
+    timetable: Timetable,
+    accepted: AcceptedClasses
+  ) => void
   /** Empties the current plan's modules and tags it for the current semester. */
   startFreshPlan: () => void
   resetTimetables: () => void
@@ -86,6 +99,7 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
   timetableIndex: 0,
   planNames: ["", "", "", "", ""],
   planSemesters: Array.from({ length: 5 }, () => CURRENT_SEMESTER_CODE),
+  acceptedClasses: [{}, {}, {}, {}, {}],
   timetableCreationMode: "default",
   generationConfig: DEFAULT_GENERATION_CONFIG,
   uniqueTimeslotsOnly: true,
@@ -116,6 +130,14 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
       return {
         ...state,
         timetables: updatedTimetables,
+        // A rebuilt plan starts from today's classes, not the old plan's.
+        ...(options?.replace && {
+          acceptedClasses: setAcceptedForPlan(
+            state.acceptedClasses,
+            timetableIndex,
+            {}
+          )
+        }),
         // A rebuilt plan, or an empty one being filled, starts on the current
         // semester.
         planSemesters:
@@ -234,12 +256,30 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
           toIndex,
           state.planSemesters?.[fromIndex] ?? CURRENT_SEMESTER_CODE
         ),
+        acceptedClasses: setAcceptedForPlan(
+          state.acceptedClasses,
+          toIndex,
+          state.acceptedClasses?.[fromIndex] ?? {}
+        ),
         hiddenModules: setHiddenForPlan(state.hiddenModules, toIndex, () => [
           ...(state.hiddenModules?.[fromIndex] ?? [])
         ]),
         timetableIndex: toIndex
       }
     }),
+  setAcceptedClasses: (acceptedClasses) => set(() => ({ acceptedClasses })),
+  confirmTimetableChanges: (plan, timetable, accepted) =>
+    set((state) => ({
+      timetables: state.timetables.map((t, i) => (i === plan ? timetable : t)),
+      acceptedClasses: setAcceptedForPlan(
+        state.acceptedClasses,
+        plan,
+        accepted
+      ),
+      hiddenModules: setHiddenForPlan(state.hiddenModules, plan, (list) =>
+        list.filter((key) => key in timetable)
+      )
+    })),
   startFreshPlan: () => {
     set((state) => {
       const timetables = [...state.timetables]
@@ -265,6 +305,7 @@ export const createTimetableSlice: StateCreator<TimetableSlice> = (set) => ({
       timetableIndex: 0,
       planNames: ["", "", "", "", ""],
       planSemesters: Array.from({ length: 5 }, () => CURRENT_SEMESTER_CODE),
+      acceptedClasses: [{}, {}, {}, {}, {}],
       customCourses: [[], [], [], [], []],
       hiddenModules: [[], [], [], [], []]
     }))
@@ -396,6 +437,16 @@ const setSemesterForPlan = (
 ) =>
   Array.from({ length: 5 }, (_, i) =>
     i === plan ? semester : (planSemesters?.[i] ?? CURRENT_SEMESTER_CODE)
+  )
+
+/** Rewrites one plan's accepted classes, keeping every other plan untouched. */
+const setAcceptedForPlan = (
+  acceptedClasses: AcceptedClasses[] | undefined,
+  plan: number,
+  accepted: AcceptedClasses
+) =>
+  Array.from({ length: 5 }, (_, i) =>
+    i === plan ? accepted : (acceptedClasses?.[i] ?? {})
   )
 
 /** Rewrites one plan's hidden list, keeping every other plan untouched. */

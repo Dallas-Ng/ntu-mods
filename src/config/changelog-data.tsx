@@ -97,6 +97,24 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "See what NTU changed in your timetable",
+    date: "24 Dec 2026",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            When NTU changes a class or exam in your saved plan, or drops an
+            index, your{" "}
+            <ChangelogLink href="/timetable">timetable</ChangelogLink> now shows
+            what it was and what it is now. Keep the index, switch to another or
+            remove the course, then confirm to update your plan.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Ready-made prompts for ChatGPT and Claude",
     date: "24 Dec 2026",
     items: [

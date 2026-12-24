@@ -13,6 +13,7 @@ import { Migration } from "@/components/migration"
 import MobileTimetableModifierButton from "@/components/timetable/buttons/mobile-timetable-modifier-button"
 import TimetableActionsDropdown from "@/components/timetable/buttons/timetable-actions-dropdown"
 import TimetablePlanSwitcher from "@/components/timetable/buttons/timetable-plan-switcher"
+import TimetableChangesDialog from "@/components/timetable/timetable-changes-dialog"
 import TimetableHiddenContentHelper from "@/components/timetable/timetable-hidden-content-helper"
 import TimetableLegend from "@/components/timetable/timetable-legend"
 import TimetableModifier from "@/components/timetable/timetable-modifier"
@@ -88,6 +89,7 @@ const TimetablePageContent = () => {
         </div>
 
         <TimetableSemesterNotice />
+        <TimetableChangesDialog />
 
         {overflow && !below && !hintDismissed && (
           <div

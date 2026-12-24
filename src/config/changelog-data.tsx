@@ -97,6 +97,28 @@ export const getReleaseSlug = ({ title, date }: ChangelogRelease) => {
 
 const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
   {
+    title: "Ready-made prompts for ChatGPT and Claude",
+    date: "24 Dec 2026",
+    items: [
+      {
+        category: "New Feature",
+        content: (
+          <>
+            The{" "}
+            <ChangelogLink href="/timetable">timetable planner</ChangelogLink>,{" "}
+            <ChangelogLink href="/mods">module browser</ChangelogLink> and{" "}
+            <ChangelogLink href="/tools">degree tools</ChangelogLink> now have a
+            prompt you can open in ChatGPT or Claude. It works best with{" "}
+            <ChangelogLink href="/developers/mcp">
+              NTUMods connected
+            </ChangelogLink>
+            . Without it, the prompt points your assistant to our public pages.
+          </>
+        )
+      }
+    ]
+  },
+  {
     title: "Plan your degree with ChatGPT or Claude",
     date: "23 Dec 2026",
     items: [

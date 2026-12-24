@@ -57,10 +57,6 @@ export type ChangeChoice =
   /** No index yet: the student chose to switch but has not picked one. */
   | { action: "switch"; index?: string }
 
-/** Whether a choice says enough to act on. */
-export const isDecided = (choice: ChangeChoice | undefined) =>
-  !!choice && (choice.action !== "switch" || !!choice.index)
-
 /**
  * A failed or missing file reads as empty. Nothing can be concluded from that,
  * least of all that every course was dropped.
@@ -420,19 +416,4 @@ export function compareExams(was: string | null, now: string | null) {
   const label = (exam: string | null) =>
     exam ? split(exam).join(", ") : "none"
   return { was: label(was), now: label(now) }
-}
-
-/**
- * What tells one index from another: its tutorials and labs, or its lectures
- * when it has nothing else.
- */
-export const describeIndex = (
-  slots: { type: string; day: number; time: string }[]
-) => {
-  const own = slots.filter((slot) => !slot.type.includes("LEC"))
-  const times = (own.length ? own : slots)
-    .slice()
-    .sort((a, b) => a.day - b.day || a.time.localeCompare(b.time))
-    .map((slot) => timeOf(slot.day, slot.time.split("-")[0]))
-  return [...new Set(times)].join(", ")
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useBoundState } from "@/state/bound.state"
 import { CURRENT_SEMESTER_CODE } from "@/state/timetable.state"
+import { ChevronLeft } from "lucide-react"
 
 import { track } from "@/lib/analytics"
 import {
@@ -12,125 +13,91 @@ import {
 import { customCoursesToIndexMap } from "@/lib/custom-course-to-index"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import {
+  describeChange,
+  describeIndex,
+  groupIntoSteps
+} from "@/lib/timetable-change-text"
+import {
   acceptClass,
   applyChoices,
-  compareClasses,
-  compareExams,
-  describeIndex,
   findClashes,
   findTimetableChanges,
   hasTimetableData,
-  isDecided,
   recordOwnEdits,
   type AcceptedClasses,
   type ChangeChoice,
-  type ClassChange,
   type TimetableChange,
   type TimetableData
 } from "@/lib/timetable-changes"
 import { toast } from "@/lib/toast"
+import { cn } from "@/lib/utils"
+import { useAllModules } from "@/hooks/use-all-modules"
 import { usePlanNames } from "@/hooks/use-plan-names"
 import { useQsTimetable } from "@/hooks/use-qs-timetable"
 import { useSeasonExams } from "@/hooks/use-season-exams"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { Button } from "@/components/ui/button"
 import { ResponsiveModal } from "@/components/ui/responsive-modal"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from "@/components/ui/select"
 
 const NO_CHANGES: TimetableChange[] = []
 const NO_CHOICES: Record<string, ChangeChoice> = {}
 
-const DEFAULT_CHOICE: Record<
-  TimetableChange["kind"],
-  ChangeChoice | undefined
-> = {
-  updated: { action: "keep" },
-  "course-gone": { action: "remove" },
-  "index-gone": undefined
-}
-const ORDER = ["index-gone", "course-gone", "updated"]
-const REMOVE = "remove"
-const LATER = "keep"
+/** Few enough to compare without scrolling. */
+const SHORT_LIST = 3
 
-/** Every row uses the same columns, so labels and values line up. */
-const COLUMNS = "grid grid-cols-[6rem_1fr_1rem_1fr] gap-x-2"
-
-const ValueRow = ({
-  label,
-  was,
-  now
+const Progress = ({
+  step,
+  total,
+  onBack
 }: {
-  label: string
-  was: string
-  now: string
+  step: number
+  total: number
+  onBack: () => void
 }) => (
-  <div className={COLUMNS}>
-    <dt>{label}</dt>
-    <dd className="text-muted-foreground min-w-0 break-words">
-      <span className="sr-only">was </span>
-      {was}
-    </dd>
-    <span aria-hidden className="text-muted-foreground">
-      →
-    </span>
-    <dd className="min-w-0 font-medium break-words">
-      <span className="sr-only">now </span>
-      {now}
-    </dd>
+  <div className="flex h-8 items-center gap-2">
+    {step > 0 && (
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="-ml-2"
+        aria-label="Back"
+        onClick={onBack}>
+        <ChevronLeft />
+      </Button>
+    )}
+    <div aria-hidden className="flex flex-1 gap-1">
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={cn(
+            "h-1 flex-1 rounded-full",
+            i <= step ? "bg-primary" : "bg-muted"
+          )}
+        />
+      ))}
+    </div>
   </div>
 )
 
-const ClassRows = ({ type, time, status, fields }: ClassChange) => {
-  // A new or removed class has no old and new value to set side by side.
-  if (status !== "changed")
-    return (
-      <div className={COLUMNS}>
-        <dt>{type}</dt>
-        <dd className="col-span-3">
-          {status === "added" ? "New class, " : "Removed, was "}
-          <span className={status === "added" ? "font-medium" : undefined}>
-            {time}
-          </span>
-        </dd>
-      </div>
-    )
-  return fields.map(({ label, was, now }) => (
-    <ValueRow
-      key={label}
-      label={`${type} ${label.toLowerCase()}`}
-      was={was}
-      now={now}
-    />
-  ))
-}
-
-interface ChangeRowProps {
-  change: TimetableChange
-  choice: ChangeChoice | undefined
-  onChoose: (choice: ChangeChoice) => void
+interface IndexPickerProps {
+  moduleKey: string
+  indexKey: string
   indexes: Indexes
-  /** Classes of everything else in the plan, with the choices made so far. */
+  /** Classes of everything else in the plan. */
   others: Record<string, Index[]>
-  nameOf: (key: string) => string
+  value: string | undefined
+  onPick: (index: string) => void
 }
 
-const ChangeRow = ({
-  change,
-  choice,
-  onChoose,
+const IndexPicker = ({
+  moduleKey,
+  indexKey,
   indexes,
   others,
-  nameOf
-}: ChangeRowProps) => {
-  const { moduleKey, indexKey, kind, was, now, exam } = change
-  const removed = choice?.action === "remove"
-
+  value,
+  onPick
+}: IndexPickerProps) => {
+  const [showAll, setShowAll] = useState(false)
   const options = useMemo(
     () =>
       Object.entries(indexes)
@@ -144,127 +111,52 @@ const ChangeRow = ({
         .sort((a, b) => Number(a.clashes) - Number(b.clashes)),
     [indexes, indexKey, others]
   )
-
-  const chosenIndex =
-    choice?.action === "switch"
-      ? choice.index
-      : choice?.action === "keep"
-        ? indexKey
-        : undefined
-  const clashes = chosenIndex
-    ? findClashes(indexes[chosenIndex] ?? [], others)
-    : []
-
-  // Only a dropped index has to be answered. Otherwise the picker stays away
-  // until the student asks for it.
-  const picking = kind === "index-gone" || choice?.action === "switch"
+  const chosen = options.findIndex(({ key }) => key === value)
+  // Coming back to a pick from further down must not hide it.
+  const shown =
+    showAll || chosen >= SHORT_LIST ? options : options.slice(0, SHORT_LIST)
 
   return (
-    <li className="space-y-2 p-3">
-      <div className="flex min-h-8 items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">{moduleKey}</h3>
-        {kind === "course-gone" && (
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={removed ? `Keep ${moduleKey}` : `Remove ${moduleKey}`}
-            onClick={() => onChoose({ action: removed ? "keep" : "remove" })}>
-            {removed ? "Keep it" : "Remove it"}
-          </Button>
-        )}
-        {kind === "updated" && options.length > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={
-              picking
-                ? `Keep index ${indexKey} for ${moduleKey}`
-                : `Change index for ${moduleKey}`
-            }
-            onClick={() => onChoose({ action: picking ? "keep" : "switch" })}>
-            {picking ? `Keep ${indexKey}` : "Change index"}
-          </Button>
-        )}
-      </div>
-
-      {kind === "course-gone" && (
-        <p>
-          No longer offered.{" "}
-          {removed
-            ? "It will be removed from your plan."
-            : "It stays in your plan, but not on the grid."}
-        </p>
-      )}
-      {kind === "index-gone" && (
-        <p>Index {indexKey} is no longer offered. Pick another one.</p>
-      )}
-
-      {picking && (
-        <Select
-          value={
-            choice?.action === "switch"
-              ? (choice.index ?? "")
-              : (choice?.action ?? "")
-          }
-          onValueChange={(value) => {
-            if (!value) return
-            onChoose(
-              value === REMOVE || value === LATER
-                ? { action: value }
-                : { action: "switch", index: value }
-            )
-          }}>
-          <SelectTrigger
-            className="w-full"
-            aria-label={`New index for ${moduleKey}`}>
-            <SelectValue placeholder="Pick a new index" />
-          </SelectTrigger>
-          <SelectContent className="max-h-72">
-            {options.map(({ key, times, clashes }) => (
-              <SelectItem key={key} value={key}>
-                <span className="font-medium tabular-nums">{key}</span>{" "}
-                <span className="text-muted-foreground">
-                  {times}
-                  {clashes && " (clashes)"}
-                </span>
-              </SelectItem>
-            ))}
-            {kind === "index-gone" && (
-              <>
-                <SelectItem value={LATER}>Decide later</SelectItem>
-                <SelectItem value={REMOVE}>Remove {moduleKey}</SelectItem>
-              </>
+    <div className="space-y-2">
+      <div
+        role="radiogroup"
+        aria-label={`New index for ${moduleKey}`}
+        className="space-y-2">
+        {shown.map(({ key, times, clashes }) => (
+          <label
+            key={key}
+            className="has-checked:border-primary has-checked:ring-primary has-focus-visible:ring-ring flex cursor-pointer items-baseline gap-3 rounded-lg border p-3 text-sm has-checked:ring-1 has-focus-visible:ring-2">
+            <input
+              type="radio"
+              name={`index-${moduleKey}`}
+              className="sr-only"
+              checked={key === value}
+              onChange={() => onPick(key)}
+            />
+            <span className="font-semibold tabular-nums">{key}</span>
+            <span className="min-w-0 flex-1">{times}</span>
+            {clashes && (
+              <span className="text-destructive text-xs">Clashes</span>
             )}
-          </SelectContent>
-        </Select>
+          </label>
+        ))}
+      </div>
+      {shown.length < options.length && (
+        <Button
+          variant="link"
+          className="px-0"
+          onClick={() => setShowAll(true)}>
+          Show all {options.length}
+        </Button>
       )}
-
-      {kind === "updated" && (
-        <dl className="space-y-1.5">
-          {/* A new index has its own classes, so these no longer apply. */}
-          {choice?.action !== "switch" &&
-            compareClasses(was, now).map((row, i) => (
-              <ClassRows key={i} {...row} />
-            ))}
-          {exam && (
-            <ValueRow label="Exam" {...compareExams(exam.was, exam.now)} />
-          )}
-        </dl>
-      )}
-
-      {clashes.length > 0 && (
-        <p className="text-destructive">
-          Clashes with {clashes.map(nameOf).join(", ")}
-        </p>
-      )}
-    </li>
+    </div>
   )
 }
 
 /**
  * Shows what NTU changed in the open plan since the student last looked, and
- * asks what to do about each course. It cannot be dismissed: the plan is only
- * written, and the new classes only accepted, on confirm.
+ * asks about them one screen at a time. It cannot be dismissed: the plan is
+ * only written, and the new classes only accepted, on confirm.
  */
 const TimetableChangesDialog = () => {
   const timetables = useBoundState((s) => s.timetables)
@@ -275,6 +167,7 @@ const TimetableChangesDialog = () => {
   const setAcceptedClasses = useBoundState((s) => s.setAcceptedClasses)
   const confirmChanges = useBoundState((s) => s.confirmTimetableChanges)
   const { label } = usePlanNames()
+  const { modules } = useAllModules()
   // A shared link is not a saved plan, so there is nothing to review.
   const isShared = useQsTimetable() !== undefined
 
@@ -326,22 +219,27 @@ const TimetableChangesDialog = () => {
   const [picked, setPicked] = useState<{
     changes: TimetableChange[]
     choices: Record<string, ChangeChoice>
-  }>({ changes: NO_CHANGES, choices: NO_CHOICES })
+    step: number
+  }>({ changes: NO_CHANGES, choices: NO_CHOICES, step: 0 })
   // Choices answer one set of changes. Newer data or another plan asks again.
-  const pickedChoices = picked.changes === changes ? picked.choices : NO_CHOICES
+  const isCurrent = picked.changes === changes
+  const pickedChoices = isCurrent ? picked.choices : NO_CHOICES
+  const step = isCurrent ? picked.step : 0
 
   const choices = useMemo(
-    () =>
-      Object.fromEntries(
-        changes.map(({ moduleKey, kind }) => [
-          moduleKey,
-          // Only a dropped index needs an answer. A changed class is kept, and
-          // a dropped course leaves the plan, unless the student says so.
-          pickedChoices[moduleKey] ?? DEFAULT_CHOICE[kind]
-        ])
+    () => ({
+      // A changed class is kept unless the student says so. Something dropped
+      // has no default, so a bad scrape cannot remove a course unseen.
+      ...Object.fromEntries(
+        changes
+          .filter(({ kind }) => kind === "updated")
+          .map(({ moduleKey }) => [moduleKey, { action: "keep" } as const])
       ),
+      ...pickedChoices
+    }),
     [changes, pickedChoices]
   )
+  const steps = useMemo(() => groupIntoSteps(changes), [changes])
 
   const planSlots = useMemo(() => {
     const slots: Record<string, Index[]> = customCoursesToIndexMap(
@@ -359,12 +257,7 @@ const TimetableChangesDialog = () => {
         )?.name ?? "a custom block")
       : key
 
-  const undecided = changes.filter(
-    ({ moduleKey }) => !isDecided(choices[moduleKey])
-  )
-
-  const handleConfirm = () => {
-    if (undecided.length > 0) return
+  const handleConfirm = (choices: Record<string, ChangeChoice>) => {
     const next = applyChoices(timetable, choices)
     const accepted: AcceptedClasses = {
       ...acceptedClasses?.[timetableIndex]
@@ -387,53 +280,212 @@ const TimetableChangesDialog = () => {
     toast.success("Timetable updated")
   }
 
-  // What needs an answer first, then what leaves the plan, then the rest.
-  const ordered = changes.toSorted(
-    (a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)
-  )
+  const current = steps[step]
+  if (!current) return null
+  const isLast = step === steps.length - 1
+  const nextLabel = isLast ? "Update timetable" : "Next"
+
+  const choose = (moduleKey: string, choice: ChangeChoice) =>
+    setPicked({
+      changes,
+      step,
+      choices: { ...pickedChoices, [moduleKey]: choice }
+    })
+  /** Goes on, first noting an answer that needs no further input. */
+  const advance = (answer?: Record<string, ChangeChoice>) => {
+    if (isLast) handleConfirm({ ...choices, ...answer })
+    else
+      setPicked({
+        changes,
+        step: step + 1,
+        choices: { ...pickedChoices, ...answer }
+      })
+  }
+
+  const [change] = current
+  const { moduleKey, indexKey, kind } = change
+  const choice: ChangeChoice | undefined = choices[moduleKey]
+  const options = indexes[moduleKey] ?? {}
+  const { [moduleKey]: _own, ...others } = planSlots
+  const picking = kind === "index-gone" || choice?.action === "switch"
+  const pickedIndex = choice?.action === "switch" ? choice.index : undefined
+  const courseTitle = modules.find(({ code }) => code === moduleKey)?.title
+
+  let headline: string
+  let course: string | undefined = [moduleKey, courseTitle]
+    .filter(Boolean)
+    .join(" ")
+  let body: React.ReactNode
+  let buttons: React.ReactNode
+
+  if (current.length > 1) {
+    const venues = current.flatMap((c) =>
+      describeChange(c).map((text) => ({ code: c.moduleKey, ...text }))
+    )
+    headline = `${venues.length} classes have a new venue`
+    course = undefined
+    body = (
+      <ul className="space-y-3 text-sm">
+        {venues.map(({ code, now, was }) => (
+          <li key={`${code}${now}`}>
+            <p className="text-muted-foreground">{code}</p>
+            <p className="font-medium">{now}</p>
+            {was && <p className="text-muted-foreground">{was}</p>}
+          </li>
+        ))}
+      </ul>
+    )
+    buttons = <Button onClick={() => advance()}>{nextLabel}</Button>
+  } else if (picking) {
+    headline =
+      kind === "index-gone"
+        ? `Index ${indexKey} is no longer offered`
+        : "Pick a new index"
+    const clashes = pickedIndex
+      ? findClashes(options[pickedIndex] ?? [], others)
+      : []
+    body = (
+      <div className="space-y-3">
+        <p className="text-muted-foreground text-sm">
+          {kind === "index-gone" && "Pick a new one. "}
+          This changes your plan here, not STARS.
+        </p>
+        <IndexPicker
+          key={moduleKey}
+          moduleKey={moduleKey}
+          indexKey={indexKey}
+          indexes={options}
+          others={others}
+          value={pickedIndex}
+          onPick={(index) => choose(moduleKey, { action: "switch", index })}
+        />
+        {clashes.length > 0 && <ClashNote names={clashes.map(nameOf)} />}
+      </div>
+    )
+    buttons = (
+      <>
+        {kind === "index-gone" ? (
+          <Button
+            variant="outline"
+            onClick={() => advance({ [moduleKey]: { action: "remove" } })}>
+            Remove course
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            onClick={() => choose(moduleKey, { action: "keep" })}>
+            Keep {indexKey}
+          </Button>
+        )}
+        <Button disabled={!pickedIndex} onClick={() => advance()}>
+          {nextLabel}
+        </Button>
+      </>
+    )
+  } else if (kind === "course-gone") {
+    headline = "This course is no longer offered"
+    body = (
+      <p className="text-muted-foreground text-sm">
+        If you keep it, it stays in your plan but not on the grid.
+      </p>
+    )
+    buttons = (
+      <>
+        <Button
+          variant="outline"
+          onClick={() => advance({ [moduleKey]: { action: "keep" } })}>
+          Keep it
+        </Button>
+        <Button onClick={() => advance({ [moduleKey]: { action: "remove" } })}>
+          Remove it
+        </Button>
+      </>
+    )
+  } else {
+    const [first, ...rest] = describeChange(change)
+    headline = first.now
+    const hasNewTime = [first, ...rest].some(
+      ({ about }) => about === "time" || about === "class"
+    )
+    const clashes = hasNewTime
+      ? findClashes(options[indexKey] ?? [], others)
+      : []
+    body = (
+      <div className="space-y-3 text-sm">
+        {first.was && <p className="text-muted-foreground">{first.was}</p>}
+        {rest.map(({ now, was }) => (
+          <div key={now}>
+            <p className="font-medium">{now}</p>
+            {was && <p className="text-muted-foreground">{was}</p>}
+          </div>
+        ))}
+        {clashes.length > 0 && <ClashNote names={clashes.map(nameOf)} />}
+      </div>
+    )
+    buttons = (
+      <>
+        {Object.keys(options).length > 1 && (
+          <Button
+            variant="outline"
+            onClick={() => choose(moduleKey, { action: "switch" })}>
+            Change index
+          </Button>
+        )}
+        <Button onClick={() => advance()}>
+          {isLast ? "Update timetable" : "OK, next"}
+        </Button>
+      </>
+    )
+  }
 
   return (
     <ResponsiveModal
-      open={changes.length > 0}
+      open
       blocking
       nested={false}
-      title={`NTU changed ${label(timetableIndex)}`}
-      showDescription
-      description="Only your plan here is updated, not STARS."
-      className="max-h-[90vh] sm:max-w-lg"
-      footer={
-        <Button
-          className="w-full"
-          disabled={undecided.length > 0}
-          onClick={handleConfirm}>
-          {undecided.length > 0
-            ? `Pick an index for ${undecided[0].moduleKey}`
-            : "Update timetable"}
-        </Button>
-      }>
-      <ul className="divide-y rounded-lg border text-xs sm:text-sm">
-        {ordered.map((change) => {
-          const { [change.moduleKey]: _own, ...others } = planSlots
-          return (
-            <ChangeRow
-              key={change.moduleKey}
-              change={change}
-              choice={choices[change.moduleKey]}
-              onChoose={(choice) =>
-                setPicked({
-                  changes,
-                  choices: { ...pickedChoices, [change.moduleKey]: choice }
-                })
-              }
-              indexes={indexes[change.moduleKey] ?? {}}
-              others={others}
-              nameOf={nameOf}
+      title={
+        <div className="flex-1 space-y-1">
+          {steps.length > 1 && (
+            <Progress
+              step={step}
+              total={steps.length}
+              onBack={() => setPicked({ ...picked, step: step - 1 })}
             />
-          )
-        })}
-      </ul>
+          )}
+          {course && (
+            <p className="text-muted-foreground text-sm font-normal">
+              {course}
+            </p>
+          )}
+          <p
+            aria-live="polite"
+            className="text-xl leading-snug font-bold text-balance">
+            {headline}
+          </p>
+        </div>
+      }
+      description={`Change ${step + 1} of ${steps.length} in ${label(timetableIndex)}`}
+      className="max-h-[90vh] sm:max-w-md"
+      footer={
+        <div className="space-y-1">
+          <div className="flex gap-2 *:flex-1">{buttons}</div>
+          {kind === "index-gone" && (
+            <Button
+              variant="ghost"
+              className="text-muted-foreground w-full"
+              onClick={() => advance({ [moduleKey]: { action: "keep" } })}>
+              Decide later
+            </Button>
+          )}
+        </div>
+      }>
+      {body}
     </ResponsiveModal>
   )
 }
+
+const ClashNote = ({ names }: { names: string[] }) => (
+  <p className="text-destructive text-sm">Clashes with {names.join(", ")}</p>
+)
 
 export default TimetableChangesDialog

@@ -81,14 +81,21 @@ const button = [
   </div>
 
   <div class="bg-background space-y-3 rounded-lg p-4">
-    <p class="text-muted-foreground text-sm">Then try this prompt:</p>
+    <div class="flex items-center justify-between gap-3">
+      <p class="text-muted-foreground text-sm">Then try this prompt:</p>
+      <CopyButton client:visible value={prompt} label />
+    </div>
     <p class="text-sm leading-relaxed text-pretty">{prompt}</p>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex gap-2">
       <a
         href={claudePromptUrl(prompt)}
         target="_blank"
         rel="noopener"
-        class={buttonVariants({ variant: "outline", size: "sm" })}>
+        class={buttonVariants({
+          variant: "outline",
+          size: "sm",
+          className: "max-sm:flex-1"
+        })}>
         <ClaudeIcon style={{ color: CLAUDE_COLOUR }} />
         <span><span class="max-sm:sr-only">Open in </span>Claude</span>
       </a>
@@ -96,17 +103,14 @@ const button = [
         href={chatgptPromptUrl(prompt)}
         target="_blank"
         rel="noopener"
-        class={buttonVariants({ variant: "outline", size: "sm" })}>
+        class={buttonVariants({
+          variant: "outline",
+          size: "sm",
+          className: "max-sm:flex-1"
+        })}>
         <OpenAIIcon />
         <span><span class="max-sm:sr-only">Open in </span>ChatGPT</span>
       </a>
-      <CopyButton
-        client:visible
-        value={prompt}
-        label
-        variant="outline"
-        size="sm"
-      />
     </div>
   </div>
 </section>

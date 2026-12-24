@@ -27,10 +27,10 @@ import { pushSearchParams, useSearchParams } from "@/hooks/use-search-params"
 import { needsSearchIndex, useSearchIndex } from "@/hooks/use-search-index"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useSettings } from "@/hooks/use-settings"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { TextLink } from "@/components/ui/text-link"
+import { CLAUDE_COLOUR, ClaudeIcon, OpenAIIcon } from "@/components/brand-icons"
 import Header, { SectionHeading } from "@/components/header"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
 import { ModsFilterChips } from "@/components/mods/mods-filter-chips"
@@ -413,22 +413,21 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
 
   return (
     <div className="relative space-y-3">
-      <Header
-        title="NTU modules"
-        subtitle={
-          <>
-            AY{year}/{nextYear} Semester {semester}{" "}
-            <span className="max-sm:hidden">· </span>
-            {/* The card sits under a long list, so few would scroll to it. */}
-            <TextLink
-              href="#assistant-cta"
-              variant="muted"
-              className="max-sm:block max-sm:w-fit">
-              Ask ChatGPT or Claude
-            </TextLink>
-          </>
-        }
-      />
+      <div className="flex items-center justify-between gap-3">
+        <Header
+          title="NTU modules"
+          subtitle={`AY${year}/${nextYear} Semester ${semester}`}
+        />
+        {/* The card sits under a long list, so few would scroll to it. */}
+        <a
+          href="#assistant-cta"
+          className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}>
+          <ClaudeIcon style={{ color: CLAUDE_COLOUR }} />
+          <OpenAIIcon />
+          <span className="sm:hidden">Ask AI</span>
+          <span className="max-sm:hidden">Ask Claude or ChatGPT</span>
+        </a>
+      </div>
 
       <div className="flex w-full flex-col gap-2">
         <div className="flex gap-2">

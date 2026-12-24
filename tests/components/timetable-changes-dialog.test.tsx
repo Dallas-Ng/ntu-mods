@@ -142,7 +142,7 @@ describe("TimetableChangesDialog", () => {
     const { dialog, confirm, unmount } = await render({
       SC1000: { "10002": [slot(2)] }
     })
-    expect(dialog()?.textContent).toContain("Index 10001 is gone")
+    expect(dialog()?.textContent).toContain("Index 10001 is no longer offered")
     expect(confirm()?.disabled).toBe(true)
     await unmount()
   })

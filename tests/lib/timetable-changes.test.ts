@@ -186,6 +186,15 @@ describe("compareClasses", () => {
     ])
   })
 
+  it("leaves out an online week that did not change", () => {
+    const online = tut({ 4: "ONLINE", 5: "Teaching Wk10" })
+    const [change] = compareClasses(
+      [tut({ 5: "Teaching Wk2-9" }), online],
+      [tut({ 4: "TR9", 5: "Teaching Wk2-9" }), online]
+    )
+    expect(change.fields).toEqual([{ label: "Venue", was: "TR1", now: "TR9" }])
+  })
+
   it("joins a class listed once per venue, and says when each applies", () => {
     const [change, ...rest] = compareClasses(
       [tut()],

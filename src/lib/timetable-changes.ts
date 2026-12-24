@@ -267,7 +267,34 @@ interface ClassSummary {
   group: string
   time: string
   venue: string
+  /** Teaching weeks of each venue. */
+  venues: [venue: string, weeks: string][]
   weeks: string
+}
+
+const listVenues = (venues: ClassSummary["venues"], withWeeks: boolean) =>
+  venues
+    .map(([venue, weeks]) => (withWeeks ? `${venue} (${weeks})` : venue))
+    .join(", ") || "None"
+
+/**
+ * Leaves out venues that stay the same. Most classes also have an online week,
+ * which would otherwise bury the room that did change.
+ */
+const compareVenues = (old: ClassSummary, next: ClassSummary) => {
+  const without = (from: ClassSummary, other: ClassSummary) =>
+    from.venues.filter(
+      ([venue, weeks]) =>
+        !other.venues.some(([v, w]) => v === venue && w === weeks)
+    )
+  const was = without(old, next)
+  const now = without(next, old)
+  const sameWeeks =
+    was.length === 1 && now.length === 1 && was[0][1] === now[0][1]
+  return {
+    was: listVenues(was, !sameWeeks && old.venues.length > 1),
+    now: listVenues(now, !sameWeeks && next.venues.length > 1)
+  }
 }
 
 const summariseClasses = (slots: AcceptedSlot[]): ClassSummary[] => {
@@ -286,17 +313,16 @@ const summariseClasses = (slots: AcceptedSlot[]): ClassSummary[] => {
     }
     const sorted = (weeks: Iterable<number>) =>
       [...new Set(weeks)].sort((a, b) => a - b)
+    const venues = [...weeksByVenue].map(([venue, weeks]): [string, string] => [
+      venue || "No venue",
+      formatWeeks(sorted(weeks))
+    ])
     return {
       type,
       group,
       time: timeOf(day, time),
-      venue: [...weeksByVenue]
-        .map(([venue, weeks]) =>
-          weeksByVenue.size > 1
-            ? `${venue || "No venue"} (${formatWeeks(sorted(weeks))})`
-            : venue || "No venue"
-        )
-        .join(", "),
+      venue: listVenues(venues, venues.length > 1),
+      venues,
       weeks: formatWeeks(
         sorted([...weeksByVenue.values()].flatMap((weeks) => [...weeks]))
       )
@@ -360,7 +386,12 @@ export function compareClasses(
         time: next.time,
         status: "changed",
         fields: FIELDS.filter(([, key]) => old[key] !== next[key]).map(
-          ([label, key]) => ({ label, was: old[key], now: next[key] })
+          ([label, key]) => ({
+            label,
+            ...(key === "venue"
+              ? compareVenues(old, next)
+              : { was: old[key], now: next[key] })
+          })
         )
       })
     }

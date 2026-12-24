@@ -54,10 +54,14 @@ const DEFAULT_CHOICE: Record<
   "course-gone": { action: "remove" },
   "index-gone": undefined
 }
+const ORDER = ["index-gone", "course-gone", "updated"]
 const REMOVE = "remove"
 const LATER = "keep"
 
-const Line = ({
+/** Every row uses the same columns, so labels and values line up. */
+const COLUMNS = "grid grid-cols-[6rem_1fr_1rem_1fr] gap-x-2"
+
+const ValueRow = ({
   label,
   was,
   now
@@ -66,24 +70,40 @@ const Line = ({
   was: string
   now: string
 }) => (
-  <p>
-    {label}: <span className="text-muted-foreground">{was} →</span>{" "}
-    <span className="font-medium">{now}</span>
-  </p>
+  <div className={COLUMNS}>
+    <dt>{label}</dt>
+    <dd className="text-muted-foreground min-w-0 break-words">
+      <span className="sr-only">was </span>
+      {was}
+    </dd>
+    <span aria-hidden className="text-muted-foreground">
+      →
+    </span>
+    <dd className="min-w-0 font-medium break-words">
+      <span className="sr-only">now </span>
+      {now}
+    </dd>
+  </div>
 )
 
-const ClassLines = ({ type, time, status, fields }: ClassChange) => {
+const ClassRows = ({ type, time, status, fields }: ClassChange) => {
+  // A new or removed class has no old and new value to set side by side.
   if (status !== "changed")
     return (
-      <p>
-        {type} {status}: {time}
-      </p>
+      <div className={COLUMNS}>
+        <dt>{type}</dt>
+        <dd className="col-span-3">
+          {status === "added" ? "New class, " : "Removed, was "}
+          <span className={status === "added" ? "font-medium" : undefined}>
+            {time}
+          </span>
+        </dd>
+      </div>
     )
   return fields.map(({ label, was, now }) => (
-    <Line
+    <ValueRow
       key={label}
-      // A move is what "Tutorial: Mon → Tue" already says.
-      label={label === "Time" ? type : `${type} ${label.toLowerCase()}`}
+      label={`${type} ${label.toLowerCase()}`}
       was={was}
       now={now}
     />
@@ -140,48 +160,44 @@ const ChangeRow = ({
   const picking = kind === "index-gone" || choice?.action === "switch"
 
   return (
-    <li className="space-y-2 py-2.5 text-sm first:pt-0 last:pb-0">
-      <div>
-        <div className="flex min-h-8 items-center justify-between gap-3">
-          <h3 className="font-semibold">{moduleKey}</h3>
-          {kind === "course-gone" && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={removed ? `Keep ${moduleKey}` : `Remove ${moduleKey}`}
-              onClick={() => onChoose({ action: removed ? "keep" : "remove" })}>
-              {removed ? "Keep" : "Remove"}
-            </Button>
-          )}
-          {kind === "updated" && options.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={
-                picking
-                  ? `Keep index ${indexKey} for ${moduleKey}`
-                  : `Change index for ${moduleKey}`
-              }
-              onClick={() => onChoose({ action: picking ? "keep" : "switch" })}>
-              {picking ? "Undo" : "Change index"}
-            </Button>
-          )}
-        </div>
-        <div className="space-y-0.5">
-          {kind === "index-gone" && <p>Index {indexKey} is gone</p>}
-          {kind === "course-gone" && (
-            <p>
-              No longer offered,{" "}
-              {removed ? "will be removed" : "stays in your plan"}
-            </p>
-          )}
-          {kind === "updated" &&
-            compareClasses(was, now).map((row, i) => (
-              <ClassLines key={i} {...row} />
-            ))}
-          {exam && <Line label="Exam" {...compareExams(exam.was, exam.now)} />}
-        </div>
+    <li className="space-y-2 p-3">
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">{moduleKey}</h3>
+        {kind === "course-gone" && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={removed ? `Keep ${moduleKey}` : `Remove ${moduleKey}`}
+            onClick={() => onChoose({ action: removed ? "keep" : "remove" })}>
+            {removed ? "Keep it" : "Remove it"}
+          </Button>
+        )}
+        {kind === "updated" && options.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={
+              picking
+                ? `Keep index ${indexKey} for ${moduleKey}`
+                : `Change index for ${moduleKey}`
+            }
+            onClick={() => onChoose({ action: picking ? "keep" : "switch" })}>
+            {picking ? `Keep ${indexKey}` : "Change index"}
+          </Button>
+        )}
       </div>
+
+      {kind === "course-gone" && (
+        <p>
+          No longer offered.{" "}
+          {removed
+            ? "It will be removed from your plan."
+            : "It stays in your plan, but not on the grid."}
+        </p>
+      )}
+      {kind === "index-gone" && (
+        <p>Index {indexKey} is no longer offered. Pick another one.</p>
+      )}
 
       {picking && (
         <Select
@@ -198,7 +214,9 @@ const ChangeRow = ({
                 : { action: "switch", index: value }
             )
           }}>
-          <SelectTrigger aria-label={`New index for ${moduleKey}`}>
+          <SelectTrigger
+            className="w-full"
+            aria-label={`New index for ${moduleKey}`}>
             <SelectValue placeholder="Pick a new index" />
           </SelectTrigger>
           <SelectContent className="max-h-72">
@@ -219,6 +237,19 @@ const ChangeRow = ({
             )}
           </SelectContent>
         </Select>
+      )}
+
+      {kind === "updated" && (
+        <dl className="space-y-1.5">
+          {/* A new index has its own classes, so these no longer apply. */}
+          {choice?.action !== "switch" &&
+            compareClasses(was, now).map((row, i) => (
+              <ClassRows key={i} {...row} />
+            ))}
+          {exam && (
+            <ValueRow label="Exam" {...compareExams(exam.was, exam.now)} />
+          )}
+        </dl>
       )}
 
       {clashes.length > 0 && (
@@ -356,6 +387,11 @@ const TimetableChangesDialog = () => {
     toast.success("Timetable updated")
   }
 
+  // What needs an answer first, then what leaves the plan, then the rest.
+  const ordered = changes.toSorted(
+    (a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)
+  )
+
   return (
     <ResponsiveModal
       open={changes.length > 0}
@@ -364,7 +400,7 @@ const TimetableChangesDialog = () => {
       title={`NTU changed ${label(timetableIndex)}`}
       showDescription
       description="Only your plan here is updated, not STARS."
-      className="max-h-[90vh] sm:max-w-md"
+      className="max-h-[90vh] sm:max-w-lg"
       footer={
         <Button
           className="w-full"
@@ -375,8 +411,8 @@ const TimetableChangesDialog = () => {
             : "Update timetable"}
         </Button>
       }>
-      <ul className="divide-y">
-        {changes.map((change) => {
+      <ul className="divide-y rounded-lg border text-xs sm:text-sm">
+        {ordered.map((change) => {
           const { [change.moduleKey]: _own, ...others } = planSlots
           return (
             <ChangeRow

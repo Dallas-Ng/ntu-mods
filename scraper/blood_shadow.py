@@ -18,21 +18,24 @@ Watcher
 Run independently from the scraper::
 
     python3 blood_shadow.py watch --spool DIR --done FILE --report FILE \\
-        --blood-bin PATH_TO_PORTAL_BENCH
+        --expected FILE --blood-bin PATH_TO_PORTAL_BENCH
 
 It launches ``<blood-bin> shadow`` once, feeds spool records over stdin as JSON
 lines while waiting for the done file, compares each per-page canonical JSON
 with the expected Python output, drains late records around the done file, and
 writes a JSON report. Exit codes:
 
-* ``0`` — parity: at least one page compared, no mismatches, no errors.
+* ``0`` — parity: at least one page compared against the exact expected-page
+  manifest, no mismatches, no errors, Blood exited 0 after EOF.
 * ``1`` — parity mismatch between Python and Blood output.
-* ``2`` — incomplete run or operational failure (Blood crash/malformed output,
-  recorder error sentinel, malformed record, timeout, no records, ...).
+* ``2`` — incomplete run or operational failure (missing/extra pages, missing
+  manifest, Blood crash/nonzero EOF/malformed output, recorder error sentinel,
+  malformed manifest/record, timeout, no records, ...).
 
 Defaults may also be supplied through ``BLOOD_SHADOW_DIR``,
-``BLOOD_SHADOW_DONE``, ``BLOOD_SHADOW_REPORT`` and ``BLOOD_SHADOW_BIN``.
-Importing this module never launches Blood; only ``watch`` does.
+``BLOOD_SHADOW_DONE``, ``BLOOD_SHADOW_REPORT``, ``BLOOD_SHADOW_EXPECTED`` and
+``BLOOD_SHADOW_BIN``. Importing this module never launches Blood; only
+``watch`` does.
 """
 
 from __future__ import annotations
@@ -60,6 +63,7 @@ DEFAULT_REQUEST_TIMEOUT = 60.0
 POLL_INTERVAL = 0.02
 
 MAX_MISMATCH_DETAILS = 50
+MAX_MANIFEST_ID_DETAILS = 50
 MAX_SNIPPET_CHARS = 320
 MAX_ERROR_DETAILS = 50
 MAX_ERROR_MESSAGE_CHARS = 1200
@@ -122,6 +126,44 @@ def _write_recorder_error(spool: str, message: str, context: dict[str, Any] | No
         pass
 
 
+_EXPECTED_PAGES: dict[str, dict[str, str]] = {}
+_EXPECTED_LOCK = threading.Lock()
+
+
+def _expected_manifest_path() -> Path | None:
+    explicit = os.environ.get("BLOOD_SHADOW_EXPECTED")
+    if explicit:
+        return Path(explicit)
+    spool = os.environ.get("BLOOD_SHADOW_DIR")
+    if spool:
+        return Path(spool) / "expected.json"
+    return None
+
+
+def write_expected_manifest() -> None:
+    """Write registered page identities for the sidecar watcher; never raises."""
+    try:
+        target = _expected_manifest_path()
+        if target is None:
+            return
+        with _EXPECTED_LOCK:
+            pages = [dict(_EXPECTED_PAGES[pid]) for pid in sorted(_EXPECTED_PAGES)]
+        counts = {
+            "total": len(pages),
+            "schedule": sum(1 for page in pages if page["kind"] == "schedule"),
+            "content": sum(1 for page in pages if page["kind"] == "content"),
+        }
+        manifest = {"pages": pages, "counts": counts}
+        _atomic_write_text(target, canonical_json(manifest) + "\n")
+    except Exception:  # noqa: BLE001 - recorder must never break the scraper
+        return
+
+
+def _reset_expected_pages() -> None:
+    with _EXPECTED_LOCK:
+        _EXPECTED_PAGES.clear()
+
+
 def record_page(
     kind: str,
     acadsem: str,
@@ -131,16 +173,26 @@ def record_page(
 ) -> None:
     """Spool one parsed page if ``BLOOD_SHADOW_DIR`` is enabled.
 
-    This is intentionally non-blocking with respect to correctness: any failure
-    is reported via a sentinel (best effort) and never raised to the scraper.
+    Every logical page is registered in memory before any disk I/O so the
+    completion manifest stays complete even if record/sentinel writes fail.
+    Any failure is reported via a sentinel (best effort) and never raised to
+    the scraper.
     """
     spool = os.environ.get("BLOOD_SHADOW_DIR")
     if not spool:
         return
     context = {"kind": kind, "acadsem": acadsem, "programme": programme}
     try:
+        rid = page_id(kind, acadsem, programme)
+        with _EXPECTED_LOCK:
+            _EXPECTED_PAGES[rid] = {
+                "id": rid,
+                "kind": kind,
+                "acadsem": acadsem,
+                "programme": programme,
+            }
         record = {
-            "id": page_id(kind, acadsem, programme),
+            "id": rid,
             "kind": kind,
             "acadsem": acadsem,
             "programme": programme,
@@ -590,6 +642,89 @@ def _scan_spool(spool: Path, ignored: set[Path]) -> list[Path]:
     return files
 
 
+def _load_expected_manifest(
+    path: Path,
+) -> tuple[str, list[dict[str, str]], dict[str, int], str]:
+    """Return (state, pages, counts, message); state is ok/missing/malformed."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return "missing", [], {"total": 0, "schedule": 0, "content": 0}, (
+            f"expected manifest not found: {path}"
+        )
+    except OSError as exc:
+        return "malformed", [], {"total": 0, "schedule": 0, "content": 0}, (
+            f"could not read expected manifest {path}: {type(exc).__name__}: {exc}"
+        )
+    try:
+        obj = json.loads(raw)
+    except Exception as exc:
+        return "malformed", [], {"total": 0, "schedule": 0, "content": 0}, (
+            f"expected manifest {path} is invalid JSON: {type(exc).__name__}: {exc}"
+        )
+    if not isinstance(obj, dict):
+        return "malformed", [], {"total": 0, "schedule": 0, "content": 0}, (
+            f"expected manifest {path} must be a JSON object"
+        )
+    raw_pages = obj.get("pages")
+    if not isinstance(raw_pages, list):
+        return "malformed", [], {"total": 0, "schedule": 0, "content": 0}, (
+            f"expected manifest {path} field 'pages' must be a list"
+        )
+    entries: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for index, item in enumerate(raw_pages):
+        if not isinstance(item, dict):
+            return "malformed", [], {"total": 0, "schedule": 0, "content": 0}, (
+                f"expected manifest {path} pages[{index}] must be an object"
+            )
+        entry: dict[str, str] = {}
+        for key in ("id", "kind", "acadsem", "programme"):
+            value = item.get(key)
+            if not isinstance(value, str) or not value:
+                return "malformed", [], {"total": 0, "schedule": 0, "content": 0}, (
+                    f"expected manifest {path} pages[{index}].{key} must be a "
+                    "non-empty string"
+                )
+            entry[key] = value
+        if entry["kind"] not in ("schedule", "content"):
+            return "malformed", [], {"total": 0, "schedule": 0, "content": 0}, (
+                f"expected manifest {path} pages[{index}].kind {entry['kind']!r} "
+                "is not 'schedule' or 'content'"
+            )
+        if entry["id"] in seen:
+            return "malformed", [], {"total": 0, "schedule": 0, "content": 0}, (
+                f"expected manifest {path} has duplicate page id {entry['id']!r}"
+            )
+        seen.add(entry["id"])
+        entries.append(entry)
+    entries.sort(key=lambda page: page["id"])
+    counts = {
+        "total": len(entries),
+        "schedule": sum(1 for page in entries if page["kind"] == "schedule"),
+        "content": sum(1 for page in entries if page["kind"] == "content"),
+    }
+    raw_counts = obj.get("counts")
+    if raw_counts is not None:
+        if not isinstance(raw_counts, dict):
+            return "malformed", [], counts, (
+                f"expected manifest {path} field 'counts' must be an object"
+            )
+        for key in ("total", "schedule", "content"):
+            if key in raw_counts:
+                value = raw_counts[key]
+                if (
+                    not isinstance(value, int)
+                    or isinstance(value, bool)
+                    or value != counts[key]
+                ):
+                    return "malformed", [], counts, (
+                        f"expected manifest {path} counts.{key} does not match "
+                        f"pages ({value!r} != {counts[key]})"
+                    )
+    return "ok", entries, counts, ""
+
+
 @dataclasses.dataclass
 class PageResult:
     status: str  # "match" or "mismatch"
@@ -616,6 +751,7 @@ def run_watch(
     done: str,
     report: str,
     blood_bin: str | None,
+    expected: str | None = None,
     grace: float = DEFAULT_GRACE,
     timeout: float = DEFAULT_TIMEOUT,
     request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
@@ -626,7 +762,12 @@ def run_watch(
     spool_path = Path(spool)
     done_path = Path(done)
     report_path = Path(report)
-    ignored = {_safe_resolve(report_path), _safe_resolve(done_path)}
+    expected_path = Path(expected) if expected else spool_path / "expected.json"
+    ignored = {
+        _safe_resolve(report_path),
+        _safe_resolve(done_path),
+        _safe_resolve(expected_path),
+    }
 
     errors: list[dict[str, Any]] = []
     recorder_errors: list[dict[str, Any]] = []
@@ -639,6 +780,7 @@ def run_watch(
     done_seen = False
     finished_reason = "unknown"
     blood_failed = False
+    blood_eof_returncode: int | None = None
     client: BloodClient | None = None
     max_error_count = MAX_ERROR_DETAILS
     overall_deadline = (
@@ -839,13 +981,44 @@ def run_watch(
         finished_reason = finished_reason if finished_reason != "unknown" else "internal_error"
     finally:
         if client is not None:
-            try:
-                if finished_reason == "done":
-                    client.close()
+            if finished_reason == "done":
+                try:
+                    blood_eof_returncode = client.close()
+                except Exception as exc:  # noqa: BLE001 - always produce a report
+                    errors.append(_error_entry(
+                        "blood_close",
+                        f"failed closing Blood stdin/awaiting EOF: "
+                        f"{type(exc).__name__}: {exc}",
+                        {"binary": blood_bin},
+                    ))
+                    blood_failed = True
+                    try:
+                        client.terminate()
+                    except Exception:
+                        pass
                 else:
+                    if blood_eof_returncode is None:
+                        blood_eof_returncode = client.poll()
+                    if blood_eof_returncode != 0:
+                        errors.append(_error_entry(
+                            "blood_exit",
+                            f"Blood shadow process exited with code "
+                            f"{blood_eof_returncode!r} after EOF (expected 0)",
+                            {
+                                "binary": blood_bin,
+                                "returncode": blood_eof_returncode,
+                            },
+                        ))
+                        blood_failed = True
+            else:
+                try:
                     client.terminate()
-            except Exception:
-                pass
+                except Exception:
+                    pass
+                try:
+                    blood_eof_returncode = client.poll()
+                except Exception:
+                    pass
 
     # Collect final diagnostics and report state.
     try:
@@ -859,6 +1032,45 @@ def run_watch(
     except OSError:
         final_files = []
     unprocessed_files = [p for p in final_files if p not in seen_files]
+
+    try:
+        manifest_state, expected_pages, expected_counts, manifest_message = (
+            _load_expected_manifest(expected_path)
+        )
+    except Exception as exc:  # noqa: BLE001 - malformed manifest is sidecar failure
+        manifest_state = "malformed"
+        expected_pages = []
+        expected_counts = {"total": 0, "schedule": 0, "content": 0}
+        manifest_message = (
+            f"expected manifest {expected_path} could not be validated: "
+            f"{type(exc).__name__}: {exc}"
+        )
+    missing_expected_ids: list[str] = []
+    extra_compared_ids: list[str] = []
+    if manifest_state == "missing":
+        incomplete_reasons.append(manifest_message)
+    elif manifest_state == "malformed":
+        errors.append(_error_entry(
+            "expected_manifest",
+            manifest_message,
+            {"path": str(expected_path)},
+        ))
+    else:
+        expected_ids = {page["id"] for page in expected_pages}
+        compared_ids = set(page_results)
+        missing_expected_ids = sorted(expected_ids - compared_ids)
+        extra_compared_ids = sorted(compared_ids - expected_ids)
+        if not expected_pages:
+            incomplete_reasons.append("expected manifest contains no pages")
+        if missing_expected_ids:
+            incomplete_reasons.append(
+                f"{len(missing_expected_ids)} expected page(s) were not compared"
+            )
+        if extra_compared_ids:
+            incomplete_reasons.append(
+                f"{len(extra_compared_ids)} compared page(s) were not in the "
+                "expected manifest"
+            )
 
     mismatches = [
         result.detail
@@ -922,8 +1134,27 @@ def run_watch(
         "command": [str(blood_bin), "shadow"] if blood_bin else None,
         "started": client is not None,
         "returncode": client.poll() if client is not None else None,
+        "eof_returncode": blood_eof_returncode,
         "stderr_tail": client.stderr_tail() if client is not None else "",
     }
+    capped_missing_ids = missing_expected_ids[:MAX_MANIFEST_ID_DETAILS]
+    capped_extra_ids = extra_compared_ids[:MAX_MANIFEST_ID_DETAILS]
+    expected_info: dict[str, Any] = {
+        "path": str(expected_path),
+        "status": manifest_state,
+        "valid": manifest_state == "ok",
+        "counts": expected_counts,
+        "missing_id_count": len(missing_expected_ids),
+        "extra_id_count": len(extra_compared_ids),
+        "missing_ids": [_clip(pid, 200) for pid in capped_missing_ids],
+        "extra_ids": [_clip(pid, 200) for pid in capped_extra_ids],
+        "ids_truncated": (
+            len(missing_expected_ids) > len(capped_missing_ids)
+            or len(extra_compared_ids) > len(capped_extra_ids)
+        ),
+    }
+    if manifest_message and manifest_state != "ok":
+        expected_info["message"] = _clip(manifest_message, MAX_ERROR_MESSAGE_CHARS)
 
     report_obj: dict[str, Any] = {
         "status": status,
@@ -936,6 +1167,7 @@ def run_watch(
         "done_seen": done_seen,
         "finished_reason": finished_reason,
         "blood": blood_info,
+        "expected": expected_info,
         "counts": {
             "spool_files_seen": len(seen_files),
             "spool_updates_seen": spool_updates,
@@ -944,6 +1176,9 @@ def run_watch(
             "mismatched": mismatch_count,
             "schedule": compared_by_kind["schedule"],
             "content": compared_by_kind["content"],
+            "expected_total": expected_counts["total"],
+            "expected_schedule": expected_counts["schedule"],
+            "expected_content": expected_counts["content"],
             "duplicates_skipped": skipped_duplicates,
             "duplicates_replaced": replaced_duplicates,
             "unprocessed_files": len(unprocessed_files),
@@ -1002,6 +1237,7 @@ def _build_parser() -> argparse.ArgumentParser:
     watch.add_argument("--spool", "--spool-dir", "--dir", dest="spool", default=None, help="spool directory (default: BLOOD_SHADOW_DIR)")
     watch.add_argument("--done", "--done-file", dest="done", default=None, help="done marker file (default: BLOOD_SHADOW_DONE or SPOOL/done)")
     watch.add_argument("--report", "--report-file", "--report-path", dest="report", default=None, help="JSON report path (default: BLOOD_SHADOW_REPORT or SPOOL/report.json)")
+    watch.add_argument("--expected", "--expected-manifest", dest="expected", default=None, help="expected-page manifest (default: BLOOD_SHADOW_EXPECTED or SPOOL/expected.json)")
     watch.add_argument("--blood-bin", "--blood", "--portal-bench", dest="blood_bin", default=None, help="portal_bench executable (default: BLOOD_SHADOW_BIN or scraper/blood/portal_bench)")
     watch.add_argument("--grace", "--drain-seconds", dest="grace", type=float, default=None, help="quiet seconds after done to catch late records")
     watch.add_argument("--timeout", type=float, default=None, help="overall watcher timeout in seconds")
@@ -1037,6 +1273,7 @@ def _resolve_options(args: argparse.Namespace) -> dict[str, Any]:
     report = args.report or os.environ.get("BLOOD_SHADOW_REPORT") or (paths[2] if len(paths) > 2 else None)
     if not report:
         report = str(Path(spool) / "report.json")
+    expected = args.expected or os.environ.get("BLOOD_SHADOW_EXPECTED") or str(Path(spool) / "expected.json")
     blood_bin = args.blood_bin or os.environ.get("BLOOD_SHADOW_BIN") or (paths[3] if len(paths) > 3 else None)
     if not blood_bin:
         default_bin = Path(__file__).resolve().parent / "blood" / "portal_bench"
@@ -1066,6 +1303,7 @@ def _resolve_options(args: argparse.Namespace) -> dict[str, Any]:
         "spool": spool,
         "done": done,
         "report": report,
+        "expected": expected,
         "blood_bin": blood_bin,
         "grace": grace,
         "timeout": timeout,

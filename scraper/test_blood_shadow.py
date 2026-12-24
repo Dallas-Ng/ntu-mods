@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -14,6 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 import blood_shadow
+import main
 import portal
 
 SCRAPER_DIR = Path(__file__).resolve().parent
@@ -86,6 +88,9 @@ for raw in sys.stdin:
     resp = {"kind": req["kind"], "id": req["id"], "courses": courses}
     sys.stdout.write(json.dumps(resp, ensure_ascii=False, sort_keys=False) + "\n")
     sys.stdout.flush()
+
+if mode == "nonzero_eof":
+    sys.exit(7)
 '''
 
 
@@ -112,6 +117,7 @@ class WatchHarness:
             "BLOOD_SHADOW_DIR",
             "BLOOD_SHADOW_DONE",
             "BLOOD_SHADOW_REPORT",
+            "BLOOD_SHADOW_EXPECTED",
             "BLOOD_SHADOW_BIN",
             "BLOOD_SHADOW_GRACE",
             "BLOOD_SHADOW_TIMEOUT",
@@ -148,6 +154,21 @@ class WatchHarness:
         atomic_spool_write(path, record)
         return record, path
 
+    def write_manifest(self, records, path: Path | None = None) -> Path:
+        pages = [
+            {key: rec[key] for key in ("id", "kind", "acadsem", "programme")}
+            for rec in records
+        ]
+        pages.sort(key=lambda page: page["id"])
+        counts = {
+            "total": len(pages),
+            "schedule": sum(1 for page in pages if page["kind"] == "schedule"),
+            "content": sum(1 for page in pages if page["kind"] == "content"),
+        }
+        target = path or self.spool / "expected.json"
+        atomic_spool_write(target, {"pages": pages, "counts": counts})
+        return target
+
     def watch_cmd(self, *extra: str, report: Path | None = None, blood: str | None = None):
         return [
             sys.executable,
@@ -179,6 +200,13 @@ class WatchHarness:
 
 class RecorderTests(unittest.TestCase):
     def setUp(self):
+        blood_shadow._reset_expected_pages()
+        self.addCleanup(blood_shadow._reset_expected_pages)
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        self.addCleanup(self._env.stop)
+        os.environ.pop("BLOOD_SHADOW_DIR", None)
+        os.environ.pop("BLOOD_SHADOW_EXPECTED", None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
@@ -268,28 +296,112 @@ class RecorderTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"BLOOD_SHADOW_DIR": str(self.spool)}):
             blood_shadow.record_page("schedule", "2026;2", "P1", "first", [{"v": 1}])
             blood_shadow.record_page("schedule", "2026;2", "P1", "second", [{"v": 2}])
+            blood_shadow.write_expected_manifest()
         files = list(self.spool.iterdir())
-        self.assertEqual(len(files), 1)
-        obj = json.loads(files[0].read_text(encoding="utf-8"))
+        self.assertEqual(len(files), 2)
+        record_files = [p for p in files if not p.name.startswith("expected")]
+        self.assertEqual(len(record_files), 1)
+        obj = json.loads(record_files[0].read_text(encoding="utf-8"))
         self.assertEqual(obj["html"], "second")
         self.assertEqual(obj["expected"], [{"v": 2}])
+
+        manifest = json.loads((self.spool / "expected.json").read_text(encoding="utf-8"))
+        expected_id = blood_shadow.page_id("schedule", "2026;2", "P1")
+        self.assertEqual(
+            manifest,
+            {
+                "pages": [{
+                    "id": expected_id,
+                    "kind": "schedule",
+                    "acadsem": "2026;2",
+                    "programme": "P1",
+                }],
+                "counts": {"total": 1, "schedule": 1, "content": 0},
+            },
+        )
+
+    def test_recorder_write_and_sentinel_failure_still_listed_in_manifest(self):
+        with mock.patch.dict(os.environ, {"BLOOD_SHADOW_DIR": str(self.spool)}), (
+            mock.patch.object(
+                blood_shadow, "_write_record", side_effect=OSError("disk full")
+            )
+        ), (
+            mock.patch.object(
+                blood_shadow, "_write_recorder_error", side_effect=OSError("sentinel failed")
+            )
+        ):
+            blood_shadow.record_page(
+                "schedule", "2026;2", "CSC;;1;F", "<html>", [{"x": 1}]
+            )
+            blood_shadow.write_expected_manifest()
+        manifest = json.loads((self.spool / "expected.json").read_text(encoding="utf-8"))
+        expected_id = blood_shadow.page_id("schedule", "2026;2", "CSC;;1;F")
+        self.assertEqual(
+            manifest["pages"],
+            [{
+                "id": expected_id,
+                "kind": "schedule",
+                "acadsem": "2026;2",
+                "programme": "CSC;;1;F",
+            }],
+        )
+        self.assertEqual(manifest["counts"], {"total": 1, "schedule": 1, "content": 0})
+        self.assertFalse(list(self.spool.glob("schedule-*.json")))
+
+    def test_manifest_sorted_unique_counts_and_expected_path_override(self):
+        custom = self.root / "custom-expected.json"
+        with mock.patch.dict(os.environ, {"BLOOD_SHADOW_DIR": str(self.spool)}):
+            blood_shadow.record_page("schedule", "2026;2", "P2", "a", [])
+            blood_shadow.record_page("content", "2026;2", "P1", "b", [])
+            blood_shadow.record_page("schedule", "2026;2", "P2", "c", [])
+        with mock.patch.dict(
+            os.environ,
+            {
+                "BLOOD_SHADOW_DIR": str(self.spool),
+                "BLOOD_SHADOW_EXPECTED": str(custom),
+            },
+        ):
+            blood_shadow.write_expected_manifest()
+        self.assertFalse((self.spool / "expected.json").exists())
+        manifest = json.loads(custom.read_text(encoding="utf-8"))
+        self.assertEqual([p["id"] for p in manifest["pages"]], sorted(p["id"] for p in manifest["pages"]))
+        self.assertEqual(len(manifest["pages"]), 2)
+        for page in manifest["pages"]:
+            self.assertEqual(set(page), {"id", "kind", "acadsem", "programme"})
+        self.assertEqual(manifest["counts"], {"total": 2, "schedule": 1, "content": 1})
+
+    def test_manifest_write_failure_never_raises(self):
+        with mock.patch.dict(os.environ, {"BLOOD_SHADOW_DIR": str(self.spool)}):
+            blood_shadow.record_page("schedule", "2026;2", "P2", "a", [])
+            with mock.patch.object(
+                blood_shadow, "_atomic_write_text", side_effect=OSError("readonly")
+            ):
+                self.assertIsNone(blood_shadow.write_expected_manifest())
 
 
 class WatchTests(unittest.TestCase):
     def setUp(self):
+        blood_shadow._reset_expected_pages()
+        self.addCleanup(blood_shadow._reset_expected_pages)
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        self.addCleanup(self._env.stop)
+        os.environ.pop("BLOOD_SHADOW_DIR", None)
+        os.environ.pop("BLOOD_SHADOW_EXPECTED", None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.h = WatchHarness(Path(self.tmp.name))
 
     def test_watch_parity_with_escaped_html_and_report_inside_spool(self):
         html = 'Line one\n"quoted" & <tag> café \t end'
-        self.h.make_record(html=html, programme="CSC;;1;F")
-        self.h.make_record(
+        schedule, _ = self.h.make_record(html=html, programme="CSC;;1;F")
+        content, _ = self.h.make_record(
             kind="content",
             programme="CSC;;1;F",
             html="content\nwith newline",
             expected=[{"html": "content\nwith newline"}],
         )
+        self.h.write_manifest([schedule, content])
         self.h.done.write_text("done", encoding="utf-8")
         report_inside = self.h.spool / "report.json"
         report_inside.write_text('{"kind":"stale_report_not_a_record"}', encoding="utf-8")
@@ -310,16 +422,31 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(report["counts"]["schedule"], 1)
         self.assertEqual(report["counts"]["content"], 1)
         self.assertEqual(report["counts"]["matched"], 2)
+        self.assertEqual(report["counts"]["expected_total"], 2)
+        self.assertEqual(report["counts"]["expected_schedule"], 1)
+        self.assertEqual(report["counts"]["expected_content"], 1)
+        self.assertEqual(report["expected"]["status"], "ok")
+        self.assertTrue(report["expected"]["valid"])
+        self.assertEqual(
+            report["expected"]["counts"], {"total": 2, "schedule": 1, "content": 1}
+        )
+        self.assertEqual(report["expected"]["missing_id_count"], 0)
+        self.assertEqual(report["expected"]["extra_id_count"], 0)
+        self.assertEqual(report["blood"]["returncode"], 0)
+        self.assertEqual(report["blood"]["eof_returncode"], 0)
         self.assertEqual(report["mismatch_count"], 0)
 
     def test_watch_mismatch_bounded_details_with_programme_context(self):
+        records = []
         for idx in range(3):
             programme = f"P{idx + 1};;1;F"
-            self.h.make_record(
+            record, _ = self.h.make_record(
                 programme=programme,
                 html=("x" * 5000) + f"-{idx}",
                 expected=[{"value": ("y" * 5000) + f"-{idx}"}],
             )
+            records.append(record)
+        self.h.write_manifest(records)
         self.h.done.write_text("done", encoding="utf-8")
         proc = self.h.run_watch(
             "--grace",
@@ -393,6 +520,7 @@ class WatchTests(unittest.TestCase):
             self.h.done.write_text("done", encoding="utf-8")
             time.sleep(0.08)
             third, _ = self.h.make_record(programme="P3", html="after-done-race")
+            self.h.write_manifest([first, second, third])
             out, err = proc.communicate(timeout=10)
         finally:
             if proc.poll() is None:
@@ -408,6 +536,7 @@ class WatchTests(unittest.TestCase):
             self.assertIn(rec["id"], seen_ids)
 
     def test_watch_no_records_is_incomplete_exit_2(self):
+        self.h.write_manifest([])
         self.h.done.write_text("done", encoding="utf-8")
         proc = self.h.run_watch("--grace", "0.05", "--timeout", "5")
         self.assertEqual(proc.returncode, 2, proc.stderr)
@@ -416,9 +545,13 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(report["exit_code"], 2)
         self.assertEqual(report["counts"]["compared"], 0)
         self.assertTrue(any("no spool records" in r for r in report["incomplete_reasons"]))
+        self.assertTrue(
+            any("contains no pages" in r for r in report["incomplete_reasons"])
+        )
 
     def test_watch_recorder_error_sentinel_reports_failure(self):
-        self.h.make_record(programme="P1", html="valid")
+        record, _ = self.h.make_record(programme="P1", html="valid")
+        self.h.write_manifest([record])
         blood_shadow._write_recorder_error(
             str(self.h.spool),
             "boom recorder failed",
@@ -437,7 +570,8 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(report["counts"]["matched"], 1)
 
     def test_watch_blood_crash_and_malformed_output_exit_2(self):
-        self.h.make_record(programme="P1", html="page")
+        record, _ = self.h.make_record(programme="P1", html="page")
+        self.h.write_manifest([record])
         self.h.done.write_text("done", encoding="utf-8")
 
         crash = self.h.run_watch(
@@ -460,7 +594,8 @@ class WatchTests(unittest.TestCase):
         self.assertTrue(any("malformed JSON" in e["message"] for e in report["errors"]))
 
     def test_watch_missing_blood_binary_exit_2(self):
-        self.h.make_record(programme="P1", html="page")
+        record, _ = self.h.make_record(programme="P1", html="page")
+        self.h.write_manifest([record])
         self.h.done.write_text("done", encoding="utf-8")
         proc = self.h.run_watch(
             "--grace", "0.05",
@@ -473,7 +608,8 @@ class WatchTests(unittest.TestCase):
         self.assertTrue(any(e["type"] == "blood_start" for e in report["errors"]))
 
     def test_watch_timeout_without_done_does_not_hang(self):
-        self.h.make_record(programme="P1", html="page")
+        record, _ = self.h.make_record(programme="P1", html="page")
+        self.h.write_manifest([record])
         proc = self.h.run_watch(
             "--grace", "0.05", "--timeout", "0.25", "--request-timeout", "5", timeout=10
         )
@@ -485,7 +621,8 @@ class WatchTests(unittest.TestCase):
         self.assertTrue(any("done file" in r for r in report["incomplete_reasons"]))
 
     def test_watch_unresponsive_blood_is_bounded_by_timeout(self):
-        self.h.make_record(programme="P1", html="page")
+        record, _ = self.h.make_record(programme="P1", html="page")
+        self.h.write_manifest([record])
         start = time.monotonic()
         proc = self.h.run_watch(
             "--grace",
@@ -506,6 +643,7 @@ class WatchTests(unittest.TestCase):
 
     def test_watch_duplicate_ids_and_malformed_record(self):
         record, _ = self.h.make_record(programme="P1", html="page")
+        self.h.write_manifest([record])
         duplicate_path = self.h.spool / "duplicate-copy.json"
         atomic_spool_write(duplicate_path, record)
         self.h.done.write_text("done", encoding="utf-8")
@@ -531,6 +669,261 @@ class WatchTests(unittest.TestCase):
         report = self.h.read_report()
         self.assertEqual(report["status"], "operational_failure")
         self.assertTrue(any(e["type"] == "malformed_record" for e in report["errors"]))
+
+    def test_watch_lost_record_is_incomplete_exit_2(self):
+        present, _ = self.h.make_record(programme="P1", html="present")
+        missing, missing_path = self.h.make_record(programme="P2", html="missing")
+        self.h.write_manifest([present, missing])
+        missing_path.unlink()
+        self.h.done.write_text("done", encoding="utf-8")
+        proc = self.h.run_watch("--grace", "0.05", "--timeout", "5")
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        report = self.h.read_report()
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["exit_code"], 2)
+        self.assertEqual(report["counts"]["compared"], 1)
+        self.assertEqual(report["counts"]["matched"], 1)
+        self.assertEqual(report["expected"]["missing_id_count"], 1)
+        self.assertEqual(report["expected"]["missing_ids"], [missing["id"]])
+        self.assertEqual(report["expected"]["extra_id_count"], 0)
+        self.assertTrue(
+            any("expected page(s) were not compared" in r for r in report["incomplete_reasons"])
+        )
+
+    def test_watch_extra_record_is_incomplete_exit_2(self):
+        expected, _ = self.h.make_record(programme="P1", html="expected")
+        extra, _ = self.h.make_record(programme="P2", html="extra")
+        self.h.write_manifest([expected])
+        self.h.done.write_text("done", encoding="utf-8")
+        proc = self.h.run_watch("--grace", "0.05", "--timeout", "5")
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        report = self.h.read_report()
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["exit_code"], 2)
+        self.assertEqual(report["counts"]["compared"], 2)
+        self.assertEqual(report["expected"]["missing_id_count"], 0)
+        self.assertEqual(report["expected"]["extra_id_count"], 1)
+        self.assertEqual(report["expected"]["extra_ids"], [extra["id"]])
+        self.assertTrue(
+            any("were not in the expected manifest" in r for r in report["incomplete_reasons"])
+        )
+
+    def test_watch_missing_manifest_is_incomplete_exit_2(self):
+        self.h.make_record(programme="P1", html="page")
+        self.h.done.write_text("done", encoding="utf-8")
+        proc = self.h.run_watch("--grace", "0.05", "--timeout", "5")
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        report = self.h.read_report()
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["exit_code"], 2)
+        self.assertEqual(report["errors"], [])
+        self.assertEqual(report["expected"]["status"], "missing")
+        self.assertFalse(report["expected"]["valid"])
+        self.assertTrue(
+            any("expected manifest not found" in r for r in report["incomplete_reasons"])
+        )
+
+    def test_watch_missing_manifest_and_aborted_run_is_incomplete_exit_2(self):
+        self.h.make_record(programme="P1", html="page")
+        proc = self.h.run_watch(
+            "--grace", "0.05", "--timeout", "0.25", "--request-timeout", "5", timeout=10
+        )
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        report = self.h.read_report()
+        self.assertEqual(report["status"], "incomplete")
+        self.assertFalse(report["done_seen"])
+        self.assertEqual(report["expected"]["status"], "missing")
+        self.assertTrue(
+            any("expected manifest not found" in r for r in report["incomplete_reasons"])
+        )
+        self.assertTrue(any("done file" in r for r in report["incomplete_reasons"]))
+
+    def test_watch_nonzero_blood_exit_after_eof_is_operational_exit_2(self):
+        record, _ = self.h.make_record(programme="P1", html="page")
+        self.h.write_manifest([record])
+        self.h.done.write_text("done", encoding="utf-8")
+        proc = self.h.run_watch(
+            "--grace", "0.05", "--timeout", "5", env={"FAKE_BLOOD_MODE": "nonzero_eof"}
+        )
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        report = self.h.read_report()
+        self.assertEqual(report["status"], "operational_failure")
+        self.assertEqual(report["exit_code"], 2)
+        self.assertEqual(report["counts"]["compared"], 1)
+        self.assertEqual(report["counts"]["matched"], 1)
+        self.assertEqual(report["blood"]["returncode"], 7)
+        self.assertEqual(report["blood"]["eof_returncode"], 7)
+        self.assertTrue(
+            any(
+                entry["type"] == "blood_exit" and "after EOF" in entry["message"]
+                for entry in report["errors"]
+            )
+        )
+
+    def test_watch_malformed_manifest_is_operational_exit_2(self):
+        self.h.make_record(programme="P1", html="page")
+        atomic_spool_write(self.h.spool / "expected.json", "{not json")
+        self.h.done.write_text("done", encoding="utf-8")
+        proc = self.h.run_watch("--grace", "0.05", "--timeout", "5")
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        report = self.h.read_report()
+        self.assertEqual(report["status"], "operational_failure")
+        self.assertEqual(report["exit_code"], 2)
+        self.assertEqual(report["expected"]["status"], "malformed")
+        self.assertFalse(report["expected"]["valid"])
+        self.assertTrue(any(e["type"] == "expected_manifest" for e in report["errors"]))
+
+    def test_watch_expected_option_and_env_override(self):
+        record, _ = self.h.make_record(programme="P1", html="page")
+        custom = self.h.root / "nested" / "expected.json"
+        self.h.write_manifest([record], path=custom)
+        self.h.done.write_text("done", encoding="utf-8")
+        by_flag = self.h.run_watch("--grace", "0.05", "--expected", str(custom))
+        self.assertEqual(by_flag.returncode, 0, by_flag.stderr)
+        report = self.h.read_report()
+        self.assertEqual(report["status"], "parity")
+        self.assertEqual(report["expected"]["path"], str(custom))
+        by_env = self.h.run_watch(
+            "--grace", "0.05", env={"BLOOD_SHADOW_EXPECTED": str(custom)}
+        )
+        self.assertEqual(by_env.returncode, 0, by_env.stderr)
+        self.assertEqual(self.h.read_report()["status"], "parity")
+
+    def test_watch_report_missing_extra_ids_are_bounded(self):
+        records = []
+        for idx in range(65):
+            record, _ = self.h.make_record(programme=f"P{idx}", html=f"page-{idx}")
+            records.append(record)
+        manifest_records = records[:1]
+        manifest_records += [
+            {
+                **records[1],
+                "id": f"schedule/{idx:064x}",
+                "programme": f"MISSING{idx}",
+            }
+            for idx in range(60)
+        ]
+        self.h.write_manifest(manifest_records)
+        self.h.done.write_text("done", encoding="utf-8")
+        proc = self.h.run_watch("--grace", "0.05", "--timeout", "10")
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        report = self.h.read_report()
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["expected"]["missing_id_count"], 60)
+        self.assertEqual(report["expected"]["extra_id_count"], 64)
+        self.assertEqual(
+            len(report["expected"]["missing_ids"]),
+            blood_shadow.MAX_MANIFEST_ID_DETAILS,
+        )
+        self.assertEqual(
+            len(report["expected"]["extra_ids"]),
+            blood_shadow.MAX_MANIFEST_ID_DETAILS,
+        )
+        self.assertTrue(report["expected"]["ids_truncated"])
+        self.assertLess(self.h.report.stat().st_size, 30000)
+
+
+class MainManifestTests(unittest.TestCase):
+    def setUp(self):
+        blood_shadow._reset_expected_pages()
+        self.addCleanup(blood_shadow._reset_expected_pages)
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        self.addCleanup(self._env.stop)
+        os.environ.pop("BLOOD_SHADOW_DIR", None)
+        os.environ.pop("BLOOD_SHADOW_EXPECTED", None)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.spool = self.root / "spool"
+
+    def _run_main(self, *, process_side_effect, extra_patches=()):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(
+            mock.patch.dict(os.environ, {"BLOOD_SHADOW_DIR": str(self.spool)})
+        )
+        stack.enter_context(
+            mock.patch.object(
+                main.portal,
+                "fetch_semesters",
+                return_value=[{"code": "2026;2"}, {"code": "2026;1"}],
+            )
+        )
+        stack.enter_context(mock.patch.object(main, "write_json"))
+        process_mock = stack.enter_context(
+            mock.patch.object(main, "process", side_effect=process_side_effect)
+        )
+        stack.enter_context(mock.patch.object(sys, "argv", ["main.py", "-s", "all"]))
+        for patch in extra_patches:
+            stack.enter_context(patch)
+        main.main()
+        return process_mock
+
+    def test_main_normal_completion_writes_manifest_before_pipeline_complete(self):
+        manifest_path = self.spool / "expected.json"
+        process_calls = []
+        events = []
+        original_write = blood_shadow.write_expected_manifest
+
+        def fake_process(acadsem, args):
+            process_calls.append(acadsem)
+            blood_shadow.record_page("schedule", acadsem, "P1", "<html>", [])
+
+        def wrapped_write():
+            self.assertEqual(len(process_calls), 2)
+            original_write()
+            events.append(("manifest", manifest_path.exists()))
+
+        def fake_print(*args, **kwargs):
+            if args and "Pipeline complete" in str(args[0]):
+                events.append(("complete", manifest_path.exists()))
+
+        process_mock = self._run_main(
+            process_side_effect=fake_process,
+            extra_patches=[
+                mock.patch.object(
+                    blood_shadow, "write_expected_manifest", side_effect=wrapped_write
+                ),
+                mock.patch("builtins.print", side_effect=fake_print),
+            ],
+        )
+        self.assertEqual(process_mock.call_count, 2)
+        self.assertEqual(events, [("manifest", True), ("complete", True)])
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(manifest["pages"]), 2)
+        self.assertEqual([p["acadsem"] for p in manifest["pages"]], ["2026;1", "2026;2"])
+        self.assertEqual(manifest["counts"], {"total": 2, "schedule": 2, "content": 0})
+
+    def test_main_aborted_run_does_not_write_manifest(self):
+        def fake_process(acadsem, args):
+            blood_shadow.record_page("schedule", acadsem, "P1", "<html>", [])
+            raise SystemExit("scrape aborted")
+
+        with self.assertRaises(SystemExit):
+            self._run_main(process_side_effect=fake_process)
+        self.assertFalse((self.spool / "expected.json").exists())
+
+    def test_main_manifest_write_failure_never_breaks_completion(self):
+        def fake_process(acadsem, args):
+            blood_shadow.record_page("schedule", acadsem, "P1", "<html>", [])
+
+        printed = []
+
+        def fake_print(*args, **kwargs):
+            printed.append(" ".join(str(a) for a in args))
+
+        self._run_main(
+            process_side_effect=fake_process,
+            extra_patches=[
+                mock.patch.object(
+                    blood_shadow, "_atomic_write_text", side_effect=OSError("readonly")
+                ),
+                mock.patch("builtins.print", side_effect=fake_print),
+            ],
+        )
+        self.assertTrue(any("Pipeline complete" in line for line in printed))
+        self.assertFalse((self.spool / "expected.json").exists())
 
 
 if __name__ == "__main__":

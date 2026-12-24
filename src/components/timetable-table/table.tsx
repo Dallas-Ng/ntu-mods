@@ -10,7 +10,7 @@ import {
   useState
 } from "react"
 import { useIndexHover } from "@/state/index-hover.state"
-import { ChevronRight } from "lucide-react"
+import { ChevronDown, ChevronRight } from "lucide-react"
 
 import { TABLE_SETTINGS } from "@/config/table-settings"
 import { commonLectureId } from "@/lib/common-lectures"
@@ -37,6 +37,12 @@ interface Props {
   moduleIndexMap: TimetableWithIndex
   hideIndex?: boolean
   fullCell?: boolean
+  /** Fill a parent's height, scrolling vertically if content needs more. */
+  fillHeight?: boolean
+  /** On mobile, keep a readable minimum table width and scroll sideways. */
+  mobileScroll?: boolean
+  /** Called when the visitor scrolls the grid themselves. */
+  onUserScroll?: () => void
   showModuleKeyAsCommon?: boolean
   alwaysHighlightLectures?: boolean
   /**
@@ -73,6 +79,9 @@ export const TimetableTable = (props: Props) => {
     moduleIndexMap,
     hideIndex = false,
     fullCell = false,
+    fillHeight = false,
+    mobileScroll = false,
+    onUserScroll,
     showModuleKeyAsCommon = false,
     alwaysHighlightLectures = false,
     commonLectures,
@@ -188,14 +197,26 @@ export const TimetableTable = (props: Props) => {
 
   // Edge fades say there is more table to scroll to, like the map's chip row.
   const scroller = useRef<HTMLDivElement>(null)
-  const [more, setMore] = useState({ left: false, right: false })
+  const [more, setMore] = useState({
+    left: false,
+    right: false,
+    bottom: false
+  })
+  const [overflowX, setOverflowX] = useState(false)
   const measure = useCallback(() => {
     const el = scroller.current
     if (!el) return
     const left = el.scrollLeft > 2
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
-    setMore((m) => (m.left === left && m.right === right ? m : { left, right }))
-    onOverflowChange?.(el.scrollWidth > el.clientWidth + 2)
+    const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2
+    setMore((m) =>
+      m.left === left && m.right === right && m.bottom === bottom
+        ? m
+        : { left, right, bottom }
+    )
+    const overflowsX = el.scrollWidth > el.clientWidth + 2
+    setOverflowX(overflowsX)
+    onOverflowChange?.(overflowsX)
   }, [onOverflowChange])
   useEffect(() => {
     const el = scroller.current
@@ -239,15 +260,23 @@ export const TimetableTable = (props: Props) => {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="relative">
+      <div className={cn("relative", fillHeight && "h-full min-w-0")}>
         <div
           ref={scroller}
-          onScroll={measure}
-          className={cn(TABLE_OVERFLOW_THRESHOLD && "overflow-x-auto")}>
+          onScroll={() => {
+            measure()
+            onUserScroll?.()
+          }}
+          className={cn(
+            fillHeight && "h-full overflow-y-auto",
+            (TABLE_OVERFLOW_THRESHOLD || mobileScroll) && "overflow-x-auto"
+          )}>
           <table
             ref={tableRef}
             className={cn(
               "w-full text-[0.6rem] lg:text-xs",
+              fillHeight && "h-full",
+              mobileScroll && "min-w-[640px]",
               TABLE_OVERFLOW_THRESHOLD ? "table-auto" : "table-fixed"
             )}>
             <TimetableTableThead
@@ -262,6 +291,9 @@ export const TimetableTable = (props: Props) => {
                 // A row with nothing scheduled on any day is just spacing —
                 // forcing it to the uniform row height wastes vertical space
                 // for no reason, so let it keep its natural (small) height.
+                // When filling a height, though, every row shares the same
+                // baseline so spare height scales rows evenly instead of
+                // pooling in the empty ones.
                 const rowHasContent = rowData.some(
                   (dayColumn) => dayColumn.length > 0
                 )
@@ -269,7 +301,9 @@ export const TimetableTable = (props: Props) => {
                 return (
                   <tr
                     key={matrixKey}
-                    style={rowHasContent ? rowHeightStyle : undefined}>
+                    style={
+                      fillHeight || rowHasContent ? rowHeightStyle : undefined
+                    }>
                     <TimeSlotItem startTime={STARS_TIMESLOTS[tsIndex].start} />
 
                     {rowData.map((dayColumn, dayIndex) => {
@@ -407,6 +441,26 @@ export const TimetableTable = (props: Props) => {
           )}>
           <ChevronRight className="text-muted-foreground size-5" />
         </div>
+        {fillHeight && (
+          <div
+            aria-hidden
+            style={{
+              background:
+                "linear-gradient(to top, hsl(var(--background)) 15%, transparent)"
+            }}
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-12 items-end justify-center pb-1 transition-opacity duration-200 motion-reduce:transition-none",
+              more.bottom ? "opacity-100" : "opacity-0"
+            )}>
+            <ChevronDown className="text-muted-foreground size-5" />
+          </div>
+        )}
+        {mobileScroll && overflowX && (
+          <div
+            aria-hidden
+            className="border-border pointer-events-none absolute inset-0 z-20 rounded-2xl border-2"
+          />
+        )}
       </div>
     </TooltipProvider>
   )

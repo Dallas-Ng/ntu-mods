@@ -3,10 +3,9 @@ import { siteConfig } from "@/config/site"
 import { chatgptPromptUrl, claudePromptUrl } from "@/lib/assistant-links"
 import { CLAUDE_COLOUR, ClaudeIcon, OpenAIIcon } from "@/components/brand-icons"
 import { SectionHeading } from "@/components/header"
-import { buttonVariants } from "@/components/ui/button"
 import { cardVariants, controlOnCard } from "@/components/ui/card"
 import { CopyButton } from "@/components/ui/copy-button"
-import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
+import { TextLink } from "@/components/ui/text-link"
 
 /**
  * Sits under a tool the MCP server also covers, for students who would rather
@@ -15,19 +14,20 @@ import { ExternalLinkIcon, TextLink } from "@/components/ui/text-link"
  * there is too much to type.
  */
 interface Props {
-  /** Completes "Add NTUMods to your AI assistant and it can ...". */
-  task: string
   prompt: string
-  /** For prompts with grades or AU done: says where the details go. */
+  /**
+   * For prompts with grades or AU done: asks students to leave out who they
+   * are.
+   */
   personal?: boolean
   class?: string
 }
 
-const { task, prompt, personal = false, class: className } = Astro.props
+const { prompt, personal = false, class: className } = Astro.props
 
 const button = [
   controlOnCard,
-  "text-foreground focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px]"
+  "text-foreground focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] max-sm:flex-1"
 ]
 ---
 
@@ -39,18 +39,31 @@ const button = [
       Prefer to ask ChatGPT or Claude?
     </SectionHeading>
     <p class="text-muted-foreground text-sm leading-relaxed text-pretty">
-      Add NTUMods to your AI assistant and it can {task}. Free, with no NTUMods
-      account needed.
-      {
-        personal &&
-          " What you type goes to your assistant's provider, so leave out your name and matriculation number."
-      }
+      First, add NTUMods to <TextLink
+        href={siteConfig.links.claudeDirectory}
+        target="_blank"
+        rel="noopener"
+        variant="muted">Claude</TextLink
+      >, <TextLink
+        href={siteConfig.links.openaiDirectory}
+        target="_blank"
+        rel="noopener"
+        variant="muted">ChatGPT</TextLink
+      > or <TextLink href="/developers/mcp#connect" variant="muted"
+        >another assistant</TextLink
+      >. It's free.
+      {personal && " Leave out your name and matriculation number."}
     </p>
   </div>
 
-  <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+  <div class="bg-background flex items-start gap-3 rounded-lg p-4">
+    <p class="min-w-0 flex-1 text-sm leading-relaxed text-pretty">{prompt}</p>
+    <CopyButton client:visible value={prompt} />
+  </div>
+
+  <div class="flex gap-2">
     <a
-      href={siteConfig.links.claudeDirectory}
+      href={claudePromptUrl(prompt)}
       target="_blank"
       rel="noopener"
       class:list={button}>
@@ -58,59 +71,15 @@ const button = [
         className="size-4 shrink-0"
         style={{ color: CLAUDE_COLOUR }}
       />
-      Add to Claude
-      <ExternalLinkIcon />
+      <span><span class="max-sm:sr-only">Open in </span>Claude</span>
     </a>
     <a
-      href={siteConfig.links.openaiDirectory}
+      href={chatgptPromptUrl(prompt)}
       target="_blank"
       rel="noopener"
       class:list={button}>
       <OpenAIIcon className="size-4 shrink-0" />
-      Add to ChatGPT
-      <ExternalLinkIcon />
+      <span><span class="max-sm:sr-only">Open in </span>ChatGPT</span>
     </a>
-    <p class="text-muted-foreground text-sm sm:ml-1">
-      <TextLink href="/developers/mcp#connect" variant="muted"
-        >Other assistants</TextLink
-      > or <TextLink
-        href="/articles/ntu-chatgpt-claude-module-planning"
-        variant="muted">read the guide</TextLink
-      >
-    </p>
-  </div>
-
-  <div class="bg-background space-y-3 rounded-lg p-4">
-    <div class="flex items-center justify-between gap-3">
-      <p class="text-muted-foreground text-sm">Then try this prompt:</p>
-      <CopyButton client:visible value={prompt} label />
-    </div>
-    <p class="text-sm leading-relaxed text-pretty">{prompt}</p>
-    <div class="flex gap-2">
-      <a
-        href={claudePromptUrl(prompt)}
-        target="_blank"
-        rel="noopener"
-        class={buttonVariants({
-          variant: "outline",
-          size: "sm",
-          className: "max-sm:flex-1"
-        })}>
-        <ClaudeIcon style={{ color: CLAUDE_COLOUR }} />
-        <span><span class="max-sm:sr-only">Open in </span>Claude</span>
-      </a>
-      <a
-        href={chatgptPromptUrl(prompt)}
-        target="_blank"
-        rel="noopener"
-        class={buttonVariants({
-          variant: "outline",
-          size: "sm",
-          className: "max-sm:flex-1"
-        })}>
-        <OpenAIIcon />
-        <span><span class="max-sm:sr-only">Open in </span>ChatGPT</span>
-      </a>
-    </div>
   </div>
 </section>

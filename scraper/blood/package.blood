@@ -1,0 +1,6 @@
+Package {
+    name: "portal_bench"
+    entry: "portal_bench.main"
+    toolchain: "0.0.21"
+    deps: [Dep { name: "bsoup", source: .Git { url: "https://github.com/dallas-ng/bsoup.git", tag: "v0.1.0" } }]
+}

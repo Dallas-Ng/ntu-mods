@@ -84,11 +84,10 @@ You need Node.js 22.5+ and [pnpm](https://pnpm.io/).
 git clone https://github.com/Dallas-Ng/ntu-mods.git
 cd ntu-mods
 pnpm install
-pnpm db:seed-local   # seeds the local database; takes about a minute
-pnpm dev
+pnpm dev   # first run seeds the local D1
 ```
 
-Open [http://localhost:4321](http://localhost:4321). Re-run `pnpm db:seed-local` whenever `src/data/api` changes.
+Open [http://localhost:4321](http://localhost:4321). When `src/data/api` changes, `pnpm dev` prints a reminder; `pnpm db:seed-local` rebuilds the local database (stop the dev server first, and expect the rebuild to reset local-only tables such as walks and article views).
 
 Useful commands:
 

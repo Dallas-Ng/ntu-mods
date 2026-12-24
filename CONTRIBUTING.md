@@ -13,11 +13,10 @@ The package manager is **pnpm**. Use the Node version in [.node-version](.node-v
 
 ```bash
 pnpm install
-pnpm db:seed-local
 pnpm dev
 ```
 
-`pnpm db:seed-local` builds a local D1 database under `.wrangler/state`. Run it before `pnpm dev`, and again whenever `src/data/api` changes. You do not need a Cloudflare account or any secrets to run the site.
+`pnpm dev` seeds a local D1 database under `.wrangler/state` on its first run, adopts one that already exists, and re-applies migrations when they change. If `src/data/api` has changed since the last seed, it says so; `pnpm db:seed-local` rebuilds the database from scratch. Stop the dev server before rebuilding, and expect a rebuild to reset local-only tables such as walks and article views. You do not need a Cloudflare account or any secrets to run the site.
 
 In VS Code, install the Prettier and [Oxc](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode) extensions. The workspace settings already format on save with Prettier and lint with oxlint, using the copies in `node_modules`.
 

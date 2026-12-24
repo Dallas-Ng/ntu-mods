@@ -69,9 +69,11 @@
   // through this binding; prerendered routes read src/data/api instead.
   //
   // `astro dev` ignores "remote": true (remoteBindings: false in
-  // astro.config.mjs) and reads a local D1, which is empty until
-  // `pnpm db:seed-local` fills it: "no such table: offerings" means it has not
-  // been run. The db:* scripts (load, pull, verify --remote) default to
+  // astro.config.mjs) and reads a local D1, which `pnpm dev` seeds on first
+  // run and keeps current (migrations, staleness warnings) through
+  // scripts/db/ensure-local.mjs; "no such table: offerings" means the seed
+  // did not finish. `pnpm db:seed-local` rebuilds from scratch by hand. The
+  // db:* scripts (load, pull, verify --remote) default to
   // ntu-mods; set NTU_MODS_D1 to point them at a scratch database instead.
   "d1_databases": [
     {

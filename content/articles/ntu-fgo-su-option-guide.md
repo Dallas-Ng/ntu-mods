@@ -3,6 +3,7 @@ title: "NTU FGO (S/U Option): What It Is and How It Works"
 description: "NTU's Flexible Grading Option (FGO, formerly S/U) turns eligible grades into Pass or No Record, outside your CGPA. Quotas, exclusions and deadlines."
 summary: "Keep a weak grade out of your CGPA. See your quota, what is excluded and the deadlines."
 date: "2026-10-08"
+updated: "2026-12-23"
 author: "NTUMods"
 category: "General"
 tags: ["ntu flexible grading option", "ntu fgo", "flexible grading option ntu", "ntu s/u option", "ntu su option", "satisfactory unsatisfactory ntu", "fgo portal ntu", "ntu su declaration"]
@@ -82,7 +83,34 @@ To compare the options with real numbers, upload your transcript to the [FGO Opt
 
 Where it usually does not make sense: modules that are prerequisites for something you plan to take later, since some downstream modules or programmes may still require a minimum letter grade rather than just a pass, check before you declare, not after.
 
+## Worked example: which modules to FGO
+
+A student has 27 letter-graded AU, a CGPA of 3.26, a 24 AU quota and no FGO used so far.
+
+| Module | Type | AU | Grade | CGPA change if only this one uses FGO |
+|---|---|---|---|---|
+| A | Core | 4 | B+ (4.0) | -0.13 |
+| B | Core | 3 | C (2.0) | **+0.16** |
+| C | Core | 3 | D+ (1.5) | **+0.22** |
+| D | Core | 4 | A (5.0) | -0.30 |
+| E | Core | 3 | B (3.5) | -0.03 |
+| F | BDE | 3 | C+ (2.5) | **+0.10** |
+| G | BDE | 3 | A- (4.5) | -0.16 |
+| H | Core | 4 | C+ (2.5) | **+0.13** |
+
+The best choice is **B, C, F and H**. CGPA rises from **3.26 to 4.29**.
+
+- B, C and H use 10 of the 12 AU cap for Major Core, ICC and MPE. F is a BDE, so it only counts towards the total, which reaches 13 of 24 AU.
+- After those four, module E (3.5) is also below the new CGPA. It would push the capped total to 13 AU, so it does not fit.
+- As a rule, a module helps when its grade points are below your CGPA, and helps more when it has more AU. The cap is why you cannot always just take the lowest grades.
+
+The [FGO Optimiser](/tools/fgo-optimiser) does this for your own transcript.
+
 ## Frequently asked questions
+
+### Can ChatGPT or Claude work out my FGO for me?
+
+Yes, if you [connect NTUMods to your assistant](/developers/mcp). It can then look up how FGO works and run the same calculation as the FGO Optimiser. It only needs each module's AU and grade, whether it is a BDE and whether it can use FGO, so leave out your name and matriculation number. Without the connection, an assistant may use the old S/U quota or miss the 12 AU cap.
 
 ### How do I work out which modules to FGO?
 
@@ -135,6 +163,7 @@ Right after exam results are released each semester, for a short window of about
 ## Related
 
 - [NTUMods FGO Optimiser](/tools/fgo-optimiser)
+- [How to Use ChatGPT and Claude to Plan Your NTU Degree](/articles/ntu-chatgpt-claude-module-planning)
 - [NTU Student Portals: Complete List of Websites and Links](/articles/ntu-student-portal-links)
 - [NTU Degree Audit: How to Check Your Graduation Requirements](/articles/ntu-degree-audit-guide)
 - [NTU Academic Calendar AY2026/2027](/articles/ntu-academic-calendar-ay2026)

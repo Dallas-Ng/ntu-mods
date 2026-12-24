@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { MCP_TOOL_NAMES } from "@/lib/mcp/tools"
 import { createMcpEndpoint, MAX_BODY_BYTES } from "@/lib/server/mcp/endpoint"
 
 import { setup } from "./fixtures"
@@ -195,19 +196,12 @@ describe("request checks", () => {
 })
 
 describe("protocol", () => {
-  it("serves the eight tools to a 2026 client", async () => {
+  it("serves every tool to a 2026 client", async () => {
     const res = await handle()(modern("tools/list"))
     expect(res.headers.get("x-content-type-options")).toBe("nosniff")
     const msg = await message(res)
     expect(msg.result.tools.map((t: { name: string }) => t.name)).toEqual([
-      "list_semesters",
-      "search_modules",
-      "get_module",
-      "get_module_indexes",
-      "get_vacancies",
-      "get_exam",
-      "list_exams",
-      "get_programme_au"
+      ...MCP_TOOL_NAMES
     ])
   })
 
@@ -235,7 +229,7 @@ describe("protocol", () => {
         )
       )
     )
-    expect(list.result.tools).toHaveLength(8)
+    expect(list.result.tools).toHaveLength(MCP_TOOL_NAMES.length)
   })
 
   it("marks every tool read-only", async () => {

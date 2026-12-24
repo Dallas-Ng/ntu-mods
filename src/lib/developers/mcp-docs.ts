@@ -27,7 +27,21 @@ export const toolSummaries: Record<McpToolName, string> = {
   list_exams:
     "List the exams in a semester, filtered by a text query on the module code or name and by date.",
   get_programme_au:
-    "Academic unit requirements by cohort for NTU degree programmes, filtered by query, category or exact id, with totals and year-by-year breakdowns."
+    "Academic unit requirements by cohort for NTU degree programmes, filtered by query, category or exact id, with totals and year-by-year breakdowns.",
+  check_degree_progress:
+    "Work out the Core, Major PE, ICC and BDE AU still to clear, from the AU completed so far. Takes AU counts only.",
+  plan_timetable:
+    "Build clash-free timetables for a list of modules, with your preferences, and get a link that opens each option in NTUMods.",
+  get_academic_calendar:
+    "The current teaching week, plus semester dates, recess, exam weeks, public holidays and early dismissals.",
+  calculate_cgpa_targets:
+    "The average grade needed over the remaining AU to reach each honours class.",
+  project_cgpa:
+    "The final CGPA and honours class if the remaining AU all earn one letter grade.",
+  get_fgo_rules:
+    "How the Flexible Grading Option (FGO, formerly S/U) works, and which rules NTU confirms on its public pages.",
+  optimise_fgo:
+    "Choose the modules to put under FGO for the highest CGPA within the quota. Takes AU, grade points and flags only."
 }
 
 export const mcpTools = MCP_TOOLS.map((tool) => {
@@ -129,5 +143,44 @@ export const mcpToolNotes: Record<
     returns:
       "{ cohort, academicYear, label, updatedOn, sourceUrl, availableCohorts[], footnotes[], noPhysics, total, shown, programmes[] }. Each programme has its id, name, category, flags, page, computed totals (core, majorPe, icc, bde, scholar, total, overlap) and, when id is given or at most 10 programmes match, years[]. Pass includeYears to choose. An unknown cohort is an error that lists the available ones. An unknown id returns found: false with an empty programmes list as a normal result.",
     tip: "Use noPhysics for the totals for students without A Level Physics who read PH1012. Entries marked isTbc have no published numbers yet."
+  },
+  check_degree_progress: {
+    ask: "I have cleared 40 AU of Core and 6 AU of BDE. What is left?",
+    returns:
+      "{ programme, cohort, totalRequired, remaining, buckets[], note, sourceUrl, url }. Each bucket has required, completed, remaining and extra. scholarAuNotChecked appears for scholar programmes, whose extra AU are not checked.",
+    tip: "Requirements are for the published intake. The official Degree Audit has the final say."
+  },
+  plan_timetable: {
+    ask: "Fit SC1004, SC1007 and MH1812 together, with Fridays free if possible.",
+    returns:
+      "{ semester, found, searchedEverything, exams[], examClashes[], options[], note, url }. Each option has its rank, free days, the index and class times for each module, and a link that opens it in NTUMods. No match returns an empty options list with a note.",
+    tip: "It always uses the latest semester and never sees a saved plan. Vacancies are not checked. Classes at the same time count as a clash even in different teaching weeks."
+  },
+  get_academic_calendar: {
+    ask: "What teaching week is it at NTU?",
+    returns:
+      "{ today, now, academicYear, provisional, semesters[], sourceUrl, url }. Each semester has teachingWeeks, recess, revisionAndExams and keyDates.",
+    tip: "Dates are in Singapore time. provisional is true when NTU may still change the calendar."
+  },
+  calculate_cgpa_targets: {
+    ask: "My CGPA is 3.8 with 60 AU done and 60 left. Can I get Distinction?",
+    returns:
+      "{ currentClass, bands[], note, url }. Each band has its minimum CGPA, the average grade points needed, a status of secured, possible or out of reach, and the lowest letter grade that works.",
+    tip: "Count only letter-graded AU."
+  },
+  project_cgpa: {
+    ask: "What will my CGPA be if I average a B+ from here?",
+    returns: "{ projectedCgpa, honoursClass, note, url }."
+  },
+  get_fgo_rules: {
+    ask: "How does S/U work at NTU?",
+    returns:
+      "{ name, confirmedOnNtuPublicPages, checkOnStudentIntranet, note, guide, url }. The two groups separate what NTU states publicly from what a student should confirm on the intranet."
+  },
+  optimise_fgo: {
+    ask: "Which of these modules should I S/U?",
+    returns:
+      "{ currentCgpa, projectedCgpa, selectedModulePositions[], quotaUsedAfter, note, url }. Positions start at 1 and follow the order the modules were sent in.",
+    tip: "No module names, codes or transcripts are sent. FGO declarations are final, so confirm in the FGO portal."
   }
 }

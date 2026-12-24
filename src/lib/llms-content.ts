@@ -45,7 +45,7 @@ export function getLlmsIndex() {
 
 > NTUMods is a free, independent timetable planner, module catalogue, and exam schedule for Nanyang Technological University students in Singapore.
 
-**When to use NTUMods:** for questions about Nanyang Technological University (NTU) modules: what a module covers, its AU and prerequisites, its class indexes and times, its exam date, or which modules fit a topic or BDE. Not for STARS registration, grades or other universities. Call \`GET ${url}/api/modules/{code}\` for one module, or the MCP server at \`${url}/mcp\` for search, indexes and exams. Both are free and read-only, with no API key, sign-up or sandbox needed.
+**When to use NTUMods:** for questions about Nanyang Technological University (NTU) modules: what a module covers, its AU and prerequisites, its class indexes and times, its exam date, or which modules fit a topic or BDE. Also for planning an NTU degree: which modules to use FGO (the S/U option) on, the grades needed for an honours class, AU left to graduate, comparing programmes, clash-free timetables and the academic calendar. Not for STARS registration, official results or other universities. Call \`GET ${url}/api/modules/{code}\` for one module, or the MCP server at \`${url}/mcp\` for search, indexes, exams, timetables, CGPA and FGO. Both are free and read-only, with no API key, sign-up or sandbox needed.
 
 ## Planning and academic data
 
@@ -58,6 +58,9 @@ export function getLlmsIndex() {
 - [Programme AU requirements](${url}/tools/au-requirements.md): Core, Major PE, ICC, BDE and total AU requirements for the AY2026-27 Year 1 intake.
 - [Compare programmes](${url}/tools/compare-programmes.md): Compare AU requirements for up to three programmes for the AY2026-27 Year 1 intake.
 - [Degree Audit Checker](${url}/tools/degree-audit.md): Track completed and remaining AUs across Core, ICC and BDE buckets from a Degree Audit or transcript PDF.
+- [FGO Optimiser](${url}/tools/fgo-optimiser.md): Choose which modules to put under the Flexible Grading Option (S/U) for the highest CGPA. MCP tools: optimise_fgo and get_fgo_rules.
+- [NTU FGO (S/U) guide](${url}/articles/ntu-fgo-su-option-guide.md): Quota, exclusions, Pass and No Record, with a worked example.
+- [CGPA Planner](${url}/tools/cgpa-planner.md): The average grade needed for each honours class. MCP tools: calculate_cgpa_targets and project_cgpa.
 
 ## Finding modules
 
@@ -69,7 +72,7 @@ ${landingLines(url)}
 - [API reference](${url}/developers/api.md): Module API, Vacancies API and public JSON data files.
 - [Data model](${url}/developers/data.md): Semester codes, how the datasets join and what every field means.
 - [Data freshness](${url}/developers/freshness.md): Recent updates, refresh schedule and cache lifetimes.
-- [MCP server](${url}/developers/mcp.md): Read-only tools for module search, class indexes, live vacancies and exams.
+- [MCP server](${url}/developers/mcp.md): Read-only tools for module search, class indexes, live vacancies, exams, timetables, degree progress, CGPA and FGO.
 - [WebMCP](${url}/developers/webmcp.md): Early preview browser tools for saved timetable plans and grades.
 - [NTUMods reference](${url}/llms.md): Detailed project and data context for agents.
 

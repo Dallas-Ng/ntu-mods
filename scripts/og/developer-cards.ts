@@ -290,7 +290,7 @@ console.log(module.title, module.au)`
       `${Object.keys(toolSummaries).length} tools`,
       "Inputs and what each returns"
     ],
-    size: 36,
+    size: 26,
     chips: Object.keys(toolSummaries).map((name) => [name])
   })),
   "/developers/mcp/tools/call": draw(exchangeCard)(() => {
@@ -508,7 +508,7 @@ console.log(module.title, module.au)`
   "/developers/webmcp/tools/data": draw(chipsCard)(() => ({
     title: "WebMCP tools: read data",
     facts: ["None of these change your plans"],
-    size: 34,
+    size: 29,
     chips: webmcpGroupsFor(["Module, index and exam data"])
       .flatMap((g) => g.tools)
       .map((tool) => [tool.name])

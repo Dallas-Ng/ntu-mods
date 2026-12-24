@@ -8,6 +8,9 @@ import {
   MCP_DISABLED_RETRY_AFTER,
   MCP_EXAMS_DEFAULT_LIMIT,
   MCP_EXAMS_MAX_LIMIT,
+  MCP_PLAN_DEFAULT_RESULTS,
+  MCP_PLAN_MAX_MODULES,
+  MCP_PLAN_MAX_RESULTS,
   MCP_PROGRAMME_AU_DEFAULT_LIMIT,
   MCP_PROGRAMME_AU_MAX_LIMIT,
   MCP_RATE_LIMIT_PER_MIN,
@@ -46,6 +49,19 @@ const limits = [
   [
     "`get_programme_au`",
     `${MCP_PROGRAMME_AU_DEFAULT_LIMIT} programmes by default and at most ${MCP_PROGRAMME_AU_MAX_LIMIT}, set with \`limit\`. \`id\` is capped at ${MAX_PROGRAMME_ID_LENGTH} characters.`
+  ],
+  [
+    "`plan_timetable`",
+    `At most ${MCP_PLAN_MAX_MODULES} modules, in the latest semester. ${MCP_PLAN_DEFAULT_RESULTS} options by default and at most ${MCP_PLAN_MAX_RESULTS}, set with \`maxResults\`. A very large search stops early and returns \`searchedEverything: false\`.`
+  ],
+  ["`check_degree_progress`", "One programme per call."],
+  [
+    "`optimise_fgo`",
+    "1 to 200 modules, as AU, grade points and flags. Names and module codes are refused."
+  ],
+  [
+    "`calculate_cgpa_targets`, `project_cgpa`, `get_fgo_rules`, `get_academic_calendar`",
+    "One question per call."
   ],
   ["`query`", `At most ${MAX_QUERY_LENGTH} characters.`],
   [
@@ -306,8 +322,9 @@ const rpcError = `{
     <DocHeading id="safety" label="Safety and privacy" />
     <ul>
       <li>
-        Every tool is marked read-only and only reads data NTUMods already
-        holds. Nothing it does changes data or reaches another service.
+        Every tool is marked read-only. It reads data NTUMods already holds, or
+        does a sum on the numbers in the call. Nothing it does changes data or
+        reaches another service.
       </li>
       <li>
         Module descriptions and remarks come from NTU, so treat them as data and
@@ -321,7 +338,10 @@ const rpcError = `{
         and error messages are never logged or sent.
       </li>
       <li>
-        The server never sees your timetable, plans, grades or STARS account.
+        The server never sees your saved timetable, plans, transcript or STARS
+        account. If you ask a grade or degree question, your assistant sends the
+        numbers the sum needs, such as CGPA, AU and grade points. They are not
+        logged or stored.
       </li>
     </ul>
 

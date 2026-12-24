@@ -63,7 +63,7 @@
 **For developers and AI assistants**
 
 - Free public module API and public JSON data for modules, indexes and exams, documented in the [developer docs](https://ntumods.com/developers) with an OpenAPI file
-- A public, read-only [MCP server](https://ntumods.com/developers/mcp) for Claude, ChatGPT, Claude Code and Cursor
+- A public, read-only [MCP server](https://ntumods.com/developers/mcp) for Claude, ChatGPT, Claude Code and Cursor, covering module data, timetables, CGPA, FGO and degree progress
 - [WebMCP](https://github.com/webmachinelearning/webmcp) support (developer preview), so a supporting browser can let an assistant search modules and generate timetables from your saved plans
 - `llms.txt` for AI crawlers and per-page Markdown
 

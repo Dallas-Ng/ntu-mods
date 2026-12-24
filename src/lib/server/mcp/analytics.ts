@@ -15,7 +15,7 @@ import { createPostHogClient } from "@/lib/posthog-server"
 // sent would need the guide's redaction pass first.
 
 export const MCP_SERVER_NAME = "ntumods"
-export const MCP_SERVER_VERSION = "1.0.0"
+export const MCP_SERVER_VERSION = "1.1.0"
 
 const MAX_LABEL = 256
 const MAX_TEXT = 2048

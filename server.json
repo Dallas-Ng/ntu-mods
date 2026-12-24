@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.ntumods/mcp",
   "title": "NTUMods",
-  "description": "Read-only NTU (Nanyang Technological University) course, timetable, exam and vacancy data.",
-  "version": "1.0.0",
+  "description": "Read-only NTU Singapore modules, exams and vacancies, plus timetable, CGPA and FGO tools.",
+  "version": "1.1.0",
   "websiteUrl": "https://ntumods.com/developers/mcp",
   "repository": {
     "url": "https://github.com/Dallas-Ng/ntu-mods",

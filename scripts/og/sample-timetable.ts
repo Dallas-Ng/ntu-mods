@@ -106,6 +106,13 @@ export function sampleTimetable(
     }
   }
   const running = codes.filter((code) => drawable[code])
+  /** Every day each module could have a class on. */
+  const classDays = Object.fromEntries(
+    running.map((code) => [
+      code,
+      Object.values(drawable[code]).flatMap((slots) => slots.map((s) => s.day))
+    ])
+  )
   const config = {
     ...DEFAULT_GENERATION_CONFIG,
     dayStartTime: TIMETABLE_HOURS.from * 100,
@@ -115,6 +122,9 @@ export function sampleTimetable(
     let best: TimetableBlock[] = []
     let bestDays = 0
     for (const chosen of choices(running, count)) {
+      // Skip what cannot beat the best week so far: trying it is slow.
+      const days = new Set(chosen.flatMap((code) => classDays[code]))
+      if (days.size <= bestDays) continue
       const examDays = chosen.flatMap((code) => exams[code]?.date ?? [])
       if (new Set(examDays).size < examDays.length) continue
       const { combinations } = generateCombinations(chosen, drawable, config, {

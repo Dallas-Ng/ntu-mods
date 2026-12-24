@@ -30,6 +30,12 @@ import { useSettings } from "@/hooks/use-settings"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  CLAUDE_COLOUR,
+  ClaudeIcon,
+  OPENAI_COLOUR,
+  OpenAIIcon
+} from "@/components/brand-icons"
 import Header, { SectionHeading } from "@/components/header"
 import ModsEmptyCard from "@/components/mods/mods-empty-card"
 import { ModsFilterChips } from "@/components/mods/mods-filter-chips"
@@ -412,10 +418,32 @@ const ModsPage = ({ initialModules }: { initialModules?: AllModule[] }) => {
 
   return (
     <div className="relative space-y-3">
-      <Header
-        title="NTU modules"
-        subtitle={`AY${year}/${nextYear} Semester ${semester}`}
-      />
+      <div className="flex items-center justify-between gap-3">
+        <Header
+          title="NTU modules"
+          subtitle={`AY${year}/${nextYear} Semester ${semester}`}
+        />
+        {/* The card sits under a long list, so few would scroll to it. */}
+        <a
+          href="#assistant-cta"
+          className="group bg-muted hover:bg-accent focus-visible:ring-ring/50 flex h-10 shrink-0 items-center gap-2 rounded-full pr-4 pl-1.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]">
+          <span className="flex -space-x-1" aria-hidden>
+            {[
+              { Icon: ClaudeIcon, colour: CLAUDE_COLOUR },
+              { Icon: OpenAIIcon, colour: OPENAI_COLOUR }
+            ].map(({ Icon, colour }) => (
+              <span
+                key={colour}
+                className="ring-muted group-hover:ring-accent grid size-7 place-items-center rounded-full text-white ring-2 transition-shadow"
+                style={{ background: colour }}>
+                <Icon className="size-4" />
+              </span>
+            ))}
+          </span>
+          <span className="sm:hidden">Ask AI</span>
+          <span className="max-sm:hidden">Ask Claude or ChatGPT</span>
+        </a>
+      </div>
 
       <div className="flex w-full flex-col gap-2">
         <div className="flex gap-2">

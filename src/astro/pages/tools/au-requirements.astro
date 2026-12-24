@@ -11,6 +11,7 @@ import { CardCta, TextLink } from "@/components/ui/text-link"
 import Breadcrumbs from "@/components/breadcrumbs"
 import Header, { SectionHeading } from "@/components/header"
 import ProgrammeAuExplorer from "@/components/programme-au/au-explorer"
+import AssistantCta from "@/astro/components/AssistantCta.astro"
 import JsonLd from "@/astro/components/JsonLd.astro"
 import BaseLayout from "@/astro/layouts/BaseLayout.astro"
 
@@ -80,7 +81,7 @@ const FAQ = [
   {
     question: "Can ChatGPT or Claude look up these AU requirements?",
     answer:
-      "Yes, once you connect NTUMods to it. Ask for your programme by name and it reads the same figures as this page. See ntumods.com/developers/mcp for the steps."
+      "Yes. Open the prompt on this page and change the programme name. It works best with NTUMods connected. Without it, your assistant needs to be able to open web pages, so it can read the same figures from NTUMods. See ntumods.com/developers/mcp to connect it."
   }
 ]
 
@@ -130,6 +131,11 @@ const breadcrumbs = [
   <div>
     <ProgrammeAuExplorer client:load />
   </div>
+
+  <AssistantCta
+    prompt="Use NTUMods to show the AU requirements for a single major in [Computer Science]. Is there room for a 15 AU minor?"
+    source="/api/programme-au?category=single-major&limit=100"
+  />
 
   <section class="space-y-3 pt-4" aria-labelledby="about-au">
     <SectionHeading id="about-au">

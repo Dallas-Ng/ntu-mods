@@ -110,7 +110,7 @@ The [FGO Optimiser](/tools/fgo-optimiser) does this for your own transcript.
 
 ### Can ChatGPT or Claude work out my FGO for me?
 
-Yes, if you [connect NTUMods to your assistant](/developers/mcp). It can then look up how FGO works and run the same calculation as the FGO Optimiser. It only needs each module's AU and grade, whether it is a BDE and whether it can use FGO, so leave out your name and matriculation number. Without the connection, an assistant may use the old S/U quota or miss the 12 AU cap.
+Yes. It works best if you [connect NTUMods to your assistant](/developers/mcp), which lets it run the same calculation as the FGO Optimiser. You can also open the prompt on the [FGO Optimiser](/tools/fgo-optimiser) page without connecting, but your assistant then does the maths itself, so check its answer against the optimiser. It only needs each module's AU and grade, whether it is a BDE and whether it can use FGO, so leave out your name and matriculation number. Without the connection, an assistant may use the old S/U quota or miss the 12 AU cap.
 
 ### How do I work out which modules to FGO?
 

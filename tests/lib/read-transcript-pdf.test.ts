@@ -18,7 +18,7 @@ vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => ({
   GlobalWorkerOptions: {},
   getDocument
 }))
-vi.mock("pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker", () => ({
+vi.mock("@/lib/pdf.worker?worker", () => ({
   default: class {}
 }))
 

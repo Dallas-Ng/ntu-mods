@@ -3,7 +3,9 @@
 // agent can do nothing a user could not do by clicking.
 
 import { useBoundState } from "@/state/bound.state"
+import { CURRENT_SEMESTER_CODE } from "@/state/timetable.state"
 
+import { acceptClass } from "@/lib/accepted-classes"
 import {
   customCourseIdFromKey,
   customCourseModuleKey,
@@ -365,6 +367,15 @@ async function addModule(
     .map((c) => c.between[1])
 
   store().updateTimetable({ ...plan.timetable, [code]: chosen }, planIndex)
+  store().acceptAddedClass(
+    planIndex,
+    code,
+    acceptClass(
+      { semester: CURRENT_SEMESTER_CODE, indexes, exams: {} },
+      code,
+      chosen
+    )
+  )
   return {
     code,
     index: chosen,

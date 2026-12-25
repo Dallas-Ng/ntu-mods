@@ -13,6 +13,7 @@ import {
   vacancyLabel,
   vacancyTone
 } from "@/lib/vacancy/format"
+import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { useTimetable } from "@/hooks/use-timetable"
 import { useCourseVacancies } from "@/hooks/use-vacancies"
 import {
@@ -65,6 +66,10 @@ const ModuleRow = ({
     moduleKey,
     `${latestYear}_${latestSemester}`
   )?.indexes[indexKey]
+  const { indexes } = useSeasonIndexes(latestYear, latestSemester)
+  // An empty file means the data did not load, not that nothing is offered.
+  const notOffered =
+    Object.keys(indexes).length > 0 && !indexes[moduleKey]?.[indexKey]
 
   const rowDiv = (
     <div
@@ -100,7 +105,12 @@ const ModuleRow = ({
               />
             )}
           </span>
-          {counts && (
+          {notOffered && (
+            <span className="text-destructive text-xs whitespace-nowrap">
+              Not offered
+            </span>
+          )}
+          {counts && !notOffered && (
             <span
               className={cn(
                 "text-xs whitespace-nowrap tabular-nums",

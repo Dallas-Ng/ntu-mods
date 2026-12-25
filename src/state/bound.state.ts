@@ -7,6 +7,7 @@ import {
 } from "zustand/middleware"
 
 import { withAppearanceDefaults } from "@/config/appearance-settings"
+import { reportError } from "@/lib/analytics"
 import { applyAppearance } from "@/lib/apply-appearance"
 import { normalizeCustomCourses } from "@/lib/custom-course-migrate"
 import { THEME_CHANGE_EVENT } from "@/lib/theme"
@@ -129,9 +130,11 @@ export const createCoalescingStorage = (): CoalescingStorage => {
         pendingStorage?.setItem(name, value)
         known.set(name, value)
       }
-    } catch {
+    } catch (error) {
       // Quota exceeded or storage disabled mid-session: the default storage
-      // threw here too. Drop the write rather than break the state update.
+      // threw here too. Drop the write rather than break the state update, but
+      // say so: what the visitor just saved is gone on their next visit.
+      reportError("storage_write", error)
     } finally {
       pendingName = null
       pendingValue = null

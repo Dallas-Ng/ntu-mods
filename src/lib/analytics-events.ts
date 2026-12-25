@@ -92,6 +92,8 @@ export const ANALYTICS_EVENTS = [
   "settings_theme_changed",
   "settings_timetable_style_changed",
   "timetable_blacklist_changed",
+  "timetable_changes_reviewed",
+  "timetable_changes_shown",
   "timetable_copied",
   "timetable_dialog_opened",
   "timetable_generation_completed",

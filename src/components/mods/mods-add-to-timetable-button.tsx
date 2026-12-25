@@ -8,6 +8,8 @@ import { track } from "@/lib/analytics"
 import { resolveBestIndex } from "@/lib/resolve-best-index"
 import { cn } from "@/lib/utils"
 import { useBoundState } from "@/state/bound.state"
+import { CURRENT_SEMESTER_CODE } from "@/state/timetable.state"
+import { acceptClass } from "@/lib/accepted-classes"
 import { usePlanNames } from "@/hooks/use-plan-names"
 import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 import { Button } from "@/components/ui/button"
@@ -141,6 +143,22 @@ const ModsAddToTimetableButton = ({
     } else {
       const bestIndex = resolveBestIndex(moduleIndexes, plan, seasonIndexes)
       updateTimetable({ ...plan, [moduleKey]: bestIndex }, planIndex)
+      // The timetable page may not be opened for days, and must still be able
+      // to tell what has moved since.
+      if (`${year};${semester}` === CURRENT_SEMESTER_CODE)
+        useBoundState.getState().acceptAddedClass(
+          planIndex,
+          moduleKey,
+          acceptClass(
+            {
+              semester: CURRENT_SEMESTER_CODE,
+              indexes: { [moduleKey]: moduleIndexes },
+              exams: {}
+            },
+            moduleKey,
+            bestIndex
+          )
+        )
       track("module_added", {
         module_code: moduleKey,
         index_key: bestIndex,

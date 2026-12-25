@@ -87,6 +87,25 @@ describe("request checks", () => {
     expect(res.headers.get("allow")).toBe("POST")
   })
 
+  it.each(["GET", "HEAD"])("sends a browser %s to the docs", async (method) => {
+    const res = await handle()(
+      new Request(URL_, {
+        method,
+        headers: { accept: "text/html,application/xhtml+xml,*/*;q=0.8" }
+      })
+    )
+    expect(res.status).toBe(302)
+    expect(res.headers.get("location")).toBe("/developers/mcp")
+    expect(res.headers.get("vary")).toBe("Accept")
+  })
+
+  it("keeps the 405 for a client opening an SSE stream", async () => {
+    const res = await handle()(
+      new Request(URL_, { headers: { accept: "text/event-stream" } })
+    )
+    expect(res.status).toBe(405)
+  })
+
   it("rejects a body that is not JSON", async () => {
     const res = await handle()(post("hi", { "content-type": "text/plain" }))
     expect(res.status).toBe(415)

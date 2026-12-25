@@ -3,7 +3,8 @@
 // logic (year cutoff, current-semester skip) is ported from the old
 // next-sitemap.config.js to keep the same SEO signal — thin/old versioned
 // module pages stay out of the sitemap even though the routes still resolve (a
-// crawl-budget decision, not a routing one).
+// crawl-budget decision, not a routing one). Every module's own /mods/CODE page
+// is listed, however old: left out, Google does not come back to them.
 import { execFileSync } from "child_process"
 import { createHash } from "node:crypto"
 import fs from "fs/promises"
@@ -17,7 +18,7 @@ import {
   slugifyCategory
 } from "../src/lib/server/articles.ts"
 import {
-  moduleYearCutoff,
+  moduleLastmod,
   snapshotFingerprint,
   versionedYearCutoff
 } from "../src/lib/sitemap-policy.ts"
@@ -32,8 +33,8 @@ type SitemapRoute = { loc: string; lastmod?: string; fingerprint?: string }
 
 // changefreq and priority are ignored by Google, and a lastmod that is always
 // "now" teaches it to ignore lastmod too. So lastmod is only written when a
-// real date is known: an article's frontmatter, or the git history of the
-// module data file. Everything else omits it.
+// real date is known: an article's frontmatter, the git history of the module
+// data file, or moduleLastmod's fix date. Everything else omits it.
 // A shallow clone (CI default) stamps every file with the checkout commit, so
 // git dates are skipped there rather than reported as fake.
 const IS_SHALLOW =
@@ -69,7 +70,6 @@ const LANDING_ROUTES: SitemapRoute[] = LANDING_PAGES.map(({ path }) => ({
 }))
 
 const SITEMAP_YEAR_CUTOFF = versionedYearCutoff()
-const MODULE_YEAR_CUTOFF = moduleYearCutoff()
 
 async function getArticleRoutes(): Promise<SitemapRoute[]> {
   const articlesDir = path.join(ROOT, "content/articles")
@@ -126,14 +126,11 @@ function moduleFingerprint(code: string, year: string, semester: string) {
 }
 
 function getModuleRoutes() {
-  const modulePaths = json
-    .latestOfferings()
-    .filter((o) => Number(o.year) >= MODULE_YEAR_CUTOFF)
-    .map((o) => ({
-      loc: `/mods/${o.code}`,
-      lastmod: semDate(o.sem),
-      fingerprint: moduleFingerprint(o.code, o.year, o.semester)
-    }))
+  const modulePaths = json.latestOfferings().map((o) => ({
+    loc: `/mods/${o.code}`,
+    lastmod: moduleLastmod(o.year, semDate(o.sem)),
+    fingerprint: moduleFingerprint(o.code, o.year, o.semester)
+  }))
 
   // An older snapshot matching the module's latest offering canonicalises to
   // /mods/CODE (see isSameAsLatest in get-module-snapshot.ts), so listing it
@@ -160,6 +157,8 @@ function getModuleRoutes() {
   return [...modulePaths, ...versionedPaths]
 }
 
+// HTML pages only. Google does not index llms.txt or llms.md, so listing them
+// reported them as "Crawled - currently not indexed".
 const CORE_ROUTES = [
   "/",
   "/ai-instructions",
@@ -174,8 +173,6 @@ const CORE_ROUTES = [
   "/faq",
   "/feedback",
   "/links",
-  "/llms.txt",
-  "/llms.md",
   "/maps",
   "/mods",
   "/privacy",

@@ -6,7 +6,6 @@ import {
   Camera,
   Hand,
   RefreshCcw,
-  ServerCrash,
   ZoomIn,
   ZoomOut
 } from "lucide-react"
@@ -14,19 +13,22 @@ import {
 import { track } from "@/lib/analytics"
 import { latestSemester, latestYear } from "@/lib/semesters"
 import { clamp, cn } from "@/lib/utils"
+import { useCustomCourses } from "@/hooks/use-custom-courses"
+import { useHydrated } from "@/hooks/use-hydrated"
 import { useSettings } from "@/hooks/use-settings"
 import { useTimetable } from "@/hooks/use-timetable"
 import { useTimetableIndexes } from "@/hooks/use-timetable-indexes"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import Header from "@/components/header"
 import ScreenshotInfoButton from "@/components/screenshot/screenshot-info-button"
 import { TimetableTable } from "@/components/timetable-table/table"
 import {
   TimetableTableLoader,
   useRememberGridHeight
 } from "@/components/timetable-table/table-loader"
+import { WallpaperPreview } from "@/components/tools/tool-previews"
 
 type CanvasPreset = "viewport" | "phone" | "classic"
 
@@ -60,7 +62,9 @@ const ScreenshotPageInner = () => {
 
   const { isMobile } = useSettings()
   const { timetable } = useTimetable()
-  const hasTimetable = Object.keys(timetable).length > 0
+  const { customCourses } = useCustomCourses()
+  const hasTimetable =
+    Object.keys(timetable).length > 0 || customCourses.length > 0
   const { aspectRatio } = CANVAS_PRESETS[preset]
 
   // brief "tap to bring controls back" pill after hiding
@@ -89,15 +93,7 @@ const ScreenshotPageInner = () => {
       className="bg-muted relative z-[1] flex h-[100svh] w-screen items-center justify-center overflow-hidden p-3 sm:p-6"
       onClick={() => !showControls && setShowControls(true)}>
       {!hasTimetable ? (
-        <a href="/timetable" className="w-full max-w-xl">
-          <Alert className="bg-background hover:bg-accent border shadow-lg transition-colors">
-            <ServerCrash className="size-5" />
-            <AlertTitle>Your timetable is empty!</AlertTitle>
-            <AlertDescription>
-              Click here to add modules into your timetable
-            </AlertDescription>
-          </Alert>
-        </a>
+        <EmptyWallpaper />
       ) : (
         <div
           className={cn(
@@ -233,6 +229,33 @@ const ScreenshotPageInner = () => {
         </div>
       )}
     </main>
+  )
+}
+
+const EmptyWallpaper = () => {
+  // The server cannot see a saved plan, so it always sends this. Keep it
+  // hidden until the plan is read, or it flashes for students who have one.
+  const hydrated = useHydrated()
+
+  return (
+    <div
+      className={cn(
+        "w-full max-w-sm space-y-5 text-center",
+        !hydrated && "invisible"
+      )}>
+      {/* A phone on its side has no room for the picture and the button. */}
+      <div className="bg-background flex h-48 items-end justify-center overflow-hidden rounded-xl p-4 [@media(max-height:26rem)]:hidden">
+        <WallpaperPreview />
+      </div>
+      <Header
+        className="text-balance"
+        title="Turn your timetable into a wallpaper"
+        subtitle="Add your modules first. Then come back here to fit them to your lock screen and take a screenshot."
+      />
+      <Button asChild size="lg">
+        <a href="/timetable">Build your timetable</a>
+      </Button>
+    </div>
   )
 }
 

@@ -74,7 +74,7 @@ export async function getAllModuleCodes(): Promise<string[]> {
 
 /**
  * Each module's code and title as of its most recent offering. Pass `minYear`
- * (e.g. `moduleYearCutoff()`) to match the XML sitemap's recency window.
+ * (e.g. `moduleYearCutoff()`) to leave out modules last offered before it.
  */
 export function getModuleTitles(
   minYear?: number

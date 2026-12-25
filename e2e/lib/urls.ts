@@ -40,8 +40,7 @@ export function sitemapPaths(): string[] {
   )
 }
 
-const kindOf = (p: string): Kind | null => {
-  if (/^\/llms\.(txt|md)$/.test(p)) return null // not HTML
+const kindOf = (p: string): Kind => {
   if (/^\/articles\/[^/]+$/.test(p)) return "article"
   if (/^\/mods\/[^/]+$/.test(p)) return "module"
   if (/^\/mods\/[^/]+\/\d{4}\/[12ST]$/.test(p)) return "semester"
@@ -85,8 +84,7 @@ export function pagesUnderTest(
     semester: []
   }
   for (const p of sitemapPaths()) {
-    const kind = kindOf(p)
-    if (kind) byKind[kind].push(p)
+    byKind[kindOf(p)].push(p)
   }
   return (Object.keys(byKind) as Kind[]).flatMap((kind) =>
     (kind === "static"

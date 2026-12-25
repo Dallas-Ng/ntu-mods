@@ -122,7 +122,7 @@ const FAQ_CONFIG: FaqConfig[] = [
     group: "planning",
     question: "How do I export my timetable?",
     answer:
-      "There are two export options on the timetable page. You can download an .ics calendar file to import directly into Google Calendar, Apple Calendar, or Outlook. You can also save your timetable as an image, which is useful for sharing or setting as a wallpaper."
+      "There are two options on the timetable page. You can download an .ics calendar file to import directly into Google Calendar, Apple Calendar, or Outlook. You can also open Wallpaper, fit your timetable to your phone screen, then take a screenshot to share or set as your wallpaper."
   },
   {
     id: "share-timetable",

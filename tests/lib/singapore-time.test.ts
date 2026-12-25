@@ -21,6 +21,7 @@ import {
 } from "@/lib/singapore-time"
 import {
   currentAYStart,
+  moduleLastmod,
   moduleYearCutoff,
   versionedYearCutoff
 } from "@/lib/sitemap-policy"
@@ -200,6 +201,25 @@ describe("sitemap academic-year cutoffs", () => {
     expect(currentAYStart(after)).toBe(2026)
     expect(versionedYearCutoff(after)).toBe(2025)
     expect(moduleYearCutoff(after)).toBe(2024)
+  })
+})
+
+describe("moduleLastmod", () => {
+  it("dates past modules no earlier than the 404 fix", () => {
+    expect(moduleLastmod("2024")).toBe("2026-10-12")
+    expect(moduleLastmod("2024", "2026-06-18T10:00:00+08:00")).toBe(
+      "2026-10-12"
+    )
+    expect(moduleLastmod("2024", "2026-12-01T10:00:00+08:00")).toBe(
+      "2026-12-01T10:00:00+08:00"
+    )
+  })
+
+  it("uses only the data date for modules offered since", () => {
+    expect(moduleLastmod("2026")).toBeUndefined()
+    expect(moduleLastmod("2026", "2026-12-24T10:00:00+08:00")).toBe(
+      "2026-12-24T10:00:00+08:00"
+    )
   })
 })
 

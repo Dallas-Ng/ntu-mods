@@ -110,7 +110,7 @@ The calendar button no longer downloads a file at once. It first shows what will
 
 ## A cleaner shared timetable page
 
-When someone sends you a timetable link, the page you open now uses the same toolbar card as the planner. It shows how many modules are in the plan, and has Copy to my plans, Save to Calendar and Export as Image beside it. Copy to my plans lets you choose which of your plans to copy into, and warns you before it overwrites one. See [how to share a timetable](/articles/ntu-timetable-planner-guide) for the full flow.
+When someone sends you a timetable link, the page you open now uses the same toolbar card as the planner. It shows how many modules are in the plan, and has Copy to my plans, Save to Calendar and Make Wallpaper beside it. Copy to my plans lets you choose which of your plans to copy into, and warns you before it overwrites one. See [how to share a timetable](/articles/ntu-timetable-planner-guide) for the full flow.
 
 ## Smaller changes
 

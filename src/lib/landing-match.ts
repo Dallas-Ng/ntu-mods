@@ -4,7 +4,11 @@
  * intro and FAQs; a test checks each path here exists there.
  */
 
-import { MODULE_TOPICS, type ModuleTopic } from "@/lib/module-topics"
+import {
+  matchesTopic,
+  MODULE_TOPICS,
+  type ModuleTopic
+} from "@/lib/module-topics"
 
 export interface LandingMatch {
   path: string
@@ -30,6 +34,18 @@ function cardFor(topic: ModuleTopic): [string, LandingMatch] {
 const TOPIC_PAGES: Record<string, LandingMatch> = Object.fromEntries(
   MODULE_TOPICS.map(cardFor)
 )
+
+/** The /topics pages a module belongs to, for links from its own page. */
+export function topicPagesForModule(
+  code: string,
+  title: string,
+  description: string
+): LandingMatch[] {
+  return MODULE_TOPICS.filter(
+    (topic) =>
+      topic.scope === "all" && matchesTopic(topic, code, title, description)
+  ).map((topic) => TOPIC_PAGES[topic.slug])
+}
 
 /**
  * Topic words a person types as a whole query: each topic's aliases plus its

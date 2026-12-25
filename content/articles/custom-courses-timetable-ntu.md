@@ -86,7 +86,7 @@ Both carriers keep every option of every block, along with which one is currentl
 
 Custom courses are stored locally in your browser alongside your timetable. They are not synced to a server or an account.
 
-Calendar (.ics) export covers registered modules only: custom blocks are not included. Images saved with **Export image** in the toolbar do include custom blocks, as they appear on screen.
+Calendar (.ics) export covers registered modules only: custom blocks are not included. A wallpaper made with **Wallpaper** in the toolbar does include them, as they appear on screen.
 
 ## Example: planning around a gym schedule
 

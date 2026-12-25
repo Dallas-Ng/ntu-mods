@@ -128,7 +128,7 @@ When your week is wide, the layout button in the toolbar moves the side panel be
 
 ## Turn your timetable into a wallpaper
 
-Once your timetable is final, the [NTUMods Wallpaper Maker](/screenshot) exports it as a phone wallpaper or shareable image, so your classes are one glance away without opening an app.
+Once your timetable is final, open the [NTUMods Wallpaper Maker](/screenshot) on your phone. Move and resize the timetable to fit your screen, hide the controls, then take a screenshot and set it as your wallpaper. Your classes are then one glance away without opening an app.
 
 ## Next steps
 

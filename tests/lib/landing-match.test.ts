@@ -1,7 +1,24 @@
 import { describe, expect, it } from "vitest"
 
 import { getLandingPage } from "@/config/landing-pages"
-import { LANDING_MATCH_PATHS, matchLandingPage } from "@/lib/landing-match"
+import {
+  LANDING_MATCH_PATHS,
+  matchLandingPage,
+  topicPagesForModule
+} from "@/lib/landing-match"
+
+describe("topicPagesForModule", () => {
+  it("links a module to its /topics pages and leaves BDE pages out", () => {
+    expect(
+      topicPagesForModule("SC3000", "Artificial Intelligence", "").map(
+        (page) => page.path
+      )
+    ).toEqual(["/topics/ai"])
+    expect(
+      topicPagesForModule("LK5001", "Korean Language Level 1", "")
+    ).toEqual([])
+  })
+})
 
 describe("matchLandingPage", () => {
   it("only links to pages that exist", () => {

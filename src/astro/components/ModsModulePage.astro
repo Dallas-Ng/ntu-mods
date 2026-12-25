@@ -1,6 +1,7 @@
 ---
 import { generateTimetableMatrix } from "@/lib/generate-timetable-matrix"
 import { breadcrumbListJsonLd, courseJsonLd } from "@/lib/json-ld"
+import { topicPagesForModule } from "@/lib/landing-match"
 import { getModuleVersionUrl } from "@/lib/module-url"
 import {
   formatAcademicYear,
@@ -106,6 +107,12 @@ const guides = relatedArticles
   .map((r) => allArticles.find((a) => r.href === `/articles/${a.slug}`))
   .filter((a): a is NonNullable<typeof a> => Boolean(a))
   .slice(0, 3)
+
+const topicPages = topicPagesForModule(
+  moduleKey,
+  moduleData.title,
+  moduleData.description ?? ""
+)
 
 const semesterLabel = (s: { year: string; semester: string }) =>
   `${formatAcademicYear(s.year, "full")} ${termNameLong(s.semester)}`
@@ -311,6 +318,17 @@ const jsonLd = [
       emptyHref="/mods"
       emptyLabel="No Mods Found. Click here to see all Mods"
     />
+    {
+      topicPages.length > 0 && (
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {topicPages.map((topic) => (
+            <TextLink href={topic.path} variant="action" arrow>
+              {topic.name}
+            </TextLink>
+          ))}
+        </div>
+      )
+    }
   </section>
 
   {

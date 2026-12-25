@@ -108,7 +108,7 @@ const CHANGELOG_BASE: Omit<ChangelogRelease, "id">[] = [
             index, your{" "}
             <ChangelogLink href="/timetable">timetable</ChangelogLink> now shows
             what it was and what it is now. Pick a new index if yours is gone,
-            then update your plan in one click.
+            then update your plan.
           </>
         )
       }

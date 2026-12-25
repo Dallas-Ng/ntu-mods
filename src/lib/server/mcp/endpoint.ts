@@ -131,6 +131,22 @@ export function createMcpEndpoint(handlers: McpHandlers) {
     origin: string | undefined,
     metric: MetricContext
   ): Promise<Response> {
+    // Someone opened the address in a browser, or a search engine followed a
+    // link to it: send them to the docs instead of an error. MCP clients never
+    // ask for HTML.
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      request.headers.get("accept")?.includes("text/html")
+    ) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: "/developers/mcp",
+          Vary: "Accept",
+          "Cache-Control": "no-store"
+        }
+      })
+    }
     // Kill switch: a Worker secret, so it survives deploys and flips in
     // seconds from the dashboard, with no build and no paid plan.
     if (env.MCP_DISABLED) {

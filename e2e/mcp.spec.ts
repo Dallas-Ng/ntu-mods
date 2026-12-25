@@ -60,6 +60,17 @@ test("answers GET with 405 and never caches", async ({ request }) => {
   expect(res.headers()["cache-control"]).toBe("no-store")
 })
 
+test("sends a browser that opens the address to the docs", async ({
+  request
+}) => {
+  const res = await request.get("/mcp", {
+    headers: { accept: "text/html" },
+    maxRedirects: 0
+  })
+  expect(res.status()).toBe(302)
+  expect(res.headers().location).toBe("/developers/mcp")
+})
+
 test("advertises the MCP endpoint through both server card URLs", async ({
   request
 }) => {

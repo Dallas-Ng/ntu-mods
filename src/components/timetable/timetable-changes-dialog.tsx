@@ -19,9 +19,14 @@ import { useSeasonIndexes } from "@/hooks/use-season-indexes"
 // Most visits have nothing to review, so its code is only fetched when one
 // does. If that fails the page works as usual and the next visit asks again.
 const TimetableChangesReview = lazy(() =>
-  import("@/components/timetable/timetable-changes-review").catch(() => ({
-    default: () => null
-  }))
+  import("@/components/timetable/timetable-changes-review").catch(
+    (error: unknown) => {
+      // The error boundary would keep this from StaleChunkReload, which reloads
+      // a tab left open across a deploy, so it is also left unhandled once.
+      void Promise.reject(error)
+      throw error
+    }
+  )
 )
 
 const NO_CHANGES: TimetableChange[] = []

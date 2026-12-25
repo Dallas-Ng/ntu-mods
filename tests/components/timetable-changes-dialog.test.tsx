@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { CURRENT_SEMESTER_CODE } from "@/state/timetable.state"
+import type { ComponentType, ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("@/lib/analytics", () => ({ reportError: vi.fn(), track: vi.fn() }))
 
 const slot = (day: number) => ({
   key: "10001",
@@ -24,7 +27,12 @@ const EXAMS = {
   }
 }
 
-const render = async (indexes: Record<string, unknown>) => {
+const ACCEPTED = [["TUT", "T1", 1, "0930-1020", "TR1", ""]]
+
+const render = async (
+  indexes: Record<string, unknown>,
+  slots: unknown = ACCEPTED
+) => {
   const entries: Record<string, string> = {
     "ntu-mods": JSON.stringify({
       state: {
@@ -35,7 +43,7 @@ const render = async (indexes: Record<string, unknown>) => {
             SC1000: {
               semester: CURRENT_SEMESTER_CODE,
               index: "10001",
-              slots: [["TUT", "T1", 1, "0930-1020", "TR1", ""]],
+              slots,
               exam: null
             }
           }
@@ -66,12 +74,29 @@ const render = async (indexes: Record<string, unknown>) => {
   const { default: ChangesDialog } =
     await import("@/components/timetable/timetable-changes-dialog")
   const { useBoundState } = await import("@/state/bound.state")
+  const { ErrorBoundary } = await import("@/components/error-boundary")
+  const { reportError, track } = await import("@/lib/analytics")
+  const Boundary = ErrorBoundary as ComponentType<{
+    feature: string
+    children?: ReactNode
+  }>
 
   const container = document.createElement("div")
   document.body.appendChild(container)
   const root = createRoot(container)
   await React.act(async () => {
-    root.render(React.createElement(ChangesDialog))
+    root.render(
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("p", null, "the rest of the page"),
+        React.createElement(
+          Boundary,
+          { feature: "timetable_changes" },
+          React.createElement(ChangesDialog)
+        )
+      )
+    )
   })
   await React.act(async () => {
     // The review is its own chunk, so let that load too.
@@ -89,7 +114,15 @@ const render = async (indexes: Record<string, unknown>) => {
     await React.act(async () => root.unmount())
     await new Promise((resolve) => setTimeout(resolve, 20))
   }
-  return { React, dialog, confirm, unmount, useBoundState }
+  return {
+    React,
+    dialog,
+    confirm,
+    unmount,
+    useBoundState,
+    reportError: vi.mocked(reportError),
+    track: vi.mocked(track)
+  }
 }
 
 describe("TimetableChangesDialog", () => {
@@ -98,6 +131,7 @@ describe("TimetableChangesDialog", () => {
   afterEach(() => {
     document.body.innerHTML = ""
     vi.unstubAllGlobals()
+    vi.clearAllMocks()
     vi.resetModules()
   })
 
@@ -149,5 +183,58 @@ describe("TimetableChangesDialog", () => {
     expect(dialog()?.textContent).toContain("Index 10001 is no longer offered")
     expect(confirm()?.disabled).toBe(true)
     await unmount()
+  })
+
+  it("logs one opening and one answer, with counts only", async () => {
+    const { React, confirm, unmount, track } = await render({
+      SC1000: { "10001": [slot(3)] }
+    })
+    expect(track.mock.calls.map(([event]) => event)).toEqual([
+      "timetable_changes_shown"
+    ])
+    const counts = { plan: 1, courses: 1, updated: 1, index_gone: 0 }
+    expect(track.mock.calls[0][1]).toMatchObject({ ...counts, venue_only: 0 })
+
+    await React.act(async () => confirm()?.click())
+    expect(track).toHaveBeenCalledTimes(2)
+    expect(track).toHaveBeenLastCalledWith(
+      "timetable_changes_reviewed",
+      expect.objectContaining({ ...counts, kept: 1, switched: 0, removed: 0 })
+    )
+    expect(JSON.stringify(track.mock.calls)).not.toMatch(/SC1000|10001/)
+    await unmount()
+  })
+
+  it("lets the student out, and reports it, when saving fails", async () => {
+    const page = await render({ SC1000: { "10001": [slot(3)] } })
+    const error = new Error("boom")
+    await page.React.act(async () =>
+      page.useBoundState.setState({
+        confirmTimetableChanges: () => {
+          throw error
+        }
+      })
+    )
+    await page.React.act(async () => page.confirm()?.click())
+    expect(page.dialog()).toBeNull()
+    expect(page.reportError).toHaveBeenCalledWith(
+      "timetable_changes_save",
+      error,
+      expect.objectContaining({ courses: 1 })
+    )
+    expect(page.track).toHaveBeenCalledTimes(1)
+    await page.unmount()
+  })
+
+  it("leaves the page standing when the saved record is unreadable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const page = await render({ SC1000: { "10001": [slot(3)] } }, 42)
+    expect(page.dialog()).toBeNull()
+    expect(document.body.textContent).toContain("the rest of the page")
+    expect(page.reportError).toHaveBeenCalledWith(
+      "timetable_changes",
+      expect.any(Error)
+    )
+    await page.unmount()
   })
 })

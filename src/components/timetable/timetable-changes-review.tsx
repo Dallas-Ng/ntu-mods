@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { useBoundState } from "@/state/bound.state"
 import { ChevronLeft } from "lucide-react"
 
@@ -9,7 +9,7 @@ import {
   type AcceptedClasses,
   type TimetableData
 } from "@/lib/accepted-classes"
-import { track } from "@/lib/analytics"
+import { reportError, track } from "@/lib/analytics"
 import {
   customCourseIdFromKey,
   isCustomCourseKey
@@ -160,6 +160,24 @@ interface Props {
   data: TimetableData
 }
 
+/** What the review is about, for analytics. Counts only, never the courses. */
+const summariseForAnalytics = (changes: TimetableChange[]) => {
+  const count = (kind: TimetableChange["kind"]) =>
+    changes.filter((change) => change.kind === kind).length
+  return {
+    courses: changes.length,
+    index_gone: count("index-gone"),
+    course_gone: count("course-gone"),
+    index_back: count("index-back"),
+    updated: count("updated"),
+    venue_only: changes.filter(
+      (change) =>
+        change.kind === "updated" &&
+        describeChange(change).every(({ about }) => about === "venue")
+    ).length
+  }
+}
+
 /** Long enough to swallow the second half of a double tap. */
 const SETTLE_MS = 400
 
@@ -197,6 +215,24 @@ const TimetableChangesReview = ({
   const [position, setPosition] = useState({ review: "", step: 0 })
   // Another set of changes starts again from its first screen.
   const step = position.review === review ? position.step : 0
+  // Set when saving fails. The review cannot be dismissed, so without this the
+  // student would be stuck in it. The next visit asks again.
+  const [failed, setFailed] = useState(false)
+
+  const shown = {
+    plan: timetableIndex + 1,
+    ...summariseForAnalytics(changes)
+  }
+  const openedAt = useRef(0)
+  // Once per opening, even if newer data changes what is being reviewed.
+  const trackShown = useEffectEvent(() =>
+    track("timetable_changes_shown", shown)
+  )
+  useEffect(() => {
+    openedAt.current = Date.now()
+    trackShown()
+  }, [])
+
   const movedAt = useRef(0)
   const goTo = (next: number) => {
     movedAt.current = Date.now()
@@ -254,7 +290,7 @@ const TimetableChangesReview = ({
         )?.name ?? "a custom block")
       : key
 
-  const handleConfirm = (choices: Record<string, ChangeChoice>) => {
+  const save = (choices: Record<string, ChangeChoice>) => {
     const next = applyChoices(timetable, choices)
     const accepted: AcceptedClasses = {
       ...acceptedClasses?.[timetableIndex]
@@ -270,11 +306,24 @@ const TimetableChangesReview = ({
       else delete accepted[moduleKey]
     }
     confirmChanges(timetableIndex, next, accepted)
+  }
+
+  const handleConfirm = (choices: Record<string, ChangeChoice>) => {
+    try {
+      save(choices)
+    } catch (error) {
+      reportError("timetable_changes_save", error, shown)
+      setFailed(true)
+      toast.error("Could not update your timetable. Reload to try again.")
+      return
+    }
 
     const count = (action: ChangeChoice["action"]) =>
       changes.filter(({ moduleKey }) => choices[moduleKey]?.action === action)
         .length
     track("timetable_changes_reviewed", {
+      ...shown,
+      seconds: Math.round((Date.now() - openedAt.current) / 1000),
       kept: count("keep"),
       switched: count("switch"),
       removed: count("remove")
@@ -283,7 +332,7 @@ const TimetableChangesReview = ({
   }
 
   const current = steps[step]
-  if (!current) return null
+  if (!current || failed) return null
   const [change] = current
   const { moduleKey, indexKey, kind } = change
   const isLast = step === steps.length - 1

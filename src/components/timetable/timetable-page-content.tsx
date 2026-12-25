@@ -9,6 +9,7 @@ import { useSettings } from "@/hooks/use-settings"
 import { CURRENT_SEMESTER_CODE } from "@/state/timetable.state"
 import { Button } from "@/components/ui/button"
 import { cardVariants } from "@/components/ui/card"
+import { ErrorBoundary } from "@/components/error-boundary"
 import { Migration } from "@/components/migration"
 import MobileTimetableModifierButton from "@/components/timetable/buttons/mobile-timetable-modifier-button"
 import TimetableActionsDropdown from "@/components/timetable/buttons/timetable-actions-dropdown"
@@ -89,7 +90,9 @@ const TimetablePageContent = () => {
         </div>
 
         <TimetableSemesterNotice />
-        <TimetableChangesDialog />
+        <ErrorBoundary feature="timetable_changes">
+          <TimetableChangesDialog />
+        </ErrorBoundary>
 
         {overflow && !below && !hintDismissed && (
           <div

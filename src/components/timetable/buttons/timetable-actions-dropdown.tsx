@@ -6,12 +6,12 @@ import {
   Calendar,
   Copy,
   Download,
-  ImageDown,
   Link as LinkIcon,
   MousePointerClick,
   Palette,
   PanelRight,
   Settings2,
+  Smartphone,
   Wrench,
   X
 } from "lucide-react"
@@ -276,9 +276,9 @@ const TimetableActionsDropdown = ({
       onClick: closeThen(openCalendar)
     },
     {
-      title: "Export image",
-      hint: "Save it as a wallpaper or picture.",
-      icon: ImageDown,
+      title: "Wallpaper",
+      hint: "Fit it to your lock screen, then take a screenshot.",
+      icon: Smartphone,
       href: "/screenshot"
     },
     {
@@ -528,16 +528,16 @@ const TimetableActionsDropdown = ({
                     })
                 )}
                 {tool(
-                  "Export image",
-                  "Save it as a wallpaper or picture.",
-                  <ImageDown className="size-4" />,
+                  "Wallpaper",
+                  "Fit it to your lock screen, then take a screenshot.",
+                  <Smartphone className="size-4" />,
                   (icon) => (
                     <Button
                       asChild
                       variant="ghost"
                       size="icon"
                       className="size-8"
-                      aria-label="Export as image">
+                      aria-label="Make a wallpaper">
                       <a href="/screenshot">{icon}</a>
                     </Button>
                   )

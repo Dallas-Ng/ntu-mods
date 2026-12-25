@@ -157,9 +157,9 @@ Open the original share link in a browser to view the plan. You can copy a share
 function wallpaper({ url }) {
   return `# NTU timetable wallpaper maker
 
-Add modules in the [timetable planner](${new URL("/timetable.md", url).href}), then open the [wallpaper maker](${url.href}) in the same browser. Pick a phone preset or customise the layout, then export an image.
+Add modules in the [timetable planner](${new URL("/timetable.md", url).href}), then open the [wallpaper maker](${url.href}) in the same browser. Move and resize the timetable, hide the controls, then take a screenshot to use as your wallpaper.
 
-The wallpaper maker uses the timetable saved in your browser.`
+The wallpaper maker uses the timetable saved in your browser. It does not download an image file.`
 }
 
 function feedback(context) {

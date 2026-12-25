@@ -75,11 +75,11 @@ const FEATURES: Feature[] = [
     desc: "Including ICC modules and other special indexes not shown on STARS."
   },
   {
-    name: "Save as photo or calendar",
+    name: "Wallpaper and calendar",
     art: "/landing/save-as-photo.svg",
     artSize: [260, 244],
     href: "/screenshot",
-    desc: "Export your timetable as a lockscreen photo or to your calendar."
+    desc: "Turn your timetable into a lock screen wallpaper, or add it to your calendar."
   },
   {
     name: "Exam schedule",
@@ -133,7 +133,7 @@ const CORE: [string, ComponentType<{ className?: string }>][] = [
   ["Multiple plans", Layers],
   ["Custom blocks", SquareDashed],
   ["Share with friends", Share2],
-  ["Save as photo or calendar", ImageIcon]
+  ["Wallpaper and calendar", ImageIcon]
 ]
 
 // Everything else is a link in a row under the cards

@@ -1,6 +1,6 @@
 "use client"
 
-import { ImageDown } from "lucide-react"
+import { Smartphone } from "lucide-react"
 
 import { track } from "@/lib/analytics"
 import { useSearchParams } from "@/hooks/use-search-params"
@@ -32,18 +32,18 @@ const StarsScreenshotButton = ({ persistQuerystring, labelled }: Props) => {
       onClick={() => track("timetable_screenshot_clicked")}
       className={labelled ? "flex-1 sm:flex-none" : undefined}>
       <ButtonCollapsable
-        icon={ImageDown}
+        icon={Smartphone}
         text={
           labelled ? (
             <>
-              <span className="sm:hidden">Save image</span>
-              <span className="hidden sm:inline">Export as Image</span>
+              <span className="sm:hidden">Wallpaper</span>
+              <span className="hidden sm:inline">Make Wallpaper</span>
             </>
           ) : (
-            "Export as Image"
+            "Make Wallpaper"
           )
         }
-        aria-label="Export as Image"
+        aria-label="Make Wallpaper"
         labelled={labelled}
         className={labelled ? "w-full sm:w-auto" : undefined}
       />

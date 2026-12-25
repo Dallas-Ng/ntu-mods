@@ -35,7 +35,7 @@ ${AI_INSTRUCTIONS_SUMMARY}
 
 **Short:** NTUMods helps NTU students plan academic timetables, browse all available modules and class indexes, check exam dates, and export or share schedules - without needing to log into STARS.
 
-**Long:** NTUMods (ntumods.com) is a free, independent web application for students at Nanyang Technological University (NTU) in Singapore. It provides a visual timetable builder, a searchable module browser covering ${modules} NTU courses across all faculties, an exam schedule browser, and tools for comparing class indexes, detecting scheduling conflicts, generating timetables from preferences, viewing prerequisite relationships as an interactive graph, viewing historical semester data back to AY2014, and exporting timetables as calendar files (.ics) or shareable images. No account or login is required. All timetable data is stored locally in the user's browser. The project is independently maintained and is not affiliated with or endorsed by Nanyang Technological University.
+**Long:** NTUMods (ntumods.com) is a free, independent web application for students at Nanyang Technological University (NTU) in Singapore. It provides a visual timetable builder, a searchable module browser covering ${modules} NTU courses across all faculties, an exam schedule browser, and tools for comparing class indexes, detecting scheduling conflicts, generating timetables from preferences, viewing prerequisite relationships as an interactive graph, viewing historical semester data back to AY2014, exporting timetables as calendar files (.ics), and laying them out as phone wallpapers to screenshot. No account or login is required. All timetable data is stored locally in the user's browser. The project is independently maintained and is not affiliated with or endorsed by Nanyang Technological University.
 
 ---
 
@@ -57,7 +57,7 @@ NTUMods solves the friction of NTU course planning. NTU's official registration 
 - Generate optimised timetables using constraint preferences
 - Get AI-assisted planning via a local in-browser LLM
 - Share timetables with classmates via a URL
-- Export timetable as a phone wallpaper image
+- Lay out a timetable as a phone wallpaper to screenshot
 - Browse and search NTU exam dates, times, and durations by module
 - View module prerequisite relationships as an interactive graph
 - Work out the average grade needed for each honours class in the CGPA Planner
@@ -131,7 +131,7 @@ Tool at ntumods.com/tools/compare-programmes that compares up to three NTU degre
 Tool at ntumods.com/tools/degree-audit that tracks completed AUs across Core, ICC and BDE buckets and compares them against AY2026-27 intake requirements. Earlier batches can still see their completed AUs, and should confirm exact target totals against their official Degree Audit. The student uploads an NTU Degree Audit PDF or an official transcript PDF, parsed entirely in the browser and never sent to a server. The parsed transcript is shared in session storage for the tab and can be reused by the CGPA Planner and FGO Optimiser.
 
 ### Wallpaper Maker
-Exports the timetable as a phone lockscreen wallpaper or shareable image at ntumods.com/screenshot. Includes presets for common screen dimensions.
+Lays out the timetable at ntumods.com/screenshot so the student can take a screenshot to use as a phone lock screen wallpaper or to share. They can move and resize the timetable, then hide the controls. Computers also get phone-shaped presets. It does not download an image file.
 
 ### Academic calendar
 The NTUMods academic calendar at ntumods.com/calendar shows the current teaching week, semester dates, recess, revision and exams, public holidays and early dismissals. The dates come from NTU's published academic calendar. Subscribe to ntumods.com/calendar.ics in Google Calendar, Apple Calendar or Outlook, or download the calendar from the page. The same page is listed under NTUMods in Student Links.
@@ -291,7 +291,7 @@ A: Yes. Modules graded Pass on the transcript are counted against the quota and 
 A: For most NTU honours degrees: Highest Distinction 4.50 and above, Distinction 4.00 to 4.49, Merit 3.50 to 3.99 and Honours 3.00 to 3.49. Some programmes publish their own bands. The CGPA Planner at ntumods.com/tools/cgpa-planner shows the average grade needed over the remaining AU to reach each class. It is unofficial, so confirm with your school.
 
 **Q: What is the Wallpaper Maker feature on NTUMods?**
-A: The Wallpaper Maker (at ntumods.com/screenshot) lets you export your NTU timetable as a clean image sized for phone lockscreens or sharing. You can adjust positioning and choose presets for common screen sizes.
+A: The Wallpaper Maker (at ntumods.com/screenshot) lets you fit your NTU timetable to your phone screen. Move and resize it, hide the controls, then take a screenshot to set as your lock screen wallpaper or to share. It does not download an image file.
 
 **Q: Does NTUMods support dark mode?**
 A: Yes. NTUMods has dark (the default), light and system themes. Choose one from the navigation bar, or from the menu on a phone.

@@ -55,7 +55,7 @@ export const siteConfig = {
     },
     screenshot: {
       title: "NTU Timetable Wallpaper Maker",
-      desc: "Compose your NTU timetable as a clean lockscreen wallpaper or shareable image, with presets for phone screens and simple positioning controls."
+      desc: "Fit your NTU timetable to your phone screen, hide the controls and take a screenshot to use as your lock screen wallpaper. Free, no login."
     },
     calendar: {
       title: "NTU Academic Calendar: Teaching Weeks, Recess and Holidays",
@@ -214,7 +214,7 @@ export const siteConfig = {
       href: "/screenshot",
       category: "utilities",
       isNew: false,
-      desc: "Export your timetable as a phone wallpaper or shareable image",
+      desc: "Fit your timetable to your lock screen, then screenshot it as your wallpaper",
       fact: "Phone sized",
       time: "1 min",
       guide: null

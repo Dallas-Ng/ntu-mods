@@ -261,7 +261,7 @@ export const LINK_CATEGORIES: LinkCategory[] = [
       {
         name: "Wallpaper Maker",
         href: "/screenshot",
-        desc: "Export your timetable as a phone wallpaper or shareable image"
+        desc: "Fit your timetable to your lock screen, then screenshot it as your wallpaper"
       },
       {
         name: "AI Assistant Connector",

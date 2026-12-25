@@ -1,6 +1,7 @@
-// Which module URLs the sitemap advertises. Pages outside these windows still
-// resolve and stay indexable; they are just not pushed at crawlers. Shared by
-// scripts/build-sitemap.mts and the e2e suite so they cannot drift apart.
+// Which module URLs the sitemaps advertise, and with what date. The XML sitemap
+// (scripts/build-sitemap.mts) lists every /mods/CODE page and recent /Y/S pages;
+// the /sitemap page lists recent modules only. Pages left out still resolve and
+// stay indexable.
 
 import { singaporeDateParts } from "@/lib/singapore-time"
 
@@ -17,10 +18,34 @@ export const currentAYStart = (now = new Date()) => {
 export const versionedYearCutoff = (now = new Date()) => currentAYStart(now) - 1
 
 /**
- * /mods/CODE pages: modules last offered in the last three AYs. Older,
- * unrevised pages are thin and stale.
+ * /mods/CODE links on the /sitemap page: modules last offered in the last three
+ * AYs, to keep that page light. The XML sitemap lists every module.
  */
 export const moduleYearCutoff = (now = new Date()) => currentAYStart(now) - 2
+
+/**
+ * From July 2026 until this date, pages of modules outside the active semester
+ * were sent with a 404 status although they rendered. Google still holds many
+ * of those 404s, and a later `lastmod` is what tells it to fetch the page
+ * again.
+ */
+const PAST_MODULE_PAGES_FIXED = "2026-10-12"
+/** Modules last offered from this AY on still had data changes after the fix. */
+const FIRST_AY_AFTER_FIX = 2026
+
+/**
+ * `lastmod` for /mods/CODE: when the module's data last changed, if known, and
+ * for modules that were caught by the 404s, never earlier than the fix.
+ */
+export const moduleLastmod = (
+  lastOfferedYear: string | number,
+  dataDate?: string
+): string | undefined => {
+  if (Number(lastOfferedYear) >= FIRST_AY_AFTER_FIX) return dataDate
+  return dataDate && Date.parse(dataDate) > Date.parse(PAST_MODULE_PAGES_FIXED)
+    ? dataDate
+    : PAST_MODULE_PAGES_FIXED
+}
 
 /**
  * What makes an older snapshot "the same page" as the module's latest offering:

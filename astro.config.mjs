@@ -251,6 +251,10 @@ export default defineConfig({
       status: 301,
       destination: "/developers/webmcp"
     },
+    "/developers/webmcp/examples": {
+      status: 301,
+      destination: "/developers/webmcp#what-you-can-ask"
+    },
     // Deleted articles go to the article that now covers them, else /articles.
     "/articles/ntu-cgpa-planner-guide": {
       status: 301,

@@ -253,6 +253,7 @@ const REDIRECTS: [string, string][] = [
   ["/mod", "/mods"],
   ["/help", "/faq"],
   ["/fgo", "/tools/fgo-optimiser"],
+  ["/developers/webmcp/examples", "/developers/webmcp"],
   ["/mods/ee3011", "/mods/EE3011"],
   [`/mods/ee3011/${ee3011.year}/${ee3011.semester}`, EE3011_LATEST]
 ]

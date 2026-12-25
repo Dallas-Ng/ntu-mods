@@ -2,6 +2,8 @@
 // modules to Flexible-Grade that maximises CGPA. Pure functions, no DOM, so it
 // runs in the browser (transcripts never leave the device) and under vitest.
 
+import "@/lib/promise-with-resolvers"
+
 import { parseStatedAuTargets, type AuTargets } from "@/lib/au-targets"
 import type { ExtraUsage } from "@/lib/fgo-optimise"
 
@@ -964,10 +966,7 @@ export async function readTranscriptPdf(file: File): Promise<ParsedTranscript> {
   try {
     const [pdfjs, { default: PdfWorker }, data] = await Promise.all([
       loading("load_reader", import("pdfjs-dist/legacy/build/pdf.mjs")),
-      loading(
-        "load_reader",
-        import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker")
-      ),
+      loading("load_reader", import("@/lib/pdf.worker?worker")),
       loading("read_file", readFileBytes(file))
     ])
     info.pdf_header = hasPdfHeader(data)

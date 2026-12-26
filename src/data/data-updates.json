@@ -1,5 +1,34 @@
 [
   {
+    "date": "2026-12-26",
+    "displayDate": "26 Dec 2026",
+    "title": "AY 2026/2027 Semester 2 data update",
+    "semesters": [
+      "2026;2"
+    ],
+    "semesterLabels": [
+      "AY 2026/2027 Semester 2"
+    ],
+    "items": [
+      {
+        "kind": "courses",
+        "text": "In AY 2026/2027 Semester 2, SC3020 and SC4001 have updated programmes.",
+        "courses": [
+          "SC3020",
+          "SC4001"
+        ]
+      },
+      {
+        "kind": "timetables",
+        "text": "Class timetables changed for 2 courses in AY 2026/2027 Semester 2 (2 removed): SC3020 and SC4001.",
+        "courses": [
+          "SC3020",
+          "SC4001"
+        ]
+      }
+    ]
+  },
+  {
     "date": "2026-12-24",
     "displayDate": "24 Dec 2026",
     "title": "AY 2026/2027 Semester 2 data update",
